@@ -45,9 +45,9 @@
         { "name": "Site reliability engineer", "desc": "Keeps services fast and available." },
         { "name": "System administrator", "desc": "Looks after servers, networks and accounts." }
       ],
-      "common_skills": ["Bash/Shell", "Python", "Go", "Amazon Web Services (AWS)", "Microsoft Azure", "Google Cloud", "Cloudflare", "PostgreSQL", "Redis"],
+      "common_skills": ["Bash/Shell (all shells)", "Python", "Go", "Amazon Web Services (AWS)", "Microsoft Azure", "Google Cloud", "Cloudflare", "PostgreSQL", "Redis"],
       "gap_notes": {
-        "Bash/Shell": "Everyday tool for automating servers",
+        "Bash/Shell (all shells)": "Everyday tool for automating servers",
         "Go": "Used for many infrastructure tools",
         "Amazon Web Services (AWS)": "The most widely used cloud platform"
       }
@@ -61,7 +61,7 @@
         { "name": "Desktop application developer", "desc": "Builds programs that run on Windows, macOS or Linux." },
         { "name": "Hardware engineer", "desc": "Designs and tests physical computing parts." }
       ],
-      "common_skills": ["C", "C++", "Rust", "C#", "Python", "Bash/Shell", "SQLite"],
+      "common_skills": ["C", "C++", "Rust", "C#", "Python", "Bash/Shell (all shells)", "SQLite"],
       "gap_notes": {
         "C": "The base language for most embedded work",
         "C++": "Used for performance-heavy software",

@@ -1,7 +1,7 @@
 # Roadmap, deadlines, status, open decisions
 
 ## Deadlines (Aug–Nov 2026 semester)
-| When | What | Status (12 Oct 2026) |
+| When | What | Status (13 Oct 2026) |
 |---|---|---|
 | 2 Oct | ICS 3202 Deliverable 1 – dataset identification and exploration notebook (`<Dataset>_Exploration.ipynb`), GitHub repo **`SemProject_MLEngine`** (public, other members fork), link on e-learning | Should be done – confirm |
 | 28 Sep – 6 Oct | CATs | – |
@@ -17,14 +17,17 @@ Answers prepared: 49,123 rows × 170 columns; dtypes 119 object, 50 float64, 1 i
 (4,381,372 missing cells, 52.47%); df_sample = first 15 + last 20 rows (35 × 170).
 Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-annual-developer-survey-2025")`
 (community re-upload; original source is the official Stack Overflow survey site — say so).
+Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/Survey archive) – the Kaggle copy is
+68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
 ## Next tasks (suggested order)
-1. **Build the Android app.** Generate Gradle wrapper, `assembleDebug`, fix compile errors, run on an emulator.
-   Walk every screen and state (empty, loading, error, offline, saved, feedback, share).
-2. **Reproduce the ML results** with `ml/train.py` (verify the DevType mapping prints no surprises), commit the notebook
-   version to `SemProject_MLEngine` for Deliverable 2. Compare LR / RF / HGB. Report accuracy, macro F1, top-3, per-class
-   F1, confusion matrix, accuracy by experience band, Kenya-subset accuracy.
-3. **Serve the model** with `ml/serve.py`; set `USE_DEMO_MODEL=false`; confirm labels match `careers.json`.
+1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
+   run on an emulator and walk every screen and state (empty, loading, error, offline, saved, feedback, share).
+2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official file (ML_PIPELINE §4a: 73.0% acc,
+   0.496 macro F1, 93.7% top-3 vs 68.9% baseline). Still to do: Suraj mirrors the steps in his own Colab notebook in
+   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same file SHA-256, seed 42).
+3. **Serve the model** – `serve.py` checked over HTTP, labels match `careers.json`, every app option string maps to a
+   model column. Still to do: run it on the laptop, set `USE_DEMO_MODEL=false`, test from the emulator / a phone.
 4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork, feedback export from Room.
 5. **Deliverable 3 deck:** model comparison table, imbalance experiments (inverse vs sqrt weights vs undersampling),
@@ -33,12 +36,17 @@ Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-ann
 ## Open decisions
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.
 - Mixed-methods label vs Likert-only Phase 2 (see PROJECT_CONTEXT §4).
-- **Drop `Age` from features?** Earlier exploratory runs used Age; the app does not ask for it and it is a demographic
-  (bias risk). Recommended: train **without Age** so features = app inputs, and re-report numbers.
 - Extra skill columns (tools, misc tech, OS, embedded) gave +1 pt accuracy / +2 pts macro F1 in exploration, but the app
   would need to ask them. Decide: keep app simple (4 skill groups) or add a 5th tab.
 - Add optional free-text "Tell us more" to the feedback flow (supports the qualitative phase).
 - Citation style APA vs IEEE.
+
+## Decided
+- 13 Oct 2026 – **Age dropped** from features (app doesn't ask; demographic). Numbers re-reported without it.
+- 13 Oct 2026 – **Official survey file**, not the Kaggle copy, for all model work.
+- 13 Oct 2026 – **Family mapping final** (ML_PIPELINE §5): cybersecurity, database administrators, "Developer, AI apps or
+  physical AI" and applied scientists excluded, on tested evidence. Usable rows 30,159.
+- 13 Oct 2026 – Deployed model = the evaluated HGB + sqrt-weights model (80% split), not refitted on all rows.
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.

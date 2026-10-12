@@ -6,9 +6,15 @@ probability per family; sorted, these are the ranked list and "match %" in the a
 predict; not clustering – labels exist.)
 
 ## 2. Dataset chosen
-**Stack Overflow Annual Developer Survey 2025** – `survey_results_public.csv`, **49,123 rows × 170 columns**, real
-respondents. Target **DevType** (single-select in 2025). 147 Kenyan respondents, 1,047 across Africa (Country column –
-used only to slice evaluation results, never as a feature).
+**Stack Overflow Annual Developer Survey 2025** – `survey_results_public.csv`, **49,191 rows × 172 columns**, real
+respondents. Target **DevType** (single-select in 2025). 148 Kenyan respondents, 1,178 across 44 African countries
+(Country column – used only to slice evaluation results, never as a feature).
+
+**Source (decided 13 Oct 2026): the official file**, from Stack Overflow's archive repo
+(`StackExchange/Survey`, `packages/archive/2025/results.csv`; SHA-256 `2d1f6530…a2baa`, full hash in `ml/README.md`).
+ResponseId runs 1–49,191 with no gaps, so it is the complete release. The Kaggle re-upload used for the Deliverable 1
+exploration (`edoardogalli/…`) is 49,123 × 170 – 68 responses and 2 columns short. Report D1 figures as "Kaggle copy",
+and all model results from D2 on as "official file"; say so once in the report rather than mixing them.
 
 Columns used:
 | Column | Meaning | Use |
@@ -20,7 +26,7 @@ Columns used:
 | WebframeHaveWorkedWith | web frameworks | feature, multi-hot |
 | EdLevel | highest education | feature, one-hot |
 | YearsCode | years coding incl. learning (numeric) | feature (strongest predictor) |
-| Age | age band | **recommend NOT using** (app doesn't ask; demographic) |
+| Age | age band | **not used** (decided: app doesn't ask; demographic) |
 | Country | country | evaluation slice only (Kenya) |
 | MainBranch | professional / learner / hobbyist | optional filter |
 Use the *HaveWorkedWith* columns, not *WantToWorkWith*. Blank skill cells = "used none of these" (fill with empty
@@ -42,7 +48,63 @@ Signal test = Random Forest accuracy vs majority baseline and random guess (1/cl
 | IT Job Roles Skills (Kaggle) | 493 job descriptions | no person side | not trainable – content source only |
 | JetBrains Dev Ecosystem 2025 | 24,534 × 4,740 | single-role subset 90% one class; 94% vs 89.7% baseline | unusable labels; useful student subset as supporting evidence |
 
-## 4. Experiments so far (exploratory, in Claude chats – reproduce before reporting)
+## 4. Results
+### 4a. Reference run – `ml/train.py` on the official file (13 Oct 2026, seed 42, no Age)
+30,159 usable rows → 24,127 train / 6,032 test (stratified 80/20). 152 features. Raw output: `ml/train_report.txt`;
+machine-readable: `ml/metrics.json` (gitignored – regenerate with `train.py`).
+
+| Model | Accuracy | Macro F1 | Top-3 | Top-5 |
+|---|---|---|---|---|
+| Majority baseline (Web Developer) | 68.9% | – | – | – |
+| Random guess (1/6) | 16.7% | – | – | – |
+| Logistic Regression | 74.4% | 0.443 | 93.9% | 99.4% |
+| Random Forest (300 trees) | 74.3% | 0.370 | 93.8% | 99.4% |
+| HGB, no weights | 75.2% | 0.450 | 94.2% | 99.4% |
+| HGB, inverse-frequency weights | 51.1% | 0.382 | 85.3% | 98.2% |
+| **HGB, sqrt-dampened weights (chosen, deployed)** | **73.0%** | **0.496** | **93.7%** | **99.3%** |
+
+Sqrt weights trade 2.2 pts of accuracy against unweighted HGB for the best macro F1 (+0.046) at the same top-3 –
+i.e. the small families get found more often. Inverse weights over-correct and collapse accuracy.
+
+Per family (chosen model, test set):
+| Family | Precision | Recall | F1 | Test rows |
+|---|---|---|---|---|
+| Web Developer | 0.808 | 0.871 | 0.839 | 4,156 |
+| Mobile Developer | 0.683 | 0.504 | 0.580 | 278 |
+| Systems/Embedded | 0.484 | 0.466 | 0.475 | 639 |
+| Data/AI | 0.504 | 0.420 | 0.458 | 474 |
+| DevOps/Cloud | 0.467 | 0.319 | 0.379 | 395 |
+| Game/Graphics | 0.288 | 0.211 | 0.244 | 90 |
+Most errors are other families predicted as Web Developer (the confusion matrix is in `train_report.txt`).
+→ Phase 2 should deliberately include students whose top match is Game/Graphics, DevOps/Cloud or Data/AI.
+
+By years coding (baseline = share of the majority family in that band):
+| Band | n | Accuracy | Band baseline | Top-3 |
+|---|---|---|---|---|
+| 0–2 yrs | 117 | 56.4% | 53.8% | 87.2% |
+| 3–5 yrs | 658 | 75.1% | 71.3% | 93.8% |
+| 6–10 yrs | 1,523 | 75.2% | 69.8% | 93.1% |
+| 11+ yrs | 3,734 | 72.3% | 68.6% | 94.1% |
+The 0–2 band – where most students sit – is barely above its own baseline (+2.6 pts) and drops to 87% top-3, on only
+117 test rows. This is the headline limitation; report it, don't hide it.
+
+Kenya test respondents: n = 20, accuracy 90%, top-3 90%, baseline 75%. Far too few to support any claim – mention
+only as "too small to evaluate", which is exactly why Phase 2 exists.
+
+### 4b. Is it real? Robustness checks (`ml/check_model.py`, 13 Oct 2026)
+- **Saved model re-scored** on its unseen test rows: same 73.0% / 0.496 / 93.7%. No feature is derived from DevType,
+  Country or Age (no leakage).
+- **Fair baselines on the same rows:** always "Web Developer" → 68.9% acc, macro F1 0.136. Always listing the three
+  biggest families (Web, Systems, Data/AI) → 87.4% top-3. So the model's top-3 misses are 6.3% vs 12.6% – halved.
+- **Shuffled-label control** (same pipeline, answers scrambled): 68.8% acc, macro F1 0.136, top-3 86.8% – exactly the
+  baselines. The real model's gain comes from genuine skill → role signal.
+- **Uncertainty:** 95% bootstrap intervals – accuracy 71.8–74.1%, macro F1 0.473–0.515, top-3 93.0–94.3%.
+  5-fold CV: 73.4% ± 0.4, macro F1 0.498 ± 0.011, top-3 94.1% ± 0.3 – the split was not a lucky one.
+- **Reading the match %** (top family's score vs how often it was right): 90–100% → right 95%; 80–90% → 91%;
+  60–80% → 74%; 40–60% → 62%; under 40% → 51%. High scores can be taken roughly at face value; low scores
+  understate (sqrt weights pull probability toward small families). Still present them as resemblance, not odds.
+
+### 4c. Exploratory runs (Claude chats, Kaggle copy, included Age – history only, do not report as results)
 | Setup | Rows | Accuracy | Baseline | Macro F1 | Top-3 |
 |---|---|---|---|---|---|
 | 21 raw roles, RF | 36,453 | 41.4% | 33.9% | – | – |
@@ -59,7 +121,7 @@ Signal test = Random Forest accuracy vs majority baseline and random guess (1/cl
 | **Imbalance: sqrt-dampened weights (chosen)** | | **74.4%** | 68.9% | **0.522** | **94.7%** |
 | Imbalance: undersample majority | | 74.0% | | 0.512 | 95.0% |
 Tuning (4 HGB configs) changed results <0.4 pt – data is the ceiling (~77%).
-**Caveat:** those runs included `Age`; retrain without it (app doesn't collect it) and report the new numbers.
+The reference run (4a) without Age lands within ~1.5 pts of these, as expected.
 
 Why 6 families: Architect/Lead is seniority not a skill profile (F1 0.09); QA/Testing had ~68 test rows (F1 0.02).
 Why not 18 roles: top-3 drops from ~95% to 77%. Specific role names are shown on the detail screen from static content.
@@ -71,19 +133,34 @@ w = pd.Series(y_train).map(lambda v: np.sqrt(len(y_train) / (len(counts) * count
 model.fit(X_train, y_train, sample_weight=w)
 ```
 
-## 5. Family mapping (verify exact 2025 DevType strings with value_counts!)
-| Family label (must match careers.json) | DevType values (2024/2025 wording – confirm) |
-|---|---|
-| Web Developer | Developer, full-stack · Developer, front-end · Developer, back-end |
-| Mobile Developer | Developer, mobile |
-| Data/AI | Data scientist / ML specialist · Engineer, data · AI/ML engineer · Data or business analyst |
-| DevOps/Cloud | DevOps specialist · Cloud infrastructure engineer · Engineer, site reliability · System administrator |
-| Systems/Embedded | Developer, embedded applications or devices · Developer, desktop or enterprise applications · Hardware Engineer |
-| Game/Graphics | Developer, game or graphics |
-| (excluded) | Architect/lead roles, QA/test, Student, Retired, managers, executives, educators, researchers, designers, marketing, "Other", blanks |
-Note: an earlier chat message listed "Security" among the 8 groups but the measured runs never showed it; security
-professionals are excluded in `ml/train.py`. Decide explicitly and document. `train.py` prints every unmapped DevType
-value and its count – review that list.
+## 5. Family mapping (final, checked against the 2025 DevType strings, 13 Oct 2026)
+| Family label (must match careers.json) | 2025 DevType values | Rows |
+|---|---|---|
+| Web Developer | Developer, full-stack · Developer, back-end · Developer, front-end | 20,778 |
+| Systems/Embedded | Developer, desktop or enterprise applications · Developer, embedded applications or devices | 3,193 |
+| Data/AI | Data engineer · AI/ML engineer · Data scientist · Data or business analyst | 2,372 |
+| DevOps/Cloud | DevOps engineer or professional · System administrator · Cloud infrastructure engineer | 1,974 |
+| Mobile Developer | Developer, mobile | 1,391 |
+| Game/Graphics | Developer, game or graphics | 451 |
+| (excluded) | Architect, software or solutions · Developer, QA or test · Cybersecurity or InfoSec professional · Database administrator or engineer · Developer, AI apps or physical AI · Applied scientist · Student · Retired · managers, executives, founders · academic researcher · support · UX/design · financial analyst · "Other" · blanks | |
+"Engineer, site reliability" and "Hardware Engineer" no longer exist as 2025 options.
+
+**Why each exclusion:**
+- Architect – seniority, not a skill profile (F1 0.09 in exploration). QA/test – too few rows to learn (F1 0.02).
+- Cybersecurity – not one of the six families; adding a seventh needs a team decision (non-negotiable #1).
+- **Rule for the three ambiguous 2025 roles:** a role joins a family only if (a) the job fits that family's description
+  in `careers.json` **and** (b) a model trained on the unambiguous roles places most of its respondents in that family.
+  Tested 13 Oct 2026 (HGB + sqrt weights, same split):
+
+  | Role (rows) | Core model puts its respondents in | If mapped, own test rows recognised (top-1) | Effect on core test macro F1 (0.496) |
+  |---|---|---|---|
+  | Developer, AI apps or physical AI (236) | Web 67%, Data/AI 14%, Systems 12% | as Data/AI 19% · as Web 62% | as Data/AI 0.489 · as Web 0.495 |
+  | Applied scientist (297) | Data/AI 39%, Systems 29%, Web 28% | as Data/AI 45% | 0.496 |
+  | Database administrator or engineer (175) | Web 55%, Data/AI 17%, DevOps 10% | as Data/AI 9% · as DevOps 11% | 0.496 / 0.488 |
+
+  None passes both tests. AI-apps developers *work* like web developers but their job title says AI, so either label
+  misleads a student; applied scientists split three ways; DBAs fit no family. All three excluded – the same reasoning
+  used for Architect and QA. Future work: if the 2026 survey separates "AI apps" from "physical AI", re-test.
 
 ## 6. Training spec (`ml/train.py`)
 1. Load CSV. Map DevType → family (keyword rules), drop unmapped.
@@ -93,7 +170,10 @@ value and its count – review that list.
 4. Baselines: majority class, random (1/k).
 5. Models: LogisticRegression, RandomForest, HistGradientBoosting (+ sqrt weights). Metrics: accuracy, macro F1,
    top-3 / top-5, per-class report, confusion matrix, accuracy by YearsCode band (0–2, 3–5, 6–10, 11+), Kenya subset.
-6. Save bundle (`joblib`): model, feature columns, classes, per-family skill lift (for "reasons"), metadata.
+6. Save bundle (`joblib`): model, feature columns, classes, per-family skill lift (for "reasons"), metadata
+   (rows, train rows, CSV SHA-256). `metrics.json` adds per-class scores, confusion matrix, band and Kenya baselines.
+   The deployed model is the one evaluated (trained on the 80% split), not refitted on all rows – so the app runs
+   exactly the model whose numbers are reported.
 For Deliverable 2, mirror these steps in a Colab notebook in `SemProject_MLEngine` (lecturer wants classification + weights).
 
 ## 7. API contract (`ml/serve.py`, consumed by the app)
@@ -110,4 +190,8 @@ Response:
 ```
 All six families are returned, sorted. `reasons` = user's skills with the highest lift for that family (max 3).
 Option strings must match the survey exactly (the app's `SkillCatalog.kt` uses survey wording; EdLevel uses curly ’).
+A string with no model column is silently ignored, so check after any catalog change. 2025 wording that differs from
+earlier years: `Bash/Shell (all shells)`; education "Something else" sends `Other (please specify):`. Verified
+13 Oct 2026: every SkillCatalog option and education value maps to a model column, and the `careers.json` labels equal
+the model's classes.
 Present scores as "how closely your skills resemble developers in each family", never as probability of success.

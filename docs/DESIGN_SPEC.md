@@ -100,7 +100,7 @@ for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Option names 
 ### 4. Matching (Step 3 of 3)
 Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
 (Reading your profile / Comparing with developers / Ranking career families) – done = green check, current = ringed dot,
-waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 34,222 developer profiles"
+waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 24,127 developer profiles" (the training set)
 (or "Demo model running on this phone"). Done → "See my matches".
 Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
 saved, so you won't need to fill it in again. Results from earlier runs still open offline." Buttons "Try again",

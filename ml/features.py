@@ -26,8 +26,11 @@ def to_family(devtype):
     if not isinstance(devtype, str) or not devtype.strip():
         return None
     s = devtype.split(";")[0].strip().lower()
-    # Excluded on purpose: seniority roles and classes the features cannot separate.
-    if "architect" in s or "qa" in s or "test" in s or "security" in s or "database administrator" in s:
+    # Excluded on purpose (docs/ML_PIPELINE.md §5): seniority roles, roles outside the six families, and
+    # 2025 roles whose skills don't resemble one family (AI apps devs look like web devs; applied scientists split three ways).
+    excluded = ("architect", "qa", "test", "security", "database administrator",
+                "ai apps", "physical ai", "applied scientist")
+    if any(k in s for k in excluded):
         return None
     if "full-stack" in s or "front-end" in s or "back-end" in s:
         return "Web Developer"

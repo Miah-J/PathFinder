@@ -52,7 +52,8 @@ Gap type: **Context**, with an element of **Absence** (no reviewed system report
 - **Rejected:** (a) descriptive cross-sectional survey of how students choose — describes the problem but cannot
   evaluate an artefact; (b) controlled experiment app vs Careers Office — cannot randomise career advice, outcomes take years.
 - **Population / unit / sampling:**
-  - Phase 1: 34,222 survey respondents with a usable role; unit = respondent; whole archival dataset, 80/20 stratified split.
+  - Phase 1: 30,159 survey respondents with a usable role (official 2025 file); unit = respondent; whole archival
+    dataset, 80/20 stratified split (24,127 train / 6,032 test).
   - Phase 2: Strathmore computing students, years 3–4, plus the Careers Office; unit = one student's judgement of their
     recommendation set; **purposive** sample of 20–30 covering different skill profiles (weak families included).
 - **Baselines:** majority class (68.9% on the 6 families); published figures 70.47% (Al-Dossari et al., 2020) and 85%
@@ -115,7 +116,8 @@ Faruque & Khushbu (2025, Education and Information Technologies, Springer) Bangl
 - *Why these stakeholders?* Careers Office = where students go for this decision; they see it first-hand; no assessment
   tool; agreed to help evaluate. Students = end users. Employers = future stakeholder (job-market alignment).
 - *Will you adapt the dataset to Kenya?* Not for training — deliberately. The question is whether global data transfers;
-  adapting first would leave nothing to test. We check locally two ways: the survey's 147 Kenyan respondents, and
+  adapting first would leave nothing to test. We check locally two ways: the survey's 148 Kenyan respondents (only 20
+  fall in the test set with a usable role – too few to evaluate on, which is itself the argument for Phase 2), and
   Strathmore students + Careers Office judging recommendations. A Kenyan dataset with the same questions is future work.
 - *Why train on working developers?* Ten public datasets tested; student datasets were too small (≈200 rows) or had labels
   unrelated to features (classifier at chance) or were deterministic (100% ± 0.000). Stack Overflow was the only large,

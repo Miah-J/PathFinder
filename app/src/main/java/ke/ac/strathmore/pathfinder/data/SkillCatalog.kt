@@ -12,7 +12,7 @@ object SkillCatalog {
         Category(
             "lang", "LanguageHaveWorkedWith", "Languages",
             listOf("Python", "JavaScript", "TypeScript", "Java", "Kotlin", "Dart", "C#", "C++", "C", "SQL",
-                "PHP", "Go", "Rust", "HTML/CSS", "Bash/Shell", "R")
+                "PHP", "Go", "Rust", "HTML/CSS", "Bash/Shell (all shells)", "R")
         ),
         Category(
             "db", "DatabaseHaveWorkedWith", "Databases",
@@ -37,7 +37,7 @@ object SkillCatalog {
         Education("assoc", "Diploma or associate degree", "Associate degree (A.A., A.S., etc.)"),
         Education("bach", "Bachelor's degree", "Bachelor’s degree (B.A., B.S., B.Eng., etc.)"),
         Education("mast", "Master's degree or higher", "Master’s degree (M.A., M.S., M.Eng., MBA, etc.)"),
-        Education("other", "Something else", "Something else")
+        Education("other", "Something else", "Other (please specify):")
     )
 
     fun educationById(id: String?): Education? = education.firstOrNull { it.id == id }

@@ -1,0 +1,76 @@
+Loaded 49,191 rows x 172 columns   sha256 2d1f65308877282edfb4470520eabbc08cb499118432a3dcec6a66c086aa2baa
+
+DevType values NOT used (review this list):
+DevType
+<blank>                                       5511
+Student                                       3008
+Architect, software or solutions              2684
+Other (please specify):                       1825
+Academic researcher                           1131
+Engineering manager                           1068
+Senior executive (C-suite, VP, etc.)           528
+Retired                                        458
+Founder, technology or otherwise               431
+Cybersecurity or InfoSec professional          370
+Developer, QA or test                          343
+Project manager                                302
+Applied scientist                              297
+Support engineer or analyst                    251
+Developer, AI apps or physical AI              236
+Product manager                                205
+Database administrator or engineer             175
+UX, Research Ops or UI design professional     115
+Financial analyst or engineer                   94
+
+Usable rows: 30,159
+family
+Web Developer       20778
+Systems/Embedded     3193
+Data/AI              2372
+DevOps/Cloud         1974
+Mobile Developer     1391
+Game/Graphics         451
+
+Features: 152
+Train rows: 24,127   Test rows: 6,032
+
+Majority baseline (Web Developer): 0.689   Random guess: 0.167
+
+Logistic Regression                    acc 0.744  macroF1 0.443  top3 0.939  top5 0.994
+Random Forest                          acc 0.743  macroF1 0.370  top3 0.938  top5 0.994
+HistGradientBoosting (no weights)      acc 0.752  macroF1 0.450  top3 0.942  top5 0.994
+HistGradientBoosting (inverse weights) acc 0.511  macroF1 0.382  top3 0.853  top5 0.982
+HistGradientBoosting (sqrt weights) *  acc 0.730  macroF1 0.496  top3 0.937  top5 0.993
+
+Per-class report (chosen model):
+                  precision    recall  f1-score   support
+
+         Data/AI      0.504     0.420     0.458       474
+    DevOps/Cloud      0.467     0.319     0.379       395
+   Game/Graphics      0.288     0.211     0.244        90
+Mobile Developer      0.683     0.504     0.580       278
+Systems/Embedded      0.484     0.466     0.475       639
+   Web Developer      0.808     0.871     0.839      4156
+
+        accuracy                          0.730      6032
+       macro avg      0.539     0.465     0.496      6032
+    weighted avg      0.714     0.730     0.719      6032
+
+Confusion matrix (rows = true, cols = predicted):
+                  Data/AI  DevOps/Cloud  Game/Graphics  Mobile Developer  Systems/Embedded  Web Developer
+Data/AI               199            19              0                 1                35            220
+DevOps/Cloud           33           126              7                 3                23            203
+Game/Graphics           2             1             19                 3                23             42
+Mobile Developer        5             2              4               140                 9            118
+Systems/Embedded       28            14             16                 7               298            276
+Web Developer         128           108             20                51               228           3621
+
+By years coding:
+    0-2 yrs  n=  117  acc 0.564  top3 0.872  baseline 0.538
+    3-5 yrs  n=  658  acc 0.751  top3 0.938  baseline 0.713
+   6-10 yrs  n= 1523  acc 0.752  top3 0.931  baseline 0.698
+    11+ yrs  n= 3734  acc 0.723  top3 0.941  baseline 0.686
+
+Kenya test respondents: {'n': 20, 'accuracy': 0.9, 'top3': 0.9, 'baseline': 0.75}
+
+Saved pathfinder_model.joblib and metrics.json

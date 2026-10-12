@@ -27,7 +27,7 @@ The app runs straight away with the **demo recommender**, so you can click throu
 
 ## Connect the real model
 
-1. Run Suraj's FastAPI server (`uvicorn main:app --host 0.0.0.0 --port 8000`).
+1. Run the FastAPI server from `ml/` (`uvicorn serve:app --host 0.0.0.0 --port 8000`, see `ml/README.md`).
 2. In `app/build.gradle.kts` set `USE_DEMO_MODEL` to `false`.
 3. Emulator: keep `API_BASE_URL = http://10.0.2.2:8000/`. Real phone: use your laptop's Wi-Fi IP and add it to `res/xml/network_security_config.xml`.
 

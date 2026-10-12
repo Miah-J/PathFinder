@@ -33,7 +33,7 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
         if (vm.matchState.value == MatchState.Idle) vm.runMatching()
 
         b.footnote.text = if (vm.repo.usingDemoModel) "Demo model running on this phone"
-        else "Compared against 34,222 developer profiles"
+        else "Compared against 24,127 developer profiles"
 
         b.btnCancel.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }
         b.btnErrorBack.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }

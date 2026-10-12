@@ -7,6 +7,7 @@ Prints a full report (baselines, three models, imbalance handling, per-class F1,
 and saves the chosen model bundle for serve.py. Also writes metrics.json for the report.
 """
 import argparse
+import hashlib
 import json
 
 import joblib
@@ -50,8 +51,11 @@ def main():
     ap.add_argument("--out", default="pathfinder_model.joblib")
     args = ap.parse_args()
 
+    with open(args.csv, "rb") as f:
+        csv_sha256 = hashlib.sha256(f.read()).hexdigest()
     df = pd.read_csv(args.csv, low_memory=False)
-    print(f"Loaded {df.shape[0]:,} rows x {df.shape[1]} columns")
+    csv_rows, csv_cols = df.shape
+    print(f"Loaded {csv_rows:,} rows x {csv_cols} columns   sha256 {csv_sha256}")
     for col in SKILL_COLS + [EDU_COL, YEARS_COL, TARGET_COL]:
         if col not in df.columns:
             raise SystemExit(f"Missing column {col!r}. Check the survey year's column names.")
@@ -73,6 +77,7 @@ def main():
     idx = np.arange(len(X))
     tr, te = train_test_split(idx, test_size=0.2, stratify=y, random_state=SEED)
     X_train, X_test, y_train, y_test = X.iloc[tr], X.iloc[te], y[tr], y[te]
+    print(f"Train rows: {len(tr):,}   Test rows: {len(te):,}")
 
     majority = pd.Series(y_train).value_counts().idxmax()
     base_acc = float((y_test == majority).mean())
@@ -103,11 +108,15 @@ def main():
 
     print("\nPer-class report (chosen model):")
     print(classification_report(y_test, pred, digits=3))
+    per_class = {k: {m: round(v, 4) for m, v in d.items()} for k, d in
+                 classification_report(y_test, pred, output_dict=True).items() if k in model.classes_}
+    cm = pd.DataFrame(confusion_matrix(y_test, pred, labels=model.classes_),
+                      index=model.classes_, columns=model.classes_)
     print("Confusion matrix (rows = true, cols = predicted):")
-    print(pd.DataFrame(confusion_matrix(y_test, pred, labels=model.classes_),
-                       index=model.classes_, columns=model.classes_).to_string())
+    print(cm.to_string())
 
-    # Accuracy by experience band – the key limitation for students.
+    # Accuracy by experience band – the key limitation for students. Each band gets its own majority
+    # baseline, since the share of web developers differs by experience.
     years = X_test[YEARS_COL].to_numpy()
     bands = pd.cut(years, bins=[-1, 2, 5, 10, 100], labels=["0-2", "3-5", "6-10", "11+"])
     band_rows = []
@@ -118,8 +127,10 @@ def main():
             continue
         acc = accuracy_score(y_test[m], pred[m])
         t3 = top_k_accuracy_score(y_test[m], proba[m], k=3, labels=model.classes_)
-        band_rows.append({"band": band, "n": int(m.sum()), "accuracy": round(acc, 4), "top3": round(t3, 4)})
-        print(f"  {band:>5} yrs  n={m.sum():>5}  acc {acc:.3f}  top3 {t3:.3f}")
+        base = float((y_test[m] == majority).mean())
+        band_rows.append({"band": band, "n": int(m.sum()), "accuracy": round(acc, 4), "top3": round(t3, 4),
+                          "baseline": round(base, 4)})
+        print(f"  {band:>5} yrs  n={m.sum():>5}  acc {acc:.3f}  top3 {t3:.3f}  baseline {base:.3f}")
 
     # Kenya slice (evidence for the gap sentence). Small n – report with care.
     kenya = {}
@@ -130,6 +141,7 @@ def main():
                 "n": int(km.sum()),
                 "accuracy": round(accuracy_score(y_test[km], pred[km]), 4),
                 "top3": round(top_k_accuracy_score(y_test[km], proba[km], k=3, labels=model.classes_), 4),
+                "baseline": round(float((y_test[km] == majority).mean()), 4),
             }
             print(f"\nKenya test respondents: {kenya}")
 
@@ -144,11 +156,17 @@ def main():
         "years_median": years_median,
         "lift": lift,
         "skill_cols": SKILL_COLS,
-        "meta": {"rows": int(len(X)), "features": int(X.shape[1]), "seed": SEED, "baseline": base_acc},
+        "meta": {"rows": int(len(X)), "train_rows": int(len(tr)), "features": int(X.shape[1]), "seed": SEED,
+                 "baseline": base_acc, "csv_sha256": csv_sha256},
     }
     joblib.dump(bundle, args.out)
+    data_info = {"csv_rows": int(csv_rows), "csv_columns": int(csv_cols), "csv_sha256": csv_sha256,
+                 "usable_rows": int(len(X)), "train_rows": int(len(tr)), "test_rows": int(len(te)),
+                 "features": int(X.shape[1]), "families": data["family"].value_counts().to_dict()}
     with open("metrics.json", "w") as f:
-        json.dump({"baseline": base_acc, "models": results, "bands": band_rows, "kenya": kenya}, f, indent=2)
+        json.dump({"data": data_info, "baseline": base_acc, "models": results, "per_class": per_class,
+                   "confusion_matrix": {"labels": list(model.classes_), "rows_true": cm.values.tolist()},
+                   "bands": band_rows, "kenya": kenya}, f, indent=2)
     print(f"\nSaved {args.out} and metrics.json")
 
 

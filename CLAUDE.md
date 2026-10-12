@@ -57,13 +57,17 @@ PathFinder/                 <- Android Studio project root (open this folder)
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - App runs on a **demo recommender** (`BuildConfig.USE_DEMO_MODEL = true`, in `app/build.gradle.kts`).
   The real model is served by `ml/serve.py`. Set the flag to `false` to call it.
-- ML numbers in `docs/ML_PIPELINE.md` come from exploratory runs in Claude chats. **They must be reproduced
-  by the team's own notebook before being reported.**
+- **Model trained (13 Oct)** with `ml/train.py` on the official survey file: HGB + sqrt weights, 73.0% accuracy,
+  0.496 macro F1, 93.7% top-3 vs 68.9% baseline (ML_PIPELINE §4a). `ml/.venv` (Python 3.12), the CSV and
+  `pathfinder_model.joblib` are local and gitignored – rebuild them with `ml/README.md`. `serve.py` checked over HTTP.
+  For Deliverable 2, Suraj still mirrors the steps in his own notebook in `SemProject_MLEngine` and must get the same
+  numbers. §4c exploratory figures are history only; §4b has the robustness checks (`ml/check_model.py`).
 
 ## Non-negotiable decisions (don't change without asking)
-1. Dataset: **Stack Overflow Annual Developer Survey 2025** (`survey_results_public.csv`, 49,123 × 170),
-   target **DevType** grouped into **6 career families**: Web Developer, Data/AI, DevOps/Cloud, Systems/Embedded,
-   Mobile Developer, Game/Graphics. Architect/Lead and QA/Testing are excluded (see ML doc for why).
+1. Dataset: **Stack Overflow Annual Developer Survey 2025**, official file (`survey_results_public.csv`, 49,191 × 172;
+   the Kaggle copy used for D1 is 49,123 × 170), target **DevType** grouped into **6 career families**: Web Developer,
+   Data/AI, DevOps/Cloud, Systems/Embedded, Mobile Developer, Game/Graphics. 30,159 usable rows. Architect, QA/test,
+   security, DBA, "AI apps or physical AI" and applied scientist are excluded (see ML doc §5 for why).
 2. Model: **HistGradientBoostingClassifier with square-root dampened class weights.** Report **top-3 accuracy**
    as the headline plus accuracy, macro F1, majority baseline, and accuracy by experience band.
 3. App inputs = model features: languages, databases, platforms, web frameworks (survey option names, exact strings),
