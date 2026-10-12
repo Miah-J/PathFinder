@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One category segment: label with an optional "n picked" count underneath -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:background="@drawable/bg_segment_item"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:minHeight="48dp"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/seg_label"
+        android:layout_width="wrap_content"
+        android:ellipsize="end"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
+        android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        android:fontFamily="@font/dm_sans_medium"
+        android:maxLines="1"
+        android:textColor="@color/segment_text"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/seg_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans_medium"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/pf_primary"
+        android:textSize="11sp"
+        android:visibility="gone" />
+</LinearLayout>

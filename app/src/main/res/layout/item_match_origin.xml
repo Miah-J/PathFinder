@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Route origin: "You are here". The trunk starts at this node. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -6,9 +7,20 @@
     android:orientation="horizontal">
 
     <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk" />
-        <View android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center_horizontal" android:layout_marginTop="13dp" android:background="@drawable/node_you" />
+        <View android:id="@+id/track" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk_track" />
+        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk" />
+        <View android:id="@+id/stop" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:background="@drawable/route_node_you" />
     </FrameLayout>
 
-    <TextView style="@style/PF.Label" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="16dp" android:layout_weight="1" android:fontFamily="@font/dm_sans_bold" android:gravity="center_vertical" android:text="@string/you_are_here" android:textSize="15sp" />
+    <TextView
+        android:id="@+id/label"
+        style="@style/PF.Label"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:fontFamily="@font/dm_sans_bold"
+        android:gravity="center_vertical"
+        android:text="@string/you_are_here"
+        android:textSize="15sp" />
 </LinearLayout>

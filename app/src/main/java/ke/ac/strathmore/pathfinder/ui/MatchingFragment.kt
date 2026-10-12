@@ -25,6 +25,7 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
     private var _b: FragmentMatchingBinding? = null
     private val b get() = _b!!
     private var pulse: ObjectAnimator? = null
+    private var shownDone = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentMatchingBinding.bind(view)
@@ -85,11 +86,14 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
         b.skeleton.visibility = if (done) View.GONE else View.VISIBLE
         b.btnSee.visibility = if (done) View.VISIBLE else View.GONE
         b.footnote.visibility = if (done) View.GONE else View.VISIBLE
-        if (done) {
+        if (done && !shownDone) {
+            shownDone = true
             pulse?.cancel()
+            b.root.confirm()
             if (requireContext().motionEnabled()) {
-                b.btnSee.alpha = 0f; b.btnSee.translationY = 24f
-                b.btnSee.animate().alpha(1f).translationY(0f).setDuration(320).start()
+                b.title.alpha = 0f
+                b.title.animate().alpha(1f).setDuration(220).setInterpolator(EaseOut).start()
+                rise(listOf(b.btnSee), distance = 16f.dpF, duration = 360)
             }
         }
     }

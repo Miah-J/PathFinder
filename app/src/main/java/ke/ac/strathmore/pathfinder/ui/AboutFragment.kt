@@ -1,6 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
-import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -23,16 +23,20 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private var _b: FragmentAboutBinding? = null
     private val b get() = _b!!
     private val presets = listOf(0, 1, 2, 3, 5, 10)
+    private var regular: Typeface? = null
+    private var medium: Typeface? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentAboutBinding.bind(view)
         setupStepHeader(b.header, 0, getString(R.string.about_title))
+        regular = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_regular)
+        medium = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium)
 
         buildEducationOptions()
         buildPresets()
 
-        b.btnMinus.setOnClickListener { setYears(vm.years.value - 1, -1) }
-        b.btnPlus.setOnClickListener { setYears(vm.years.value + 1, 1) }
+        b.btnMinus.setOnClickListener { it.tick(); setYears(vm.years.value - 1, -1) }
+        b.btnPlus.setOnClickListener { it.tick(); setYears(vm.years.value + 1, 1) }
         b.btnContinue.setOnClickListener { findNavController().navigate(R.id.toSkills) }
 
         renderYears()
@@ -41,24 +45,31 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private fun buildEducationOptions() {
         val ctx = requireContext()
-        val regular = ResourcesCompat.getFont(ctx, R.font.dm_sans_regular)
         SkillCatalog.education.forEach { edu ->
             val rb = MaterialRadioButton(ctx).apply {
                 id = View.generateViewId()
                 tag = edu.id
                 text = edu.label
                 textSize = 16f
-                typeface = regular
                 setTextColor(ContextCompat.getColor(ctx, R.color.pf_ink))
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_option)
-                buttonTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.pf_primary))
+                // Reference indicator (filled check / grey ring) instead of the Material radio dot.
+                isUseMaterialThemeColors = false
+                buttonTintList = null
+                buttonDrawable = ContextCompat.getDrawable(ctx, R.drawable.radio_pf)
                 minHeight = 56.dp
                 setPadding(14.dp, 0, 18.dp, 0)
                 isChecked = vm.educationId.value == edu.id
+                typeface = if (isChecked) medium else regular
             }
             b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         b.eduGroup.setOnCheckedChangeListener { group, checkedId ->
+            for (i in 0 until group.childCount) {
+                val rb = group.getChildAt(i) as MaterialRadioButton
+                rb.typeface = if (rb.id == checkedId) medium else regular
+            }
+            group.findViewById<View>(checkedId)?.tick()
             vm.educationId.value = group.findViewById<View>(checkedId)?.tag as String?
             renderContinue()
         }
@@ -66,13 +77,16 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private fun buildPresets() {
         presets.forEach { n ->
-            val chip = layoutInflater.inflate(R.layout.chip_filter, b.yearPresets, false) as Chip
+            val chip = layoutInflater.inflate(R.layout.chip_preset, b.yearPresets, false) as Chip
             chip.id = View.generateViewId()
             chip.tag = n
             chip.text = if (n == 10) "10+" else n.toString()
             chip.contentDescription = if (n == 10) "10 or more years" else "$n ${yearsLabel(n)}"
             chip.isCheckedIconVisible = false
-            chip.setOnClickListener { setYears(n, if (n > vm.years.value) 1 else -1) }
+            chip.setOnClickListener {
+                it.tick()
+                setYears(n, if (n > vm.years.value) 1 else -1)
+            }
             b.yearPresets.addView(chip)
         }
     }
@@ -82,10 +96,12 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         if (next == vm.years.value) { renderYears(); return }
         vm.years.value = next
         renderYears()
+        // The number rolls in from the direction it moved: up for more, down for fewer.
         if (requireContext().motionEnabled()) {
-            b.yearsValue.translationY = direction * 10f.dpF()
-            b.yearsValue.alpha = 0.3f
-            b.yearsValue.animate().translationY(0f).alpha(1f).setDuration(220).start()
+            b.yearsValue.animate().cancel()
+            b.yearsValue.translationY = direction * 12f.dpF
+            b.yearsValue.alpha = 0f
+            b.yearsValue.animate().translationY(0f).alpha(1f).setDuration(240).setInterpolator(EaseOut).start()
         }
     }
 
@@ -93,10 +109,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         val y = vm.years.value
         b.yearsValue.text = y.toString()
         b.yearsUnit.text = yearsLabel(y)
+        b.yearsReadout.contentDescription = "$y ${yearsLabel(y)} coding"
         b.btnMinus.isEnabled = y > 0
+        b.btnMinus.alpha = if (y > 0) 1f else 0.4f
         for (i in 0 until b.yearPresets.childCount) {
             val chip = b.yearPresets.getChildAt(i) as Chip
-            chip.isChecked = chip.tag == y
+            val n = chip.tag as Int
+            chip.isChecked = if (n == 10) y >= 10 else n == y
         }
     }
 
@@ -105,8 +124,6 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         b.btnContinue.isEnabled = ready
         b.hint.visibility = if (ready) View.GONE else View.VISIBLE
     }
-
-    private fun Float.dpF() = this * resources.displayMetrics.density
 
     override fun onDestroyView() {
         super.onDestroyView()

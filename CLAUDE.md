@@ -43,11 +43,14 @@ PathFinder/                 <- Android Studio project root (open this folder)
 - Accessibility floor: 48dp touch targets, labelled icon buttons, state not shown by colour alone,
   respect "remove animations" (see `motionEnabled()` in `ui/Ui.kt`).
 
-## Current state (as of 12 Oct 2026)
-- Android project was generated in a Claude chat **without an Android SDK, so it has never been compiled.**
-  Resource/ID references were cross-checked, but expect a few first-build fixes.
-- **No Gradle wrapper jar/scripts** are included. Generate with `gradle wrapper --gradle-version 8.9`
-  or let Android Studio create them on first sync.
+## Current state (as of 13 Oct 2026)
+- The app **builds and runs** (`gradlew installDebug`, Gradle 8.9 wrapper included). From the command line use
+  **JDK 17–21** (e.g. `JAVA_HOME` = Eclipse Adoptium 21); Android Studio's bundled JBR 25 is too new for Gradle 8.9.
+- 13 Oct UI pass brought every screen in line with `docs/design-reference/`: DM Sans inside Material components
+  (theme `textAppearance*` slots), blue-tinted card shadows (`PF.Elevated`, tint in `values-v28`), press feedback
+  (`animator/press_scale*`), haptics (`tick()` / `confirm()` in `ui/Ui.kt`), reference radio/segmented control/search,
+  haloed route stops, the Matches trunk-grow reveal, and the edge-to-edge Career family hero.
+  Verified on an emulator at 100% and 130% text size, and with animations turned off.
 - App runs on a **demo recommender** (`BuildConfig.USE_DEMO_MODEL = true`, in `app/build.gradle.kts`).
   The real model is served by `ml/serve.py`. Set the flag to `false` to call it.
 - ML numbers in `docs/ML_PIPELINE.md` come from exploratory runs in Claude chats. **They must be reproduced

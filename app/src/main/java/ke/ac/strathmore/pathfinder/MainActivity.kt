@@ -25,6 +25,8 @@ class MainActivity : AppCompatActivity() {
     private var lastInsets: WindowInsetsCompat? = null
 
     private val topLevel = setOf(R.id.matchesFragment, R.id.savedFragment)
+    /** Screens whose hero runs under the status bar; they pad themselves for it. */
+    private val fullBleed = setOf(R.id.familyFragment)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +51,10 @@ class MainActivity : AppCompatActivity() {
                 nav.navigate(item.itemId, null, navOptions {
                     launchSingleTop = true
                     popUpTo(R.id.matchesFragment) { inclusive = false }
+                    anim {
+                        enter = R.anim.fade_in; exit = R.anim.fade_out
+                        popEnter = R.anim.fade_in; popExit = R.anim.fade_out
+                    }
                 })
             }
             true
@@ -56,7 +62,7 @@ class MainActivity : AppCompatActivity() {
 
         nav.addOnDestinationChangedListener { _, destination, _ ->
             val show = destination.id in topLevel
-            binding.bottomNav.visibility = if (show) View.VISIBLE else View.GONE
+            binding.navBar.visibility = if (show) View.VISIBLE else View.GONE
             binding.bottomNav.menu.findItem(destination.id)?.isChecked = true
             applyInsets()
         }
@@ -79,8 +85,15 @@ class MainActivity : AppCompatActivity() {
         val insets = lastInsets ?: return
         val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-        val navVisible = binding.bottomNav.visibility == View.VISIBLE
+        val navVisible = binding.navBar.visibility == View.VISIBLE
         val bottom = if (navVisible) 0 else maxOf(bars.bottom, ime.bottom)
-        binding.root.setPadding(bars.left, bars.top, bars.right, bottom)
+        val dest = if (::nav.isInitialized) nav.currentDestination?.id else null
+        val top = if (dest in fullBleed) 0 else bars.top
+        binding.root.setPadding(bars.left, top, bars.right, bottom)
+    }
+
+    /** Dark icons on light screens; white icons while a coloured hero sits under the status bar. */
+    fun setStatusBarDarkIcons(dark: Boolean) {
+        WindowInsetsControllerCompat(window, binding.root).isAppearanceLightStatusBars = dark
     }
 }

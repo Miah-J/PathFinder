@@ -68,22 +68,36 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="12dp">
 
-                <TextView
-                    android:id="@+id/years_value"
-                    style="@style/PF.Display"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite"
-                    android:fontFeatureSettings="tnum"
-                    android:textSize="40sp" />
-
-                <TextView
-                    android:id="@+id/years_unit"
-                    style="@style/PF.Small"
+                <!-- Number and unit share a baseline, like "3 years" set in type -->
+                <LinearLayout
+                    android:id="@+id/years_readout"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1" />
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
+                    android:baselineAligned="true"
+                    android:focusable="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/years_value"
+                        style="@style/PF.Display"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.025"
+                        android:lineSpacingMultiplier="1"
+                        android:textSize="40sp" />
+
+                    <TextView
+                        android:id="@+id/years_unit"
+                        style="@style/PF.Body"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textSize="15sp" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_minus"
@@ -113,6 +127,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="0dp"
                 app:selectionRequired="false"
                 app:singleSelection="true" />
 

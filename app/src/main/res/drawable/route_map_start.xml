@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First frame of avd_route_map: same map with routes undrawn and end stops hidden. Keep in sync with route_map. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="342dp" android:height="268dp"
+    android:viewportWidth="342" android:viewportHeight="268">
+    <path android:name="route_low" android:trimPathEnd="0" android:fillColor="#00000000" android:strokeColor="#FFBAE6FD" android:strokeWidth="5"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,226 H306" />
+    <path android:name="route_mid" android:trimPathEnd="0" android:fillColor="#00000000" android:strokeColor="#FF7DB9DB" android:strokeWidth="5"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,226 H112 L168,170 H306" />
+    <path android:name="route_top" android:trimPathEnd="0" android:fillColor="#00000000" android:strokeColor="#FF0369A1" android:strokeWidth="7"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M34,226 H112 L208,130 V78 H306" />
+    <group android:name="stop_top" android:scaleX="0" android:scaleY="0" android:pivotX="306" android:pivotY="78">
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF0369A1" android:strokeWidth="4" android:pathData="M298,78a8,8 0,1 0,16 0a8,8 0,1 0,-16 0z" />
+    </group>
+    <group android:name="stop_mid" android:scaleX="0" android:scaleY="0" android:pivotX="306" android:pivotY="170">
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF7DB9DB" android:strokeWidth="3.5" android:pathData="M299,170a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    </group>
+    <group android:name="stop_low" android:scaleX="0" android:scaleY="0" android:pivotX="306" android:pivotY="226">
+        <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFBAE6FD" android:strokeWidth="3.5" android:pathData="M299,226a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    </group>
+    <path android:fillColor="#FF0C4A6E" android:pathData="M24,226a10,10 0,1 0,20 0a10,10 0,1 0,-20 0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,226a4,4 0,1 0,8 0a4,4 0,1 0,-8 0z" />
+</vector>

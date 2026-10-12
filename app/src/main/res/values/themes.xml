@@ -8,17 +8,62 @@
         <item name="colorSecondaryContainer">@color/pf_soft</item>
         <item name="colorOnSecondaryContainer">@color/pf_primary</item>
         <item name="colorSurface">@color/pf_surface</item>
+        <item name="colorSurfaceContainer">@color/pf_surface</item>
         <item name="colorOnSurface">@color/pf_ink</item>
         <item name="colorOnSurfaceVariant">@color/pf_muted</item>
         <item name="colorOutline">@color/pf_line</item>
+        <item name="colorControlHighlight">@color/pf_ripple_soft</item>
         <item name="android:colorBackground">@color/pf_bg</item>
         <item name="android:windowBackground">@color/pf_bg</item>
         <item name="android:textColorPrimary">@color/pf_ink</item>
         <item name="android:textColorSecondary">@color/pf_muted</item>
+        <item name="android:textColorHighlight">@color/pf_line</item>
         <item name="android:fontFamily">@font/dm_sans_regular</item>
         <item name="fontFamily">@font/dm_sans_regular</item>
+        <!-- Material components draw their own text; point every slot at DM Sans / Space Grotesk -->
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.PF.Body</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.PF.Body</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.PF.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.PF.Label</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.PF.Nav</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.PF.Nav</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.PF.Title</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.PF.Title</item>
         <item name="materialButtonStyle">@style/Widget.PF.Button</item>
+        <item name="bottomNavigationStyle">@style/Widget.PF.BottomNav</item>
+        <item name="textInputStyle">@style/Widget.PF.TextField</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Widget.PF.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="backgroundTint">@color/pf_surface</item>
+        <item name="elevation">0dp</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_item</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.PF.Nav.Active</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.PF.Nav</item>
+        <item name="itemActiveIndicatorStyle">@style/PF.NavIndicator</item>
+        <item name="itemRippleColor">@color/pf_ripple_soft</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <!-- Search field: white box, hairline that turns primary on focus, label lives outside the box -->
+    <style name="Widget.PF.TextField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/pf_surface</item>
+        <item name="boxStrokeColor">@color/field_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="hintEnabled">false</item>
+        <item name="startIconTint">@color/pf_muted</item>
+        <item name="endIconTint">@color/pf_muted</item>
+        <item name="placeholderTextColor">@color/pf_muted</item>
+        <item name="placeholderTextAppearance">@style/TextAppearance.PF.Body</item>
+        <item name="android:textColorHint">@color/pf_muted</item>
     </style>
 </resources>

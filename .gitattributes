@@ -1,0 +1,8 @@
+# Normalise line endings in the repo; keep the Unix wrapper script LF and Windows scripts CRLF
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.ttf binary
+*.png binary
+*.webp binary

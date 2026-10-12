@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -62,6 +63,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             val row = ItemSavedFamilyBinding.inflate(layoutInflater, b.savedList, false)
             row.name.text = catalog.displayName(s.label)
             row.desc.text = "${s.score}% when you saved it"
+            row.root.softPress()
+            row.root.contentDescription = "${catalog.displayName(s.label)}, ${s.score} percent when you saved it"
             row.root.setOnClickListener {
                 findNavController().navigate(R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
@@ -69,6 +72,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
 
         b.runs.removeAllViews()
+        val heading = ResourcesCompat.getFont(requireContext(), R.font.space_grotesk_medium)
         runs.forEachIndexed { i, run ->
             val older = runs.getOrNull(i + 1)
             val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
@@ -76,6 +80,10 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.metaLeft.text = dateFormat.format(Date(run.createdAt))
             row.metaRight.text = "${run.skillCount} skills"
             row.name.text = catalog.displayName(run.topLabel)
+            row.name.typeface = heading
+            row.name.textSize = 17f
+            row.metaLeft.textSize = 14f
+            row.desc.textSize = 13f
             row.value.visibility = View.VISIBLE
             row.value.text = "${run.topScore}%"
             row.desc.text = when {
@@ -83,11 +91,13 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
                 older.topLabel != run.topLabel -> "${catalog.displayName(run.topLabel)} moved to the top, ahead of ${catalog.displayName(older.topLabel)}."
                 else -> "Still your closest match, ${older.topScore}% last time."
             }
+            // Newest run is a filled stop. The line runs from the newest stop to the oldest.
             if (i == 0) row.stop.setBackgroundResource(R.drawable.stop_small_filled)
-            if (i == runs.lastIndex) {
-                // End the line at the oldest stop.
-                (row.root.getChildAt(0) as FrameLayout).getChildAt(0).layoutParams.height = 25.dp
-            }
+            val lp = row.line.layoutParams as FrameLayout.LayoutParams
+            if (i == 0) lp.topMargin = 25.dp
+            if (i == runs.lastIndex) lp.height = 25.dp - lp.topMargin
+            row.line.visibility = if (runs.size > 1) View.VISIBLE else View.INVISIBLE
+            row.line.layoutParams = lp
             b.runs.addView(row.root)
         }
     }

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The hero runs under the status bar. Once it scrolls away, a scrim in the screen colour fades in behind the bar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<androidx.core.widget.NestedScrollView
+    android:id="@+id/scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -32,6 +38,7 @@
                     app:backgroundTint="@color/pf_primary_deep"
                     app:icon="@drawable/ic_back"
                     app:iconTint="@color/pf_surface"
+                    app:rippleColor="@color/pf_ripple_on_primary"
                     app:strokeWidth="0dp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
                 <com.google.android.material.button.MaterialButton
@@ -39,22 +46,28 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="18dp"
                     android:text="@string/save"
+                    android:textSize="15sp"
                     app:backgroundTint="@color/pf_primary_deep"
                     app:cornerRadius="14dp"
                     app:icon="@drawable/ic_bookmark"
-                    app:iconTint="@color/pf_surface" />
+                    app:iconPadding="8dp"
+                    app:iconSize="18dp"
+                    app:iconTint="@color/pf_surface"
+                    app:rippleColor="@color/pf_ripple_on_primary" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="bottom" android:orientation="horizontal">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                     <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_bold" android:text="@string/your_closest" android:textColor="@color/pf_soft" />
-                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:textColor="@color/pf_surface" />
+                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_surface" android:textSize="38sp" />
                 </LinearLayout>
-                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/pf_surface" android:textSize="40sp" />
+                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_surface" android:textSize="40sp" />
             </LinearLayout>
 
-            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textColor="@color/pf_bg" />
+            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_bg" />
             <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_bold" android:text="@string/saved_status" android:textColor="@color/pf_soft" android:visibility="gone" />
         </LinearLayout>
 
@@ -69,11 +82,11 @@
             <LinearLayout android:id="@+id/roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
 
             <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:text="@string/fits_title" />
-            <TextView android:id="@+id/fits_body" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/fits_body" />
-            <com.google.android.material.chip.ChipGroup android:id="@+id/fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:chipSpacingHorizontal="8dp" />
+            <TextView android:id="@+id/fits_body" style="@style/PF.Body" android:textSize="15sp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/fits_body" />
+            <com.google.android.material.chip.ChipGroup android:id="@+id/fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="8dp" />
 
             <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:accessibilityHeading="true" android:text="@string/gaps_title" />
-            <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/gaps_body" />
+            <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/gaps_body" android:textSize="15sp" />
             <LinearLayout android:id="@+id/gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
 
             <!-- Feedback (evaluation data for the Careers Office study) -->
@@ -81,7 +94,7 @@
                 android:id="@+id/feedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="28dp"
                 android:accessibilityLiveRegion="polite"
                 android:background="@drawable/bg_card_outline"
                 android:orientation="vertical"
@@ -107,10 +120,10 @@
             <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/talk_body" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_share"
-                style="@style/Widget.PF.Button.Outlined"
+                style="@style/Widget.PF.Button.Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:text="@string/share_summary"
                 android:textColor="@color/pf_primary"
                 app:icon="@drawable/ic_share"
@@ -120,3 +133,11 @@
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
+
+    <View
+        android:id="@+id/status_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:background="@color/pf_bg" />
+</FrameLayout>

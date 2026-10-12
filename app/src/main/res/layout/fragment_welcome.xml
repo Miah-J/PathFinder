@@ -139,6 +139,7 @@
             android:text="@string/welcome_cta" />
 
         <TextView
+            android:id="@+id/note"
             style="@style/PF.Caption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

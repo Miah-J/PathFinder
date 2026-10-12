@@ -4,7 +4,14 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -15,6 +22,7 @@ import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import ke.ac.strathmore.pathfinder.AppViewModel
+import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerFamily
 import ke.ac.strathmore.pathfinder.databinding.FragmentFamilyBinding
@@ -28,6 +36,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private var _b: FragmentFamilyBinding? = null
     private val b get() = _b!!
     private var feedbackId: Long? = null
+    private var darkIcons: Boolean? = null
 
     private val reasons = listOf(
         "I would not enjoy this work",
@@ -43,6 +52,18 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         if (family == null) { findNavController().navigateUp(); return }
 
         b.btnBack.setOnClickListener { findNavController().navigateUp() }
+
+        // The hero runs under the status bar (white icons). When it scrolls away, the scrim fades in
+        // behind the bar and the icons turn dark again.
+        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
+            val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
+            b.hero.updatePadding(top = top + 16.dp)
+            b.statusScrim.layoutParams = b.statusScrim.layoutParams.apply { height = top }
+            insets
+        }
+        ViewCompat.requestApplyInsets(b.root)
+        b.scroll.setOnScrollChangeListener { _: View, _: Int, y: Int, _: Int, _: Int -> updateStatusBar(y) }
+        updateStatusBar(0)
 
         // Hero
         val score = vm.scoreFor(label)
@@ -61,6 +82,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.btnSave.setOnClickListener {
             vm.toggleSave(label)
             b.btnSave.pop()
+            b.btnSave.confirm()
         }
         b.btnShare.setOnClickListener { share(family, score) }
 
@@ -68,6 +90,19 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.saved.collect { list -> renderSave(list.any { it.label == label }) }
             }
+        }
+    }
+
+    private fun updateStatusBar(scrollY: Int) {
+        val binding = _b ?: return
+        val scrim = binding.statusScrim.layoutParams.height
+        val fadeStart = binding.hero.height - scrim - 24.dp
+        val t = if (binding.hero.height == 0) 0f else ((scrollY - fadeStart) / 24f.dpF).coerceIn(0f, 1f)
+        binding.statusScrim.alpha = t
+        val dark = t > 0.5f
+        if (dark != darkIcons) {
+            darkIcons = dark
+            (activity as? MainActivity)?.setStatusBarDarkIcons(dark)
         }
     }
 
@@ -86,10 +121,16 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
 
     private fun bindRoles(family: CareerFamily) {
         b.roles.removeAllViews()
-        family.roles.forEach { role ->
+        // Roles are stops on one light line that starts at the first stop and ends at the last.
+        family.roles.forEachIndexed { i, role ->
             val row = ItemRoleBinding.inflate(layoutInflater, b.roles, false)
             row.name.text = role.name
             row.desc.text = role.desc
+            val lp = row.line.layoutParams as FrameLayout.LayoutParams
+            if (i == 0) lp.topMargin = ROLE_STOP_CENTER.dp
+            if (i == family.roles.lastIndex) lp.height = ROLE_STOP_CENTER.dp - lp.topMargin
+            row.line.visibility = if (family.roles.size > 1) View.VISIBLE else View.INVISIBLE
+            row.line.layoutParams = lp
             b.roles.addView(row.root)
         }
     }
@@ -118,11 +159,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     /** "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. */
     private fun bindFeedback(label: String) {
         b.btnYes.setOnClickListener {
+            it.confirm()
             vm.recordFeedback(label, fits = true, reason = null) { feedbackId = it }
             showThanks("Your answer helps us measure how well PathFinder works for students here.")
         }
-        b.btnNo.setOnClickListener { showReasons(label) }
+        b.btnNo.setOnClickListener { it.tick(); showReasons(label) }
         b.btnChange.setOnClickListener {
+            animateFeedback()
             feedbackId?.let { vm.deleteFeedback(it) }
             feedbackId = null
             b.fbTitle.setText(R.string.fb_question)
@@ -132,7 +175,14 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         }
     }
 
+    /** Feedback steps swap in place; a short cross-fade keeps the card from jumping. */
+    private fun animateFeedback() {
+        val content = b.scroll.getChildAt(0) as ViewGroup
+        TransitionManager.beginDelayedTransition(content, AutoTransition().setDuration(200).setInterpolator(EaseOut))
+    }
+
     private fun showReasons(label: String) {
+        animateFeedback()
         b.fbTitle.setText(R.string.fb_why)
         b.fbAsk.visibility = View.GONE
         b.fbReasons.visibility = View.VISIBLE
@@ -142,14 +192,16 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             btn.text = text
             (btn.layoutParams as LinearLayout.LayoutParams).topMargin = if (i == 0) 0 else 8.dp
             btn.setOnClickListener {
+                it.confirm()
                 vm.recordFeedback(label, fits = false, reason = text) { feedbackId = it }
-                showThanks("Noted: \"$text\". Answers like this show us where the model misses for Kenyan students.")
+                showThanks("Noted: “$text”. Answers like this show us where the model misses for Kenyan students.")
             }
             b.fbReasons.addView(btn)
         }
     }
 
     private fun showThanks(message: String) {
+        animateFeedback()
         b.fbTitle.setText(R.string.fb_thanks)
         b.fbAsk.visibility = View.GONE
         b.fbReasons.visibility = View.GONE
@@ -183,7 +235,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     }
 
     override fun onDestroyView() {
+        (activity as? MainActivity)?.setStatusBarDarkIcons(true)
         super.onDestroyView()
         _b = null
+    }
+
+    private companion object {
+        /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
+        const val ROLE_STOP_CENTER = 25
     }
 }

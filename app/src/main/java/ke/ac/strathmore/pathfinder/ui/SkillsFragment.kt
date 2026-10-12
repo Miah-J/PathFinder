@@ -2,16 +2,21 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
+import ke.ac.strathmore.pathfinder.databinding.ViewSegmentBinding
 
 class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
@@ -21,30 +26,46 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
     private var tab = "lang"
     private var query = ""
-    private val tabIds by lazy {
-        mapOf(R.id.tab_lang to "lang", R.id.tab_db to "db", R.id.tab_plat to "plat", R.id.tab_fw to "fw")
-    }
+    private val segments: Map<String, ViewSegmentBinding>
+        get() = mapOf("lang" to b.tabLang, "db" to b.tabDb, "plat" to b.tabPlat, "fw" to b.tabFw)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
 
-        b.tabs.check(R.id.tab_lang)
-        b.tabs.addOnButtonCheckedListener { _, id, checked ->
-            if (checked) {
-                tab = tabIds[id] ?: "lang"
-                if (query.isNotEmpty()) b.search.setText("")
-                renderChips()
+        SkillCatalog.categories.forEach { cat ->
+            val seg = segments.getValue(cat.key)
+            seg.segLabel.text = cat.label
+            seg.root.setOnClickListener {
+                if (tab == cat.key && query.isEmpty()) return@setOnClickListener
+                it.tick()
+                tab = cat.key
+                if (query.isNotEmpty()) b.search.setText("") else renderChips()
+                b.chipsScroll.scrollTo(0, 0)
             }
         }
+
         b.search.doAfterTextChanged {
             query = it?.toString()?.trim().orEmpty()
             renderChips()
+        }
+        b.search.setOnEditorActionListener { v, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) {
+                WindowInsetsControllerCompat(requireActivity().window, v).hide(WindowInsetsCompat.Type.ime())
+                v.clearFocus()
+                true
+            } else false
         }
         b.btnClear.setOnClickListener { b.search.setText("") }
         b.btnFind.setOnClickListener {
             vm.resetMatchState()
             findNavController().navigate(R.id.toMatching)
+        }
+
+        // While typing, the keyboard owns the bottom of the screen: tuck the footer away so results stay visible.
+        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
+            _b?.footer?.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
+            insets
         }
 
         renderChips()
@@ -66,6 +87,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             chip.setOnCheckedChangeListener { v, isChecked ->
                 vm.setSkill(name, isChecked)
                 v.pop()
+                v.tick()
                 renderFooter()
             }
             b.chips.addView(chip)
@@ -76,11 +98,21 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         renderTabs()
     }
 
+    /** Segments show how many skills are picked in each category. No segment is active while searching. */
     private fun renderTabs() {
         SkillCatalog.categories.forEach { cat ->
-            val id = tabIds.entries.first { it.value == cat.key }.key
+            val seg = segments.getValue(cat.key)
             val n = cat.items.count { it in vm.skills.value }
-            b.root.findViewById<MaterialButton>(id).text = if (n > 0) "${cat.label}\n$n picked" else cat.label
+            val active = query.isEmpty() && tab == cat.key
+            seg.root.isSelected = active
+            seg.segLabel.isSelected = active
+            seg.segCount.text = "$n picked"
+            seg.segCount.visibility = if (n > 0) View.VISIBLE else View.GONE
+            seg.root.contentDescription = buildString {
+                append(cat.label)
+                if (n > 0) append(", $n picked")
+            }
+            ViewCompat.setStateDescription(seg.root, if (active) "Selected" else null)
         }
     }
 
@@ -91,8 +123,10 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         picked.sorted().forEach { name ->
             val chip = layoutInflater.inflate(R.layout.chip_pick, b.picks, false) as Chip
             chip.text = name
+            chip.contentDescription = "Remove $name"
             chip.closeIconContentDescription = "Remove $name"
             val remove = View.OnClickListener {
+                it.tick()
                 vm.setSkill(name, false)
                 renderChips()
                 renderFooter()

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty state: you, a dotted route not travelled yet, and an unreached stop (Draft 3 Saved screen) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="64dp" android:viewportWidth="120" android:viewportHeight="64">
+    <path android:fillColor="#FF0C4A6E" android:pathData="M5,52a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z" />
+    <path android:fillColor="#FFBAE6FD" android:pathData="M18.40,52.00a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM30.40,52.00a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM42.40,52.00a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM52.35,47.05a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM60.84,38.56a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM70.12,32.00a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0zM82.12,32.00a2.6,2.6 0,1 0,5.2,0a2.6,2.6 0,1 0,-5.2,0z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FF7DB9DB" android:strokeWidth="4"
+        android:pathData="M96,32a8,8 0,1 0,16 0a8,8 0,1 0,-16 0z" />
+</vector>

@@ -34,7 +34,9 @@
         <action android:id="@+id/toFamily" app:destination="@id/familyFragment"
             app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
-        <action android:id="@+id/toStart" app:destination="@id/aboutFragment" />
+        <action android:id="@+id/toStart" app:destination="@id/aboutFragment"
+            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
     </fragment>
 
     <fragment android:id="@+id/familyFragment" android:name="ke.ac.strathmore.pathfinder.ui.FamilyFragment">
@@ -45,7 +47,11 @@
         <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment"
             app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
-        <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment" />
-        <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
+        <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment"
+            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment"
+            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
     </fragment>
 </navigation>

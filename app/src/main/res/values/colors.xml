@@ -16,4 +16,9 @@
     <color name="pf_green_ink">#14532D</color>
     <color name="pf_disabled">#E2EAF0</color>
     <color name="pf_disabled_ink">#64748B</color>
+    <!-- Unselected radio ring (Draft 3 About screen) -->
+    <color name="pf_ring">#94A3B8</color>
+    <!-- Press ripples: primary at 12% on light surfaces, white at 20% on primary -->
+    <color name="pf_ripple_soft">#1F0369A1</color>
+    <color name="pf_ripple_on_primary">#33FFFFFF</color>
 </resources>

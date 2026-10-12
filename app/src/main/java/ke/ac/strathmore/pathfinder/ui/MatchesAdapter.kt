@@ -5,6 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
+import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerCatalog
@@ -52,20 +54,20 @@ class MatchesAdapter(
     override fun getItemCount() = items.size
 
     override fun getItemViewType(position: Int) = when (items[position]) {
-        is Item.Header -> 0
-        Item.Origin -> 1
-        is Item.Top -> 2
-        is Item.Other -> 3
-        Item.Note -> 4
+        is Item.Header -> TYPE_HEADER
+        Item.Origin -> TYPE_ORIGIN
+        is Item.Top -> TYPE_TOP
+        is Item.Other -> TYPE_OTHER
+        Item.Note -> TYPE_NOTE
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inf = LayoutInflater.from(parent.context)
         return when (viewType) {
-            0 -> HeaderVH(ItemMatchHeaderBinding.inflate(inf, parent, false))
-            2 -> TopVH(ItemMatchTopBinding.inflate(inf, parent, false))
-            3 -> OtherVH(ItemMatchOtherBinding.inflate(inf, parent, false))
-            1 -> PlainVH(inf.inflate(R.layout.item_match_origin, parent, false))
+            TYPE_HEADER -> HeaderVH(ItemMatchHeaderBinding.inflate(inf, parent, false))
+            TYPE_TOP -> TopVH(ItemMatchTopBinding.inflate(inf, parent, false))
+            TYPE_OTHER -> OtherVH(ItemMatchOtherBinding.inflate(inf, parent, false))
+            TYPE_ORIGIN -> PlainVH(inf.inflate(R.layout.item_match_origin, parent, false))
             else -> PlainVH(inf.inflate(R.layout.item_match_note, parent, false))
         }
     }
@@ -79,6 +81,16 @@ class MatchesAdapter(
         }
     }
 
+    /** A toggle only re-renders the open state, so the row animates in place instead of cross-fading. */
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        val item = items[position]
+        if (PAYLOAD_TOGGLE in payloads && holder is OtherVH && item is Item.Other) {
+            holder.renderOpen(expanded == item.rec.label, animate = true)
+        } else {
+            onBindViewHolder(holder, position)
+        }
+    }
+
     private class PlainVH(v: View) : RecyclerView.ViewHolder(v)
 
     private class HeaderVH(val b: ItemMatchHeaderBinding) : RecyclerView.ViewHolder(b.root) {
@@ -89,20 +101,25 @@ class MatchesAdapter(
     }
 
     private inner class TopVH(val b: ItemMatchTopBinding) : RecyclerView.ViewHolder(b.root) {
+        init { b.card.softPress() }
+
         fun bind(rec: Recommendation) {
-            b.name.text = catalog.displayName(rec.label)
+            val name = catalog.displayName(rec.label)
+            b.name.text = name
             b.score.text = "${rec.score}%"
             b.reason.text = whyText(rec, top = true)
-            b.card.contentDescription = "Closest match: ${catalog.displayName(rec.label)}, ${rec.score} percent"
-            b.btnExplore.setOnClickListener { onOpen(rec.label) }
+            b.card.contentDescription = "Closest match: $name, ${rec.score} percent. ${b.reason.text}"
+            ViewCompat.replaceAccessibilityAction(b.card, AccessibilityActionCompat.ACTION_CLICK, "Explore this route", null)
+            b.card.setOnClickListener { onOpen(rec.label) }
         }
     }
 
     private inner class OtherVH(val b: ItemMatchOtherBinding) : RecyclerView.ViewHolder(b.root) {
+        init { b.card.softPress() }
+
         fun bind(item: Item.Other) {
             val rec = item.rec
             val family = catalog.find(rec.label)
-            val open = expanded == rec.label
             val strong = rec.score >= 15
 
             b.name.text = catalog.displayName(rec.label)
@@ -110,21 +127,19 @@ class MatchesAdapter(
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_primary else R.color.pf_muted))
 
-            val size = if (strong) 22.dp else 16.dp
-            b.stop.setBackgroundResource(if (strong) R.drawable.stop_mid else R.drawable.stop_weak)
+            // Stop size says how strong the match is; each includes a 5dp halo of the screen colour.
+            val size = if (strong) 32.dp else 26.dp
+            b.stop.setBackgroundResource(if (strong) R.drawable.route_stop_mid else R.drawable.route_stop_weak)
             (b.stop.layoutParams as FrameLayout.LayoutParams).apply {
-                width = size; height = size; topMargin = 10.dp + 33.dp - size / 2
+                width = size; height = size; topMargin = STOP_CENTER.dp - size / 2
             }.also { b.stop.layoutParams = it }
 
-            // The route line stops at the last family's stop.
-            (b.trunk.layoutParams as FrameLayout.LayoutParams).apply {
-                height = if (item.isLast) 10.dp + 33.dp else ViewGroup.LayoutParams.MATCH_PARENT
-            }.also { b.trunk.layoutParams = it }
-
-            b.details.visibility = if (open) View.VISIBLE else View.GONE
-            b.chevron.rotation = if (open) 180f else 0f
-            ViewCompat.setStateDescription(b.rowHeader, if (open) "Expanded" else "Collapsed")
-            b.rowHeader.contentDescription = "${catalog.displayName(rec.label)}, ${rec.score} percent. ${b.reason.text}"
+            // The route line ends at the last family's stop.
+            listOf(b.trunk, b.track).forEach { line ->
+                (line.layoutParams as FrameLayout.LayoutParams).apply {
+                    height = if (item.isLast) STOP_CENTER.dp else ViewGroup.LayoutParams.MATCH_PARENT
+                }.also { line.layoutParams = it }
+            }
 
             if (family != null) {
                 b.roles.text = family.roles.joinToString(", ") { it.name } + "."
@@ -132,18 +147,49 @@ class MatchesAdapter(
                 val add = family.commonSkills.filterNot { it in skills }.take(3)
                 b.have.text = if (have.isEmpty()) "None from your profile yet" else have.joinToString(", ")
                 b.add.text = add.joinToString(", ")
+                b.addGroup.visibility = if (add.isEmpty()) View.GONE else View.VISIBLE
             }
 
             b.rowHeader.setOnClickListener {
+                val pos = bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+                it.tick()
                 val previous = expanded
-                expanded = if (open) null else rec.label
-                notifyItemChanged(bindingAdapterPosition)
+                val opening = previous != rec.label
+                expanded = if (opening) rec.label else null
+                notifyItemChanged(pos, PAYLOAD_TOGGLE)
                 if (previous != null && previous != rec.label) {
-                    val prevIndex = items.indexOfFirst { it is Item.Other && it.rec.label == previous }
-                    if (prevIndex >= 0) notifyItemChanged(prevIndex)
+                    val prevIndex = items.indexOfFirst { o -> o is Item.Other && o.rec.label == previous }
+                    if (prevIndex >= 0) notifyItemChanged(prevIndex, PAYLOAD_TOGGLE)
                 }
             }
             b.btnDetails.setOnClickListener { onOpen(rec.label) }
+            renderOpen(expanded == rec.label, animate = false)
+        }
+
+        fun renderOpen(open: Boolean, animate: Boolean) {
+            val motion = animate && b.root.context.motionEnabled()
+            b.details.visibility = if (open) View.VISIBLE else View.GONE
+            if (motion) {
+                b.chevron.animate().rotation(if (open) 180f else 0f).setDuration(200).setInterpolator(EaseOut).start()
+            } else {
+                b.chevron.rotation = if (open) 180f else 0f
+            }
+            // Contents settle in top to bottom when opening; closing is instant (exits are faster than entrances).
+            if (open && motion) {
+                b.details.children.forEachIndexed { i, child ->
+                    child.alpha = 0f
+                    child.translationY = (-6f).dpF
+                    child.animate().alpha(1f).translationY(0f)
+                        .setStartDelay(60L + i * 40).setDuration(250).setInterpolator(EaseOut).start()
+                }
+            }
+            val name = b.name.text
+            b.rowHeader.contentDescription = "$name, ${b.score.text.toString().removeSuffix("%")} percent. ${b.reason.text}"
+            ViewCompat.setStateDescription(b.rowHeader, if (open) "Expanded" else "Collapsed")
+            ViewCompat.replaceAccessibilityAction(
+                b.rowHeader, AccessibilityActionCompat.ACTION_CLICK, if (open) "Collapse" else "Show details", null
+            )
         }
     }
 
@@ -153,14 +199,19 @@ class MatchesAdapter(
         }
         return when {
             reasons.isEmpty() -> "Little overlap with your skills yet"
-            top -> "${joinNatural(reasons)} carry most of this match."
-            else -> "${joinNatural(reasons)} point here"
+            top -> "${joinNatural(reasons)} ${if (reasons.size == 1) "carries" else "carry"} most of this match."
+            else -> "${joinNatural(reasons)} ${if (reasons.size == 1) "leads" else "lead"} here"
         }
     }
 
-    private fun joinNatural(list: List<String>): String = when (list.size) {
-        1 -> list[0]
-        2 -> "${list[0]} and ${list[1]}"
-        else -> list.dropLast(1).joinToString(", ") + " and " + list.last()
+    companion object {
+        const val TYPE_HEADER = 0
+        const val TYPE_ORIGIN = 1
+        const val TYPE_TOP = 2
+        const val TYPE_OTHER = 3
+        const val TYPE_NOTE = 4
+        private const val PAYLOAD_TOGGLE = "toggle"
+        /** Distance from a family row's top to its stop centre: 10dp padding + half the 66dp header. */
+        private const val STOP_CENTER = 43
     }
 }
