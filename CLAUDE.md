@@ -38,7 +38,9 @@ PathFinder/                 <- Android Studio project root (open this folder)
   This matches the ICS 3102 labs (RecyclerView wk5, Navigation, Retrofit wk11, Room wk12) — **do not switch to Compose**.
 - **ML:** Python, pandas, scikit-learn (HistGradientBoostingClassifier), joblib, FastAPI + uvicorn.
 - Package: `ke.ac.strathmore.pathfinder`. App code in `app/src/main/java/ke/ac/strathmore/pathfinder/{data,ui}`.
-- Design tokens in `res/values/{colors,styles,themes}.xml`. Never hardcode new colours; add tokens.
+- Design tokens in `res/values/{colors,styles,themes}.xml`, dark values in `res/values-night/`. Never hardcode new
+  colours; add tokens. Use `pf_primary` only for fills behind white content (`pf_on_primary*`); text, icons and route
+  lines on screens or cards use `pf_accent`. Role table: `docs/DESIGN_SPEC.md` › Tokens.
 - Copy: plain sentence case, active voice, no exclamation marks, no "→" in button text, no all-caps labels.
 - Accessibility floor: 48dp touch targets, labelled icon buttons, state not shown by colour alone,
   respect "remove animations" (see `motionEnabled()` in `ui/Ui.kt`).
@@ -51,6 +53,8 @@ PathFinder/                 <- Android Studio project root (open this folder)
   (`animator/press_scale*`), haptics (`tick()` / `confirm()` in `ui/Ui.kt`), reference radio/segmented control/search,
   haloed route stops, the Matches trunk-grow reveal, and the edge-to-edge Career family hero.
   Verified on an emulator at 100% and 130% text size, and with animations turned off.
+- Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
+  themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - App runs on a **demo recommender** (`BuildConfig.USE_DEMO_MODEL = true`, in `app/build.gradle.kts`).
   The real model is served by `ml/serve.py`. Set the flag to `false` to call it.
 - ML numbers in `docs/ML_PIPELINE.md` come from exploratory runs in Claude chats. **They must be reproduced

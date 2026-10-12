@@ -125,7 +125,7 @@ class MatchesAdapter(
             b.name.text = catalog.displayName(rec.label)
             b.reason.text = whyText(rec, top = false)
             b.score.text = "${rec.score}%"
-            b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_primary else R.color.pf_muted))
+            b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
             // Stop size says how strong the match is; each includes a 5dp halo of the screen colour.
             val size = if (strong) 32.dp else 26.dp

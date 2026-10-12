@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shadows don't read on dark backgrounds; cards use a lighter surface plus a hairline (drawable-night/bg_row) -->
+    <style name="PF.Elevated">
+        <item name="android:elevation">0dp</item>
+    </style>
+</resources>

@@ -37,7 +37,7 @@
                     android:contentDescription="@string/back"
                     app:backgroundTint="@color/pf_primary_deep"
                     app:icon="@drawable/ic_back"
-                    app:iconTint="@color/pf_surface"
+                    app:iconTint="@color/pf_on_primary"
                     app:rippleColor="@color/pf_ripple_on_primary"
                     app:strokeWidth="0dp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
@@ -55,20 +55,20 @@
                     app:icon="@drawable/ic_bookmark"
                     app:iconPadding="8dp"
                     app:iconSize="18dp"
-                    app:iconTint="@color/pf_surface"
+                    app:iconTint="@color/pf_on_primary"
                     app:rippleColor="@color/pf_ripple_on_primary" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="bottom" android:orientation="horizontal">
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_soft" />
-                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_surface" android:textSize="38sp" />
+                    <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
+                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
                 </LinearLayout>
-                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_surface" android:textSize="40sp" />
+                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
             </LinearLayout>
 
-            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_bg" />
-            <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_soft" android:visibility="gone" />
+            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
+            <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -125,11 +125,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="@string/share_summary"
-                android:textColor="@color/pf_primary"
+                android:textColor="@color/pf_accent"
                 app:icon="@drawable/ic_share"
                 app:iconGravity="textStart"
-                app:iconTint="@color/pf_primary"
-                app:strokeColor="@color/pf_primary" />
+                app:iconTint="@color/pf_accent"
+                app:strokeColor="@color/pf_accent" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

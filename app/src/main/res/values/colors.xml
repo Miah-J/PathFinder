@@ -16,6 +16,23 @@
     <color name="pf_green_ink">#14532D</color>
     <color name="pf_disabled">#E2EAF0</color>
     <color name="pf_disabled_ink">#64748B</color>
+    <!-- Role tokens. In light mode they equal the colours above; values-night gives them their dark values. -->
+    <!-- Text, icons and lines on screen or card surfaces (primary is for fills behind white content) -->
+    <color name="pf_accent">#0369A1</color>
+    <!-- Content on primary fills: buttons, the closest-match card, the Career family hero -->
+    <color name="pf_on_primary">#FFFFFF</color>
+    <color name="pf_on_primary_muted">#F0F9FF</color>
+    <color name="pf_on_primary_soft">#E0F2FE</color>
+    <!-- Offline banner background -->
+    <color name="pf_banner">#0C4A6E</color>
+    <!-- Lightest route on the Welcome map, and untravelled route dots -->
+    <color name="pf_route_light">#BAE6FD</color>
+    <!-- Faint grid on the Welcome map -->
+    <color name="pf_grid">#EEF6FC</color>
+    <!-- Check icon on green "you have this skill" chips -->
+    <color name="pf_green_icon">#15803D</color>
+    <!-- Disc behind the app icon on the Android 12+ splash screen -->
+    <color name="pf_splash_icon_bg">#FFFFFF</color>
     <!-- Unselected radio ring (Draft 3 About screen) -->
     <color name="pf_ring">#94A3B8</color>
     <!-- Press ripples: primary at 12% on light surfaces, white at 20% on primary -->

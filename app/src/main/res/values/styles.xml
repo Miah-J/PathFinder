@@ -29,7 +29,7 @@
         <item name="android:fontFamily">@font/space_grotesk_bold</item>
         <item name="fontFamily">@font/space_grotesk_bold</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:textColor">@color/pf_primary</item>
+        <item name="android:textColor">@color/pf_accent</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:letterSpacing">-0.02</item>
     </style>
@@ -57,7 +57,7 @@
         <item name="android:fontFamily">@font/dm_sans_semibold</item>
         <item name="fontFamily">@font/dm_sans_semibold</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/pf_primary</item>
+        <item name="android:textColor">@color/pf_accent</item>
     </style>
 
     <!-- Text appearances for Material components (chips, nav, fields draw text themselves) -->
@@ -144,7 +144,7 @@
         <item name="android:minHeight">@dimen/pf_touch</item>
         <item name="android:paddingStart">0dp</item>
         <item name="android:paddingEnd">0dp</item>
-        <item name="android:textColor">@color/pf_primary</item>
+        <item name="android:textColor">@color/pf_accent</item>
         <item name="android:fontFamily">@font/dm_sans_semibold</item>
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
@@ -177,7 +177,7 @@
         <item name="android:textColor">@color/chip_text</item>
         <item name="android:textAppearance">@style/TextAppearance.PF.Label</item>
         <item name="checkedIcon">@drawable/ic_check_chip</item>
-        <item name="checkedIconTint">@color/pf_surface</item>
+        <item name="checkedIconTint">@color/pf_on_primary</item>
         <item name="chipMinHeight">44dp</item>
         <item name="chipCornerRadius">22dp</item>
         <item name="chipStartPadding">6dp</item>
@@ -205,7 +205,7 @@
         <item name="chipStrokeWidth">0dp</item>
         <item name="android:textColor">@color/pf_ink</item>
         <item name="android:textAppearance">@style/TextAppearance.PF.Label.Small</item>
-        <item name="closeIconTint">@color/pf_primary</item>
+        <item name="closeIconTint">@color/pf_accent</item>
         <item name="closeIconSize">16dp</item>
         <item name="chipMinHeight">40dp</item>
         <item name="chipCornerRadius">20dp</item>
@@ -217,7 +217,7 @@
         <item name="chipStrokeWidth">0dp</item>
         <item name="android:textColor">@color/pf_green_ink</item>
         <item name="android:textAppearance">@style/TextAppearance.PF.Label.Semibold</item>
-        <item name="chipIconTint">@color/pf_green</item>
+        <item name="chipIconTint">@color/pf_green_icon</item>
         <item name="chipIconSize">16dp</item>
         <item name="chipCornerRadius">20dp</item>
         <item name="chipMinHeight">36dp</item>
@@ -243,7 +243,7 @@
         <item name="android:gravity">center</item>
         <item name="android:fontFamily">@font/space_grotesk_bold</item>
         <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/pf_primary</item>
+        <item name="android:textColor">@color/pf_accent</item>
     </style>
     <style name="PF.StepLabel">
         <item name="android:layout_width">wrap_content</item>

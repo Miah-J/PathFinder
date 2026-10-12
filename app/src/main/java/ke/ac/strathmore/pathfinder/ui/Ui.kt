@@ -86,8 +86,8 @@ fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String,
         v.setBackgroundResource(res)
         v.layoutParams = v.layoutParams.apply { width = size; height = size }
     }
-    h.seg1.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 1) R.color.pf_primary else R.color.pf_line))
-    h.seg2.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 2) R.color.pf_primary else R.color.pf_line))
+    h.seg1.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 1) R.color.pf_accent else R.color.pf_line))
+    h.seg2.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 2) R.color.pf_accent else R.color.pf_line))
     ViewCompat.setAccessibilityHeading(h.title, true)
     h.btnBack.setOnClickListener {
         if (!findNavController().navigateUp()) requireActivity().onBackPressedDispatcher.onBackPressed()

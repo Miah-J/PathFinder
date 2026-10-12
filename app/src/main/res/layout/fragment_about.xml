@@ -117,7 +117,7 @@
                     android:contentDescription="@string/years_more"
                     app:backgroundTint="@color/pf_primary"
                     app:icon="@drawable/ic_plus"
-                    app:iconTint="@color/pf_surface"
+                    app:iconTint="@color/pf_on_primary"
                     app:strokeWidth="0dp" />
             </LinearLayout>
 

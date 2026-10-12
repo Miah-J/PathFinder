@@ -31,10 +31,28 @@ reveal per screen, feedback motion on interaction, everything off under reduced 
 | disabled / disabled-ink | #E2EAF0 / #64748B | disabled buttons |
 Palette source: ui-ux-pro-max colour DB, "Job Board/Recruitment" (verified match).
 Rule: outlines only on things you can tap or type in; content cards use a soft blue-tinted shadow
-(`0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)`; Android: 1–2dp elevation).
+(`0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)`; Android: 3dp elevation with ink-tinted shadow).
+
+### Role tokens (Android) and dark theme
+Some colours above do two jobs (white is both the card fill and the text on blue). The app splits them into roles so
+dark mode can change one without the other. In light mode each role equals the colour it replaced.
+| Role token | Light | Dark | Use |
+|---|---|---|---|
+| bg / surface / soft / line | as above | #081620 / #132B3D / #183A52 / #27475F | screen, cards, selected/tray boxes, borders |
+| ink / muted | as above | #E2F1FB / #A3B6C4 | text |
+| primary / primary-deep | as above | #0B6FAB / #0A5C8F | **fills only** (buttons, top-match card, hero) |
+| accent | #0369A1 | #6CC6F2 | text, icons, route lines and stop rings on screen or cards |
+| on-primary / -muted / -soft | #FFFFFF / #F0F9FF / #E0F2FE | same | text and icons on primary fills |
+| banner | #0C4A6E | #15405E | offline banner |
+| route-light / grid | #BAE6FD / #EEF6FC | #2E5D7C / #1A3447 | lightest Welcome route, map grid |
+| green / green-bg / green-ink / green-icon | as above, icon #15803D | #1C8A47 / #103224 / #9BEDBB / #5ADB8E | skill chips, done steps |
+Dark mode follows the system setting (`values-night`). Every text pair meets WCAG AA (body text 7:1 or better).
+Cards separate by a lighter surface plus a 1dp line instead of shadow. The launcher icon keeps its light tile in
+both modes; the Android 12+ splash disc follows the theme.
 
 ## Type
-- Headings: **Space Grotesk** Bold (display/titles) and Medium (section titles). Body: **DM Sans** Regular/Medium/Bold.
+- Headings: **Space Grotesk** Bold (display/titles) and Medium (section titles). Body: **DM Sans** v4 (opsz 14)
+  Regular/Medium/SemiBold; SemiBold (600) wherever the reference uses 600. No DM Sans Bold.
 - Scale: hero 36 / display 30 / title 20 / number 18–40 / body 16 / small 14 / caption 13. Min 13sp.
 - Tight tracking on big headings (−0.03em), normal on body. Tabular figures for all percentages.
 - Headings balanced (no orphan last word), sentence case everywhere.

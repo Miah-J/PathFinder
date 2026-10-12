@@ -152,7 +152,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/pf_primary" />
+                        android:textColor="@color/pf_accent" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -166,7 +166,7 @@
                     app:iconGravity="end"
                     app:iconPadding="4dp"
                     app:iconSize="16dp"
-                    app:iconTint="@color/pf_primary" />
+                    app:iconTint="@color/pf_accent" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

@@ -2,5 +2,5 @@
 <!-- Current step: 14dp primary stop with a 4dp light halo -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape android:shape="oval"><solid android:color="@color/pf_line" /><size android:width="22dp" android:height="22dp" /></shape></item>
-    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp"><shape android:shape="oval"><solid android:color="@color/pf_primary" /></shape></item>
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp"><shape android:shape="oval"><solid android:color="@color/pf_accent" /></shape></item>
 </layer-list>

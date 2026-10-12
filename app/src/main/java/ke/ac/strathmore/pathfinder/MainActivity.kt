@@ -33,9 +33,10 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val lightBars = resources.getBoolean(R.bool.pf_light_bars)
         WindowInsetsControllerCompat(window, binding.root).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
@@ -92,8 +93,9 @@ class MainActivity : AppCompatActivity() {
         binding.root.setPadding(bars.left, top, bars.right, bottom)
     }
 
-    /** Dark icons on light screens; white icons while a coloured hero sits under the status bar. */
-    fun setStatusBarDarkIcons(dark: Boolean) {
-        WindowInsetsControllerCompat(window, binding.root).isAppearanceLightStatusBars = dark
+    /** White status bar icons while a coloured hero sits under the bar; otherwise the theme's usual icons. */
+    fun setStatusBarOverHero(overHero: Boolean) {
+        WindowInsetsControllerCompat(window, binding.root).isAppearanceLightStatusBars =
+            !overHero && resources.getBoolean(R.bool.pf_light_bars)
     }
 }

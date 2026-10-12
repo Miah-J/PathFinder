@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PathFinder" parent="Theme.Material3.Light.NoActionBar">
+    <!-- App theme is Theme.PathFinder; API-specific variants (values-v31) extend this base. -->
+    <style name="Base.Theme.PathFinder" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/pf_primary</item>
-        <item name="colorOnPrimary">@color/pf_surface</item>
+        <item name="colorOnPrimary">@color/pf_on_primary</item>
         <item name="colorPrimaryContainer">@color/pf_soft</item>
         <item name="colorOnPrimaryContainer">@color/pf_ink</item>
         <item name="colorSecondaryContainer">@color/pf_soft</item>
-        <item name="colorOnSecondaryContainer">@color/pf_primary</item>
+        <item name="colorOnSecondaryContainer">@color/pf_accent</item>
         <item name="colorSurface">@color/pf_surface</item>
         <item name="colorSurfaceContainer">@color/pf_surface</item>
         <item name="colorOnSurface">@color/pf_ink</item>
@@ -34,8 +35,10 @@
         <item name="textInputStyle">@style/Widget.PF.TextField</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/pf_light_bars</item>
     </style>
+
+    <style name="Theme.PathFinder" parent="Base.Theme.PathFinder" />
 
     <style name="Widget.PF.BottomNav" parent="Widget.Material3.BottomNavigationView">
         <item name="backgroundTint">@color/pf_surface</item>

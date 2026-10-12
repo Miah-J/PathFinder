@@ -50,7 +50,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:max="3"
-                        app:indicatorColor="@color/pf_primary"
+                        app:indicatorColor="@color/pf_accent"
                         app:trackColor="@color/pf_soft"
                         app:trackCornerRadius="2dp"
                         app:trackThickness="4dp" />

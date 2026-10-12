@@ -102,14 +102,14 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val dark = t > 0.5f
         if (dark != darkIcons) {
             darkIcons = dark
-            (activity as? MainActivity)?.setStatusBarDarkIcons(dark)
+            (activity as? MainActivity)?.setStatusBarOverHero(!dark)
         }
     }
 
     private fun renderSave(saved: Boolean) {
         val ctx = requireContext()
         val primary = ContextCompat.getColor(ctx, R.color.pf_primary)
-        val white = ContextCompat.getColor(ctx, R.color.pf_surface)
+        val white = ContextCompat.getColor(ctx, R.color.pf_on_primary)
         val deep = ContextCompat.getColor(ctx, R.color.pf_primary_deep)
         b.btnSave.text = getString(if (saved) R.string.saved else R.string.save)
         b.btnSave.setIconResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
@@ -235,7 +235,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     }
 
     override fun onDestroyView() {
-        (activity as? MainActivity)?.setStatusBarDarkIcons(true)
+        (activity as? MainActivity)?.setStatusBarOverHero(false)
         super.onDestroyView()
         _b = null
     }

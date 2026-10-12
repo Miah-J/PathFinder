@@ -24,8 +24,8 @@
             android:orientation="horizontal"
             android:padding="14dp"
             android:visibility="gone">
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_offline" app:tint="@color/pf_surface" />
-            <TextView style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/offline_banner" android:textColor="@color/pf_surface" />
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_offline" app:tint="@color/pf_on_primary" />
+            <TextView style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/offline_banner" android:textColor="@color/pf_on_primary" />
         </LinearLayout>
 
         <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/saved_title" />

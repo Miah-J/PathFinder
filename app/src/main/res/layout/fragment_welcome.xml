@@ -111,7 +111,7 @@
                 android:orientation="horizontal">
 
                 <LinearLayout style="@style/PF.StepItem">
-                    <TextView style="@style/PF.StepNum" android:background="@drawable/step_num_active" android:textColor="@color/pf_surface" android:text="1" />
+                    <TextView style="@style/PF.StepNum" android:background="@drawable/step_num_active" android:textColor="@color/pf_on_primary" android:text="1" />
                     <TextView style="@style/PF.StepLabel" android:text="@string/step_1" />
                 </LinearLayout>
                 <LinearLayout style="@style/PF.StepItem">

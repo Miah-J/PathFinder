@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/pf_disabled_ink" android:state_enabled="false" />
-    <item android:color="@color/pf_surface" />
+    <item android:color="@color/pf_on_primary" />
 </selector>

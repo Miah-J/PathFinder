@@ -47,7 +47,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/dm_sans_semibold"
                         android:text="@string/closest_match"
-                        android:textColor="@color/pf_soft" />
+                        android:textColor="@color/pf_on_primary_soft" />
 
                     <TextView
                         android:id="@+id/name"
@@ -57,7 +57,7 @@
                         android:layout_marginTop="4dp"
                         android:letterSpacing="-0.023"
                         android:lineSpacingMultiplier="1"
-                        android:textColor="@color/pf_surface"
+                        android:textColor="@color/pf_on_primary"
                         android:textSize="26sp" />
                 </LinearLayout>
 
@@ -69,7 +69,7 @@
                     android:layout_marginStart="10dp"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.03"
-                    android:textColor="@color/pf_surface"
+                    android:textColor="@color/pf_on_primary"
                     android:textSize="34sp" />
             </LinearLayout>
 
@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:lineSpacingMultiplier="1.35"
-                android:textColor="@color/pf_bg" />
+                android:textColor="@color/pf_on_primary_muted" />
 
             <!-- Visual affordance only: the card itself is the button -->
             <LinearLayout

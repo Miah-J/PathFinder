@@ -33,7 +33,7 @@
         android:fontFamily="@font/dm_sans_medium"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
-        android:textColor="@color/pf_primary"
+        android:textColor="@color/pf_accent"
         android:textSize="11sp"
         android:visibility="gone" />
 </LinearLayout>
