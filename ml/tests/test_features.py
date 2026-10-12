@@ -12,7 +12,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from features import EDU_COL, QUESTION_COLS, YEARS_COL, build_all_questions_matrix, load_survey, to_family
+from features import (EDU_COL, QUESTION_COLS, YEARS_COL, build_all_questions_matrix, load_survey, to_family,
+                      to_family_multiselect)
 
 SURVEY_COLUMNS = ["ResponseId", "DevType", EDU_COL, YEARS_COL, "LanguageHaveWorkedWith", "DatabaseHaveWorkedWith",
                   "PlatformHaveWorkedWith", "WebframeHaveWorkedWith"]
@@ -159,3 +160,49 @@ def test_years_are_clipped_and_missing_years_take_the_median(tmp_path):
     df, asked = load_survey(path, 2025)
     X = build_all_questions_matrix(df, {2025: asked})
     assert X[YEARS_COL].tolist() == [0.0, 50.0, 10.0, 10.0]   # median of 0, 10, 51 is 10
+
+
+def test_multiselect_keeps_single_family_only():
+    # 2021 and 2022 let people tick several roles. Keep a respondent only if every role maps to one family.
+    assert to_family_multiselect("Developer, front-end;Developer, back-end;Developer, full-stack") == "Web Developer"
+    assert to_family_multiselect("Developer, mobile") == "Mobile Developer"
+    assert to_family_multiselect("Developer, mobile;Developer, back-end") is None       # two families
+    assert to_family_multiselect("Developer, back-end;Student") is None                 # a role outside the six
+    assert to_family_multiselect("Developer, back-end;Developer, QA or test") is None   # an excluded role
+    assert to_family_multiselect("") is None
+    assert to_family_multiselect(float("nan")) is None
+
+
+def test_load_survey_uses_multiselect_roles_before_2023(tmp_path):
+    path = write_survey(tmp_path, "survey_2022.csv", [
+        row(1, devtype="Developer, back-end;Developer, front-end"),
+        row(2, devtype="Developer, mobile;Developer, back-end"),
+        row(3, devtype="Engineer, data;Data scientist or machine learning specialist"),
+    ], extra_cols=["ToolsTechHaveWorkedWith"])
+    df, _ = load_survey(path, 2022)
+    assert dict(zip(df["ResponseId"], df["family"])) == {1: "Web Developer", 3: "Data/AI"}
+
+
+def test_edlevel_2021_2022_wording_maps_to_the_merged_2023_on_wording(tmp_path):
+    path = write_survey(tmp_path, "survey_2022.csv", [
+        row(1, **{EDU_COL: "Other doctoral degree (Ph.D., Ed.D., etc.)"}),
+        row(2, **{EDU_COL: "Professional degree (JD, MD, etc.)"}),
+    ], extra_cols=["ToolsTechHaveWorkedWith"])
+    df, _ = load_survey(path, 2022)
+    assert set(df[EDU_COL]) == {"Professional degree (JD, MD, Ph.D, Ed.D, etc.)"}
+
+
+def test_options_renamed_since_2022_share_one_column(tmp_path):
+    p25 = write_survey(tmp_path, "survey_2025.csv", [
+        row(1, PlatformHaveWorkedWith="Amazon Web Services (AWS)", WebframeHaveWorkedWith="React",
+            LanguageHaveWorkedWith="Bash/Shell (all shells)")])
+    p22 = write_survey(tmp_path, "survey_2022.csv", [
+        row(2, devtype="Developer, back-end", PlatformHaveWorkedWith="AWS", WebframeHaveWorkedWith="React.js",
+            LanguageHaveWorkedWith="Bash/Shell")], extra_cols=["ToolsTechHaveWorkedWith"])
+    d25, a25 = load_survey(p25, 2025)
+    d22, a22 = load_survey(p22, 2022)
+    X = build_all_questions_matrix(pd.concat([d25, d22], ignore_index=True), {2025: a25, 2022: a22})
+    for column in ("PlatformHaveWorkedWith_Amazon Web Services (AWS)", "WebframeHaveWorkedWith_React",
+                   "LanguageHaveWorkedWith_Bash/Shell (all shells)"):
+        assert X[column].tolist() == [1.0, 1.0], column
+    assert not [c for c in X.columns if c.endswith(("_AWS", "_React.js", "_Bash/Shell"))]

@@ -139,7 +139,8 @@ seed 42, as in 4a. Training years are stacked; a question a year did not ask is 
 The 2025 and 2024 surveys are each split 80/20, stratified on family (seed 42), and scored on their own test rows.
 2023 has no test set, so all its rows train the model. The 2025 test rows are the same 6,032 rows `train.py` holds out
 (checked by `ResponseId`). Usable rows: 2025 30,159; 2024 43,760; 2023 61,315. The all-questions matrix has 266
-features (152 are options 2025 asked). Variants B, C1 and C0.5 train on 120,450 rows; "older" means 2023 and 2024.
+features (152 are options 2025 asked). Variants B, C1 and C0.5 train on 120,450 rows; "older" means 2023 and 2024
+(2021 and 2022 for variant D).
 
 | Variant | Train rows | 2025 test: Acc | Macro F1 | Top-3 | 2024 test: Acc | Macro F1 | Top-3 |
 |---|---|---|---|---|---|---|---|
@@ -147,6 +148,7 @@ features (152 are options 2025 asked). Variants B, C1 and C0.5 train on 120,450 
 | B: 2023–25, 2025 questions, older ×0.5 | 120,450 | 72.8% | 0.505 | 94.2% | 76.8% | 0.574 | 96.8% |
 | C1: 2023–25, all questions, older ×1.0 | 120,450 | 72.6% | 0.499 | 93.7% | **78.3%** | **0.615** | 97.4% |
 | **C0.5: 2023–25, all questions, older ×0.5 (winner)** | 120,450 | 72.7% | 0.496 | 93.8% | 78.2% | 0.612 | **97.6%** |
+| D: C0.5 plus 2021–22 single-family rows (not adopted) | 173,836 | 72.6% | 0.503 | 94.3% | 77.9% | 0.613 | 97.3% |
 | Majority baseline (Web Developer) | | 68.9% (n = 6,032) | | | 72.1% (n = 8,752) | | |
 
 Per-family F1 on the 2024 test rows, and accuracy in the 0–2 years coding band (the weakest band):
@@ -157,6 +159,7 @@ Per-family F1 on the 2024 test rows, and accuracy in the 0–2 years coding band
 | B | 0.87 | 0.56 | 0.44 | 0.53 | 0.66 | 0.38 | 77.6% | 57.3% |
 | C1 | 0.87 | 0.63 | 0.45 | 0.54 | 0.68 | 0.52 | 80.9% | 59.0% |
 | C0.5 | 0.87 | 0.63 | 0.45 | 0.54 | 0.68 | 0.50 | 80.9% | 57.3% |
+| D | 0.87 | 0.63 | 0.47 | 0.54 | 0.69 | 0.48 | 78.7% | 59.0% |
 
 **Gate** (plan D1: against A, 2024 macro F1 at least +0.02 and 2025 accuracy at most 0.5 pt lower; of the passing
 variants the higher 2024 macro F1 wins; if none passes, B ships):
@@ -172,6 +175,18 @@ difference. Choosing between two weights on the test rows is a small selection e
 both test sets. A is not identical to the 4a row (73.0% / 0.496 / 93.7%) although it uses the same 152 features: the
 value that fills a missing YearsCode is the median of all three years (12, not 14 as in 2025 alone) and the columns are
 in a different order, and either can move HGB by a few tenths of a point.
+
+**Variant D (stretch): add the 2021 and 2022 surveys** (official archive; `survey_2021.csv` 81,101,949 bytes,
+`survey_2022.csv` 108,829,270 bytes, SHA-256 in `ml/README.md`). Both years let respondents tick several roles, so a
+respondent is kept only if every ticked role maps to the same family (`to_family_multiselect`). That leaves 28,359 of
+83,439 rows in 2021 and 25,027 of 73,268 in 2022, and only 195 and 175 Game/Graphics rows, because game developers
+usually tick other roles too. Education wording and a few option names are mapped to the 2023–25 wording (for example
+"React.js" → "React", "AWS" → "Amazon Web Services (AWS)"); the old rows weigh ×0.5 like 2023 and 2024.
+Rule: adopt D only if it adds at least 0.01 macro F1 on the 2024 test rows and keeps 2025 accuracy within 0.5 pt of
+the winner.
+- D vs C0.5: 2024 macro F1 +0.001, 2025 accuracy −0.17 pt → **not adopted**. The extra 53,386 rows lift DevOps/Cloud and
+  Mobile slightly on 2024 (0.45 → 0.47, 0.68 → 0.69) but cost Game/Graphics (0.50 → 0.48) and 0–2 years accuracy on
+  2024 (80.9% → 78.7%), and the headline numbers do not move. The final model trains on 2023–2025 only.
 
 ## 5. Family mapping (final, checked against the 2025 DevType strings, 13 Oct 2026)
 | Family label (must match careers.json) | 2025 DevType values | Rows |

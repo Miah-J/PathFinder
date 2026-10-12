@@ -1,16 +1,18 @@
 """Task A1: does training on several survey years and every question beat the 2025-only model?
 
 Run from ml/ (a few minutes):
-    .venv/Scripts/python experiments/all_questions.py
+    .venv/Scripts/python experiments/all_questions.py                       # variants A, B, C1, C0.5 and the gate
+    .venv/Scripts/python experiments/all_questions.py --with-2021-2022      # also variant D (needs survey_2021/2022.csv)
 
 Variants (HistGradientBoosting + sqrt class weights, seed 42; "older" = every year before 2025):
     A     2025 only, 2025's questions                       what the shipped model does today
     B     2023-25, 2025's questions, older rows x0.5        the fallback if no all-questions variant passes the gate
     C1    2023-25, every question, older rows x1.0          a question a year did not ask is NaN, not 0
     C0.5  2023-25, every question, older rows x0.5
+    D     the gate winner plus the 2021-22 rows             single-family respondents only; adopted only if it helps
 
-Every year is split 80/20, stratified on family, seed 42. Test sets are the 2025 and 2024 test rows. 2023 has no
-test set, so all its rows are training rows. The 2025 split reproduces train.py's test rows exactly (checked below).
+Every year is split 80/20, stratified on family, seed 42. Test sets are the 2025 and 2024 test rows. 2023 (and 2021-22) have no
+test set, so all their rows are training rows. The 2025 split reproduces train.py's test rows exactly (checked below).
 The gate, set in the plan (D1): on the 2024 test rows macro F1 must be >= 0.02 above A, and on the 2025 test rows accuracy
 must be at most 0.5 pt below A. Of the variants that pass, the one with the higher 2024 macro F1 wins; if none passes, B ships.
 """
@@ -30,10 +32,12 @@ from sklearn.model_selection import train_test_split
 from features import FAMILIES, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, to_family
 from train import MIN_POSITIVES, SEED, sqrt_weights
 
-SURVEY_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
+SURVEY_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv",
+                2022: "survey_2022.csv", 2021: "survey_2021.csv"}
 TEST_YEARS = (2025, 2024)
 GATE_MACRO_F1_GAIN = 0.02    # on the 2024 test rows
 GATE_ACCURACY_DROP = 0.005   # on the 2025 test rows
+ADOPT_D_MACRO_F1_GAIN = 0.01  # variant D, on the 2024 test rows
 TOLERANCE = 1e-9             # so a difference of exactly 0.02 or 0.005 is not lost to float rounding
 
 
@@ -187,6 +191,7 @@ def print_baselines(results):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
+    ap.add_argument("--with-2021-2022", action="store_true", help="also run variant D (stretch)")
     args = ap.parse_args()
 
     print("Loading 2025, 2024, 2023")
@@ -198,6 +203,21 @@ def main():
     winner, lines = choose_winner(results)
     print("\nD1 gate")
     print("\n".join(lines))
+
+    if args.with_2021_2022:
+        wv = winner["variant"]
+        print(f"\nVariant D = {wv.name} plus 2021-22 rows (older x{wv.older_weight})")
+        data_d = Data(args.data_dir, BASE_YEARS + (2022, 2021))
+        d = Variant("D", f"{wv.label} + 2021-22", BASE_YEARS + (2022, 2021), wv.questions, wv.older_weight)
+        d_result = run_variant(data_d, d)
+        f1_gain = d_result[2024]["macro_f1"] - winner[2024]["macro_f1"]
+        acc_change = d_result[2025]["accuracy"] - winner[2025]["accuracy"]
+        adopt = f1_gain >= ADOPT_D_MACRO_F1_GAIN - TOLERANCE and acc_change >= -GATE_ACCURACY_DROP - TOLERANCE
+        print(f"D vs {wv.name}: 2024 macro F1 {f1_gain:+.3f} (need >= +{ADOPT_D_MACRO_F1_GAIN:.2f}); "
+              f"2025 accuracy {acc_change * 100:+.2f} pt (need >= -{GATE_ACCURACY_DROP * 100:.1f}) "
+              f"-> {'ADOPT D' if adopt else 'keep ' + wv.name}")
+        if adopt:
+            winner = d_result
 
     wv = winner["variant"]
     print(f"\nFINAL: variant {wv.name} - {wv.label} (questions={wv.questions}, older-weight={wv.older_weight}, "

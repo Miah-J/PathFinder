@@ -53,6 +53,18 @@ def to_family(devtype):
     return None
 
 
+def to_family_multiselect(devtype):
+    """Family of a respondent who could tick several roles (2021, 2022), or None.
+
+    Kept only when every ticked role maps to the same family; one role outside the six families, or two families,
+    drops the respondent. This favours specialists, which is what a skill profile can identify.
+    """
+    if not isinstance(devtype, str):
+        return None
+    families = {to_family(role) for role in devtype.split(";")}
+    return families.pop() if len(families) == 1 else None
+
+
 def years_numeric(series):
     s = series.replace({"Less than 1 year": 0, "More than 50 years": 51})
     return pd.to_numeric(s, errors="coerce")
@@ -85,8 +97,27 @@ def build_matrix(df, columns=None, years_median=None):
 # "asked and not ticked" (0); HistGradientBoosting handles NaN natively.
 
 # Option wording that changed between years. Keys are lower case; values are the lower-case current name.
-OPTION_ALIASES = {"ibm cloud or watson": "ibm cloud"}
-EDU_RENAMES = {"Something else": "Other (please specify):"}  # 2023/2024 wording -> 2025 wording
+OPTION_ALIASES = {
+    "ibm cloud or watson": "ibm cloud",  # 2023/2024
+    # 2021/2022 wording
+    "bash/shell": "bash/shell (all shells)",
+    "couchdb": "couch db",
+    "aws": "amazon web services (aws)",
+    "digitalocean": "digital ocean",
+    "google cloud platform": "google cloud",
+    "linode": "linode, now akamai",
+    "oracle cloud infrastructure": "oracle cloud infrastructure (oci)",
+    "react.js": "react",
+    "angular.js": "angularjs",
+    ".net core / .net 5": ".net (5+)",
+    ".net framework": ".net framework (1.0 - 4.8)",
+}
+EDU_RENAMES = {  # older wording -> 2025 wording
+    "Something else": "Other (please specify):",  # 2021-2024
+    "Other doctoral degree (Ph.D., Ed.D., etc.)": "Professional degree (JD, MD, Ph.D, Ed.D, etc.)",  # 2021/2022 split
+    "Professional degree (JD, MD, etc.)": "Professional degree (JD, MD, Ph.D, Ed.D, etc.)",           # what 2023 on merged
+}
+ROLE_MULTISELECT_THROUGH = 2022  # the role question allowed several answers up to and including this year
 _READ_COLS = {"ResponseId", "Country", TARGET_COL, EDU_COL, YEARS_COL, TOOLS_COL, *QUESTION_COLS}
 
 
@@ -105,8 +136,8 @@ def load_survey(path, year):
 
     Usable rows have a career `family` and a `year` column. The returned dict maps each question column to the set
     of options that year's respondents saw (survey spelling). A question the year did not ask has an empty set.
-    2023/2024 asked tools (Docker, npm, Unity...) separately; they are folded into the platform question, as the 2025
-    survey does itself.
+    2021-2024 asked tools (Docker, npm, Unity...) separately; they are folded into the platform question, as the 2025
+    survey does itself. 2021 and 2022 let respondents tick several roles, so they use to_family_multiselect.
     """
     df = pd.read_csv(path, usecols=lambda c: c in _READ_COLS, low_memory=False)
     if TOOLS_COL in df.columns:
@@ -121,7 +152,8 @@ def load_survey(path, year):
     # "Asked" is read from every respondent, including those dropped below: they saw the same question.
     asked = {col: {o for answer in df[col] for o in _split_options(answer)} for col in QUESTION_COLS}
 
-    df["family"] = df[TARGET_COL].map(to_family)
+    role_to_family = to_family_multiselect if year <= ROLE_MULTISELECT_THROUGH else to_family
+    df["family"] = df[TARGET_COL].map(role_to_family)
     df = df[df["family"].notna()].reset_index(drop=True)
     df["year"] = year
     return df, asked
