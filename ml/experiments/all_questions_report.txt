@@ -2,11 +2,12 @@ Loading 2025, 2024, 2023
   2025: 30,159 usable rows  {'Web Developer': 20778, 'Systems/Embedded': 3193, 'Data/AI': 2372, 'DevOps/Cloud': 1974, 'Mobile Developer': 1391, 'Game/Graphics': 451}
   2024: 43,760 usable rows  {'Web Developer': 31537, 'Systems/Embedded': 4316, 'Data/AI': 2665, 'DevOps/Cloud': 2515, 'Mobile Developer': 2021, 'Game/Graphics': 706}
   2023: 61,315 usable rows  {'Web Developer': 44551, 'Systems/Embedded': 6035, 'Data/AI': 3673, 'DevOps/Cloud': 3593, 'Mobile Developer': 2597, 'Game/Graphics': 866}
+  blank YearsCode filled with 12 (all years) or 14 (2025 only)
   features: 266 (2025 asked 152)
 2025 test rows identical to train.py's: True
 
-A     train  24,127 | 2025 test: acc 0.732 macroF1 0.496 top3 0.936 | 0-2y acc 0.556 (n=117) | F1 Web 0.84 Data 0.46 DevOps 0.39 System 0.48 Mobile 0.57 Game 0.24
-A     train  24,127 | 2024 test: acc 0.770 macroF1 0.560 top3 0.964 | 0-2y acc 0.740 (n=277) | F1 Web 0.87 Data 0.56 DevOps 0.43 System 0.51 Mobile 0.64 Game 0.35
+A     train  24,127 | 2025 test: acc 0.730 macroF1 0.496 top3 0.937 | 0-2y acc 0.564 (n=117) | F1 Web 0.84 Data 0.46 DevOps 0.38 System 0.47 Mobile 0.58 Game 0.24
+A     train  24,127 | 2024 test: acc 0.770 macroF1 0.556 top3 0.964 | 0-2y acc 0.751 (n=277) | F1 Web 0.87 Data 0.55 DevOps 0.44 System 0.51 Mobile 0.64 Game 0.32
 B     train 120,450 | 2025 test: acc 0.728 macroF1 0.505 top3 0.942 | 0-2y acc 0.573 (n=117) | F1 Web 0.84 Data 0.48 DevOps 0.39 System 0.47 Mobile 0.59 Game 0.26
 B     train 120,450 | 2024 test: acc 0.768 macroF1 0.574 top3 0.968 | 0-2y acc 0.776 (n=277) | F1 Web 0.87 Data 0.56 DevOps 0.44 System 0.53 Mobile 0.66 Game 0.38
 C1    train 120,450 | 2025 test: acc 0.726 macroF1 0.499 top3 0.937 | 0-2y acc 0.590 (n=117) | F1 Web 0.84 Data 0.46 DevOps 0.39 System 0.47 Mobile 0.57 Game 0.27
@@ -18,19 +19,20 @@ C0.5  train 120,450 | 2024 test: acc 0.782 macroF1 0.612 top3 0.976 | 0-2y acc 0
 2024 test rows: n=8,752, majority baseline (Web Developer) 0.721
 
 D1 gate
-C1    2024 macro F1 +0.055 vs A (need >= +0.02); 2025 accuracy -0.56 pt vs A (need >= -0.5) -> FAIL
-C0.5  2024 macro F1 +0.052 vs A (need >= +0.02); 2025 accuracy -0.41 pt vs A (need >= -0.5) -> PASS
-Winner: C0.5 (2023-25, all questions, older x0.5)
+C1    2024 macro F1 +0.059 vs A (need >= +0.02); 2025 accuracy -0.40 pt vs A (need >= -0.5) -> PASS
+C0.5  2024 macro F1 +0.056 vs A (need >= +0.02); 2025 accuracy -0.25 pt vs A (need >= -0.5) -> PASS
+Winner: C1 (2023-25, all questions, older x1.0) - best 2024 macro F1 of the passing variants
 
-Variant D = C0.5 plus 2021-22 rows (older x0.5)
+Variant D = C1 plus 2021-22 rows (older x1.0)
   2025: 30,159 usable rows  {'Web Developer': 20778, 'Systems/Embedded': 3193, 'Data/AI': 2372, 'DevOps/Cloud': 1974, 'Mobile Developer': 1391, 'Game/Graphics': 451}
   2024: 43,760 usable rows  {'Web Developer': 31537, 'Systems/Embedded': 4316, 'Data/AI': 2665, 'DevOps/Cloud': 2515, 'Mobile Developer': 2021, 'Game/Graphics': 706}
   2023: 61,315 usable rows  {'Web Developer': 44551, 'Systems/Embedded': 6035, 'Data/AI': 3673, 'DevOps/Cloud': 3593, 'Mobile Developer': 2597, 'Game/Graphics': 866}
   2022: 25,027 usable rows  {'Web Developer': 19404, 'Systems/Embedded': 1497, 'Mobile Developer': 1492, 'Data/AI': 1385, 'DevOps/Cloud': 1074, 'Game/Graphics': 175}
   2021: 28,359 usable rows  {'Web Developer': 21775, 'Data/AI': 1820, 'Systems/Embedded': 1789, 'Mobile Developer': 1744, 'DevOps/Cloud': 1036, 'Game/Graphics': 195}
+  blank YearsCode filled with 11 (all years) or 14 (2025 only)
   features: 275 (2025 asked 152)
-D     train 173,836 | 2025 test: acc 0.726 macroF1 0.503 top3 0.943 | 0-2y acc 0.590 (n=117) | F1 Web 0.83 Data 0.46 DevOps 0.38 System 0.48 Mobile 0.59 Game 0.27
-D     train 173,836 | 2024 test: acc 0.779 macroF1 0.613 top3 0.973 | 0-2y acc 0.787 (n=277) | F1 Web 0.87 Data 0.63 DevOps 0.47 System 0.54 Mobile 0.69 Game 0.48
-D vs C0.5: 2024 macro F1 +0.001 (need >= +0.01); 2025 accuracy -0.17 pt (need >= -0.5) -> keep C0.5
+D     train 173,836 | 2025 test: acc 0.720 macroF1 0.503 top3 0.943 | 0-2y acc 0.615 (n=117) | F1 Web 0.83 Data 0.46 DevOps 0.40 System 0.47 Mobile 0.59 Game 0.27
+D     train 173,836 | 2024 test: acc 0.776 macroF1 0.609 top3 0.973 | 0-2y acc 0.812 (n=277) | F1 Web 0.87 Data 0.63 DevOps 0.45 System 0.54 Mobile 0.68 Game 0.48
+D vs C1: 2024 macro F1 -0.007 (need >= +0.01); 2025 accuracy -0.63 pt (need >= -0.5) -> keep C1
 
-FINAL: variant C0.5 - 2023-25, all questions, older x0.5 (questions=all, older-weight=0.5, years=2025+2024+2023)
+FINAL: variant C1 - 2023-25, all questions, older x1.0 (questions=all, older-weight=1.0, years=2025+2024+2023)

@@ -162,6 +162,16 @@ def test_years_are_clipped_and_missing_years_take_the_median(tmp_path):
     assert X[YEARS_COL].tolist() == [0.0, 50.0, 10.0, 10.0]   # median of 0, 10, 51 is 10
 
 
+def test_explicit_years_median_overrides_the_median_of_the_rows(tmp_path):
+    # A 2025-only model fills a blank YearsCode with the 2025 median it saved, not with the median of the rows it is given.
+    path = write_survey(tmp_path, "survey_2025.csv", [
+        row(1, **{YEARS_COL: "2"}), row(2, **{YEARS_COL: "4"}), row(3, **{YEARS_COL: None}),
+    ])
+    df, asked = load_survey(path, 2025)
+    assert build_all_questions_matrix(df, {2025: asked})[YEARS_COL].tolist() == [2.0, 4.0, 3.0]
+    assert build_all_questions_matrix(df, {2025: asked}, years_median=14)[YEARS_COL].tolist() == [2.0, 4.0, 14.0]
+
+
 def test_multiselect_keeps_single_family_only():
     # 2021 and 2022 let people tick several roles. Keep a respondent only if every role maps to one family.
     assert to_family_multiselect("Developer, front-end;Developer, back-end;Developer, full-stack") == "Web Developer"

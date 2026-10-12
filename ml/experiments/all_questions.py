@@ -5,12 +5,14 @@ Run from ml/ (a few minutes):
     .venv/Scripts/python experiments/all_questions.py --with-2021-2022      # also variant D (needs survey_2021/2022.csv)
 
 Variants (HistGradientBoosting + sqrt class weights, seed 42; "older" = every year before 2025):
-    A     2025 only, 2025's questions                       what the shipped model does today
+    A     2025 only, 2025's questions                       the gate's reference: train.py's data and features
     B     2023-25, 2025's questions, older rows x0.5        the fallback if no all-questions variant passes the gate
     C1    2023-25, every question, older rows x1.0          a question a year did not ask is NaN, not 0
     C0.5  2023-25, every question, older rows x0.5
     D     the gate winner plus the 2021-22 rows             single-family respondents only; adopted only if it helps
 
+A fills a blank YearsCode with the median of the usable 2025 rows, exactly as train.py does; the multi-year variants fill
+with the median of all their training years (the model learns from pooled data, so it stores the pooled median).
 Every year is split 80/20, stratified on family, seed 42. Test sets are the 2025 and 2024 test rows. 2023 (and 2021-22) have no
 test set, so all their rows are training rows. The 2025 split reproduces train.py's test rows exactly (checked below).
 The gate, set in the plan (D1): on the 2024 test rows macro F1 must be >= 0.02 above A, and on the 2025 test rows accuracy
@@ -29,7 +31,8 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score, f1_score, top_k_accuracy_score
 from sklearn.model_selection import train_test_split
 
-from features import FAMILIES, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, to_family
+from features import (FAMILIES, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, to_family,
+                      years_numeric)
 from train import MIN_POSITIVES, SEED, sqrt_weights
 
 SURVEY_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv",
@@ -48,11 +51,12 @@ class Variant:
     years: tuple          # survey years whose rows are used for training
     questions: str        # "2025" = only the options 2025 asked (NaN becomes 0); "all" = every option, NaN kept
     older_weight: float   # sample-weight multiplier for rows older than 2025
+    years_fill: str = "pooled"  # blank YearsCode: "2025" = median of the 2025 usable rows (train.py), "pooled" = all years
 
 
 BASE_YEARS = (2025, 2024, 2023)
 VARIANTS = [
-    Variant("A", "2025 only, 2025 questions", (2025,), "2025", 1.0),
+    Variant("A", "2025 only, 2025 questions", (2025,), "2025", 1.0, years_fill="2025"),
     Variant("B", "2023-25, 2025 questions, older x0.5", BASE_YEARS, "2025", 0.5),
     Variant("C1", "2023-25, all questions, older x1.0", BASE_YEARS, "all", 1.0),
     Variant("C0.5", "2023-25, all questions, older x0.5", BASE_YEARS, "all", 0.5),
@@ -72,6 +76,12 @@ class Data:
         X = build_all_questions_matrix(self.df, self.asked)
         keep = [c for c in X.columns if c == YEARS_COL or X[c].sum() >= MIN_POSITIVES]  # sum() ignores NaN
         self.X = X[keep]
+        # The same matrix with a blank YearsCode filled by the 2025 median, for the 2025-only model (variant A).
+        years_code = years_numeric(self.df[YEARS_COL])
+        median_2025 = float(years_code[self.df["year"] == 2025].median())
+        self.X_2025_median = build_all_questions_matrix(self.df, self.asked, columns=keep, years_median=median_2025)
+        print(f"  blank YearsCode filled with {float(years_code.median()):g} (all years) or {median_2025:g} (2025 only)",
+              flush=True)
         self.y = self.df["family"].to_numpy()
         self.year = self.df["year"].to_numpy()
         self.train_idx = {}
@@ -86,6 +96,9 @@ class Data:
         # Columns a 2025-questions-only model may use: the options 2025 asked, plus education and years.
         self.cols_2025 = [c for c in self.X.columns if not self.X.loc[self.year == 2025, c].isna().all()]
         print(f"  features: {self.X.shape[1]} (2025 asked {len(self.cols_2025)})", flush=True)
+
+    def matrix(self, variant):
+        return self.X_2025_median if variant.years_fill == "2025" else self.X
 
     def split_matches_train_py(self, data_dir):
         """True if the 2025 test rows are exactly the rows train.py holds out of the 2025 survey."""
@@ -102,7 +115,7 @@ def fit(data, variant):
     """Train one variant; returns the model and the feature columns it uses."""
     cols = data.cols_2025 if variant.questions == "2025" else list(data.X.columns)
     train = np.concatenate([data.train_idx[y] for y in variant.years])
-    X = data.X.loc[train, cols]
+    X = data.matrix(variant).loc[train, cols]
     X = X.fillna(0.0) if variant.questions == "2025" else X
     y = data.y[train]
     weight = sqrt_weights(y) * np.where(data.year[train] == 2025, 1.0, variant.older_weight)
@@ -110,11 +123,11 @@ def fit(data, variant):
     return model, cols, len(train)
 
 
-def score(data, model, cols, questions, year, train_majority):
-    """Metrics for one test set (the held-out rows of `year`)."""
+def score(data, model, cols, variant, year, train_majority):
+    """Metrics for one test set (the held-out rows of `year`), encoded the way the variant was trained."""
     te = data.test_idx[year]
-    X = data.X.loc[te, cols]
-    X = X.fillna(0.0) if questions == "2025" else X
+    X = data.matrix(variant).loc[te, cols]
+    X = X.fillna(0.0) if variant.questions == "2025" else X
     y = data.y[te]
     proba = model.predict_proba(X)
     pred = model.classes_[proba.argmax(axis=1)]
@@ -137,7 +150,7 @@ def run_variant(data, variant):
     majority = {y: pd.Series(data.y[data.train_idx[y]]).value_counts().idxmax() for y in TEST_YEARS}
     result = {"variant": variant, "train_rows": n_train}
     for year in TEST_YEARS:
-        result[year] = score(data, model, cols, variant.questions, year, majority[year])
+        result[year] = score(data, model, cols, variant, year, majority[year])
     print_row(result)
     return result
 
