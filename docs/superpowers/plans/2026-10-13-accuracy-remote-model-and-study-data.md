@@ -131,6 +131,12 @@ App behaviour stays the original Draft 3 design:
 **Deploy:** a GitHub Actions workflow deploys `ml/` to the App Service. The model artefact is versioned in
 `ml/models/`. The server takes model updates without a new APK.
 
+**Azure account (confirmed 13 Oct 2026):** Nehemiah's Azure for Students subscription is active and signs in with his
+Strathmore Microsoft account. Sign-in details are deliberately **not** recorded here.
+- Nehemiah signs in himself with `az login` (a browser window opens).
+- Agents only run `az` commands in that signed-in session. They never type, store or ask for the password.
+- GitHub Actions deploys with a publish profile kept as a repo secret, never with a personal password.
+
 ### D3. Database – Room on the phone + Azure Database for PostgreSQL for study data
 | Option | Verdict |
 |---|---|
@@ -170,7 +176,7 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ### D6. Owners and calendar (proposal)
 | Week | Suraj (ML + API) | Nehemiah (app + infra) | Khillon (research) |
 |---|---|---|---|
-| 13–18 Oct | A1 | Task 0, C2 (Azure sign-up, provision, deploy current API), C3 | Ethics application, consent form (D4 wording), codes P01–P30 |
+| 13–18 Oct | A1 | Task 0, C2 (`az login`, provision, deploy current API), C3 | Ethics application, consent form (D4 wording), codes P01–P30 |
 | 19–25 Oct | A2, B2 | B1, B3 | Questionnaire |
 | 26 Oct–1 Nov | C1 | C4, redeploy | Book sessions via the Careers Office |
 | 2–8 Nov | D2 notebook mirrors A1–A2 | D1 end-to-end, pilot with 2–3 students | Pilot |
@@ -179,6 +185,9 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ---
 
 ## Global Constraints
+- **Secrets never go in the repo, the plan, chat or code.** That covers passwords, publish profiles, `DATABASE_URL`
+  and `STUDY_API_KEY`. They live only in App Service settings, GitHub repo secrets (`gh secret set`) or the gitignored
+  `local.properties`. Agents never type or ask for account passwords; humans sign in themselves.
 - **Android:**
   - Kotlin 2.0.21, AGP 8.7.3, Gradle 8.9 (command-line builds with `JAVA_HOME=~/.jdks/jbr-21.0.11`).
   - compileSdk/targetSdk 35, minSdk 24.
@@ -478,9 +487,13 @@ database comes from `DATABASE_URL` (default `sqlite:///study.db`) and the key fr
 
 ### Task C2: Azure – API, database and deploy pipeline
 **Files:** Create `.github/workflows/deploy-api.yml`, `ml/startup.sh`; Modify `ml/README.md`
-- [ ] **Step 1 (Nehemiah):** Activate Azure for Students with the Strathmore email; no card is needed. Note the
-  subscription's allowed regions. Prefer **South Africa North**, then the closest region the policy allows.
-- [ ] **Step 2:** Use the Azure CLI (`az login`) to provision, all in one resource group `pathfinder-rg`:
+- [x] **Azure for Students subscription active** (Nehemiah, confirmed 13 Oct 2026).
+- [ ] **Step 1 (Nehemiah):** Install the Azure CLI if needed (`winget install -e --id Microsoft.AzureCLI`) and run
+  `az login` yourself – the browser sign-in and two-step check are yours. Then the agent runs
+  `az account show --query "{name:name, state:state}"` and lists the policy's allowed regions with
+  `az policy assignment list --query "[].parameters.listOfAllowedLocations.value" -o json`.
+  Prefer **South Africa North**, then the closest allowed region.
+- [ ] **Step 2:** Provision with the Azure CLI, all in one resource group `pathfinder-rg`:
   - App Service plan B1 Linux and a Python 3.12 web app, with Always On, HTTPS only and HTTP logging off.
   - Startup command: `gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app`.
   - App settings: `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, `PATHFINDER_MODEL=models/pathfinder_model.joblib`,
