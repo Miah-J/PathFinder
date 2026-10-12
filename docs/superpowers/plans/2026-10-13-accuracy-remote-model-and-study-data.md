@@ -321,17 +321,26 @@ Both are already downloaded on Nehemiah's machine. `ml/README.md` gets the URLs 
 ```json
 { "model_version": "…", "train_rows": 104500,
   "categories": [
-    { "key": "lang", "options": [ { "name": "JavaScript", "columns": ["LanguageHaveWorkedWith"] }, "…most popular first" ] },
+    { "key": "lang", "options": [ { "name": "JavaScript", "aliases": ["js"], "columns": ["LanguageHaveWorkedWith"] },
+                                  { "name": "Bash/Shell (all shells)", "label": "Bash/Shell", "aliases": ["bash", "shell"], "columns": ["LanguageHaveWorkedWith"] }, "…most popular first" ] },
     { "key": "db",   "options": [ { "name": "Supabase", "columns": ["DatabaseHaveWorkedWith", "PlatformHaveWorkedWith"] }, "…" ] },
     { "key": "plat", "options": [ "…platforms, tools, game engines (PlatformHaveWorkedWith)" ] },
     { "key": "fw",   "options": [ "…web frameworks and libraries (WebframeHaveWorkedWith, MiscTechHaveWorkedWith)" ] } ] }
 ```
-A name under two questions is listed once, in the first category that has it, with every column it belongs to.
-`common_skills` per family is the top 10 by lift among options used by at least 15% of that family.
+- A name under two questions is listed once, in the first category that has it, with every column it belongs to.
+- `name` is always the exact survey string, and it is what the app sends.
+- `label` (optional, ≤ 24 characters) is a short display label for long survey names such as "Amazon Web Services
+  (AWS)" → "AWS".
+- `aliases` are search terms such as "js", "postgres" and "k8s".
+- Labels and aliases come from a hand-maintained `ml/catalog_labels.json` (create it), keyed by survey name.
+- `common_skills` per family is the top 10 by lift among options used by at least 15% of that family.
 
 - [ ] **Step 1: Failing tests:**
   - `test_catalog_covers_every_skill_column`: every model skill column appears exactly once as a (name, column) pair.
   - `test_option_columns_cover_shared_names`: Supabase has both columns.
+  - `test_labels_and_aliases_reference_real_options`: every key in `catalog_labels.json` is a catalog name.
+  - `test_labels_are_short`: 24 characters or fewer.
+  - `test_aliases_are_unique`: no alias points at two options.
   - `test_categories_popular_first`.
   - `test_careers_labels_equal_model_classes`.
   - `test_common_skills_are_catalog_options`.
@@ -386,15 +395,25 @@ The Gradle changes are:
 
 **Interfaces:**
 - Consumes the B1 JSON, the B2 contract, and C3's `RunEntity.modelVersion`.
-- `class SkillCatalog(json: String)`, with `categories: List<Category>` (`key`, `label`, `options: List<String>`),
-  `fun columnsOf(option: String): List<String>`, `val trainRows: Int` and `val modelVersion: String`.
-- `companion object { val education; fun educationById(id: String?) }`, which keeps the current call sites.
+- `data class SkillOption(val name: String, val label: String, val aliases: List<String>, val columns: List<String>)`.
+  `label` defaults to `name`.
+- `class SkillCatalog(json: String)` has:
+  - `categories: List<Category>`, each with `key`, `label` and `options: List<SkillOption>`, most popular first;
+  - `fun option(name: String): SkillOption?`;
+  - `fun search(query: String): List<SkillOption>`, a case-insensitive match on name, label or alias, popular first;
+  - `val trainRows: Int` and `val modelVersion: String`.
+- `companion object` keeps `education` and `educationById(id: String?)`, so current call sites still work. It adds
+  `fun visibleOptions(options: List<SkillOption>, picked: Set<String>, expanded: Boolean, limit: Int = 20): List<SkillOption>`.
+  When collapsed, it returns the first `limit` options plus any picked option beyond them, in popularity order.
 - `fun Profile.toRequest(catalog: SkillCatalog): RecommendRequest`.
 - `Repository.recommend(profile): RecommendResult(modelVersion: String, recommendations: List<Recommendation>)`.
 - OkHttp `connectTimeout(15s)` and `readTimeout(30s)`.
 
 - [ ] **Step 1: Failing JVM tests:**
   - `categoriesComeFromCatalogFile`: 4 categories with the labels "Languages", "Databases", "Tools" and "Frameworks".
+  - `searchMatchesAliases`: "js" finds JavaScript, "postgres" finds PostgreSQL, and "AWS" finds "Amazon Web Services (AWS)".
+  - `visibleOptionsKeepPickedPastCut`: a picked option at popularity rank 45 shows when collapsed; with `expanded` all show.
+  - `chipLabelIsShortButValueIsSurveyString`: "Bash/Shell (all shells)" has label "Bash/Shell", and the request carries the full name.
   - `restoredProfileDropsUnknownSkills`.
   - `sharedOptionSentUnderEveryColumn`.
   - `requestHasAllFiveQuestionKeysAndEdLevel`.
@@ -402,13 +421,23 @@ The Gradle changes are:
   - `serverErrorSurfacesAsFailure`: HTTP 500.
   - `timeoutSurfacesAsFailure`.
 - [ ] **Step 2:** Run `./gradlew testDebugUnitTest`. Expected: FAIL.
-- [ ] **Step 3:** Implement and apply the copy changes:
+- [ ] **Step 3:** Implement and apply the copy changes.
+
+  Skills screen:
+  - Each tab shows `visibleOptions(...)`, then a text button "Show all %1$d languages" (or databases, tools,
+    frameworks) in `Widget.PF.Button.Text`, which uses `pf_accent`.
+  - Search runs across all tabs through `catalog.search`. It shows the first 20 matches plus "Show all %1$d matches".
+  - Chips display `label`, and the picks tray uses `label` too. The "n picked" counts stay.
+  - This keeps `renderChips()` to about 20 views per keystroke instead of 60 or more.
+
+  Other changes:
   - the "Platforms" tab becomes **"Tools"**, and "Frameworks" also holds libraries;
   - remove the demo badge and the demo footnote;
   - the footnote becomes "Compared against %1$s developer profiles", filled from `catalog.trainRows`, and the literal
     is removed from `fragment_matching.xml`;
   - Welcome note: "Takes about a minute. Your answers are sent securely to work out your matches and aren't stored."
-  - mirror all of it in DESIGN_SPEC.
+  - mirror all of it in DESIGN_SPEC: Screens › Welcome (the note), › Skills (Tools tab, show-all, aliases, short
+    labels) and › Matching (footnote).
 - [ ] **Step 4:** Run the tests and `assembleDebug`. Expected: PASS and BUILD SUCCESSFUL.
 - [ ] **Step 5:** Check against the deployed API from C2 on an emulator:
   - a profile with Unity and C# ranks Game/Graphics in the top 3;
@@ -521,6 +550,15 @@ The Gradle changes are:
 - [ ] **Step 2:** Run `./gradlew testDebugUnitTest --tests "*StudySyncTest"`. Expected: FAIL.
 - [ ] **Step 3:** Implement. The Saved screen gets a study section, using the D5 colour roles.
 
+  Styling:
+  - The section uses `bg_card_outline`, a `PF.Title` heading and a `Widget.PF.Button.Secondary` button, matching the
+    rest of Saved.
+  - The dialog uses `MaterialAlertDialogBuilder` with a new `ThemeOverlay.PF.AlertDialog`, set as
+    `materialAlertDialogTheme` in the theme. Its positive and negative buttons use `Widget.PF.Button.Text`, which uses
+    `pf_accent`. This matters because the default `colorPrimary` button text is about 3:1 on the dark dialog surface
+    and fails AA.
+  - Check contrast in light and dark.
+
   Before joining:
   - "Taking part in the PathFinder study?"
   - Text button "Enter study code", which opens a dialog:
@@ -544,7 +582,11 @@ The Gradle changes are:
   - change the answer → the old row has `deleted = true`;
   - stop the web app → the feedback queues and arrives after a restart;
   - upgrade over a v1 install → history kept;
-  - every screen at 100% and 130% text, in light and dark mode, and with animations off.
+  - every screen at 100% and 130% text, in light and dark mode, and with animations off. On the emulator:
+    - `adb shell cmd uimode night yes` (and `no` afterwards);
+    - `adb shell settings put system font_scale 1.3` (then `1.0`);
+    - `adb shell settings put global window_animation_scale 0`, and the same for `transition_animation_scale` and
+      `animator_duration_scale` (then `1`).
 - [ ] **Step 2:** Delete the `P00` rows. Update the docs.
 - [ ] **Step 3:** Fetch and rebase on `origin/ui-polish`, run the full test suite, and open a PR into `ui-polish`
   (`gh pr create`). Message the other session.
