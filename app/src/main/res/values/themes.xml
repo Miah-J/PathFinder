@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PathFinder" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/pf_primary</item>
+        <item name="colorOnPrimary">@color/pf_surface</item>
+        <item name="colorPrimaryContainer">@color/pf_soft</item>
+        <item name="colorOnPrimaryContainer">@color/pf_ink</item>
+        <item name="colorSecondaryContainer">@color/pf_soft</item>
+        <item name="colorOnSecondaryContainer">@color/pf_primary</item>
+        <item name="colorSurface">@color/pf_surface</item>
+        <item name="colorOnSurface">@color/pf_ink</item>
+        <item name="colorOnSurfaceVariant">@color/pf_muted</item>
+        <item name="colorOutline">@color/pf_line</item>
+        <item name="android:colorBackground">@color/pf_bg</item>
+        <item name="android:windowBackground">@color/pf_bg</item>
+        <item name="android:textColorPrimary">@color/pf_ink</item>
+        <item name="android:textColorSecondary">@color/pf_muted</item>
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="fontFamily">@font/dm_sans_regular</item>
+        <item name="materialButtonStyle">@style/Widget.PF.Button</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

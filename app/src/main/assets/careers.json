@@ -1,0 +1,102 @@
+{
+  "_note": "Static content for the six career families. Keys in 'label' must match the labels the trained model returns. 'common_skills' uses the exact Stack Overflow survey option names. Edit freely; no rebuild of the model needed.",
+  "families": [
+    {
+      "label": "Data/AI",
+      "name": "Data & AI",
+      "description": "People in this family collect, clean and store data, look for patterns in it, and build models that make predictions.",
+      "roles": [
+        { "name": "Data analyst", "desc": "Turns data into reports and dashboards that people act on." },
+        { "name": "Data engineer", "desc": "Builds the pipelines and databases that data flows through." },
+        { "name": "Data scientist", "desc": "Uses statistics and models to answer real questions." },
+        { "name": "Machine learning engineer", "desc": "Trains models and puts them inside products." }
+      ],
+      "common_skills": ["Python", "SQL", "R", "PostgreSQL", "Microsoft SQL Server", "MongoDB", "Amazon Web Services (AWS)", "Google Cloud", "Microsoft Azure", "FastAPI", "Flask"],
+      "gap_notes": {
+        "R": "Often used alongside Python for statistics",
+        "Google Cloud": "Common home for data and machine learning work",
+        "Amazon Web Services (AWS)": "Most data jobs run on a cloud platform",
+        "FastAPI": "Used to serve models to apps"
+      }
+    },
+    {
+      "label": "Web Developer",
+      "name": "Web development",
+      "description": "Front-end, back-end and full-stack developers build the websites and web apps people use every day.",
+      "roles": [
+        { "name": "Front-end developer", "desc": "Builds the parts of a website people see and click." },
+        { "name": "Back-end developer", "desc": "Builds the servers, APIs and databases behind a site." },
+        { "name": "Full-stack developer", "desc": "Works on both the front end and the back end." }
+      ],
+      "common_skills": ["JavaScript", "TypeScript", "HTML/CSS", "PHP", "SQL", "React", "Node.js", "Express", "Next.js", "Angular", "Vue.js", "Laravel", "Django", "MySQL", "PostgreSQL", "Vercel", "Netlify"],
+      "gap_notes": {
+        "TypeScript": "Most new web projects use it",
+        "React": "The most common front-end library",
+        "Node.js": "Runs JavaScript on the server"
+      }
+    },
+    {
+      "label": "DevOps/Cloud",
+      "name": "DevOps & cloud",
+      "description": "DevOps, cloud and site reliability engineers keep systems running, automate releases and look after infrastructure.",
+      "roles": [
+        { "name": "DevOps engineer", "desc": "Automates how software is built, tested and released." },
+        { "name": "Cloud engineer", "desc": "Designs and runs systems on cloud platforms." },
+        { "name": "Site reliability engineer", "desc": "Keeps services fast and available." },
+        { "name": "System administrator", "desc": "Looks after servers, networks and accounts." }
+      ],
+      "common_skills": ["Bash/Shell", "Python", "Go", "Amazon Web Services (AWS)", "Microsoft Azure", "Google Cloud", "Cloudflare", "PostgreSQL", "Redis"],
+      "gap_notes": {
+        "Bash/Shell": "Everyday tool for automating servers",
+        "Go": "Used for many infrastructure tools",
+        "Amazon Web Services (AWS)": "The most widely used cloud platform"
+      }
+    },
+    {
+      "label": "Systems/Embedded",
+      "name": "Systems & embedded",
+      "description": "Embedded, desktop and hardware engineers write software that runs close to the machine, from devices to desktop apps.",
+      "roles": [
+        { "name": "Embedded developer", "desc": "Writes software for devices and electronics." },
+        { "name": "Desktop application developer", "desc": "Builds programs that run on Windows, macOS or Linux." },
+        { "name": "Hardware engineer", "desc": "Designs and tests physical computing parts." }
+      ],
+      "common_skills": ["C", "C++", "Rust", "C#", "Python", "Bash/Shell", "SQLite"],
+      "gap_notes": {
+        "C": "The base language for most embedded work",
+        "C++": "Used for performance-heavy software",
+        "Rust": "A safer modern option for systems work"
+      }
+    },
+    {
+      "label": "Mobile Developer",
+      "name": "Mobile development",
+      "description": "Mobile developers build the apps people use on Android and iPhone, often working closely with designers and back-end teams.",
+      "roles": [
+        { "name": "Android developer", "desc": "Builds apps for Android phones, often in Kotlin." },
+        { "name": "iOS developer", "desc": "Builds apps for iPhone and iPad." },
+        { "name": "Cross-platform developer", "desc": "Builds one app for both, with Flutter or React Native." }
+      ],
+      "common_skills": ["Kotlin", "Java", "Dart", "JavaScript", "TypeScript", "Firebase", "Firebase Realtime Database", "SQLite", "React"],
+      "gap_notes": {
+        "Kotlin": "The main language for Android",
+        "Dart": "Used with Flutter for cross-platform apps",
+        "Firebase": "A common back end for mobile apps"
+      }
+    },
+    {
+      "label": "Game/Graphics",
+      "name": "Game & graphics",
+      "description": "Game and graphics developers build games, game engines and visual tools.",
+      "roles": [
+        { "name": "Game developer", "desc": "Builds gameplay, tools and systems for games." },
+        { "name": "Graphics programmer", "desc": "Works on rendering, shaders and visual effects." }
+      ],
+      "common_skills": ["C#", "C++", "C", "Python", "JavaScript"],
+      "gap_notes": {
+        "C#": "Used with the Unity game engine",
+        "C++": "Used with Unreal Engine and most game engines"
+      }
+    }
+  ]
+}

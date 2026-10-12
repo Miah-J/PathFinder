@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PathFinder v3 – Data and AI</title>
+<script src="./support.js"></script>
+<script src="/_blob/422580f46c69d7b370b59a0fb9b4e1bd"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#0C4A6E}
+h1,h2{text-wrap:balance}
+p{text-wrap:pretty}
+body{font-variant-numeric:tabular-nums}
+@media (hover:hover){.tap:hover{filter:brightness(.96)}}
+.tap{transition:transform .12s ease-out, background-color .15s ease-out}
+.tap:active{transform:scale(.97)}
+a:focus-visible,button:focus-visible{outline:3px solid #0369A1;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.tap{transition:none}.tap:active{transform:none}}
+</style>
+</helmet>
+<div data-root="family" style="width: 390px; height: 844px; box-sizing: border-box; background: #F0F9FF; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #0C4A6E; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 28px; padding-bottom: 36px">
+    <div style="background: #0369A1; color: #FFFFFF; padding: 48px 24px 28px 24px; border-radius: 0 0 28px 28px; display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <a href="RouteMatches.dc.html" aria-label="Back to matches" class="tap" style="width: 44px; height: 44px; border-radius: 14px; background: #0B5E8E; display: flex; align-items: center; justify-content: center; text-decoration: none">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+        </a>
+        <button onClick="{{toggleSave}}" aria-pressed="{{savePressed}}" class="tap" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px; border: none; background: {{saveBg}}; color: {{saveFg}}; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">
+          <svg data-save-icon="" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="{{saveFill}}" stroke="{{saveFg}}" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>
+          <span>{{saveLabel}}</span>
+        </button>
+      </div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 14px; font-weight: 600; color: #E0F2FE">Your closest match</span>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 38px; line-height: 1; letter-spacing: -1.3px; font-weight: 700">Data &amp; AI</h1>
+        </div>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; letter-spacing: -1.2px; font-weight: 700">64%</span>
+      </div>
+      <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #F0F9FF">People in this family collect, clean and store data, look for patterns in it, and build models that make predictions.</p>
+      <sc-if value="{{saved}}" hint-placeholder-val="{{false}}">
+        <span role="status" style="font-size: 14px; font-weight: 600; color: #E0F2FE">Saved. It will be in Saved, even offline.</span>
+      </sc-if>
+    </div>
+
+    <section style="padding: 0 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -0.3px; font-weight: 600">Common roles in this family</h2>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 8px">
+        <div aria-hidden="true" style="position: absolute; left: 11px; top: 22px; bottom: 22px; width: 3px; border-radius: 2px; background: #BAE6FD"></div>
+        <sc-for list="{{roles}}" as="r" hint-placeholder-count="4">
+          <div style="position: relative; display: flex; align-items: flex-start; gap: 14px">
+            <span style="width: 25px; display: flex; justify-content: center; padding-top: 16px; flex-shrink: 0"><span style="width: 14px; height: 14px; border-radius: 7px; background: #FFFFFF; border: 3px solid #0369A1; box-sizing: border-box"></span></span>
+            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 3px; padding: 12px 16px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)">
+              <span style="font-size: 16px; font-weight: 600">{{r.name}}</span>
+              <span style="font-size: 14px; line-height: 1.45; color: #475569">{{r.desc}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="padding: 0 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -0.3px; font-weight: 600">Why it fits you</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">These skills from your profile are common in this family.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{have}}" as="h" hint-placeholder-count="3">
+          <span style="display: flex; align-items: center; gap: 6px; padding: 9px 14px 9px 10px; border-radius: 999px; background: #DCFCE7; color: #14532D; font-size: 15px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{h}}</span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="padding: 0 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -0.3px; font-weight: 600">Skills to build next</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Common in this family but not in your profile yet.</p>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{gaps}}" as="g" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #FFFFFF; border: 1.5px dashed #7DB9DB">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; font-weight: 600">{{g.name}}</span>
+              <span style="font-size: 13px; color: #475569">{{g.why}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section aria-live="polite" style="margin: 0 24px; padding: 20px; border-radius: 20px; background: #FFFFFF; border: 1px solid #BAE6FD; display: flex; flex-direction: column; gap: 14px">
+      <sc-if value="{{asking}}" hint-placeholder-val="{{true}}">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Does this match feel right?</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <button onClick="{{voteYes}}" class="tap" style="height: 52px; border-radius: 14px; border: 1.5px solid #BAE6FD; background: #F0F9FF; font-family: inherit; font-size: 15px; font-weight: 600; color: #0C4A6E; cursor: pointer">Yes, it fits</button>
+          <button onClick="{{voteNo}}" class="tap" style="height: 52px; border-radius: 14px; border: 1.5px solid #BAE6FD; background: #F0F9FF; font-family: inherit; font-size: 15px; font-weight: 600; color: #0C4A6E; cursor: pointer">Not really</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{askWhy}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">What feels off?</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{reasons}}" as="o" hint-placeholder-count="3">
+            <button onClick="{{o.pick}}" class="tap" style="min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid #BAE6FD; background: #F0F9FF; font-family: inherit; font-size: 15px; font-weight: 500; color: #0C4A6E; text-align: left; cursor: pointer">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{answered}}" hint-placeholder-val="{{false}}">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Thanks, that's recorded</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">{{thanks}}</p>
+        <button onClick="{{undo}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: none; background: transparent; font-family: inherit; font-size: 15px; font-weight: 600; color: #0369A1; cursor: pointer; text-decoration: underline">Change my answer</button>
+      </sc-if>
+    </section>
+
+    <section style="margin: 0 24px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Talk it through</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why.</p>
+      <sc-if value="{{notShared}}" hint-placeholder-val="{{true}}">
+        <button onClick="{{share}}" class="tap" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 52px; border-radius: 14px; border: 1.5px solid #0369A1; background: transparent; color: #0369A1; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="M7 8l5-5 5 5"></path><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+          <span>Share summary</span>
+        </button>
+      </sc-if>
+      <sc-if value="{{shared}}" hint-placeholder-val="{{false}}">
+        <div role="status" style="display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: #DCFCE7; color: #14532D; font-size: 15px; font-weight: 600">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+          <span>Summary ready. Pick an app to send it.</span>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { saved: false, vote: null, reason: null, shared: false };
+  }
+  pop() {
+    const g = window.gsap;
+    const el = document.querySelector('[data-root="family"] [data-save-icon]');
+    if (!g || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    g.fromTo(el, { scale: 0.6, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.35, ease: 'back.out(3)', overwrite: true });
+  }
+  renderVals() {
+    const s = this.state.saved;
+    const v = this.state.vote;
+    const r = this.state.reason;
+    const reasonLabels = ['I would not enjoy this work', 'I am missing too many of the skills', 'These jobs seem hard to find in Kenya', 'Something else'];
+    let thanks = 'Your answer helps us measure how well PathFinder works for students here.';
+    if (v === 'no' && r) { thanks = 'Noted: "' + r + '". Answers like this show us where the model misses for Kenyan students.'; }
+    return {
+      saved: s,
+      savePressed: s ? 'true' : 'false',
+      saveLabel: s ? 'Saved' : 'Save',
+      saveBg: s ? '#FFFFFF' : '#0B5E8E',
+      saveFg: s ? '#0369A1' : '#FFFFFF',
+      saveFill: s ? '#0369A1' : 'none',
+      toggleSave: () => { this.setState({ saved: !s }); this.pop(); },
+      roles: [
+        { name: 'Data analyst', desc: 'Turns data into reports and dashboards that people act on.' },
+        { name: 'Data engineer', desc: 'Builds the pipelines and databases that data flows through.' },
+        { name: 'Data scientist', desc: 'Uses statistics and models to answer real questions.' },
+        { name: 'Machine learning engineer', desc: 'Trains models and puts them inside products.' }
+      ],
+      have: ['Python', 'SQL', 'PostgreSQL'],
+      gaps: [
+        { name: 'Jupyter', why: 'Everyday tool for data work' },
+        { name: 'A cloud platform', why: 'AWS or Google Cloud host most data jobs' },
+        { name: 'R', why: 'Often used alongside Python for statistics' }
+      ],
+      asking: v === null,
+      askWhy: v === 'no' && r === null,
+      answered: v === 'yes' || (v === 'no' && r !== null),
+      reasons: reasonLabels.map((l) => ({ label: l, pick: () => this.setState({ reason: l }) })),
+      voteYes: () => this.setState({ vote: 'yes' }),
+      voteNo: () => this.setState({ vote: 'no' }),
+      undo: () => this.setState({ vote: null, reason: null }),
+      thanks,
+      shared: this.state.shared,
+      notShared: !this.state.shared,
+      share: () => this.setState({ shared: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

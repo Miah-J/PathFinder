@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PathFinder v3 – About you</title>
+<script src="./support.js"></script>
+<script src="/_blob/422580f46c69d7b370b59a0fb9b4e1bd"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#0C4A6E}
+h1,h2{text-wrap:balance}
+p{text-wrap:pretty}
+body{font-variant-numeric:tabular-nums}
+@media (hover:hover){.tap:hover{filter:brightness(.96)}}
+.tap{transition:transform .12s ease-out, background-color .15s ease-out}
+.tap:active{transform:scale(.97)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0369A1;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.tap{transition:none}.tap:active{transform:none}}
+</style>
+</helmet>
+<div data-root="about" style="width: 390px; height: 844px; box-sizing: border-box; background: #F0F9FF; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #0C4A6E; display: flex; flex-direction: column">
+  <div style="padding: 48px 24px 0 24px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a href="RouteWelcome.dc.html" aria-label="Back" class="tap" style="width: 44px; height: 44px; border-radius: 14px; background: #FFFFFF; border: 1px solid #BAE6FD; display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0C4A6E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </a>
+      <div role="img" aria-label="Step 1 of 3: About you" style="flex-grow: 1; display: flex; align-items: center">
+        <span style="width: 14px; height: 14px; border-radius: 7px; background: #0369A1; box-shadow: 0 0 0 4px #BAE6FD; flex-shrink: 0"></span>
+        <span style="flex-grow: 1; height: 4px; background: #BAE6FD"></span>
+        <span style="width: 12px; height: 12px; border-radius: 6px; border: 3px solid #BAE6FD; box-sizing: border-box; background: #FFFFFF; flex-shrink: 0"></span>
+        <span style="flex-grow: 1; height: 4px; background: #BAE6FD"></span>
+        <span style="width: 12px; height: 12px; border-radius: 6px; border: 3px solid #BAE6FD; box-sizing: border-box; background: #FFFFFF; flex-shrink: 0"></span>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 14px; font-weight: 600; color: #0369A1">Step 1 of 3</span>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; line-height: 1.1; letter-spacing: -0.9px; font-weight: 700">Start with where you are now</h1>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1; overflow-y: auto; padding: 24px 24px 24px 24px; display: flex; flex-direction: column; gap: 28px">
+    <fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px">
+      <legend style="padding: 0 0 10px 0; font-size: 15px; font-weight: 600; color: #0C4A6E">Highest education completed</legend>
+      <div style="background: #FFFFFF; border: 1px solid #BAE6FD; border-radius: 20px; overflow: hidden">
+        <sc-for list="{{edu}}" as="item" hint-placeholder-count="5">
+          <button onClick="{{item.pick}}" aria-pressed="{{item.pressed}}" style="width: 100%; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: none; border-top: {{item.divider}}; background: {{item.bg}}; font-family: inherit; font-size: 16px; font-weight: {{item.weight}}; color: #0C4A6E; text-align: left; cursor: pointer; transition: background-color .15s ease-out">
+            <sc-if value="{{item.selected}}" hint-placeholder-val="{{false}}">
+              <span style="width: 22px; height: 22px; border-radius: 11px; background: #0369A1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+            </sc-if>
+            <sc-if value="{{item.unselected}}" hint-placeholder-val="{{true}}">
+              <span style="width: 22px; height: 22px; border-radius: 11px; border: 2px solid #94A3B8; box-sizing: border-box; flex-shrink: 0"></span>
+            </sc-if>
+            <span>{{item.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </fieldset>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span id="years-label" style="font-size: 15px; font-weight: 600">Years spent coding</span>
+      <div role="group" aria-labelledby="years-label" style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border: 1px solid #BAE6FD; border-radius: 20px; padding: 12px 12px 12px 20px">
+        <div style="display: flex; align-items: baseline; gap: 6px; overflow: hidden">
+          <span data-years="" aria-live="polite" style="display: inline-block; font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -1px">{{years}}</span>
+          <span style="font-size: 15px; color: #475569">{{yearsLabel}}</span>
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button onClick="{{dec}}" aria-label="One year fewer" class="tap" style="width: 48px; height: 48px; border-radius: 14px; border: 1px solid #BAE6FD; background: #F0F9FF; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0C4A6E" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg></button>
+          <button onClick="{{inc}}" aria-label="One year more" class="tap" style="width: 48px; height: 48px; border-radius: 14px; border: none; background: #0369A1; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button>
+        </div>
+      </div>
+      <div role="group" aria-label="Quick picks for years coding" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="6">
+          <button onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" aria-label="{{p.aria}}" class="tap" style="min-width: 48px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{p.label}}</button>
+        </sc-for>
+      </div>
+      <span style="font-size: 14px; line-height: 1.5; color: #475569">Include school, bootcamps and teaching yourself. Starting out? Zero is fine.</span>
+    </div>
+  </div>
+
+  <div style="padding: 14px 24px 32px 24px; border-top: 1px solid #BAE6FD; background: #F0F9FF; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{ready}}" hint-placeholder-val="{{false}}">
+      <a href="RouteSkills.dc.html" class="tap" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: #0369A1; color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none">Continue</a>
+    </sc-if>
+    <sc-if value="{{notReady}}" hint-placeholder-val="{{true}}">
+      <span style="font-size: 14px; color: #475569; text-align: center">Choose your education level to continue</span>
+      <button disabled="disabled" style="height: 56px; border-radius: 16px; border: none; background: #E2EAF0; color: #64748B; font-family: inherit; font-weight: 600; font-size: 16px">Continue</button>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { edu: null, years: 1 };
+  }
+  bump(dir) {
+    const g = window.gsap;
+    const el = document.querySelector('[data-root="about"] [data-years]');
+    if (!g || !el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    g.fromTo(el, { y: dir * 10, autoAlpha: 0.3 }, { y: 0, autoAlpha: 1, duration: 0.22, ease: 'power2.out', overwrite: true });
+  }
+  renderVals() {
+    const opts = [
+      { id: 'sec', label: 'Secondary school' },
+      { id: 'some', label: 'At university, no degree yet' },
+      { id: 'bach', label: "Bachelor's degree" },
+      { id: 'mast', label: "Master's degree or higher" },
+      { id: 'other', label: 'Other, such as a diploma' }
+    ];
+    const y = this.state.years;
+    const ready = this.state.edu !== null;
+    return {
+      edu: opts.map((o, i) => {
+        const on = this.state.edu === o.id;
+        return {
+          label: o.label,
+          selected: on,
+          unselected: !on,
+          pressed: on ? 'true' : 'false',
+          bg: on ? '#E0F2FE' : '#FFFFFF',
+          weight: on ? '600' : '400',
+          divider: i === 0 ? 'none' : '1px solid #E0F2FE',
+          pick: () => this.setState({ edu: o.id })
+        };
+      }),
+      years: y,
+      yearsLabel: y === 1 ? 'year' : 'years',
+      inc: () => { if (y < 40) { this.setState({ years: y + 1 }); this.bump(1); } },
+      dec: () => { if (y > 0) { this.setState({ years: y - 1 }); this.bump(-1); } },
+      presets: [0, 1, 2, 3, 5, 10].map((n) => {
+        const on = y === n;
+        return {
+          label: n === 10 ? '10+' : String(n),
+          aria: n === 10 ? '10 or more years' : n + (n === 1 ? ' year' : ' years'),
+          pressed: on ? 'true' : 'false',
+          bg: on ? '#0369A1' : '#FFFFFF',
+          fg: on ? '#FFFFFF' : '#0C4A6E',
+          border: on ? '#0369A1' : '#BAE6FD',
+          pick: () => { if (y !== n) { this.setState({ years: n }); this.bump(n > y ? 1 : -1); } }
+        };
+      }),
+      ready,
+      notReady: !ready
+    };
+  }
+}
+</script>
+</body>
+</html>

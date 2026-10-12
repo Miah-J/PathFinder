@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 3 tokens (ui-ux-pro-max job-board palette, verified) -->
+<resources>
+    <color name="pf_ink">#0C4A6E</color>
+    <color name="pf_primary">#0369A1</color>
+    <color name="pf_primary_deep">#0B5E8E</color>
+    <color name="pf_bg">#F0F9FF</color>
+    <color name="pf_surface">#FFFFFF</color>
+    <color name="pf_muted">#475569</color>
+    <color name="pf_line">#BAE6FD</color>
+    <color name="pf_soft">#E0F2FE</color>
+    <color name="pf_mid">#7DB9DB</color>
+    <color name="pf_wait">#CBD5E1</color>
+    <color name="pf_green">#15803D</color>
+    <color name="pf_green_bg">#DCFCE7</color>
+    <color name="pf_green_ink">#14532D</color>
+    <color name="pf_disabled">#E2EAF0</color>
+    <color name="pf_disabled_ink">#64748B</color>
+</resources>

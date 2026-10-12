@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PathFinder v3 – Your matches</title>
+<script src="./support.js"></script>
+<script src="/_blob/422580f46c69d7b370b59a0fb9b4e1bd"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#0C4A6E}
+h1,h2{text-wrap:balance}
+p{text-wrap:pretty}
+body{font-variant-numeric:tabular-nums}
+@media (hover:hover){.tap:hover{filter:brightness(.96)}}
+.tap{transition:transform .12s ease-out, background-color .15s ease-out}
+.tap:active{transform:scale(.98)}
+a:focus-visible,button:focus-visible{outline:3px solid #0369A1;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.tap{transition:none}.tap:active{transform:none}}
+</style>
+</helmet>
+<div data-root="matches" style="width: 390px; height: 844px; box-sizing: border-box; background: #F0F9FF; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #0C4A6E; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 52px 24px 28px 24px; display: flex; flex-direction: column; gap: 22px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; line-height: 1.1; letter-spacing: -0.9px; font-weight: 700">Your matches</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Based on 5 skills, some university and 1 year of coding.</p>
+    </div>
+
+    <div style="position: relative">
+      <div aria-hidden="true" style="position: absolute; left: 20px; top: 20px; bottom: 30px; width: 4px; border-radius: 2px; background: #E0F2FE"></div>
+      <div data-trunk="" aria-hidden="true" style="position: absolute; left: 20px; top: 20px; bottom: 30px; width: 4px; border-radius: 2px; background: #0369A1; transform-origin: 50% 0"></div>
+
+      <div style="position: relative; display: flex; align-items: center; gap: 16px; min-height: 44px">
+        <span style="width: 44px; display: flex; justify-content: center; flex-shrink: 0"><span style="width: 22px; height: 22px; border-radius: 11px; background: #0C4A6E; box-shadow: 0 0 0 5px #F0F9FF; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: #FFFFFF"></span></span></span>
+        <span style="font-size: 15px; font-weight: 600">You are here</span>
+      </div>
+
+      <a href="RouteFamily.dc.html" data-row="" class="tap" style="position: relative; display: flex; gap: 16px; margin-top: 14px; text-decoration: none; color: #0C4A6E">
+        <span style="width: 44px; display: flex; justify-content: center; padding-top: 18px; flex-shrink: 0"><span data-stop="" style="width: 30px; height: 30px; border-radius: 15px; background: #FFFFFF; border: 6px solid #0369A1; box-sizing: border-box; box-shadow: 0 0 0 5px #F0F9FF"></span></span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: #0369A1; color: #FFFFFF">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 13px; font-weight: 600; color: #E0F2FE">Closest match</span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; line-height: 1.05; letter-spacing: -0.6px; font-weight: 700">Data &amp; AI</span>
+            </div>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; line-height: 1; letter-spacing: -1px; font-weight: 700">64%</span>
+          </div>
+          <span style="font-size: 14px; line-height: 1.5; color: #F0F9FF">Python, SQL and PostgreSQL carry most of this match.</span>
+          <span style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 14px; border-radius: 12px; background: #FFFFFF; color: #0369A1; font-size: 15px; font-weight: 600">
+            <span>Explore this route</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+          </span>
+        </div>
+      </a>
+
+      <sc-for list="{{others}}" as="r" hint-placeholder-count="5">
+        <div data-row="" style="position: relative; display: flex; align-items: flex-start; gap: 16px; margin-top: 10px">
+          <span style="width: 44px; height: 66px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span data-stop="" style="width: {{r.size}}; height: {{r.size}}; border-radius: 999px; background: #FFFFFF; border: {{r.ring}}; box-sizing: border-box; box-shadow: 0 0 0 5px #F0F9FF"></span></span>
+          <div style="flex-grow: 1; min-width: 0; border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12); overflow: hidden">
+            <button onClick="{{r.toggle}}" aria-expanded="{{r.expanded}}" aria-controls="{{r.panelId}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 12px 12px 12px 16px; border: none; background: transparent; font-family: inherit; color: #0C4A6E; text-align: left; cursor: pointer">
+              <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-size: 16px; font-weight: 600">{{r.name}}</span>
+                <span style="font-size: 13px; line-height: 1.4; color: #475569">{{r.reason}}</span>
+              </span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: {{r.pctColor}}">{{r.pct}}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; transform: rotate({{r.rot}}); transition: transform .2s ease-out"><path d="M6 9l6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+              <div id="{{r.panelId}}" data-panel="" style="display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px 16px">
+                <span style="height: 1px; background: #E0F2FE"></span>
+                <span style="font-size: 14px; line-height: 1.5; color: #475569">{{r.roles}}</span>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 13px; font-weight: 600">You already have</span>
+                  <span style="font-size: 14px; line-height: 1.45; color: #14532D">{{r.have}}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <span style="font-size: 13px; font-weight: 600">Worth adding</span>
+                  <span style="font-size: 14px; line-height: 1.45; color: #0369A1">{{r.add}}</span>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <p style="margin: 0; padding: 16px; border-radius: 16px; background: #E0F2FE; font-size: 14px; line-height: 1.55; color: #0C4A6E">These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a conversation with the Careers Office, not to close one.</p>
+  </div>
+
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px 24px 12px; background: #FFFFFF; border-top: 1px solid #E0F2FE">
+    <a href="RouteMatches.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #0369A1; font-size: 12px; font-weight: 600">
+      <span style="width: 60px; height: 30px; border-radius: 15px; background: #E0F2FE; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"></circle><path d="M7 19h4l6-6V7"></path><circle cx="17" cy="5" r="2"></circle></svg></span>
+      Matches
+    </a>
+    <a href="RouteSaved.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+      <span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></span>
+      Saved
+    </a>
+    <a href="RouteAbout.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+      <span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></span>
+      Profile
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: null }; }
+  componentDidMount() { this.tries = 0; this.raf = requestAnimationFrame(() => this.animate()); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); if (this.mm) { this.mm.revert(); } }
+  animate() {
+    const g = window.gsap;
+    const root = document.querySelector('[data-root="matches"]');
+    if (!g || !root || root.querySelectorAll('[data-row]').length < 6) { this.tries += 1; if (this.tries < 40) { this.raf = requestAnimationFrame(() => this.animate()); } return; }
+    this.mm = g.matchMedia();
+    this.mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const tl = g.timeline({ defaults: { ease: 'power2.out' } });
+      tl.from(root.querySelector('[data-trunk]'), { scaleY: 0, duration: 1.1, ease: 'power3.inOut' })
+        .from(root.querySelectorAll('[data-stop]'), { scale: 0, duration: 0.3, stagger: 0.12, ease: 'back.out(2.2)' }, 0.15)
+        .from(root.querySelectorAll('[data-row] > div'), { autoAlpha: 0, x: 12, duration: 0.35, stagger: 0.12 }, 0.2);
+    }, root);
+  }
+  componentDidUpdate(prevProps, prevState) {
+    if (prevState && prevState.open !== this.state.open && this.state.open !== null) {
+      const g = window.gsap;
+      const panel = document.querySelector('[data-root="matches"] [data-panel]');
+      if (g && panel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        g.from(panel.children, { autoAlpha: 0, y: -6, duration: 0.25, stagger: 0.04, ease: 'power2.out' });
+      }
+    }
+  }
+  renderVals() {
+    const rows = [
+      { name: 'Web development', reason: 'JavaScript and Django lead here', pct: 21, roles: 'Front-end, back-end and full-stack developers build websites and web apps.', have: 'JavaScript, Django, PostgreSQL', add: 'TypeScript, React, Node.js' },
+      { name: 'DevOps & cloud', reason: 'Cloud platforms would lift this', pct: 8, roles: 'DevOps, cloud and site reliability engineers keep systems running and shipping.', have: 'Python, PostgreSQL', add: 'Bash/Shell, AWS, Microsoft Azure' },
+      { name: 'Systems & embedded', reason: 'Little overlap with your skills yet', pct: 4, roles: 'Embedded, desktop and hardware engineers write software close to the machine.', have: 'Python', add: 'C, C++, Rust' },
+      { name: 'Mobile development', reason: 'Kotlin or Dart would lift this', pct: 2, roles: 'Android, iOS and cross-platform developers build phone apps.', have: 'JavaScript', add: 'Kotlin, Dart, Firebase' },
+      { name: 'Game & graphics', reason: 'Little overlap with your skills yet', pct: 1, roles: 'Game and graphics developers build games, engines and visual tools.', have: 'None from your profile yet', add: 'C#, C++' }
+    ];
+    const open = this.state ? this.state.open : null;
+    return {
+      others: rows.map((r, i) => {
+        const strong = r.pct >= 15;
+        const isOpen = open === i;
+        return {
+          name: r.name,
+          reason: r.reason,
+          pct: r.pct + '%',
+          size: strong ? '22px' : '16px',
+          ring: strong ? '5px solid #0369A1' : '4px solid #7DB9DB',
+          pctColor: strong ? '#0369A1' : '#475569',
+          roles: r.roles,
+          have: r.have,
+          add: r.add,
+          open: isOpen,
+          expanded: isOpen ? 'true' : 'false',
+          rot: isOpen ? '180deg' : '0deg',
+          panelId: 'family-panel-' + i,
+          toggle: () => this.setState({ open: isOpen ? null : i })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

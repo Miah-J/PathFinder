@@ -1,0 +1,124 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Bundle
+import android.view.View
+import android.widget.FrameLayout
+import androidx.core.os.bundleOf
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import ke.ac.strathmore.pathfinder.AppViewModel
+import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.RunEntity
+import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
+import ke.ac.strathmore.pathfinder.databinding.FragmentSavedBinding
+import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
+import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Everything here comes from Room, so it opens with no connection. */
+class SavedFragment : Fragment(R.layout.fragment_saved) {
+
+    private val vm: AppViewModel by activityViewModels()
+    private var _b: FragmentSavedBinding? = null
+    private val b get() = _b!!
+    private var callback: ConnectivityManager.NetworkCallback? = null
+    private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        _b = FragmentSavedBinding.bind(view)
+        b.btnUpdate.setOnClickListener { vm.resetMatchState(); findNavController().navigate(R.id.toSkillsFromSaved) }
+        b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
+
+        watchConnection()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(vm.saved, vm.runs) { saved, runs -> saved to runs }
+                    .collect { (saved, runs) -> render(saved, runs) }
+            }
+        }
+    }
+
+    private fun render(saved: List<SavedFamilyEntity>, runs: List<RunEntity>) {
+        val empty = saved.isEmpty() && runs.isEmpty()
+        b.empty.visibility = if (empty) View.VISIBLE else View.GONE
+        b.content.visibility = if (empty) View.GONE else View.VISIBLE
+        val catalog = vm.repo.catalog
+
+        b.savedList.removeAllViews()
+        saved.forEach { s ->
+            val row = ItemSavedFamilyBinding.inflate(layoutInflater, b.savedList, false)
+            row.name.text = catalog.displayName(s.label)
+            row.desc.text = "${s.score}% when you saved it"
+            row.root.setOnClickListener {
+                findNavController().navigate(R.id.toFamilyFromSaved, bundleOf("family" to s.label))
+            }
+            b.savedList.addView(row.root)
+        }
+
+        b.runs.removeAllViews()
+        runs.forEachIndexed { i, run ->
+            val older = runs.getOrNull(i + 1)
+            val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
+            row.meta.visibility = View.VISIBLE
+            row.metaLeft.text = dateFormat.format(Date(run.createdAt))
+            row.metaRight.text = "${run.skillCount} skills"
+            row.name.text = catalog.displayName(run.topLabel)
+            row.value.visibility = View.VISIBLE
+            row.value.text = "${run.topScore}%"
+            row.desc.text = when {
+                older == null -> "Your first run."
+                older.topLabel != run.topLabel -> "${catalog.displayName(run.topLabel)} moved to the top, ahead of ${catalog.displayName(older.topLabel)}."
+                else -> "Still your closest match, ${older.topScore}% last time."
+            }
+            if (i == 0) row.stop.setBackgroundResource(R.drawable.stop_small_filled)
+            if (i == runs.lastIndex) {
+                // End the line at the oldest stop.
+                (row.root.getChildAt(0) as FrameLayout).getChildAt(0).layoutParams.height = 25.dp
+            }
+            b.runs.addView(row.root)
+        }
+    }
+
+    private fun watchConnection() {
+        val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { view?.post { setOnline(true) } }
+            override fun onLost(network: Network) { view?.post { setOnline(false) } }
+        }
+        cm.registerDefaultNetworkCallback(cb)
+        callback = cb
+    }
+
+    private fun setOnline(online: Boolean) {
+        val binding = _b ?: return
+        // In demo mode the "model" runs on the phone, so updating works offline too.
+        val canUpdate = online || vm.repo.usingDemoModel
+        binding.offline.visibility = if (online) View.GONE else View.VISIBLE
+        binding.btnUpdate.isEnabled = canUpdate
+        binding.updateNote.visibility = if (canUpdate) View.GONE else View.VISIBLE
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        callback?.let {
+            val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            cm.unregisterNetworkCallback(it)
+        }
+        callback = null
+        _b = null
+    }
+}

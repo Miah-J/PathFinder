@@ -1,0 +1,125 @@
+# Draft 3 "route map" – UI/UX specification
+
+Source of truth for the look: `docs/design-reference/Route*.dc.html` (the final, polished Draft 3 artboards from the
+Claude design canvas). Those files use a canvas runtime (`support.js`, `<x-dc>`, `{{bindings}}`) that is not included –
+read them for exact markup, spacing, copy and behaviour, don't try to open them in a browser.
+
+## Concept
+Careers as **routes on a transit map**. The user is the origin stop ("You"); career families are stops on a line, sized
+by match strength. The motif repeats on Welcome (hero map), Matches (vertical route list), Career family (roles as stops)
+and Saved (run history as a timeline). It is the one bold element; everything else stays quiet.
+
+Built with: ui-ux-pro-max (palette + type pairing + mobile pre-delivery checklist), frontend-design (avoid generic AI
+tells: no monospace labels, no all-caps eyebrows, no "·"-joined meta, no "→" in buttons, sentence case), taste-skill
+redesign audit (orphans, tabular numbers, tinted shadows, empty/loading/error states), GSAP motion rules (one orchestrated
+reveal per screen, feedback motion on interaction, everything off under reduced motion).
+
+## Tokens
+| Token | Hex | Use |
+|---|---|---|
+| ink | #0C4A6E | headings, body ink, offline banner bg |
+| primary | #0369A1 | buttons, active states, top-match card, route line |
+| primary-deep | #0B5E8E | buttons on primary backgrounds |
+| bg | #F0F9FF | screen background |
+| surface | #FFFFFF | cards, inputs |
+| muted | #475569 | secondary text (≥ 7:1 on bg) |
+| line | #BAE6FD | borders on interactive surfaces, light route |
+| soft | #E0F2FE | selected rows, chips tray, note boxes, segmented control |
+| mid | #7DB9DB | weak stops, dashed "to learn" borders |
+| wait | #CBD5E1 | pending step outline |
+| green / green-bg / green-ink | #15803D / #DCFCE7 / #14532D | "you have this skill", completed steps |
+| disabled / disabled-ink | #E2EAF0 / #64748B | disabled buttons |
+Palette source: ui-ux-pro-max colour DB, "Job Board/Recruitment" (verified match).
+Rule: outlines only on things you can tap or type in; content cards use a soft blue-tinted shadow
+(`0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)`; Android: 1–2dp elevation).
+
+## Type
+- Headings: **Space Grotesk** Bold (display/titles) and Medium (section titles). Body: **DM Sans** Regular/Medium/Bold.
+- Scale: hero 36 / display 30 / title 20 / number 18–40 / body 16 / small 14 / caption 13. Min 13sp.
+- Tight tracking on big headings (−0.03em), normal on body. Tabular figures for all percentages.
+- Headings balanced (no orphan last word), sentence case everywhere.
+
+## Shape, spacing, touch
+- Radii: buttons 16, panels 20, rows 16, segmented 14/11, chips pill, hero card 28.
+- Gutter 24; section rhythm 16/24/28/32; 4/8 spacing grid.
+- Touch targets ≥ 48dp (44px on web canvas). Icon buttons always have content descriptions.
+
+## Motion
+- Welcome: routes draw in from "You" (staggered stroke draw, ~0.9s), stops pop, labels fade, steps and CTA rise. Once.
+- Matches: route trunk grows top→bottom, stops pop in sequence, rows slide in. Once per visit.
+- Feedback motion: chip/save pop (overshoot, ~0.25s), years number ticks up/down, expanding rows reveal contents.
+- Screen transitions: forward = slide in from right; back = reverse; top-level tabs = fade.
+- **All of it disabled when the system "remove animations" setting is on.**
+
+## Navigation
+Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matching (3/3) → Matches (stack cleared).
+Bottom navigation (only on Matches and Saved): **Matches · Saved · Profile** (Profile opens About you to edit).
+Returning users (a run exists in Room) skip Welcome and land on Matches.
+
+## Screens
+### 1. Welcome
+Logo + "PathFinder". Hero card: white with faint 24px grid, three routes from "You" to **Data & AI** (thick, primary),
+**Web development** (mid), **DevOps & cloud** (light). Headline "Where could your skills take you?"; body "Tell PathFinder
+what you've worked with. It compares you with working developers and maps the tech careers you're closest to."
+"How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line).
+CTA "Build my profile"; note "Takes about a minute. Your answers stay on this phone."
+
+### 2. About you (Step 1 of 3)
+Header: back button, route-style progress (3 stops), "Step 1 of 3", title "Start with where you are now".
+Education radio list in a bordered panel (Secondary school · At university, no degree yet · Diploma or associate degree ·
+Bachelor's degree · Master's degree or higher · Something else) – selected row tinted soft with filled check.
+Years spent coding: big number + unit, − / + buttons, quick picks 0 · 1 · 2 · 3 · 5 · 10+; help "Include school,
+bootcamps and teaching yourself. Starting out? Zero is fine." Footer: hint "Choose your education level to continue"
+until chosen; "Continue" disabled until then.
+
+### 3. Skills (Step 2 of 3)
+Title "What have you worked with?", body "Pick anything you've actually used, even in a class project."
+Search field (searches all categories). Segmented tabs Languages · Databases · Platforms · Frameworks with "n picked".
+Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”" + advice + "Clear search".
+Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" / "5 skills picked. Add more
+for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Option names = survey wording exactly.
+
+### 4. Matching (Step 3 of 3)
+Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
+(Reading your profile / Comparing with developers / Ranking career families) – done = green check, current = ringed dot,
+waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 34,222 developer profiles"
+(or "Demo model running on this phone"). Done → "See my matches".
+Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
+saved, so you won't need to fill it in again. Results from earlier runs still open offline." Buttons "Try again",
+"Open earlier results".
+
+### 5. Matches
+"Your matches" + "Based on N skills, <education> and Y years of coding." (+ demo notice when demo model is on).
+Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
+"Python, SQL and PostgreSQL carry most of this match.", white "Explore this route" button) → other five families as stops
+(stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
+(green), "Worth adding" (primary) and "Open details". One open at a time; state announced (expanded/collapsed).
+Note box: "These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a
+conversation with the Careers Office, not to close one." Empty state: "No matches yet" + "Build my profile".
+
+### 6. Career family
+Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, one-line
+description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
+line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why),
+**Does this match feel right?** → Yes, it fits / Not really → *What feels off?* (I would not enjoy this work · I am missing
+too many of the skills · These jobs seem hard to find in Kenya · Something else) → thanks + "Change my answer".
+**Talk it through**: "Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why." +
+"Share summary" (system share sheet, plain-text summary).
+
+### 7. Saved
+Offline banner (ink bg, wifi-off icon, "You're offline. Everything on this screen still opens. New matches will wait until
+you reconnect."). Saved families (icon tile, name, "64% when you saved it"). "How your matches moved" timeline: date,
+skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
+(disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
+
+## Accessibility checklist (ui-ux-pro-max pre-delivery, applied)
+Contrast ≥ 4.5:1 for text; icon-only buttons labelled; decorative images hidden from TalkBack; live regions for hints,
+progress and feedback; headings marked; selection state not by colour alone (check icons, text); 48dp targets; reduced
+motion respected; safe areas handled (edge-to-edge insets in MainActivity).
+
+## Earlier drafts (history)
+- Draft 1: teal #0F766E, Sora + Public Sans, cards with score rings (canvas top row).
+- Draft 2: taste-skill pass – Geist/Geist Mono, monochrome + emerald #047857, hairline lists (canvas middle row).
+- Figma v1/v2: violet → teal, Lexend Deca; v2 tokens + components only.
+- Draft 3 (this): route map, #0369A1 on #F0F9FF, Space Grotesk + DM Sans. Figma snapshot (pre-polish):
+  https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ

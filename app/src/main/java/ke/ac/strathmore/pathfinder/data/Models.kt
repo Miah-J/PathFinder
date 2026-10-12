@@ -1,0 +1,31 @@
+package ke.ac.strathmore.pathfinder.data
+
+import com.google.gson.annotations.SerializedName
+
+/** One ranked career family returned by the model. [label] is the model's class label, e.g. "Data/AI". */
+data class Recommendation(
+    val label: String,
+    val score: Int,
+    val reasons: List<String> = emptyList()
+)
+
+data class Role(val name: String, val desc: String)
+
+/** Static content for one career family, loaded from assets/careers.json. */
+data class CareerFamily(
+    val label: String,
+    val name: String,
+    val description: String,
+    val roles: List<Role>,
+    @SerializedName("common_skills") val commonSkills: List<String>,
+    @SerializedName("gap_notes") val gapNotes: Map<String, String>?
+)
+
+data class Education(val id: String, val label: String, val surveyValue: String)
+
+/** Everything the user entered. Kept in the ViewModel and saved with each run. */
+data class Profile(
+    val educationId: String?,
+    val years: Int,
+    val skills: Set<String>
+)

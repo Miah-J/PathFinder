@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:orientation="horizontal">
+
+    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
+        <View android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk" />
+        <View android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center_horizontal" android:layout_marginTop="13dp" android:background="@drawable/node_you" />
+    </FrameLayout>
+
+    <TextView style="@style/PF.Label" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginStart="16dp" android:layout_weight="1" android:fontFamily="@font/dm_sans_bold" android:gravity="center_vertical" android:text="@string/you_are_here" android:textSize="15sp" />
+</LinearLayout>

@@ -1,0 +1,189 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Bundle
+import android.view.View
+import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import ke.ac.strathmore.pathfinder.AppViewModel
+import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.CareerFamily
+import ke.ac.strathmore.pathfinder.databinding.FragmentFamilyBinding
+import ke.ac.strathmore.pathfinder.databinding.ItemGapBinding
+import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
+import kotlinx.coroutines.launch
+
+class FamilyFragment : Fragment(R.layout.fragment_family) {
+
+    private val vm: AppViewModel by activityViewModels()
+    private var _b: FragmentFamilyBinding? = null
+    private val b get() = _b!!
+    private var feedbackId: Long? = null
+
+    private val reasons = listOf(
+        "I would not enjoy this work",
+        "I am missing too many of the skills",
+        "These jobs seem hard to find in Kenya",
+        "Something else"
+    )
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        _b = FragmentFamilyBinding.bind(view)
+        val label = requireArguments().getString("family").orEmpty()
+        val family = vm.repo.catalog.find(label)
+        if (family == null) { findNavController().navigateUp(); return }
+
+        b.btnBack.setOnClickListener { findNavController().navigateUp() }
+
+        // Hero
+        val score = vm.scoreFor(label)
+        val isTop = vm.results.value.firstOrNull()?.label == label
+        b.eyebrow.text = if (isTop) getString(R.string.your_closest) else "Career family"
+        b.name.text = family.name
+        b.score.text = score?.let { "$it%" } ?: ""
+        b.score.contentDescription = score?.let { "$it percent match" }
+        b.description.text = family.description
+
+        bindRoles(family)
+        bindFits(family, label)
+        bindGaps(family)
+        bindFeedback(label)
+
+        b.btnSave.setOnClickListener {
+            vm.toggleSave(label)
+            b.btnSave.pop()
+        }
+        b.btnShare.setOnClickListener { share(family, score) }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.saved.collect { list -> renderSave(list.any { it.label == label }) }
+            }
+        }
+    }
+
+    private fun renderSave(saved: Boolean) {
+        val ctx = requireContext()
+        val primary = ContextCompat.getColor(ctx, R.color.pf_primary)
+        val white = ContextCompat.getColor(ctx, R.color.pf_surface)
+        val deep = ContextCompat.getColor(ctx, R.color.pf_primary_deep)
+        b.btnSave.text = getString(if (saved) R.string.saved else R.string.save)
+        b.btnSave.setIconResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
+        b.btnSave.backgroundTintList = ColorStateList.valueOf(if (saved) white else deep)
+        b.btnSave.setTextColor(if (saved) primary else white)
+        b.btnSave.iconTint = ColorStateList.valueOf(if (saved) primary else white)
+        b.savedStatus.visibility = if (saved) View.VISIBLE else View.GONE
+    }
+
+    private fun bindRoles(family: CareerFamily) {
+        b.roles.removeAllViews()
+        family.roles.forEach { role ->
+            val row = ItemRoleBinding.inflate(layoutInflater, b.roles, false)
+            row.name.text = role.name
+            row.desc.text = role.desc
+            b.roles.addView(row.root)
+        }
+    }
+
+    private fun bindFits(family: CareerFamily, label: String) {
+        val have = family.commonSkills.filter { it in vm.skills.value }.ifEmpty { vm.reasonsFor(label) }
+        b.fits.removeAllViews()
+        have.forEach { skill ->
+            val chip = layoutInflater.inflate(R.layout.chip_static, b.fits, false) as Chip
+            chip.text = skill
+            b.fits.addView(chip)
+        }
+        if (have.isEmpty()) b.fitsBody.text = "None of your current skills are common in this family yet."
+    }
+
+    private fun bindGaps(family: CareerFamily) {
+        b.gaps.removeAllViews()
+        family.commonSkills.filterNot { it in vm.skills.value }.take(3).forEach { skill ->
+            val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
+            row.name.text = skill
+            row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
+            b.gaps.addView(row.root)
+        }
+    }
+
+    /** "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. */
+    private fun bindFeedback(label: String) {
+        b.btnYes.setOnClickListener {
+            vm.recordFeedback(label, fits = true, reason = null) { feedbackId = it }
+            showThanks("Your answer helps us measure how well PathFinder works for students here.")
+        }
+        b.btnNo.setOnClickListener { showReasons(label) }
+        b.btnChange.setOnClickListener {
+            feedbackId?.let { vm.deleteFeedback(it) }
+            feedbackId = null
+            b.fbTitle.setText(R.string.fb_question)
+            b.fbAsk.visibility = View.VISIBLE
+            b.fbReasons.visibility = View.GONE
+            b.fbDone.visibility = View.GONE
+        }
+    }
+
+    private fun showReasons(label: String) {
+        b.fbTitle.setText(R.string.fb_why)
+        b.fbAsk.visibility = View.GONE
+        b.fbReasons.visibility = View.VISIBLE
+        b.fbReasons.removeAllViews()
+        reasons.forEachIndexed { i, text ->
+            val btn = layoutInflater.inflate(R.layout.button_reason, b.fbReasons, false) as MaterialButton
+            btn.text = text
+            (btn.layoutParams as LinearLayout.LayoutParams).topMargin = if (i == 0) 0 else 8.dp
+            btn.setOnClickListener {
+                vm.recordFeedback(label, fits = false, reason = text) { feedbackId = it }
+                showThanks("Noted: \"$text\". Answers like this show us where the model misses for Kenyan students.")
+            }
+            b.fbReasons.addView(btn)
+        }
+    }
+
+    private fun showThanks(message: String) {
+        b.fbTitle.setText(R.string.fb_thanks)
+        b.fbAsk.visibility = View.GONE
+        b.fbReasons.visibility = View.GONE
+        b.fbDone.visibility = View.VISIBLE
+        b.fbThanks.text = message
+    }
+
+    /** Plain-text summary a student can send to the Careers Office from any app. */
+    private fun share(family: CareerFamily, score: Int?) {
+        val results = vm.results.value
+        val catalog = vm.repo.catalog
+        val text = buildString {
+            appendLine("PathFinder summary")
+            appendLine()
+            appendLine("Career family: ${family.name}${score?.let { " ($it% match)" } ?: ""}")
+            if (results.isNotEmpty()) {
+                appendLine("All matches: " + results.joinToString(", ") { "${catalog.displayName(it.label)} ${it.score}%" })
+            }
+            appendLine("My skills: " + vm.skills.value.sorted().joinToString(", "))
+            val gaps = family.commonSkills.filterNot { it in vm.skills.value }.take(3)
+            if (gaps.isNotEmpty()) appendLine("Skills to build next: " + gaps.joinToString(", "))
+            appendLine()
+            append("Scores compare my skills with developers in the Stack Overflow 2025 survey. A starting point for a conversation, not a verdict.")
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "My PathFinder results")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, getString(R.string.share_summary)))
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _b = null
+    }
+}

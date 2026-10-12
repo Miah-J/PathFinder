@@ -1,0 +1,16 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# ML artefacts
+ml/.venv/
+ml/*.joblib
+ml/*.csv
+ml/metrics.json
+ml/__pycache__/

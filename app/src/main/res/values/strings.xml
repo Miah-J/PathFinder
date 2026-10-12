@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PathFinder</string>
+    <string name="welcome_title">Where could your skills take you?</string>
+    <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
+    <string name="welcome_cta">Build my profile</string>
+    <string name="welcome_note">Takes about a minute. Your answers stay on this phone.</string>
+    <string name="welcome_map_desc">Three routes leading from you to career families such as Data and AI, web development, and DevOps and cloud</string>
+    <string name="step_1">Your background</string>
+    <string name="step_2">Your skills</string>
+    <string name="step_3">Your routes</string>
+
+    <string name="about_step">Step 1 of 3</string>
+    <string name="about_title">Start with where you are now</string>
+    <string name="about_edu_label">Highest education completed</string>
+    <string name="about_years_label">Years spent coding</string>
+    <string name="about_years_help">Include school, bootcamps and teaching yourself. Starting out? Zero is fine.</string>
+    <string name="about_need_edu">Choose your education level to continue</string>
+    <string name="cont">Continue</string>
+    <string name="back">Back</string>
+    <string name="years_fewer">One year fewer</string>
+    <string name="years_more">One year more</string>
+
+    <string name="skills_step">Step 2 of 3</string>
+    <string name="skills_title">What have you worked with?</string>
+    <string name="skills_body">Pick anything you\'ve actually used, even in a class project.</string>
+    <string name="skills_search">Search skills</string>
+    <string name="skills_search_hint">For example Python or React</string>
+    <string name="skills_find">Find my matches</string>
+    <string name="skills_none_title">No match for “%1$s”</string>
+    <string name="skills_none_body">PathFinder uses the skill names from the developer survey. Try a shorter word, such as “Java” instead of “Java 17”.</string>
+    <string name="skills_clear">Clear search</string>
+
+    <string name="matching_step">Step 3 of 3</string>
+    <string name="matching_title">Mapping your routes</string>
+    <string name="matching_title_done">Your map is ready</string>
+    <string name="matching_sub">This usually takes a few seconds.</string>
+    <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
+    <string name="matching_see">See my matches</string>
+    <string name="cancel">Cancel</string>
+    <string name="error_title">PathFinder couldn\'t connect</string>
+    <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
+    <string name="try_again">Try again</string>
+    <string name="open_earlier">Open earlier results</string>
+
+    <string name="matches_title">Your matches</string>
+    <string name="you_are_here">You are here</string>
+    <string name="closest_match">Closest match</string>
+    <string name="explore_route">Explore this route</string>
+    <string name="open_details">Open details</string>
+    <string name="you_have">You already have</string>
+    <string name="worth_adding">Worth adding</string>
+    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a conversation with the Careers Office, not to close one.</string>
+    <string name="matches_empty_title">No matches yet</string>
+    <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
+    <string name="demo_badge">Demo model: sample scores until the PathFinder API is connected.</string>
+
+    <string name="your_closest">Your closest match</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
+    <string name="roles_title">Common roles in this family</string>
+    <string name="fits_title">Why it fits you</string>
+    <string name="fits_body">These skills from your profile are common in this family.</string>
+    <string name="gaps_title">Skills to build next</string>
+    <string name="gaps_body">Common in this family but not in your profile yet.</string>
+    <string name="fb_question">Does this match feel right?</string>
+    <string name="fb_yes">Yes, it fits</string>
+    <string name="fb_no">Not really</string>
+    <string name="fb_why">What feels off?</string>
+    <string name="fb_thanks">Thanks, that\'s recorded</string>
+    <string name="fb_change">Change my answer</string>
+    <string name="talk_title">Talk it through</string>
+    <string name="talk_body">Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why.</string>
+    <string name="share_summary">Share summary</string>
+
+    <string name="saved_title">Saved</string>
+    <string name="offline_banner">You\'re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
+    <string name="history_title">How your matches moved</string>
+    <string name="history_body">Each run is kept on this phone, newest first.</string>
+    <string name="update_skills">Update my skills</string>
+    <string name="update_offline">Available again when you\'re online</string>
+    <string name="empty_title">No routes saved yet</string>
+    <string name="empty_body">Run your first match and the results land here, ready to open without a connection.</string>
+
+    <string name="nav_matches">Matches</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_profile">Profile</string>
+</resources>

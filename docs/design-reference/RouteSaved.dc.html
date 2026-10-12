@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PathFinder v3 – Saved</title>
+<script src="./support.js"></script>
+<script src="/_blob/422580f46c69d7b370b59a0fb9b4e1bd"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0369A1}a:hover{color:#0C4A6E}
+h1,h2{text-wrap:balance}
+p{text-wrap:pretty}
+body{font-variant-numeric:tabular-nums}
+@media (hover:hover){.tap:hover{filter:brightness(.96)}}
+.tap{transition:transform .12s ease-out, background-color .15s ease-out}
+.tap:active{transform:scale(.98)}
+a:focus-visible,button:focus-visible{outline:3px solid #0369A1;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){.tap{transition:none}.tap:active{transform:none}}
+</style>
+</helmet>
+<div data-root="saved" style="width: 390px; height: 844px; box-sizing: border-box; background: #F0F9FF; font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #0C4A6E; display: flex; flex-direction: column">
+  <div style="flex-grow: 1; overflow-y: auto; padding: 52px 24px 28px 24px; display: flex; flex-direction: column; gap: 22px">
+    <sc-if value="{{offline}}" hint-placeholder-val="{{true}}">
+      <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #0C4A6E; color: #FFFFFF">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px"><path d="M2 8.5a15 15 0 0 1 20 0"></path><path d="M5.5 12a10 10 0 0 1 13 0"></path><path d="M9 15.5a5 5 0 0 1 6 0"></path><path d="M3 3l18 18"></path></svg>
+        <span style="font-size: 14px; line-height: 1.5">You're offline. Everything on this screen still opens. New matches will wait until you reconnect.</span>
+      </div>
+    </sc-if>
+
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 30px; line-height: 1.1; letter-spacing: -0.9px; font-weight: 700">Saved</h1>
+
+    <sc-if value="{{hasData}}" hint-placeholder-val="{{true}}">
+      <a href="RouteFamily.dc.html" class="tap" style="display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: #FFFFFF; border: 1px solid #BAE6FD; text-decoration: none; color: #0C4A6E">
+        <span style="width: 48px; height: 48px; border-radius: 14px; background: #E0F2FE; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="#0369A1" stroke="#0369A1" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></span>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700">Data &amp; AI</span>
+          <span style="font-size: 14px; color: #475569">64% on your latest run</span>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+      </a>
+
+      <section style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 20px; letter-spacing: -0.3px; font-weight: 600">How your matches moved</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Each run is kept on this phone, newest first.</p>
+        </div>
+        <ol style="position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px">
+          <span aria-hidden="true" style="position: absolute; left: 11px; top: 24px; bottom: 24px; width: 3px; border-radius: 2px; background: #BAE6FD"></span>
+          <sc-for list="{{runs}}" as="r" hint-placeholder-count="3">
+            <li data-run="" style="position: relative; display: flex; align-items: flex-start; gap: 14px">
+              <span style="width: 25px; display: flex; justify-content: center; padding-top: 18px; flex-shrink: 0"><span style="width: 14px; height: 14px; border-radius: 7px; background: {{r.dot}}; border: 3px solid #0369A1; box-sizing: border-box"></span></span>
+              <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)">
+                <div style="display: flex; align-items: center; justify-content: space-between">
+                  <span style="font-size: 14px; font-weight: 600; color: #475569">{{r.date}}</span>
+                  <span style="font-size: 13px; color: #475569">{{r.skills}}</span>
+                </div>
+                <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px">
+                  <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">{{r.top}}</span>
+                  <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 700; color: #0369A1">{{r.pct}}</span>
+                </div>
+                <span style="font-size: 13px; line-height: 1.45; color: #475569">{{r.change}}</span>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+
+      <sc-if value="{{online}}" hint-placeholder-val="{{false}}">
+        <a href="RouteSkills.dc.html" class="tap" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: #0369A1; color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none">Update my skills</a>
+      </sc-if>
+      <sc-if value="{{offline}}" hint-placeholder-val="{{true}}">
+        <button disabled="disabled" aria-describedby="offline-note" style="height: 56px; border-radius: 16px; border: none; background: #E2EAF0; color: #64748B; font-family: inherit; font-weight: 600; font-size: 16px">Update my skills</button>
+        <span id="offline-note" style="font-size: 14px; color: #475569; text-align: center; margin-top: -12px">Available again when you're online</span>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+      <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding-bottom: 32px">
+        <svg width="120" height="64" viewBox="0 0 120 64" aria-hidden="true"><circle cx="12" cy="52" r="7" fill="#0C4A6E"></circle><path d="M20 52h30l20-20h26" fill="none" stroke="#BAE6FD" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 10"></path><circle cx="104" cy="32" r="8" fill="#FFFFFF" stroke="#7DB9DB" stroke-width="4"></circle></svg>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; line-height: 1.15; letter-spacing: -0.6px; font-weight: 700">No routes saved yet</h2>
+        <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #475569">Run your first match and the results land here, ready to open without a connection.</p>
+        <a href="RouteAbout.dc.html" class="tap" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 16px; background: #0369A1; color: #FFFFFF; font-weight: 600; font-size: 16px; text-decoration: none">Build my profile</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px 24px 12px; background: #FFFFFF; border-top: 1px solid #E0F2FE">
+    <a href="RouteMatches.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+      <span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="2"></circle><path d="M7 19h4l6-6V7"></path><circle cx="17" cy="5" r="2"></circle></svg></span>
+      Matches
+    </a>
+    <a href="RouteSaved.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #0369A1; font-size: 12px; font-weight: 600">
+      <span style="width: 60px; height: 30px; border-radius: 15px; background: #E0F2FE; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="#0369A1" stroke="#0369A1" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></span>
+      Saved
+    </a>
+    <a href="RouteAbout.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; text-decoration: none; color: #475569; font-size: 12px; font-weight: 500">
+      <span style="width: 60px; height: 30px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg></span>
+      Profile
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"offline":{"editor":"boolean","default":true},"emptyState":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.tries = 0; this.raf = requestAnimationFrame(() => this.animate()); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); if (this.mm) { this.mm.revert(); } }
+  animate() {
+    const g = window.gsap;
+    const root = document.querySelector('[data-root="saved"]');
+    if (!g || !root) { this.tries += 1; if (this.tries < 30) { this.raf = requestAnimationFrame(() => this.animate()); } return; }
+    const runs = root.querySelectorAll('[data-run]');
+    if (!runs.length) { return; }
+    this.mm = g.matchMedia();
+    this.mm.add('(prefers-reduced-motion: no-preference)', () => {
+      g.from(runs, { autoAlpha: 0, y: 8, duration: 0.3, stagger: 0.04, ease: 'power1.out' });
+    }, root);
+  }
+  renderVals() {
+    const offline = this.props.offline ?? true;
+    const empty = this.props.emptyState ?? false;
+    return {
+      offline,
+      online: !offline,
+      empty,
+      hasData: !empty,
+      runs: [
+        { date: '12 Oct 2026', skills: '5 skills', top: 'Data & AI', pct: '64%', change: 'Data & AI moved to the top after you added PostgreSQL.', dot: '#0369A1' },
+        { date: '21 Sep 2026', skills: '3 skills', top: 'Web development', pct: '52%', change: 'Data & AI rose to 30% after you added SQL.', dot: '#FFFFFF' },
+        { date: '2 Sep 2026', skills: '3 skills', top: 'Web development', pct: '61%', change: 'Your first run.', dot: '#FFFFFF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
