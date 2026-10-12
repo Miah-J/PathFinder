@@ -162,8 +162,8 @@ Per-family F1 on the 2024 test rows, and accuracy in the 0–2 years coding band
 | C0.5 | 0.87 | 0.63 | 0.45 | 0.54 | 0.68 | 0.50 | 80.9% | 57.3% |
 | D | 0.87 | 0.63 | 0.45 | 0.54 | 0.68 | 0.48 | 81.2% | 61.5% |
 
-**Gate** (plan D1: against A, 2024 macro F1 at least +0.02 and 2025 accuracy at most 0.5 pt lower; of the passing
-variants the higher 2024 macro F1 wins; if none passes, B ships):
+**Gate** (plan D1: against A, 2024 macro F1 at least +0.02 and 2025 accuracy at most 0.5 pt lower; if none passes,
+B ships. The plan does not say what to do when both pass; A1 takes the higher 2024 macro F1):
 - C1: 2024 macro F1 +0.059, 2025 accuracy −0.40 pt → **passes**.
 - C0.5: 2024 macro F1 +0.056, 2025 accuracy −0.25 pt → **passes**.
 - **Winner: C1, trained on 2023–2025 with every question and older years weighted 1.0** (2024 macro F1 0.615 against 0.612).
