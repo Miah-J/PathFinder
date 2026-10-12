@@ -20,7 +20,7 @@
             style="@style/PF.Label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/dm_sans_bold"
+            android:fontFamily="@font/dm_sans_semibold"
             android:labelFor="@id/search"
             android:text="@string/skills_search"
             android:textSize="14sp" />
@@ -103,7 +103,7 @@
                 android:paddingBottom="8dp"
                 android:visibility="gone">
 
-                <TextView android:id="@+id/no_results_title" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_bold" />
+                <TextView android:id="@+id/no_results_title" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" />
                 <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/skills_none_body" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/btn_clear" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/skills_clear" />
             </LinearLayout>

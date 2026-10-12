@@ -72,7 +72,7 @@
                 android:fontFamily="@font/dm_sans_medium" android:text="DevOps &amp; cloud" android:importantForAccessibility="no"
                 app:layout_constraintEnd_toStartOf="@id/g_end" app:layout_constraintTop_toTopOf="@id/g_y3" />
             <TextView style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_bold" android:textColor="@color/pf_ink" android:text="You" android:importantForAccessibility="no"
+                android:fontFamily="@font/dm_sans_semibold" android:textColor="@color/pf_ink" android:text="You" android:importantForAccessibility="no"
                 app:layout_constraintStart_toStartOf="@id/g_you_x" app:layout_constraintTop_toTopOf="@id/g_you_y" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 

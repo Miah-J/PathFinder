@@ -24,13 +24,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private val b get() = _b!!
     private val presets = listOf(0, 1, 2, 3, 5, 10)
     private var regular: Typeface? = null
-    private var medium: Typeface? = null
+    private var strong: Typeface? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentAboutBinding.bind(view)
         setupStepHeader(b.header, 0, getString(R.string.about_title))
         regular = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_regular)
-        medium = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium)
+        strong = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_semibold)
 
         buildEducationOptions()
         buildPresets()
@@ -60,14 +60,14 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 minHeight = 56.dp
                 setPadding(14.dp, 0, 18.dp, 0)
                 isChecked = vm.educationId.value == edu.id
-                typeface = if (isChecked) medium else regular
+                typeface = if (isChecked) strong else regular
             }
             b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         b.eduGroup.setOnCheckedChangeListener { group, checkedId ->
             for (i in 0 until group.childCount) {
                 val rb = group.getChildAt(i) as MaterialRadioButton
-                rb.typeface = if (rb.id == checkedId) medium else regular
+                rb.typeface = if (rb.id == checkedId) strong else regular
             }
             group.findViewById<View>(checkedId)?.tick()
             vm.educationId.value = group.findViewById<View>(checkedId)?.tag as String?

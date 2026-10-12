@@ -23,7 +23,7 @@
                 style="@style/PF.Label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_bold"
+                android:fontFamily="@font/dm_sans_semibold"
                 android:textSize="15sp"
                 android:text="@string/about_edu_label" />
 
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:fontFamily="@font/dm_sans_bold"
+                android:fontFamily="@font/dm_sans_semibold"
                 android:textSize="15sp"
                 android:text="@string/about_years_label" />
 

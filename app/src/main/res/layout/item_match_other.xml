@@ -57,7 +57,7 @@
                         style="@style/PF.Label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/dm_sans_bold" />
+                        android:fontFamily="@font/dm_sans_semibold" />
 
                     <TextView
                         android:id="@+id/reason"
@@ -118,7 +118,7 @@
                         style="@style/PF.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/dm_sans_bold"
+                        android:fontFamily="@font/dm_sans_semibold"
                         android:text="@string/you_have"
                         android:textColor="@color/pf_ink" />
 
@@ -142,7 +142,7 @@
                         style="@style/PF.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/dm_sans_bold"
+                        android:fontFamily="@font/dm_sans_semibold"
                         android:text="@string/worth_adding"
                         android:textColor="@color/pf_ink" />
 

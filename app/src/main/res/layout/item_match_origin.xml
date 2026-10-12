@@ -19,7 +19,7 @@
         android:layout_height="48dp"
         android:layout_marginStart="16dp"
         android:layout_weight="1"
-        android:fontFamily="@font/dm_sans_bold"
+        android:fontFamily="@font/dm_sans_semibold"
         android:gravity="center_vertical"
         android:text="@string/you_are_here"
         android:textSize="15sp" />

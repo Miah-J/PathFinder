@@ -1,8 +1,11 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -25,6 +28,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private val b get() = _b!!
 
     private var tab = "lang"
+    private val medium: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium) }
+    private val strong: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_semibold) }
     private var query = ""
     private val segments: Map<String, ViewSegmentBinding>
         get() = mapOf("lang" to b.tabLang, "db" to b.tabDb, "plat" to b.tabPlat, "fw" to b.tabFw)
@@ -84,8 +89,10 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as Chip
             chip.text = name
             chip.isChecked = name in vm.skills.value
+            styleChip(chip)
             chip.setOnCheckedChangeListener { v, isChecked ->
                 vm.setSkill(name, isChecked)
+                styleChip(v as Chip)
                 v.pop()
                 v.tick()
                 renderFooter()
@@ -106,6 +113,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             val active = query.isEmpty() && tab == cat.key
             seg.root.isSelected = active
             seg.segLabel.isSelected = active
+            seg.segLabel.typeface = if (active) strong else medium
             seg.segCount.text = "$n picked"
             seg.segCount.visibility = if (n > 0) View.VISIBLE else View.GONE
             seg.root.contentDescription = buildString {
@@ -114,6 +122,14 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             }
             ViewCompat.setStateDescription(seg.root, if (active) "Selected" else null)
         }
+    }
+
+    private fun styleChip(chip: Chip) {
+        chip.setTextAppearance(
+            if (chip.isChecked) R.style.TextAppearance_PF_Label_Semibold else R.style.TextAppearance_PF_Label
+        )
+        // A text appearance carries its own colour; put the chip's checked/unchecked colours back.
+        chip.setTextColor(ContextCompat.getColorStateList(requireContext(), R.color.chip_text))
     }
 
     /** Footer: removable picks tray, hint, and the gated "Find my matches" button. */
