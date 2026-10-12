@@ -11,6 +11,19 @@
    SHA-256 `2d1f65308877282edfb4470520eabbc08cb499118432a3dcec6a66c086aa2baa` (49,191 rows × 172 columns).
    The Kaggle re-upload (`edoardogalli/stack-overflow-annual-developer-survey-2025`) is a different, smaller copy
    (49,123 × 170) – don't train on it.
+   **Earlier years** (multi-year training and `experiments/all_questions.py`): the same archive, same licence (ODbL).
+   The files are gitignored; check size and SHA-256 after downloading.
+   ```bash
+   curl -L -o survey_2024.csv https://media.githubusercontent.com/media/StackExchange/Survey/main/packages/archive/2024/results.csv
+   curl -L -o survey_2023.csv https://media.githubusercontent.com/media/StackExchange/Survey/main/packages/archive/2023/results.csv
+   ```
+   | File | Size (bytes) | SHA-256 |
+   |---|---|---|
+   | `survey_2024.csv` | 159,525,875 | `7f2c2dbf6989d00b80a7351de4bb3af4b52b21cc52d5c947891bbc4f4e5cbe49` |
+   | `survey_2023.csv` | 158,626,799 | `828874a3cf0fa1bbb4c3da6a87e5822b8563bbc04b21f9869479480dbcff410c` |
+
+   Each size and hash is the one in the archive's Git LFS pointer file
+   (`https://raw.githubusercontent.com/StackExchange/Survey/main/packages/archive/<year>/results.csv`).
 3. `python train.py --csv survey_results_public.csv --out pathfinder_model.joblib`
    Prints the full report (also worth saving: `... | tee train_report.txt`) and writes `metrics.json`.
    Read the "DevType values NOT used" list – the family mapping lives in `features.py`.
