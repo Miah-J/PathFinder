@@ -47,8 +47,10 @@
    `PATHFINDER_MODEL` to use another file). `GET /health` returns the model version, the six classes and the training
    rows; `POST /recommend` takes the app's answers and returns all six families (contract: `docs/ML_PIPELINE.md` §7).
    Names that match no model column come back in `ignored`; request bodies are never logged. On Azure the start
-   command, also run from `ml/`, is `gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app`.
-5. In the app set `USE_DEMO_MODEL` to `false` (app/build.gradle.kts).
+   command, also run from `ml/`, is
+   `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app` (see "Azure deploy").
+5. To try the app against your local server, set `pathfinder.apiBaseUrl=http://10.0.2.2:8000/` in the app's
+   `local.properties` (the emulator's address for your computer). Without it the app calls the API on Azure.
 
 `features.py` is shared by both scripts – change features in one place only.
 
@@ -101,7 +103,7 @@ group `pathfinder-rg`, region South Africa North (the closest of the five region
 |---|---|---|---|
 | App Service plan | `pathfinder-plan` | B1 Linux | about $17.74 a month from the $100 credit |
 | Web app | `pathfinder-api-ke` → https://pathfinder-api-ke.azurewebsites.net/ | Python 3.12, Always On, HTTPS only, TLS 1.2+, FTP off, HTTP logging off | in the plan |
-| PostgreSQL flexible server | `pathfinder-db-ke`, database `pathfinder` | Burstable B1ms, 32 GB, PostgreSQL 17, no HA, 7-day local backups, firewall: Azure services only | Azure for Students free offer: 750 h a month of B1ms and 32 GB for 12 months |
+| PostgreSQL flexible server | `pathfinder-db-ke`, database `pathfinder` | Burstable B1ms, 32 GB, PostgreSQL 17, no HA, 7-day local backups, firewall: Azure services only | Expected to be covered by the Azure for Students free offer (750 h a month of B1ms and 32 GB for 12 months); confirm in Azure Cost analysis |
 | Managed identity | `pathfinder-deploy` | Website Contributor on the web app only | free |
 | Budget (subscription) | `pathfinder-monthly` | emails the account owner at $20 actual or forecast in a month | free |
 
@@ -152,7 +154,7 @@ The admin password is inside `DATABASE_URL`; reset it with `az postgres flexible
 -n pathfinder-db-ke --admin-password ...` and then update the `DATABASE_URL` setting to match.
 
 **Logs:** `az webapp log tail -g pathfinder-rg -n pathfinder-api-ke` shows the server's output. Request logging is off on
-purpose (D4 privacy): the API never stores what a student sends.
+purpose (the privacy rules): the API never stores what a student sends.
 
 **After the study:** export the study tables, then `az group delete -n pathfinder-rg` removes everything at once
 (irreversible) and `az consumption budget delete --budget-name pathfinder-monthly` removes the alert.
