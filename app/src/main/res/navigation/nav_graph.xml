@@ -15,17 +15,17 @@
     </fragment>
 
     <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment">
-        <action android:id="@+id/toMatching" app:destination="@id/matchingFragment" />
         <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
-    <fragment android:id="@+id/matchingFragment" android:name="ke.ac.strathmore.pathfinder.ui.MatchingFragment">
-        <action android:id="@+id/toMatches" app:destination="@id/matchesFragment"
-            app:popUpTo="@id/welcomeFragment" app:popUpToInclusive="true" />
-        <action android:id="@+id/toSaved" app:destination="@id/savedFragment" />
-    </fragment>
+    <!-- Matching is the first state of Matches. A run clears the whole stack, so Matches is never there twice; a
+         cancelled first run rebuilds About and Skills (MatchesFragment.backToSkills). -->
+    <action android:id="@+id/runMatching" app:destination="@id/matchesFragment"
+        app:popUpTo="@id/nav_graph" app:popUpToInclusive="true" />
 
     <fragment android:id="@+id/matchesFragment" android:name="ke.ac.strathmore.pathfinder.ui.MatchesFragment">
+        <!-- True when opened to run a match: the screen starts the run and shows it loading -->
+        <argument android:name="run" app:argType="boolean" android:defaultValue="false" />
         <action android:id="@+id/toFamily" app:destination="@id/familyFragment" />
         <action android:id="@+id/toStart" app:destination="@id/aboutFragment" />
     </fragment>
@@ -40,11 +40,9 @@
         <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
     </fragment>
 
-    <!-- Change buttons open About or Skills with editing = true. Until Matches runs a match itself, Update my
-         matches goes through the Matching screen. -->
+    <!-- Change buttons open About or Skills with editing = true; Update my matches uses the global runMatching. -->
     <fragment android:id="@+id/profileFragment" android:name="ke.ac.strathmore.pathfinder.ui.ProfileFragment">
         <action android:id="@+id/toAboutFromProfile" app:destination="@id/aboutFragment" />
         <action android:id="@+id/toSkillsFromProfile" app:destination="@id/skillsFragment" />
-        <action android:id="@+id/toMatchingFromProfile" app:destination="@id/matchingFragment" />
     </fragment>
 </navigation>

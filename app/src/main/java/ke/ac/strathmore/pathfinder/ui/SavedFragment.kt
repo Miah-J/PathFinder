@@ -1,20 +1,34 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.animation.addListener
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
+import androidx.transition.TransitionValues
+import androidx.transition.Visibility
+import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.RunEntity
@@ -35,6 +49,9 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private var _b: FragmentSavedBinding? = null
     private val b get() = _b!!
     private var callback: ConnectivityManager.NetworkCallback? = null
+    /** The connection state on screen; null until this view has shown one. */
+    private var shownOnline: Boolean? = null
+    private var snackbar: Snackbar? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,6 +94,13 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.root.setOnClickListener {
                 findNavController().navigate(R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
+            row.btnMore.contentDescription = getString(R.string.saved_more, catalog.displayName(s.label))
+            row.btnMore.setOnClickListener { showRowMenu(it, s) }
+            // The same action from TalkBack's actions menu, without finding the small button.
+            ViewCompat.addAccessibilityAction(row.root, getString(R.string.remove_from_saved)) { view, _ ->
+                remove(view, s)
+                true
+            }
             b.savedList.addView(row.root)
         }
 
@@ -111,7 +135,31 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
     }
 
+    /** The overflow on a saved family. It holds one action for now: Remove from Saved. */
+    private fun showRowMenu(anchor: View, family: SavedFamilyEntity) {
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(R.string.remove_from_saved)
+            setOnMenuItemClickListener {
+                remove(anchor, family)
+                true
+            }
+            show()
+        }
+    }
+
+    /** Removes [family] at once and offers Undo, which puts it back with the score and date it was saved with. */
+    private fun remove(source: View, family: SavedFamilyEntity) {
+        source.feel(Feel.TOGGLE_OFF)
+        vm.unsave(family.label)
+        snackbar?.dismiss()
+        snackbar = undoSnackbar(R.string.removed_snack, anchor = requireActivity().findViewById(R.id.nav_bar)) { undo ->
+            undo.feel(Feel.TOGGLE_ON)
+            vm.restoreSaved(family)
+        }
+    }
+
     private fun watchConnection() {
+        shownOnline = null
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
         val cb = object : ConnectivityManager.NetworkCallback() {
@@ -124,14 +172,81 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
 
     private fun setOnline(online: Boolean) {
         val binding = _b ?: return
+        if (online == shownOnline) return
+        val firstShow = shownOnline == null
+        shownOnline = online
+        // A change while the screen is open moves: the banner drops in or slides away, and what is below follows it.
+        if (!firstShow && binding.root.isLaidOut && binding.root.context.motionEnabled()) {
+            TransitionManager.beginDelayedTransition(binding.offline.parent as ViewGroup, connectionTransition(online))
+        }
         // New matches come from the remote model, so updating waits for a connection.
         binding.offline.visibility = if (online) View.GONE else View.VISIBLE
-        binding.btnUpdate.isEnabled = online
+        binding.btnUpdate.setEnabledFading(online)
         binding.updateNote.visibility = if (online) View.GONE else View.VISIBLE
+    }
+
+    /**
+     * Going offline the banner arrives (ENTER, decelerating); coming back online it leaves (EXIT, standard), faster.
+     * The banner and the content it pushes are one motion, so they share a curve and a duration: on different curves
+     * the content would overtake the leaving banner and draw over it. The reason line fades on the same curve and timing
+     * as the button's colours, so the two change together.
+     */
+    private fun connectionTransition(online: Boolean): TransitionSet {
+        val time = if (online) Motion.EXIT else Motion.ENTER
+        val curve = if (online) Motion.STANDARD else Motion.EMPHASIZED_DECELERATE
+        return TransitionSet()
+            .setOrdering(TransitionSet.ORDERING_TOGETHER)
+            .addTransition(DropFromTop().addTarget(R.id.offline).setDuration(time).setInterpolator(curve))
+            .addTransition(ChangeBounds().excludeTarget(R.id.offline, true).setDuration(time).setInterpolator(curve))
+            .addTransition(Fade().addTarget(R.id.update_note).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
+    }
+
+    /**
+     * The offline banner drops in from just above its own top edge, and goes back up the same way. A change that
+     * interrupts a slide carries on from where the banner is, instead of jumping it back to rest first.
+     */
+    private class DropFromTop : Visibility() {
+        override fun onAppear(
+            sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
+        ): Animator {
+            // At rest the banner is reset to 0 and fully opaque; anything else means a slide away was interrupted.
+            val interrupted = view.translationY != 0f || view.alpha < 1f
+            return slide(
+                view,
+                from = if (interrupted) view.translationY else -view.height.toFloat(), to = 0f,
+                alphaFrom = if (interrupted) view.alpha else 0f, alphaTo = 1f
+            )
+        }
+
+        override fun onDisappear(
+            sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
+        ): Animator = slide(view, from = view.translationY, to = -view.height.toFloat(), alphaFrom = view.alpha, alphaTo = 0f)
+
+        private fun slide(view: View, from: Float, to: Float, alphaFrom: Float, alphaTo: Float): Animator {
+            var cancelled = false
+            return ObjectAnimator.ofPropertyValuesHolder(
+                view,
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, to),
+                PropertyValuesHolder.ofFloat(View.ALPHA, alphaFrom, alphaTo)
+            ).apply {
+                // Back to rest only when the slide finished; a cancelled one hands its position to the next slide.
+                addListener(
+                    onCancel = { cancelled = true },
+                    onEnd = {
+                        if (!cancelled) {
+                            view.translationY = 0f
+                            view.alpha = 1f
+                        }
+                    }
+                )
+            }
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        snackbar?.dismiss()
+        snackbar = null
         callback?.let {
             val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.unregisterNetworkCallback(it)

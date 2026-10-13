@@ -94,6 +94,8 @@ object Motion {
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
+    /** Gap between small details arriving inside an opening row or card. */
+    const val STAGGER_DETAIL = 30L
     /**
      * Something leaving so that its replacement can take the same place: a chip's plus before its check, a hint or a
      * tab's chips before the new ones fade in over [EFFECT]. Quicker than [EXIT], so the swap reads as one change.
@@ -103,6 +105,14 @@ object Motion {
     const val CLOSE_GAP = 250L
     /** Scale of a control while a finger is on it; the press_scale StateListAnimator uses the same value. */
     const val PRESSED_SCALE = 0.97f
+    /** One breath of the loading skeleton, out and back in. */
+    const val PULSE = 1200L
+    /** Matching handing over to results: the skeleton route sliding up into the place the results take. */
+    const val ROUTE_SETTLE = 500L
+    /** "Your matches" arrives this long after the loading header starts to leave, so the two never overlap much. */
+    const val HEADER_HANDOVER = 150L
+    /** The trunk starts to grow once the old header has gone and the route has mostly settled. */
+    const val TRUNK_DELAY = 350L
 
     val EMPHASIZED_DECELERATE = CubicBezier(0.05f, 0.7f, 0.1f, 1f)
     val EMPHASIZED_ACCELERATE = CubicBezier(0.3f, 0f, 0.8f, 0.15f)
@@ -117,6 +127,16 @@ object Motion {
     val SLIDE = Spring(1400f, 0.9f)
     /** An expanded row's stop growing. */
     val EXPAND = Spring(380f, 0.8f)
+
+    // Value stepper (years)
+    /** A new value rolling in. */
+    const val VALUE_IN = 200L
+    /** A quick pick counting to its value. */
+    const val VALUE_COUNT = 250L
+    /** How long a +/- press is held before it starts repeating. */
+    const val HOLD_DELAY = 400L
+    /** Gap between repeats while +/- is held. */
+    const val HOLD_REPEAT = 100L
 }
 
 /**

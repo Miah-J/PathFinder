@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ke.ac.strathmore.pathfinder.data.FeedbackEntity
 import ke.ac.strathmore.pathfinder.data.MatchRunner
+import ke.ac.strathmore.pathfinder.data.OpenRow
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.ProfileState
 import ke.ac.strathmore.pathfinder.data.RecommendResult
@@ -56,6 +57,16 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     }
 
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
+    /**
+     * True from the start of a run until Matches begins drawing its results, so the route draws itself once per run
+     * and coming back to Matches later shows it straight away.
+     */
+    var revealDue = false
+    /**
+     * True from the start of a run until Matches has signalled that it failed, so the error buzzes once per failure
+     * and not again when the screen is rebuilt (a rotation).
+     */
+    var rejectDue = false
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
@@ -75,6 +86,13 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
 
     /** null until the database has been checked; true when an earlier run exists on this phone. */
     val hasEarlierRun = MutableStateFlow<Boolean?>(null)
+
+    private val openRow = OpenRow(handle)
+
+    /** The family row open on Matches; see [OpenRow]. */
+    val expandedFamily: StateFlow<String?> = openRow.family
+
+    fun setExpandedFamily(label: String?) = openRow.set(label)
 
     private val studyPrefs = StudyPrefs(app)
     /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
@@ -116,11 +134,17 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         _skills.value = draft.value.skills
     }
 
-    /** Matches the current answers. The steps report real progress; see [MatchRunner]. */
+    /**
+     * Matches the current answers. The steps report real progress; see [MatchRunner]. A run still in progress is
+     * stopped first, unless it has started saving: then it finishes and this one starts after it.
+     */
     fun runMatching() {
-        matchJob?.cancel()
+        val previous = matchJob
         val profile = draft.value
+        revealDue = true
+        rejectDue = true
         matchJob = viewModelScope.launch {
+            runner.replace(previous)
             runner.run(profile).collect { matchState.value = it }
         }
     }
@@ -132,6 +156,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         rememberRun(run)
         profileState.recordRun(profile)
         _skills.value = draft.value.skills
+        openRow.closeForNewRun()
         results.value = result.recommendations
         SyncWorker.enqueue(getApplication())
         return run
@@ -165,6 +190,15 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
             if (isSaved(label)) repo.dao.unsave(label)
             else repo.dao.save(SavedFamilyEntity(label, scoreFor(label) ?: 0, System.currentTimeMillis()))
         }
+    }
+
+    fun unsave(label: String) {
+        viewModelScope.launch { repo.dao.unsave(label) }
+    }
+
+    /** Undo for a removal: puts the family back with the score and date it was first saved with. */
+    fun restoreSaved(family: SavedFamilyEntity) {
+        viewModelScope.launch { repo.dao.save(family) }
     }
 
     fun recordFeedback(label: String, fits: Boolean, reason: String?, onSaved: (Long) -> Unit) {

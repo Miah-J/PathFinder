@@ -74,7 +74,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         nav.addOnDestinationChangedListener { _, destination, _ ->
-            setNavBarShown(destination.id in topLevel)
+            // Matches decides for itself: the bar stays away while matching runs and arrives after the route.
+            if (destination.id != R.id.matchesFragment) setNavBarShown(destination.id in topLevel)
             binding.bottomNav.menu.findItem(destination.id)?.isChecked = true
         }
 

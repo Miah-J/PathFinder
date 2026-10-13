@@ -59,10 +59,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.btnChangeEducation.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
         b.btnChangeYears.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
         b.btnChangeSkills.setOnClickListener { findNavController().navigate(R.id.toSkillsFromProfile, editing) }
-        b.btnUpdate.setOnClickListener {
-            vm.resetMatchState()
-            findNavController().navigate(R.id.toMatchingFromProfile)
-        }
+        // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
+        b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
         setUpStudy()
         watchConnection {

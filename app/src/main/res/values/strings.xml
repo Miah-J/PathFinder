@@ -15,7 +15,6 @@
     <string name="about_edu_label">Highest education completed</string>
     <string name="about_years_label">Years spent coding</string>
     <string name="about_years_help">Include school, bootcamps and teaching yourself. Starting out? Zero is fine.</string>
-    <string name="about_need_edu">Choose your education level to continue</string>
     <string name="cont">Continue</string>
     <string name="back">Back</string>
     <string name="years_fewer">One year fewer</string>
@@ -48,17 +47,15 @@
     <string name="skills_showing_all_fw" tools:ignore="PluralsCandidate">Showing all %1$d frameworks</string>
     <string name="skills_showing_all_matches" tools:ignore="PluralsCandidate">Showing all %1$d matches</string>
 
-    <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
     <string name="matching_title_done">Your map is ready</string>
     <string name="matching_sub">This usually takes a few seconds.</string>
-    <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
-    <string name="matching_see">See my matches</string>
     <string name="matching_footnote">Compared against %1$s developer profiles</string>
     <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
-    <string name="error_title">PathFinder couldn\'t connect</string>
-    <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
+    <!-- Curly apostrophes in both, so the display title and the body text match -->
+    <string name="error_title">PathFinder couldn’t connect</string>
+    <string name="error_body">New matches need an internet connection. Your profile is saved, so you won’t need to fill it in again. Results from earlier runs still open offline.</string>
     <string name="try_again">Try again</string>
     <string name="open_earlier">Open earlier results</string>
 
@@ -76,7 +73,6 @@
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
-    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
     <string name="roles_title">Common roles in this family</string>
     <string name="fits_title">Why it fits you</string>
     <string name="fits_body">These skills from your profile are common in this family.</string>
@@ -203,6 +199,53 @@
     <string name="route_mobile">Mobile development</string>
     <string name="route_systems">Systems &amp; embedded</string>
     <string name="route_web">Web development</string>
+
+    <!-- ui-world-class B5 -->
+    <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
+    <string name="removed_snack">Removed from Saved.</string>
+    <string name="undo">Undo</string>
+    <string name="remove_from_saved">Remove from Saved</string>
+    <!-- Screen-reader label for the overflow button on a saved family; %1$s is the family name, for example Data & AI -->
+    <string name="saved_more">More options for %1$s</string>
+    <string name="more_options">More options</string>
+    <string name="fb_thanks_fits">Your answer helps us measure how well PathFinder works for students here.</string>
+    <!-- %1$s is the reason the student chose, quoted back to them -->
+    <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
+
+    <!-- ui-world-class B2: matching as the loading state of Matches -->
+    <string name="matching_step1">Reading your profile</string>
+    <string name="matching_step1_detail">Skills, education and years coding</string>
+    <string name="matching_step2">Comparing with developers</string>
+    <string name="matching_step3">Ranking career families</string>
+    <string name="matching_step3_detail">Six families, scored by how closely you match</string>
+    <!-- Screen-reader description of each matching step: %1$s is its name, %2$s the caption under it -->
+    <string name="matching_step_done">%1$s, done. %2$s</string>
+    <string name="matching_step_current">%1$s, in progress. %2$s</string>
+    <string name="matching_step_waiting">%1$s, waiting. %2$s</string>
+    <string name="matches_update_cancelled">Update cancelled. These are your earlier matches.</string>
+    <!-- The step header's back button while matching: it cancels the run -->
+    <string name="matching_cancel">Cancel matching</string>
+    <!-- Announced when Cancel comes too late: the run is already being saved, so it finishes -->
+    <string name="matching_cancel_refused">Almost done. Saving your matches.</string>
+    <!-- Under the Matches subtitle while offline: the date of the stored run on screen, as Saved writes dates -->
+    <string name="matches_results_from">Results from %1$s</string>
+
+    <!-- ui-world-class B4 -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
+
+    <!-- ui-world-class B6 -->
+    <string name="years_ten_plus">10+</string>
+    <string name="years_ten_plus_desc">10 or more years</string>
+    <plurals name="years_unit">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
 
     <!-- ui-world-class B8: Profile -->
     <string name="profile_title">Your profile</string>

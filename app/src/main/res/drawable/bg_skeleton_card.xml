@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A skeleton card while matching runs: the closest match's shape, before its primary fill arrives -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/pf_surface" />
-    <stroke android:width="1.5dp" android:color="@color/pf_mid" android:dashWidth="6dp" android:dashGap="4dp" />
-    <corners android:radius="16dp" />
+    <corners android:radius="20dp" />
 </shape>
