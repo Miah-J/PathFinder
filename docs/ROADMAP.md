@@ -31,8 +31,8 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
    labels still have to match `careers.json`. Then run it on the laptop and test from the emulator / a phone.
 4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork, feedback export from Room.
-5. **Deliverable 3 deck:** model comparison table, imbalance experiments (inverse vs sqrt weights vs undersampling),
-   top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
+5. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt
+   weights on both test sets; undersampling is only in §4c), top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
 
 ## Open decisions
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.

@@ -149,4 +149,26 @@ By years coding:
 
 Kenya test respondents: {'n': 32, 'accuracy': 0.625, 'top3': 0.9062, 'baseline': 0.6562}
 
+=== Model comparison: the same 120,450 training rows and test sets as the shipped model ===
+Class weights: none = 1, inverse = n / (k * class count), sqrt = its square root; every older-year row is x1 on top.
+Logistic Regression imputes a missing answer as 0 inside a Pipeline; Random Forest and HGB take missing values as they are.
+
+2025 test set: 6,032 rows, majority baseline (Web Developer) 0.689
+  Model                                       acc  macroF1   top3   top5
+  Logistic Regression                       0.748    0.422  0.938  0.994
+  Random Forest (300 trees)                 0.744    0.369  0.940  0.994
+  HGB, no weights                           0.754    0.446  0.944  0.994
+  HGB, inverse-frequency weights            0.473    0.365  0.775  0.980
+  HGB, sqrt-dampened weights (shipped)      0.726    0.499  0.937  0.993
+
+2024 test set: 8,752 rows, majority baseline (Web Developer) 0.721
+  Model                                       acc  macroF1   top3   top5
+  Logistic Regression                       0.805    0.594  0.973  0.998
+  Random Forest (300 trees)                 0.798    0.520  0.972  0.998
+  HGB, no weights                           0.807    0.598  0.975  0.998
+  HGB, inverse-frequency weights            0.647    0.522  0.930  0.995
+  HGB, sqrt-dampened weights (shipped)      0.783    0.615  0.974  0.998
+
+Logistic Regression: converged after 922 iterations (max_iter 2000).
+
 Saved models\pathfinder_model.joblib and metrics.json

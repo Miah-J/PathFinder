@@ -86,9 +86,9 @@ The test for training data is strict: person-level rows that combine a **role la
 
 ## 4. Results
 ### 4a. 2025-only reference run – `ml/train.py` as it was on 13 Oct 2026 (official 2025 file, seed 42, no Age)
-The shipped model is now the multi-year model in §4e. This 2025-only run stays as the model comparison (LR / RF / HGB and
-the weighting schemes), which the new `train.py` does not repeat, and as variant A of the gate in §4d (`train.py --questions 2025`
-without `--extra-csv` trains the same HGB model on the same rows).
+The shipped model is now the multi-year model in §4e. This 2025-only run stays as the first model comparison (LR / RF / HGB
+and the weighting schemes; `train.py --compare` repeats it on the shipped data, §4g) and as variant A of the gate in §4d
+(`train.py --questions 2025` without `--extra-csv` trains the same HGB model on the same rows).
 30,159 usable rows → 24,127 train / 6,032 test (stratified 80/20). 152 features. Raw output: `ml/train_report.txt` at
 commit `b01b197` (the current file is the shipped model's run, §4e).
 
@@ -339,6 +339,44 @@ On 2025 rows, which have no engine or library answers, the all-questions model i
 | Juniors weighted ×3 | 72.9% | 0.491 | Worse overall; mixed for 0–2 years |
 | Retrain on the app's 45 options only | 71.2% | 0.453 | Worse than giving the app all options |
 
+### 4g. Model comparison on the shipped data (`train.py --compare`, 13 Oct 2026, seed 42)
+```
+python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \
+    --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq --compare
+```
+Same 120,450 training rows, 266 features and two test sets as §4e. Class weights: none = 1; inverse = n / (k × class
+count); sqrt = its square root. Older years ×1.0. Logistic Regression runs unscaled (as in §4a) with not-asked imputed as 0
+inside a Pipeline, and converged after 922 iterations (`max_iter` 2000). Random Forest (300 trees, `min_samples_leaf=2`)
+and HGB take missing values as they are. The last row is the shipped model, scored again, so it equals §4e. Raw output:
+`ml/train_report.txt`; machine-readable: `model_comparison` in `ml/metrics.json`.
+
+| Model | 2025 test: Acc | Macro F1 | Top-3 | Top-5 | 2024 test: Acc | Macro F1 | Top-3 | Top-5 |
+|---|---|---|---|---|---|---|---|---|
+| Majority baseline (Web Developer) | 68.9% | – | – | – | 72.1% | – | – | – |
+| Logistic Regression | 74.8% | 0.422 | 93.8% | 99.4% | 80.5% | 0.594 | 97.3% | 99.8% |
+| Random Forest (300 trees) | 74.4% | 0.369 | 94.0% | 99.4% | 79.8% | 0.520 | 97.2% | 99.8% |
+| HGB, no weights | 75.4% | 0.446 | 94.4% | 99.4% | 80.7% | 0.598 | 97.5% | 99.8% |
+| HGB, inverse-frequency weights | 47.3% | 0.365 | 77.5% | 98.0% | 64.7% | 0.522 | 93.0% | 99.5% |
+| **HGB, sqrt-dampened weights (shipped)** | **72.6%** | **0.499** | **93.7%** | 99.3% | **78.3%** | **0.615** | **97.4%** | 99.8% |
+
+Reading it (the §4e bootstrap bands are about ±1.2 pts of accuracy and ±0.02 macro F1 on the 2025 rows):
+- **Same pattern as §4a on the larger data.** The unweighted models (LR, RF, HGB) have the best accuracy, 74.4–75.4% on 2025
+  rows and 79.8–80.7% on 2024 rows, and almost the same top-3 as the shipped model (within 0.7 pt). They get there by
+  predicting Web Developer more often, so their macro F1 is lower: 0.369–0.446 on 2025 rows against 0.499 for sqrt weights.
+- **Sqrt weights give the best macro F1 on both sets** (0.499 and 0.615) for 2.8 pts of accuracy on 2025 rows and 2.4 pts on
+  2024 rows against unweighted HGB. The macro F1 gain over unweighted HGB is +0.053 on 2025 rows, beyond the band; on 2024 rows
+  it is +0.017, inside it. So the choice rests on the small families being found more often (what a recommender is for),
+  not on accuracy.
+- **Inverse-frequency weights over-correct** (the imbalance point for Deliverable 3): accuracy falls to 47.3% on 2025 rows
+  and 64.7% on 2024 rows, below the majority baselines of 68.9% and 72.1%, and top-3 to 77.5% and 93.0%, while macro F1 is
+  lower than sqrt weights (0.365 and 0.522). Square-root dampening keeps most of the accuracy and still lifts the small
+  families. The third imbalance option, undersampling the majority, was only tried in the exploratory runs (§4c: 74.0% /
+  0.512 / 95.0% against 74.4% / 0.522 / 94.7% for sqrt weights) and is not repeated here.
+- LR, RF and unweighted HGB differ from each other by about the width of the accuracy band on 2025 rows (74.4–75.4%), so do
+  not rank them on accuracy; RF's macro F1 (0.369) is clearly the lowest.
+- Because of the 0 imputation, LR cannot tell "not asked" from "not ticked"; HGB and RF can. Its scores here are what it
+  reaches under that limit.
+
 ## 5. Family mapping (final, checked against the 2025, 2024 and 2023 DevType strings, 13 Oct 2026)
 `to_family` in `ml/features.py` uses keyword rules, so the same rules serve all three years. Role names that exist in
 only some years are marked. Usable rows are 2025 · 2024 · 2023; the 2025 column is what §4a used.
@@ -392,8 +430,13 @@ and "Hardware Engineer" do not exist as 2025 options but are real 2023–24 role
 4. Baselines per test set: majority class (the majority of that year's training rows) and random (1/k).
 5. Model: HistGradientBoosting (seed 42) with sqrt class weights, times `--older-weight` for rows older than 2025.
    Metrics for each test set: accuracy, macro F1, top-3 / top-5, per-class report, confusion matrix, accuracy by YearsCode
-   band (0–2, 3–5, 6–10, 11+), Kenya subset. The LR / RF / unweighted / inverse-weight comparison of §4a is not repeated
-   by `train.py`.
+   band (0–2, 3–5, 6–10, 11+), Kenya subset.
+   Optional `--compare` (several minutes) also fits, on the same rows and test sets: LogisticRegression (`max_iter=2000`,
+   a Pipeline imputes "not asked" as 0 because LR cannot take NaN), RandomForest (300 trees, `min_samples_leaf=2`, seed 42;
+   it takes NaN natively in scikit-learn 1.9.1, which was checked), HGB without weights and HGB with inverse-frequency
+   weights. It prints accuracy, macro F1, top-3 and top-5 for each model on both test sets, appends the table to the
+   train report and adds it to `metrics.json` (`model_comparison`). The shipped HGB is scored, not refitted. Without
+   `--compare` the output is unchanged. The result is §4g.
 6. Save the bundle (`joblib`, `ml/models/pathfinder_model.joblib`):
    - `model`, `columns` (the 266 input columns, in order), `classes` (the six labels), `years_median`.
    - `lift` and `family_share` (family × option): the share of a family that ticked an option, and that share minus

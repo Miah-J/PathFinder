@@ -35,7 +35,8 @@
    It writes `models/pathfinder_model.joblib` (committed: the API serves this file, so a retrain is a new version string and
    a new commit) and `metrics.json` (gitignored). `--questions 2025 --older-weight 0.5` trains variant B of
    `experiments/all_questions.py` (the fallback); `--questions 2025` without `--extra-csv` trains the 2025-only model of
-   ML_PIPELINE 4a.
+   ML_PIPELINE 4a. Add `--compare` (a few more minutes) to also fit Logistic Regression, Random Forest and the other HGB
+   weightings on the same split and print their scores on both test sets (ML_PIPELINE 4g); the output is otherwise the same. The committed `train_report.txt` was made with `--compare`.
    Read the "DevType answers NOT used" lists – the family mapping lives in `features.py`.
    Then audit the saved model (a few minutes, it trains six more models): `python check_model.py | tee check_report.txt`.
    It rebuilds the data from the files named in the bundle, refuses to run if their SHA-256 differs, and exits with

@@ -8,6 +8,9 @@ Usage (from ml/):
 --questions all  learns from every technology question any year asked; a question a year did not ask is missing (NaN).
 --questions 2025 learns only from the options the 2025 survey asked (missing becomes 0).
 --older-weight   sample-weight multiplier for rows older than 2025 (1.0 = no down-weighting).
+--compare        optional: also fit Logistic Regression, Random Forest and the other HGB weightings on the same split and
+                 print and record their scores on both test sets (model selection, docs/ML_PIPELINE.md 4g). Without it
+                 the output is unchanged.
 The default flags are the winning variant of the A1 comparison (docs/ML_PIPELINE.md 4d): 2023-25, all questions, x1.0.
 
 The 2025 and 2024 surveys are each split 80/20, stratified on family (seed 42), and the model is scored on both test
@@ -19,14 +22,18 @@ import hashlib
 import json
 import os
 import re
+import sys
 from dataclasses import dataclass
 
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, top_k_accuracy_score
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 
 from features import (QUESTION_COLS, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, role_mapper,
                       years_numeric)
@@ -47,9 +54,19 @@ def sqrt_weights(y):
     return pd.Series(y).map(lambda v: np.sqrt(len(y) / (k * counts[v]))).to_numpy()
 
 
-def row_weights(y, years, older_weight):
-    """Square-root class weights, times `older_weight` for every row older than the 2025 survey."""
-    return sqrt_weights(y) * np.where(np.asarray(years) == PRIMARY_YEAR, 1.0, older_weight)
+def inverse_weights(y):
+    counts = pd.Series(y).value_counts()
+    k = len(counts)
+    return pd.Series(y).map(lambda v: len(y) / (k * counts[v])).to_numpy()
+
+
+def row_weights(y, years, older_weight, scheme="sqrt"):
+    """Class weights, times `older_weight` for every row older than the 2025 survey.
+
+    scheme: "sqrt" = square-root class weights (the shipped model), "inverse" = inverse class frequency, "none" = 1.
+    """
+    class_part = {"sqrt": sqrt_weights, "inverse": inverse_weights, "none": lambda labels: np.ones(len(labels))}[scheme]
+    return class_part(y) * np.where(np.asarray(years) == PRIMARY_YEAR, 1.0, older_weight)
 
 
 def year_from_path(path):
@@ -144,6 +161,89 @@ def file_sha256(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+# --- model comparison (--compare) ----------------------------------------------------------------------------------
+
+LR_MAX_ITER = 2000
+COMPARE_METRICS = ("accuracy", "macro_f1", "top3", "top5")
+
+
+def candidate_models():
+    """(name, class-weight scheme, factory) for the model comparison. The last one is the shipped model.
+
+    Logistic Regression cannot take NaN, so a Pipeline imputes "not asked" as 0 first. Random Forest and
+    HistGradientBoosting take NaN natively (scikit-learn 1.4 and later), so they see the same matrix as the shipped model.
+    """
+    lr = lambda: Pipeline([("impute", SimpleImputer(strategy="constant", fill_value=0.0, keep_empty_features=True)),
+                           ("clf", LogisticRegression(max_iter=LR_MAX_ITER))])
+    rf = lambda: RandomForestClassifier(n_estimators=300, min_samples_leaf=2, n_jobs=-1, random_state=SEED)
+    hgb = lambda: HistGradientBoostingClassifier(random_state=SEED)
+    return [("Logistic Regression", "none", lr), ("Random Forest (300 trees)", "none", rf),
+            ("HGB, no weights", "none", hgb), ("HGB, inverse-frequency weights", "inverse", hgb),
+            ("HGB, sqrt-dampened weights (shipped)", "sqrt", hgb)]
+
+
+def fit_weighted(model, X, y, weight):
+    """Fit with sample weights; a Pipeline passes them to its final step. All-ones weights are the same as none."""
+    if np.all(weight == 1.0):
+        return model.fit(X, y)
+    key = "clf__sample_weight" if isinstance(model, Pipeline) else "sample_weight"
+    return model.fit(X, y, **{key: weight})
+
+
+def compare_models(data, older_weight, shipped=None):
+    """Fit and score the candidate models on the shipped model's training rows and test sets.
+
+    Returns (rows, baselines). Each row is {"model", "class_weights", "test_sets": {year: {accuracy, macro_f1, top3,
+    top5}}}, plus "iterations" and "converged" for Logistic Regression. baselines is {year: (rows, majority family, its
+    share)}. `shipped`, if given, is the already fitted HGB with sqrt weights: it is scored instead of refitted, and
+    since the fit is deterministic the numbers are the same.
+    """
+    train = data.train_rows
+    X_train = model_input(data.X.iloc[train], data.questions)
+    y_train, year_train = data.y[train], data.year[train]
+    tests, baselines = {}, {}
+    for year in TEST_YEARS:
+        if year in data.test_idx:
+            rows = data.test_idx[year]
+            majority = pd.Series(data.y[data.train_idx[year]]).value_counts().idxmax()
+            tests[year] = (model_input(data.X.iloc[rows], data.questions), data.y[rows], majority)
+            baselines[year] = (len(rows), str(majority), float((data.y[rows] == majority).mean()))
+    results = []
+    for name, scheme, make in candidate_models():
+        if scheme == "sqrt" and shipped is not None:
+            model = shipped
+        else:
+            model = fit_weighted(make(), X_train, y_train, row_weights(y_train, year_train, older_weight, scheme))
+        row = {"model": name, "class_weights": scheme, "test_sets": {}}
+        for year, (X, y, majority) in tests.items():
+            metrics = score(model, X, y, majority)[0]
+            row["test_sets"][year] = {k: metrics[k] for k in COMPARE_METRICS}
+        if isinstance(model, Pipeline):
+            row["iterations"] = int(model.named_steps["clf"].n_iter_.max())
+            row["converged"] = row["iterations"] < LR_MAX_ITER
+        results.append(row)
+        del model   # a fitted Random Forest is large
+        print(f"  compared {name}", file=sys.stderr, flush=True)
+    return results, baselines
+
+
+def print_comparison(results, baselines, n_train, older_weight):
+    print(f"\n=== Model comparison: the same {n_train:,} training rows and test sets as the shipped model ===")
+    print("Class weights: none = 1, inverse = n / (k * class count), sqrt = its square root; every older-year row is "
+          f"x{older_weight:g} on top.\nLogistic Regression imputes a missing answer as 0 inside a Pipeline; "
+          "Random Forest and HGB take missing values as they are.")
+    for year, (n, majority, baseline) in baselines.items():
+        print(f"\n{year} test set: {n:,} rows, majority baseline ({majority}) {baseline:.3f}")
+        print(f"  {'Model':<40}{'acc':>7}{'macroF1':>9}{'top3':>7}{'top5':>7}")
+        for row in results:
+            m = row["test_sets"][year]
+            print(f"  {row['model']:<40}{m['accuracy']:>7.3f}{m['macro_f1']:>9.3f}{m['top3']:>7.3f}{m['top5']:>7.3f}")
+    for row in results:
+        if "converged" in row:
+            print(f"\n{row['model']}: {'converged' if row['converged'] else 'DID NOT CONVERGE'} after "
+                  f"{row['iterations']} iterations (max_iter {LR_MAX_ITER}).")
 
 
 # --- data ----------------------------------------------------------------------------------------------------------
@@ -292,10 +392,14 @@ def build_parser():
     ap.add_argument("--version", required=True, help="model version recorded in the bundle, e.g. 2026-10-13-hgb-sqrt-2023-25-allq")
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
+    ap.add_argument("--compare", action="store_true",
+                    help="also fit Logistic Regression, Random Forest and the HGB weightings on the same split and "
+                         "print and record their scores on both test sets (several minutes)")
     return ap
 
 
-def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES):
+def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES,
+        compare=False):
     data = load_dataset(csv, extra_csv, questions, min_positives)
     X, y = data.X, data.y
     train = data.train_rows
@@ -313,6 +417,11 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
         majority = pd.Series(y[data.train_idx[year]]).value_counts().idxmax()   # that year's own training rows
         metrics[year], detail[year] = report_test_set(year, model, model_input(X.iloc[rows], questions), y[rows],
                                                       data.country[rows], majority)
+
+    comparison = None
+    if compare:
+        comparison, baselines = compare_models(data, older_weight, shipped=model)
+        print_comparison(comparison, baselines, len(train), older_weight)
 
     share, lift = skill_share_and_lift(X.iloc[train][[c for c in X.columns if split_column(c)]], y[train])
     meta = {
@@ -339,14 +448,16 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     joblib.dump(bundle, out)
     with open(metrics_path, "w") as f:
-        json.dump({"meta": {k: v for k, v in meta.items() if k != "metrics"}, "test_sets": detail}, f, indent=2)
+        json.dump({"meta": {k: v for k, v in meta.items() if k != "metrics"}, "test_sets": detail,
+                   **({"model_comparison": comparison} if compare else {})}, f, indent=2)
     print(f"\nSaved {out} and {metrics_path}")
     return bundle
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics)
+    run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics,
+        compare=args.compare)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 The end-to-end test trains on three tiny synthetic survey files, so it needs none of the real (gitignored) CSVs.
 Run from ml/:  .venv/Scripts/python -m pytest tests/test_train.py -v
 """
+import json
 import os
 import sys
 
@@ -15,8 +16,9 @@ from sklearn.model_selection import train_test_split
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from features import EDU_COL, FAMILIES, QUESTION_COLS, YEARS_COL, build_all_questions_matrix, load_survey
-from train import (SEED, build_parser, count_options, extra_csv_years, row_weights, run, skill_share_and_lift,
-                   split_by_year, sqrt_weights, training_years_median, year_from_path)
+from train import (SEED, build_parser, candidate_models, compare_models, count_options, extra_csv_years, load_dataset,
+                   row_weights, run, skill_share_and_lift, split_by_year, sqrt_weights, training_years_median,
+                   year_from_path)
 
 
 def test_year_from_path_reads_the_year_in_the_file_name():
@@ -58,6 +60,16 @@ def test_row_weights_are_sqrt_class_weights_times_the_older_year_weight():
     years = np.array([2025, 2025, 2025, 2024, 2024, 2023, 2025, 2023])
     np.testing.assert_allclose(row_weights(y, years, 1.0), sqrt_weights(y))
     np.testing.assert_allclose(row_weights(y, years, 0.5), sqrt_weights(y) * np.where(years == 2025, 1.0, 0.5))
+
+
+def test_inverse_and_unweighted_class_schemes_for_the_comparison():
+    y = np.array(["W"] * 6 + ["G"] * 2)
+    years = np.array([2025, 2025, 2025, 2024, 2024, 2023, 2025, 2023])
+    older = np.where(years == 2025, 1.0, 0.5)
+    inverse = np.where(y == "W", 8 / (2 * 6), 8 / (2 * 2))   # n / (k * class count)
+    np.testing.assert_allclose(row_weights(y, years, 0.5, "inverse"), inverse * older)
+    np.testing.assert_allclose(row_weights(y, years, 1.0, "none"), np.ones(8))
+    np.testing.assert_allclose(row_weights(y, years, 0.5, "none"), older)
 
 
 def test_training_median_ignores_the_test_rows():
@@ -218,3 +230,58 @@ def test_2025_questions_mode_drops_options_2025_did_not_ask(tmp_path):
     assert not [c for c in bundle["columns"] if c.startswith("MiscTechHaveWorkedWith_")]
     assert bundle["meta"]["questions"] == "2025"
     assert bundle["meta"]["older_weight"] == 0.5
+
+
+# --- --compare ----------------------------------------------------------------------------------------------------
+
+COMPARED = ["Logistic Regression", "Random Forest (300 trees)", "HGB, no weights", "HGB, inverse-frequency weights",
+            "HGB, sqrt-dampened weights (shipped)"]
+
+
+def test_compare_returns_one_row_per_model_with_the_expected_keys(trained):
+    bundle, folder = trained
+    data = load_dataset(str(folder / "survey_results_public.csv"),
+                        [str(folder / "survey_2024.csv"), str(folder / "survey_2023.csv")],
+                        "all", min_positives=1, verbose=False)
+    assert [name for name, _, _ in candidate_models()] == COMPARED
+    rows, baselines = compare_models(data, 1.0, shipped=bundle["model"])
+
+    assert [r["model"] for r in rows] == COMPARED
+    for r in rows:
+        assert set(r["test_sets"]) == {2025, 2024}
+        for metrics in r["test_sets"].values():
+            assert set(metrics) == {"accuracy", "macro_f1", "top3", "top5"}
+            assert all(0.0 <= v <= 1.0 for v in metrics.values())
+    # Only Logistic Regression reports whether it converged; the others have nothing to report.
+    assert [r["model"] for r in rows if "converged" in r] == ["Logistic Regression"]
+    assert rows[0]["iterations"] >= 1
+    assert set(baselines) == {2025, 2024}
+    # The shipped row is the shipped model scored again: same numbers as the train report.
+    for year in (2025, 2024):
+        assert rows[-1]["test_sets"][year]["accuracy"] == bundle["meta"]["metrics"][year]["accuracy"]
+        assert rows[-1]["test_sets"][year]["macro_f1"] == bundle["meta"]["metrics"][year]["macro_f1"]
+
+
+def test_compare_flag_prints_the_table_and_records_it_in_metrics_json(tmp_path, capsys):
+    write_synthetic_survey(tmp_path / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2024.csv", 2024, per_family=12)
+    paths = dict(csv=str(tmp_path / "survey_results_public.csv"), extra_csv=[str(tmp_path / "survey_2024.csv")],
+                 questions="all", older_weight=0.5, version="v", out=str(tmp_path / "m.joblib"),
+                 metrics_path=str(tmp_path / "metrics.json"), min_positives=1)
+
+    run(**paths)
+    assert "Model comparison" not in capsys.readouterr().out          # without --compare nothing changes
+    assert "model_comparison" not in json.loads((tmp_path / "metrics.json").read_text())
+
+    run(**paths, compare=True)
+    out = capsys.readouterr().out
+    assert "Model comparison" in out and all(name in out for name in COMPARED)
+    recorded = json.loads((tmp_path / "metrics.json").read_text())["model_comparison"]
+    assert [r["model"] for r in recorded] == COMPARED
+    assert set(recorded[0]["test_sets"]) == {"2025", "2024"}           # JSON turns the year keys into strings
+
+
+def test_parser_has_an_optional_compare_flag():
+    parser = build_parser()
+    assert parser.parse_args(["--csv", "a.csv", "--version", "v1"]).compare is False
+    assert parser.parse_args(["--csv", "a.csv", "--version", "v1", "--compare"]).compare is True
