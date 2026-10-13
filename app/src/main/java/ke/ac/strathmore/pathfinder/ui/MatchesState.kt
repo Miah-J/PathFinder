@@ -76,8 +76,30 @@ data class MatchesModel(
     val results: List<Recommendation>,
     val profile: Profile?,
     val resultsFrom: Long?,
-    val hasEarlierRun: Boolean?
+    val hasEarlierRun: Boolean?,
+    /** The answers changed since the run on screen: the header offers "Update my matches". */
+    val answersChanged: Boolean = false,
+    /** Why the banner's button can't run yet ([bannerBlocker]), or null when it can. Null without the banner. */
+    val updateBlock: UpdateBlocker? = null
 )
+
+/**
+ * Why the banner's "Update my matches" can't run yet, or null when it can. The banner shows only for a run that is
+ * already saved and answers that changed since, so it follows the rules of Profile's button: Skills lets Done through
+ * at any count while editing, so the draft can hold fewer skills than a run needs.
+ */
+fun bannerBlocker(draft: Profile, online: Boolean): UpdateBlocker? =
+    updateBlocker(draft, hasRun = true, changed = true, online = online)
+
+/**
+ * This model with the banner's fields set from the [draft], whether it [draftChanged] since the run, and [online].
+ * Only shown results carry the banner: saving a run marks the draft unchanged while the screen still says "Ranking",
+ * and that flip should not make a new model to draw.
+ */
+fun MatchesModel.withBanner(draft: Profile, draftChanged: Boolean, online: Boolean): MatchesModel {
+    val banner = draftChanged && ui == MatchesUi.Shown
+    return copy(answersChanged = banner, updateBlock = if (banner) bannerBlocker(draft, online) else null)
+}
 
 /** The newest run's time for the "Results from" line, which shows only while offline. Null when it is hidden. */
 fun resultsFromFor(runs: List<RunEntity>, online: Boolean): Long? = if (online) null else runs.firstOrNull()?.createdAt
@@ -86,7 +108,7 @@ fun resultsFromFor(runs: List<RunEntity>, online: Boolean): Long? = if (online) 
 enum class ResultsChange {
     NONE,
 
-    /** Only the "Results from" line under the subtitle: open rows keep their state. */
+    /** Only the header's "Results from" line or answers-changed banner and its button: open rows keep their state. */
     HEADER_ONLY,
 
     /** The results or the answers behind them: the whole route is drawn again. */
@@ -96,7 +118,8 @@ enum class ResultsChange {
 /** What going from [drawn], the model whose results are on screen (null when none are), to [next] changes. */
 fun resultsChange(drawn: MatchesModel?, next: MatchesModel): ResultsChange = when {
     drawn == null || drawn.results != next.results || drawn.profile != next.profile -> ResultsChange.ALL
-    drawn.resultsFrom != next.resultsFrom -> ResultsChange.HEADER_ONLY
+    drawn.resultsFrom != next.resultsFrom || drawn.answersChanged != next.answersChanged ||
+        drawn.updateBlock != next.updateBlock -> ResultsChange.HEADER_ONLY
     else -> ResultsChange.NONE
 }
 

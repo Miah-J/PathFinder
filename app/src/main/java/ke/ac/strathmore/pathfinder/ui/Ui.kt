@@ -9,6 +9,9 @@ import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.ViewStepHeaderBinding
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 val Int.dp: Int get() = (this * Resources.getSystem().displayMetrics.density).roundToInt()
@@ -55,3 +58,6 @@ fun joinNatural(list: List<String>): String = when (list.size) {
     2 -> "${list[0]} and ${list[1]}"
     else -> list.dropLast(1).joinToString(", ") + " and " + list.last()
 }
+
+/** How Saved and Matches write the date of a run, for example "13 Oct 2026". */
+fun runDate(millis: Long): String = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))
