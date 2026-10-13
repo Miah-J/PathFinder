@@ -80,6 +80,9 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private var regular: Typeface? = null
     private var strong: Typeface? = null
     private var counter: ValueAnimator? = null
+    /** True while a hold repeats or a count runs; the readout stays silent until it ends on its final value. */
+    private var quiet = false
+    private var holding = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -179,8 +182,15 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         fun stop(clickToCome: Boolean) {
             button.removeCallbacks(repeat)
             if (!clickToCome) clicks.ended()
+            if (holding) {
+                holding = false
+                speakReadout()
+            }
         }
         repeat = Runnable {
+            // TalkBack hears the value the hold ends on, not every step on the way.
+            holding = true
+            quietReadout()
             if (!stepYears(step)) return@Runnable stop(clickToCome = false)
             button.feel(Feel.SEGMENT_REPEAT)
             clicks.repeated()
@@ -228,7 +238,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     /**
      * A quick pick counts to its value over [Motion.VALUE_COUNT], from the number on screen (a second pick can land
-     * mid-count). The readout's description is final from the start.
+     * mid-count). TalkBack hears only the value it lands on.
      */
     private fun pickYears(n: Int): Boolean {
         if (vm.draft.value.years == n) return false
@@ -283,7 +293,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private fun countFrom(from: Int, to: Int) {
         if (!requireContext().motionEnabled()) return
-        // Forget the running count before stopping it, so its end does not redraw a value this count replaces.
+        // Forget the running count before stopping it, so its end does not speak a value this count replaces.
         val previous = counter
         counter = null
         previous?.cancel()
@@ -293,6 +303,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         b.yearsValueOut.visibility = View.INVISIBLE
         b.yearsUnit.animate().cancel()
         b.yearsUnit.translationX = 0f
+        quietReadout()
         counter = ValueAnimator.ofInt(from, to).apply {
             duration = Motion.VALUE_COUNT
             interpolator = Motion.STANDARD_DECELERATE
@@ -303,12 +314,31 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 _b?.yearsUnit?.text = resources.getQuantityString(R.plurals.years_unit, shown)
             }
             doOnEnd { anim ->
-                if (counter !== anim) return@doOnEnd // a newer count took over
+                if (counter !== anim) return@doOnEnd // a newer count took over and speaks for itself
                 counter = null
-                if (_b != null) renderYears() // the final number and unit, even if the count was cut short
+                if (_b != null) {
+                    renderYears() // the final number and unit, even if the count was cut short
+                    if (!holding) speakReadout()
+                }
             }
             start()
         }
+    }
+
+    /** While values run past quickly, the readout's live region is off and its description waits. */
+    private fun quietReadout() {
+        if (quiet) return
+        quiet = true
+        b.yearsReadout.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        b.yearsReadout.contentDescription = null
+    }
+
+    /** Turns the live region back on and gives it the final description: one announcement for the whole run. */
+    private fun speakReadout() {
+        if (!quiet || _b == null) return
+        quiet = false
+        b.yearsReadout.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        describeYears()
     }
 
     /** Shows the years, or a dash with no preset picked until the user chooses (zero is a real answer). */
@@ -317,16 +347,12 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         if (y == null) {
             b.yearsValue.setText(R.string.years_unset)
             b.yearsUnit.text = ""
-            b.yearsReadout.contentDescription = getString(R.string.years_unset_desc)
-        } else {
-            if (counter == null) {
-                // A running count draws its own numbers and unit; it calls back here when it ends.
-                b.yearsValue.text = y.toString()
-                b.yearsUnit.text = resources.getQuantityString(R.plurals.years_unit, y)
-            }
-            b.yearsReadout.contentDescription =
-                getString(R.string.years_readout_desc, resources.getQuantityString(R.plurals.years_count, y, y))
+        } else if (counter == null) {
+            // A running count draws its own numbers and unit; it calls back here when it ends.
+            b.yearsValue.text = y.toString()
+            b.yearsUnit.text = resources.getQuantityString(R.plurals.years_unit, y)
         }
+        if (!quiet) describeYears()
         setStepper(b.btnMinus, enabled = y != null && y > 0)
         setStepper(b.btnPlus, enabled = y == null || y < MAX_YEARS)
         for (i in 0 until b.yearPresets.childCount) {
@@ -334,6 +360,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             val n = chip.tag as Int
             chip.isChecked = y != null && (if (n == 10) y >= 10 else n == y)
         }
+    }
+
+    private fun describeYears() {
+        val y = vm.draft.value.years
+        b.yearsReadout.contentDescription =
+            if (y == null) getString(R.string.years_unset_desc)
+            else getString(R.string.years_readout_desc, resources.getQuantityString(R.plurals.years_count, y, y))
     }
 
     private fun setStepper(button: View, enabled: Boolean) {
@@ -352,6 +385,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         val running = counter
         counter = null
         running?.cancel()
+        quiet = false
+        holding = false
         super.onDestroyView()
         _b = null
     }
