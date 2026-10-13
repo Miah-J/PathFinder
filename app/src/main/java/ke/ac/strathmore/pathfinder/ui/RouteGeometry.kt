@@ -37,3 +37,21 @@ object RouteGeometry {
         else -> Strength.WEAK
     }
 }
+
+/**
+ * Remembers which stops a reveal has reported, so each stop is reported exactly once even when the layout moves between
+ * frames: a scroll mid-reveal, the end of the route coming on screen, or a frame with no rows laid out. A stop the tip
+ * jumped past is still reported, late, rather than never.
+ */
+class ReachTracker {
+    private val reported = HashSet<Int>()
+
+    /** Forgets every stop, for a fresh reveal. */
+    fun reset() = reported.clear()
+
+    fun isReported(position: Int) = position in reported
+
+    /** Stops at or above [tip] that were not reported before, top to bottom. From now on they count as reported. */
+    fun reach(tip: Float, stops: List<Stop>): List<Int> =
+        RouteGeometry.newlyReached(Float.NEGATIVE_INFINITY, tip, stops).filter(reported::add)
+}

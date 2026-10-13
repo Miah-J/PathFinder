@@ -17,8 +17,11 @@ import ke.ac.strathmore.pathfinder.R
  * spur from the trunk to each family's card (so families read as alternatives, not a sequence) and the stops.
  *
  * Drawing it in one place means a stop can pop exactly when the line reaches it: as [progress] rises the decoration
- * reports each stop the tip crosses through [onStopReached], once. The rows keep a 44dp empty column on their start
+ * reports each stop the tip reaches through [onStopReached], once. The rows keep a 44dp empty column on their start
  * side for it.
+ *
+ * Where the rows are is measured once per frame, in [onDraw], into objects that are reused; the [progress] setter
+ * checks the tip against the latest measurement, so callbacks never run inside a draw pass.
  *
  * @param strengthAt how to draw the stop at an adapter position, or null where there is no stop (header, note, or a
  *   position past the end). Route positions must be contiguous.
@@ -29,12 +32,21 @@ class RouteDecoration(
 ) : RecyclerView.ItemDecoration() {
 
     private val appContext = context.applicationContext
+    private val density = context.resources.displayMetrics.density
     private val accent = context.getColor(R.color.pf_accent)
     private val mid = context.getColor(R.color.pf_mid)
     private val soft = context.getColor(R.color.pf_soft)
     private val ink = context.getColor(R.color.pf_ink)
     private val halo = context.getColor(R.color.pf_bg)
     private val surface = context.getColor(R.color.pf_surface)
+
+    /** The 44dp column each route row leaves free on its start side. */
+    private val column = 44f * density
+    private val lineWidth = 4f * density
+    /** The closest-match stop centre: level with the card's first lines. */
+    private val topCenter = 47f * density
+    /** Fallback family stop centre: 10dp row padding plus half the 66dp header. */
+    private val otherCenter = 43f * density
 
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -43,7 +55,16 @@ class RouteDecoration(
     /** The list this decoration is drawn on, known from its first layout pass. */
     private var list: RecyclerView? = null
 
-    /** Stops that popped in, by position. A stop with no entry here is drawn at full size once reached. */
+    /** The route as last measured. Only the first [count] entries of [placed] are live; the objects are reused. */
+    private val placed = ArrayList<Placed>()
+    private var count = 0
+    private var lineX = 0f
+    private var originY = 0f
+    private var endY = 0f
+    private val byCenter = Comparator<Placed> { a, b -> a.centerY.compareTo(b.centerY) }
+
+    private val reach = ReachTracker()
+    /** Stops that popped in, by position. A reported stop with no entry here is drawn at full size. */
     private val pops = HashMap<Int, SpringValue>()
     /** The expanded row's stop grows a little; it shrinks back when the row closes. */
     private val grows = HashMap<Int, SpringValue>()
@@ -54,25 +75,25 @@ class RouteDecoration(
 
     /**
      * How far the trunk has grown, 0 (only "You") to 1 (the whole route, the resting state). Setting 0 starts a fresh
-     * reveal: no stop shows until the line reaches it. Stops below the screen are not reported; they are drawn in
-     * full when scrolled to after the reveal.
+     * reveal: while it runs, a stop shows only once it has been reported. Stops the line passes below the screen are
+     * not reported; after the reveal every stop is drawn in full.
      */
     var progress: Float = 1f
         set(value) {
             val old = field
             field = value
             if (value <= 0f) {
+                reach.reset()
                 pops.values.forEach { it.cancel() }
                 pops.clear()
             }
             val parent = list ?: return
-            val route = if (value > old && value > 0f) layout(parent) else null
             parent.invalidate()
-            if (route != null) {
-                // Coming from 0, "You" itself sits on the tip and has not been reported yet.
-                val previousTip = if (old <= 0f) Float.NEGATIVE_INFINITY else route.tipAt(old)
-                RouteGeometry.newlyReached(previousTip, route.tipAt(value), route.stops.map { it.stop })
-                    .forEach { onStopReached?.invoke(it) }
+            if (value > old && value > 0f && count > 0) {
+                val tip = RouteGeometry.tipY(originY, endY, value)
+                val stops = ArrayList<Stop>(count)
+                for (i in 0 until count) placed[i].let { stops += Stop(it.position, it.centerY, it.strength) }
+                reach.reach(tip, stops).forEach { onStopReached?.invoke(it) }
             }
         }
 
@@ -109,122 +130,145 @@ class RouteDecoration(
 
     override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
         list = parent
-        val route = layout(parent) ?: return
+        if (!measure(parent)) return
 
-        line.strokeWidth = LINE_WIDTH
+        line.strokeWidth = lineWidth
         line.color = soft
-        c.drawLine(route.x, route.originY, route.x, route.endY, line)
+        c.drawLine(lineX, originY, lineX, endY, line)
 
-        val tip = route.tipAt(progress)
+        val tip = RouteGeometry.tipY(originY, endY, progress)
         if (!skeleton) {
-            if (progress > 0f && tip > route.originY) {
+            if (progress > 0f && tip > originY) {
                 line.color = accent
-                c.drawLine(route.x, route.originY, route.x, tip, line)
+                c.drawLine(lineX, originY, lineX, tip, line)
             }
-            route.stops.forEach { placed ->
-                if (placed.stop.strength != Strength.ORIGIN && reached(placed.stop, tip)) drawSpur(c, route, placed)
+            for (i in 0 until count) {
+                val p = placed[i]
+                if (p.strength != Strength.ORIGIN && shows(p)) drawSpur(c, p)
             }
         }
-        route.stops.forEach { placed ->
-            val stop = placed.stop
+        for (i in 0 until count) {
+            val p = placed[i]
             val scale = when {
                 skeleton -> 1f
-                !reached(stop, tip) -> 0f
-                else -> (pops[stop.position]?.value ?: 1f) * (grows[stop.position]?.value ?: 1f)
+                !shows(p) -> 0f
+                else -> (pops[p.position]?.value ?: 1f) * (grows[p.position]?.value ?: 1f)
             }
-            if (scale > 0f) drawStop(c, route.x, stop, scale)
+            if (scale > 0f) drawStop(c, p, scale)
         }
     }
 
-    private fun reached(stop: Stop, tip: Float) = progress > 0f && stop.centerY <= tip
+    /** At rest every stop shows; during a reveal only the ones already reported, so none appears before its pop. */
+    private fun shows(p: Placed) = progress >= 1f || (progress > 0f && reach.isReported(p.position))
 
     /** The spur grows out of the stop as the stop pops, so the two arrive together. */
-    private fun drawSpur(c: Canvas, route: Route, placed: Placed) {
-        val growth = pops[placed.stop.position]?.let { ((it.value - POP_FROM) / (1f - POP_FROM)).coerceIn(0f, 1f) } ?: 1f
+    private fun drawSpur(c: Canvas, p: Placed) {
+        val growth = pops[p.position]?.let { ((it.value - POP_FROM) / (1f - POP_FROM)).coerceIn(0f, 1f) } ?: 1f
         if (growth <= 0f) return
-        val (width, color) = when (placed.stop.strength) {
-            Strength.TOP -> SPUR_TOP to accent
-            Strength.STRONG -> SPUR_STRONG to accent
-            else -> SPUR_WEAK to mid
+        line.strokeWidth = density * when (p.strength) {
+            Strength.TOP -> 6f
+            Strength.STRONG -> 4f
+            else -> 3f
         }
-        line.strokeWidth = width
-        line.color = color
-        val y = placed.stop.centerY
-        c.drawLine(route.x, y, route.x + (placed.cardEdgeX - route.x) * growth, y, line)
+        line.color = if (p.strength == Strength.WEAK) mid else accent
+        c.drawLine(lineX, p.centerY, lineX + (p.cardEdgeX - lineX) * growth, p.centerY, line)
     }
 
     /**
      * Each stop sits in a 5dp halo of the screen colour, so the lines pass behind it. Sizes include the halo: "You" is a
      * 22dp ink node with an 8dp dot, then 40, 32 and 26dp stops with 6, 6 and 5dp rings (U8 in the UI plan).
      */
-    private fun drawStop(c: Canvas, x: Float, stop: Stop, scale: Float) {
-        val y = stop.centerY
-        val (outer, inner, ringWidth) = when (stop.strength) {
-            Strength.ORIGIN -> Triple(32f, 22f, 0f)
-            Strength.TOP -> Triple(40f, 30f, 6f)
-            Strength.STRONG -> Triple(32f, 22f, 6f)
-            Strength.WEAK -> Triple(26f, 16f, 5f)
+    private fun drawStop(c: Canvas, p: Placed, scale: Float) {
+        val x = lineX
+        val y = p.centerY
+        val outer = when (p.strength) {
+            Strength.TOP -> 40f
+            Strength.WEAK -> 26f
+            else -> 32f
         }
+        val inner = when (p.strength) {
+            Strength.TOP -> 30f
+            Strength.WEAK -> 16f
+            else -> 22f
+        }
+        val ringWidth = when (p.strength) {
+            Strength.ORIGIN -> 0f
+            Strength.WEAK -> 5f
+            else -> 6f
+        }
+        val unit = density * scale
         fill.color = halo
-        c.drawCircle(x, y, outer.dpF / 2f * scale, fill)
+        c.drawCircle(x, y, outer / 2f * unit, fill)
 
         if (skeleton) {
             fill.color = soft
-            c.drawCircle(x, y, inner.dpF / 2f * scale, fill)
+            c.drawCircle(x, y, inner / 2f * unit, fill)
             return
         }
-        if (stop.strength == Strength.ORIGIN) {
+        if (p.strength == Strength.ORIGIN) {
             fill.color = ink
-            c.drawCircle(x, y, inner.dpF / 2f * scale, fill)
+            c.drawCircle(x, y, inner / 2f * unit, fill)
             fill.color = surface
-            c.drawCircle(x, y, ORIGIN_DOT.dpF / 2f * scale, fill)
+            c.drawCircle(x, y, ORIGIN_DOT / 2f * unit, fill)
             return
         }
         fill.color = surface
-        c.drawCircle(x, y, inner.dpF / 2f * scale, fill)
-        ring.color = if (stop.strength == Strength.WEAK) mid else accent
-        ring.strokeWidth = ringWidth.dpF * scale
-        c.drawCircle(x, y, (inner - ringWidth).dpF / 2f * scale, ring)
+        c.drawCircle(x, y, inner / 2f * unit, fill)
+        ring.color = if (p.strength == Strength.WEAK) mid else accent
+        ring.strokeWidth = ringWidth * unit
+        c.drawCircle(x, y, (inner - ringWidth) / 2f * unit, ring)
     }
 
-    /** Where the route runs on screen right now, from the laid-out rows. Null when no row with a stop is showing. */
-    private fun layout(parent: RecyclerView): Route? {
+    /**
+     * Measures where the route runs from the laid-out rows into [placed], [lineX], [originY] and [endY]. Returns false
+     * when no row with a stop is showing.
+     */
+    private fun measure(parent: RecyclerView): Boolean {
         val rtl = parent.layoutDirection == View.LAYOUT_DIRECTION_RTL
-        val stops = ArrayList<Placed>()
-        var x = Float.NaN
+        count = 0
         var lastPosition = -1
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             val position = parent.getChildAdapterPosition(child)
             if (position == RecyclerView.NO_POSITION) continue
             val strength = strengthAt(position) ?: continue
-            if (x.isNaN()) x = if (rtl) child.right - COLUMN / 2f else child.left + COLUMN / 2f
+            if (count == 0) lineX = if (rtl) child.right - column / 2f else child.left + column / 2f
             val row = child.findViewById<View>(R.id.row)
-            val cardEdge = when {
-                row == null -> x
+            val p = if (count < placed.size) placed[count] else Placed().also { placed += it }
+            p.position = position
+            p.strength = strength
+            p.centerY = child.y + centerOffset(child, strength)
+            p.cardEdgeX = when {
+                row == null -> lineX
                 rtl -> child.left + row.x + row.width
                 else -> child.left + row.x
             }
-            stops += Placed(Stop(position, child.y + centerOffset(child, strength), strength), cardEdge)
-            lastPosition = maxOf(lastPosition, position)
+            count++
+            if (position > lastPosition) lastPosition = position
         }
-        if (stops.isEmpty()) return null
-        stops.sortBy { it.stop.centerY }
+        if (count == 0) return false
+        // Rows are laid out top to bottom, but an animation can move one past another for a frame.
+        if (!inCenterOrder()) placed.subList(0, count).sortWith(byCenter)
 
-        val first = stops.first().stop
-        val lowest = stops.last().stop.centerY
+        val first = placed[0]
+        val lowest = placed[count - 1].centerY
         // A route scrolled partly off screen runs on past the edge it leaves by.
-        val originY = if (first.strength == Strength.ORIGIN) first.centerY else minOf(0f, first.centerY)
-        val endY = if (strengthAt(lastPosition + 1) == null) lowest else maxOf(lowest, parent.height.toFloat())
-        return Route(x, originY, endY, stops)
+        originY = if (first.strength == Strength.ORIGIN) first.centerY else minOf(0f, first.centerY)
+        endY = if (strengthAt(lastPosition + 1) == null) lowest else maxOf(lowest, parent.height.toFloat())
+        return true
+    }
+
+    private fun inCenterOrder(): Boolean {
+        for (i in 1 until count) if (placed[i].centerY < placed[i - 1].centerY) return false
+        return true
     }
 
     /** Distance from a row's top to its stop centre: the middle of "You are here", the closest-match card's name, or a
      * family row's header (measured, so the stop stays centred when large text makes the header taller). */
     private fun centerOffset(child: View, strength: Strength): Float = when (strength) {
         Strength.ORIGIN -> child.height / 2f
-        Strength.TOP -> TOP_CENTER
-        else -> child.findViewById<View>(R.id.row_header)?.let { topWithin(child, it) + it.height / 2f } ?: OTHER_CENTER
+        Strength.TOP -> topCenter
+        else -> child.findViewById<View>(R.id.row_header)?.let { topWithin(child, it) + it.height / 2f } ?: otherCenter
     }
 
     private fun topWithin(ancestor: View, view: View): Float {
@@ -237,10 +281,12 @@ class RouteDecoration(
         return y
     }
 
-    private class Placed(val stop: Stop, val cardEdgeX: Float)
-
-    private class Route(val x: Float, val originY: Float, val endY: Float, val stops: List<Placed>) {
-        fun tipAt(progress: Float) = RouteGeometry.tipY(originY, endY, progress)
+    /** One stop as measured this frame. Reused from frame to frame. */
+    private class Placed {
+        var position = 0
+        var strength = Strength.WEAK
+        var centerY = 0f
+        var cardEdgeX = 0f
     }
 
     /** A float driven by a spring, for drawing; each change redraws the list. Motion off sets the target at once. */
@@ -256,9 +302,7 @@ class RouteDecoration(
 
         fun springTo(target: Float, spring: Spring) {
             if (!appContext.motionEnabled()) {
-                animation.cancel()
-                holder.value = target
-                list?.invalidate()
+                snapTo(target)
                 return
             }
             animation.spring.setStiffness(spring.stiffness).setDampingRatio(spring.damping)
@@ -272,19 +316,15 @@ class RouteDecoration(
         }
 
         fun cancel() = animation.cancel()
+
+        private fun snapTo(target: Float) {
+            animation.cancel()
+            holder.value = target
+            list?.invalidate()
+        }
     }
 
     private companion object {
-        /** The 44dp column each route row leaves free on its start side. */
-        val COLUMN = 44f.dpF
-        val LINE_WIDTH = 4f.dpF
-        val SPUR_TOP = 6f.dpF
-        val SPUR_STRONG = 4f.dpF
-        val SPUR_WEAK = 3f.dpF
-        /** The closest-match stop centre: level with the card's first lines. */
-        val TOP_CENTER = 47f.dpF
-        /** Fallback family stop centre: 10dp row padding plus half the 66dp header. */
-        val OTHER_CENTER = 43f.dpF
         const val ORIGIN_DOT = 8f
         const val POP_FROM = 0.4f
         const val EXPANDED_SCALE = 1.15f

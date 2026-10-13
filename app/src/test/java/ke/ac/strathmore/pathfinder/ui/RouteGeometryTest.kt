@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RouteGeometryTest {
@@ -69,5 +70,40 @@ class RouteGeometryTest {
             val last = Stop(9, end, Strength.WEAK)
             assertEquals(listOf(9), RouteGeometry.newlyReached(Float.NEGATIVE_INFINITY, RouteGeometry.tipY(origin, end, 1f), listOf(last)))
         }
+    }
+
+    @Test
+    fun reachSurvivesGeometryChangingBetweenFrames() {
+        val tracker = ReachTracker()
+        val reported = mutableListOf<Int>()
+        // Frame 1: the route as laid out at first.
+        reported += tracker.reach(150f, stops)
+        // Frame 2: the user scrolls 120 px up mid-reveal, so every centre moves up and the tip jumps past two stops.
+        val scrolled = stops.map { it.copy(centerY = it.centerY - 120f) }
+        reported += tracker.reach(300f, scrolled)
+        // Frame 3: no rows are laid out for a frame.
+        reported += tracker.reach(350f, emptyList())
+        // Frame 4: scrolled back down; stops already passed must not come round again.
+        reported += tracker.reach(420f, stops)
+        // Frame 5: the end of the route arrives in one step.
+        reported += tracker.reach(640f, stops)
+        assertEquals(listOf(1, 2, 3, 4, 5), reported)
+    }
+
+    @Test
+    fun skippedStopsAreReportedLateInOrder() {
+        val tracker = ReachTracker()
+        assertEquals(listOf(1), tracker.reach(100f, stops.take(1)))
+        // The other stops only appear once the tip is already past them all.
+        assertEquals(listOf(2, 3, 4, 5), tracker.reach(700f, stops.shuffled(java.util.Random(3))))
+        assertTrue(tracker.isReported(5))
+    }
+
+    @Test
+    fun resetStartsAFreshReveal() {
+        val tracker = ReachTracker()
+        tracker.reach(700f, stops)
+        tracker.reset()
+        assertEquals(listOf(1, 2), tracker.reach(220f, stops))
     }
 }
