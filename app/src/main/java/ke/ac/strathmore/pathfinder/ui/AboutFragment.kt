@@ -80,9 +80,10 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private var regular: Typeface? = null
     private var strong: Typeface? = null
     private var counter: ValueAnimator? = null
-    /** True while a hold repeats or a count runs; the readout stays silent until it ends on its final value. */
+    /** True while the years move (a roll, a count or a hold); the readout stays silent until they settle. */
     private var quiet = false
     private var holding = false
+    private var rolling = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -184,7 +185,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             if (!clickToCome) clicks.ended()
             if (holding) {
                 holding = false
-                speakReadout()
+                settleReadout()
             }
         }
         repeat = Runnable {
@@ -228,7 +229,10 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private fun stepYears(step: Int): Boolean {
         if (_b == null) return false
         val next = steppedYears(vm.draft.value.years, step) ?: return false
+        stopCount()
         val before = b.yearsValue.text.toString()
+        // Quiet before the value changes, or TalkBack hears it now and again when the roll ends.
+        if (requireContext().motionEnabled()) quietReadout()
         vm.setYears(next)
         renderYears()
         renderContinue()
@@ -243,10 +247,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private fun pickYears(n: Int): Boolean {
         if (vm.draft.value.years == n) return false
         val shown = countStart(b.yearsValue.text.toString())
+        val counts = shown != n && requireContext().motionEnabled()
+        // Quiet before the value changes, or TalkBack hears it now and again when the count lands.
+        if (counts) quietReadout() else stopCount()
         vm.setYears(n)
         renderYears()
         renderContinue()
-        if (shown != n) countFrom(shown, n)
+        if (counts) countFrom(shown, n) else settleReadout()
         return true
     }
 
@@ -256,7 +263,6 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
      */
     private fun roll(old: String, direction: Int) {
         if (!requireContext().motionEnabled()) return
-        counter?.cancel()
         val value = b.yearsValue
         val out = b.yearsValueOut
         val unit = b.yearsUnit
@@ -286,18 +292,22 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         value.translationY = direction * ROLL_DP.dpF
         value.alpha = 0f
+        rolling = true
+        // VALUE_IN is the longest part of the roll, so its end is when the readout has settled.
         value.animate().translationY(0f).alpha(1f)
             .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
+            .withEndAction {
+                rolling = false
+                settleReadout()
+            }
             .start()
     }
 
     private fun countFrom(from: Int, to: Int) {
         if (!requireContext().motionEnabled()) return
-        // Forget the running count before stopping it, so its end does not speak a value this count replaces.
-        val previous = counter
-        counter = null
-        previous?.cancel()
+        stopCount()
         b.yearsValue.animate().cancel()
+        rolling = false
         b.yearsValue.translationY = 0f
         b.yearsValue.alpha = 1f
         b.yearsValueOut.visibility = View.INVISIBLE
@@ -314,15 +324,22 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 _b?.yearsUnit?.text = resources.getQuantityString(R.plurals.years_unit, shown)
             }
             doOnEnd { anim ->
-                if (counter !== anim) return@doOnEnd // a newer count took over and speaks for itself
+                if (counter !== anim) return@doOnEnd // stopped on purpose; whatever replaced it speaks
                 counter = null
                 if (_b != null) {
-                    renderYears() // the final number and unit, even if the count was cut short
-                    if (!holding) speakReadout()
+                    renderYears() // the final number and unit
+                    settleReadout()
                 }
             }
             start()
         }
+    }
+
+    /** Stops a running count without its end speaking: the caller draws and speaks the value that replaces it. */
+    private fun stopCount() {
+        val running = counter
+        counter = null
+        running?.cancel()
     }
 
     /** While values run past quickly, the readout's live region is off and its description waits. */
@@ -331,6 +348,12 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         quiet = true
         b.yearsReadout.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         b.yearsReadout.contentDescription = null
+    }
+
+    /** Speaks once nothing is moving: no hold repeating, no count running, no roll still arriving. */
+    private fun settleReadout() {
+        if (holding || counter != null || rolling) return
+        speakReadout()
     }
 
     /** Turns the live region back on and gives it the final description: one announcement for the whole run. */
@@ -387,6 +410,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         running?.cancel()
         quiet = false
         holding = false
+        rolling = false
         super.onDestroyView()
         _b = null
     }
