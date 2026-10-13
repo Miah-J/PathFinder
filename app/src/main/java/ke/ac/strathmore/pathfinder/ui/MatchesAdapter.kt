@@ -4,12 +4,18 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
+import androidx.annotation.LayoutRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerCatalog
 import ke.ac.strathmore.pathfinder.data.Lead
@@ -21,8 +27,8 @@ import ke.ac.strathmore.pathfinder.databinding.ItemMatchOtherBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
 
 /**
- * The results screen as one route line: header, "You are here", the closest match as a big stop,
- * then the other families as smaller stops that expand in place.
+ * The results screen as one route: header, "You are here", the closest match as a big stop,
+ * then the other families as smaller stops that expand in place. [RouteDecoration] draws the line and stops.
  */
 class MatchesAdapter(
     private val catalog: CareerCatalog,
@@ -36,13 +42,36 @@ class MatchesAdapter(
         data class Header(val subtitle: String) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation, val lead: Lead) : Item
-        data class Other(val rec: Recommendation, val isLast: Boolean) : Item
+        data class Other(val rec: Recommendation) : Item
         data object Note : Item
     }
 
     private var items: List<Item> = emptyList()
     private var skills: Set<String> = emptySet()
     private var expanded: String? = null
+    private var list: RecyclerView? = null
+
+    /** Called after a row opens or closes, with the open family and its position (both null when none is open). */
+    var onExpandedChanged: ((label: String?, position: Int?) -> Unit)? = null
+
+    /** Opens [label]'s row on the next [submit], for example when coming back from Career family. */
+    fun restoreExpanded(label: String?) {
+        expanded = label
+    }
+
+    /** Position of the open row, or null when none is open. */
+    fun expandedPosition(): Int? = expanded?.let(::positionOf)
+
+    private fun positionOf(label: String): Int? =
+        items.indexOfFirst { it is Item.Other && it.rec.label == label }.takeIf { it >= 0 }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        list = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        list = null
+    }
 
     fun submit(results: List<Recommendation>, userSkills: Set<String>, subtitle: String) {
         skills = userSkills
@@ -52,7 +81,7 @@ class MatchesAdapter(
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first(), ScoreReading.lead(results)))
-                others.forEachIndexed { i, r -> add(Item.Other(r, i == others.lastIndex)) }
+                others.forEach { add(Item.Other(it)) }
                 add(Item.Note)
             }
         }
@@ -60,6 +89,14 @@ class MatchesAdapter(
     }
 
     override fun getItemCount() = items.size
+
+    /** How the route draws the stop at [position], or null where the route has no stop. */
+    fun strengthAt(position: Int): Strength? = when (val item = items.getOrNull(position)) {
+        Item.Origin -> Strength.ORIGIN
+        is Item.Top -> Strength.TOP
+        is Item.Other -> RouteGeometry.strengthFor(item.rec.score, isTop = false)
+        else -> null
+    }
 
     override fun getItemViewType(position: Int) = when (items[position]) {
         is Item.Header -> TYPE_HEADER
@@ -120,48 +157,41 @@ class MatchesAdapter(
             b.lead.text = lead
             b.lead.isVisible = lead != null
             b.reason.text = whyText(context, rec, top = true)
-            b.card.contentDescription =
-                "Closest match: $name, ${rec.score} percent. ${listOfNotNull(lead, b.reason.text).joinToString(". ")}"
+            b.card.contentDescription = context.getString(
+                R.string.match_top_desc, name, rec.score, listOfNotNull(lead, b.reason.text).joinToString(". ")
+            )
             b.btnExplain.setOnClickListener { onExplain(rec.score) }
-            ViewCompat.replaceAccessibilityAction(b.card, AccessibilityActionCompat.ACTION_CLICK, "Explore this route", null)
+            ViewCompat.replaceAccessibilityAction(
+                b.card, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.explore_route), null
+            )
             b.card.setOnClickListener { onOpen(rec.label) }
         }
     }
 
     private inner class OtherVH(val b: ItemMatchOtherBinding) : RecyclerView.ViewHolder(b.root) {
+        private var score = 0
+
         init { b.card.softPress() }
 
         fun bind(item: Item.Other) {
             val rec = item.rec
             val family = catalog.find(rec.label)
-            val strong = rec.score >= 15
+            val strong = RouteGeometry.strengthFor(rec.score, isTop = false) == Strength.STRONG
 
             b.name.text = catalog.displayName(rec.label)
             b.reason.text = whyText(b.root.context, rec, top = false)
+            score = rec.score
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
-
-            // Stop size says how strong the match is; each includes a 5dp halo of the screen colour.
-            val size = if (strong) 32.dp else 26.dp
-            b.stop.setBackgroundResource(if (strong) R.drawable.route_stop_mid else R.drawable.route_stop_weak)
-            (b.stop.layoutParams as FrameLayout.LayoutParams).apply {
-                width = size; height = size; topMargin = STOP_CENTER.dp - size / 2
-            }.also { b.stop.layoutParams = it }
-
-            // The route line ends at the last family's stop.
-            listOf(b.trunk, b.track).forEach { line ->
-                (line.layoutParams as FrameLayout.LayoutParams).apply {
-                    height = if (item.isLast) STOP_CENTER.dp else ViewGroup.LayoutParams.MATCH_PARENT
-                }.also { line.layoutParams = it }
-            }
 
             if (family != null) {
                 b.roles.text = family.roles.joinToString(", ") { it.name } + "."
                 val have = family.commonSkills.filter { it in skills }
                 val add = family.commonSkills.filterNot { it in skills }.take(3)
-                b.have.text = if (have.isEmpty()) "None from your profile yet"
-                else have.joinToString(", ") { skillCatalog.label(it) }
-                b.add.text = add.joinToString(", ") { skillCatalog.label(it) }
+                fillChips(b.have, have, R.layout.chip_static)
+                b.have.visibility = if (have.isEmpty()) View.GONE else View.VISIBLE
+                b.haveNone.visibility = if (have.isEmpty()) View.VISIBLE else View.GONE
+                fillChips(b.add, add, R.layout.chip_soft)
                 b.addGroup.visibility = if (add.isEmpty()) View.GONE else View.VISIBLE
             }
 
@@ -169,14 +199,7 @@ class MatchesAdapter(
                 val pos = bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
                 it.feel(Feel.SEGMENT)
-                val previous = expanded
-                val opening = previous != rec.label
-                expanded = if (opening) rec.label else null
-                notifyItemChanged(pos, PAYLOAD_TOGGLE)
-                if (previous != null && previous != rec.label) {
-                    val prevIndex = items.indexOfFirst { o -> o is Item.Other && o.rec.label == previous }
-                    if (prevIndex >= 0) notifyItemChanged(prevIndex, PAYLOAD_TOGGLE)
-                }
+                toggle(rec.label, pos)
             }
             b.btnDetails.setOnClickListener { onOpen(rec.label) }
             renderOpen(expanded == rec.label, animate = false)
@@ -191,22 +214,51 @@ class MatchesAdapter(
             } else {
                 b.chevron.rotation = if (open) 180f else 0f
             }
-            // Contents settle in top to bottom when opening; closing is instant (exits are faster than entrances).
+            // Contents rise in top to bottom while the card grows; closing fades them with the shrinking card.
             if (open && motion) {
-                b.details.children.forEachIndexed { i, child ->
-                    child.alpha = 0f
-                    child.translationY = (-6f).dpF
-                    child.animate().alpha(1f).translationY(0f)
-                        .setStartDelay(i * Motion.STAGGER)
-                        .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
-                }
+                rise(b.details.children.filter { it.visibility == View.VISIBLE }.toList(),
+                    stagger = Motion.STAGGER_DETAIL, distance = 8f.dpF)
             }
+            val context = b.root.context
             val name = b.name.text
-            b.rowHeader.contentDescription = "$name, ${b.score.text.toString().removeSuffix("%")} percent. ${b.reason.text}"
-            ViewCompat.setStateDescription(b.rowHeader, if (open) "Expanded" else "Collapsed")
-            ViewCompat.replaceAccessibilityAction(
-                b.rowHeader, AccessibilityActionCompat.ACTION_CLICK, if (open) "Collapse" else "Show details", null
+            b.rowHeader.contentDescription = context.getString(R.string.match_row_desc, name, score, b.reason.text)
+            ViewCompat.setStateDescription(
+                b.rowHeader, context.getString(if (open) R.string.row_expanded else R.string.row_collapsed)
             )
+            ViewCompat.replaceAccessibilityAction(
+                b.rowHeader, AccessibilityActionCompat.ACTION_CLICK,
+                context.getString(if (open) R.string.row_collapse else R.string.row_show_details), null
+            )
+        }
+    }
+
+    /**
+     * Opens [label]'s row, closing any other, or closes it when it is already open. One transition moves every row at
+     * once: the card grows, the rows below slide down with it, and a closing row's contents fade as it shrinks.
+     */
+    private fun toggle(label: String, position: Int) {
+        val previous = expanded
+        expanded = if (previous == label) null else label
+        list?.let { if (it.context.motionEnabled()) TransitionManager.beginDelayedTransition(it, rowTransition()) }
+        notifyItemChanged(position, PAYLOAD_TOGGLE)
+        if (previous != null && previous != label) positionOf(previous)?.let { notifyItemChanged(it, PAYLOAD_TOGGLE) }
+        onExpandedChanged?.invoke(expanded, expanded?.let { position })
+    }
+
+    private fun rowTransition() = TransitionSet()
+        .setOrdering(TransitionSet.ORDERING_TOGETHER)
+        .addTransition(ChangeBounds())
+        .addTransition(Fade(Fade.OUT))
+        .setDuration(Motion.ENTER)
+        .setInterpolator(Motion.EMPHASIZED_DECELERATE)
+
+    private fun fillChips(group: ChipGroup, skillNames: List<String>, @LayoutRes chipLayout: Int) {
+        group.removeAllViews()
+        val inflater = LayoutInflater.from(group.context)
+        skillNames.forEach { name ->
+            val chip = inflater.inflate(chipLayout, group, false) as Chip
+            chip.text = skillCatalog.label(name)
+            group.addView(chip)
         }
     }
 
@@ -240,7 +292,5 @@ class MatchesAdapter(
         const val TYPE_OTHER = 3
         const val TYPE_NOTE = 4
         private const val PAYLOAD_TOGGLE = "toggle"
-        /** Distance from a family row's top to its stop centre: 10dp padding + half the 66dp header. */
-        private const val STOP_CENTER = 43
     }
 }

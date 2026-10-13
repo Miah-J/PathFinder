@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The active category's tile, drawn and slid by SegmentedControl -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/pf_surface" />
+    <corners android:radius="11dp" />
+</shape>

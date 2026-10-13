@@ -5,7 +5,7 @@
     <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
     <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren\'t stored.</string>
-    <string name="welcome_map_desc">Three routes leading from you to career families such as Data and AI, web development, and DevOps and cloud</string>
+    <string name="welcome_map_desc">Six routes leading from you, one to each tech career family: data and AI, DevOps and cloud, game and graphics, mobile development, systems and embedded, and web development</string>
     <string name="step_1">Your background</string>
     <string name="step_2">Your skills</string>
     <string name="step_3">Your routes</string>
@@ -75,7 +75,6 @@
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
-    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
     <string name="roles_title">Common roles in this family</string>
     <string name="fits_title">Why it fits you</string>
     <string name="fits_body">These skills from your profile are common in this family.</string>
@@ -173,6 +172,56 @@
     <string name="share_my_skills">My skills: %1$s</string>
     <string name="share_gaps">Skills to build next: %1$s</string>
     <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
+
+    <!-- ui-world-class: skills -->
+    <string name="skills_categories">Skill categories</string>
+    <string name="skills_tab_selected">Selected</string>
+    <plurals name="skills_tab_picked">
+        <item quantity="one">%d picked</item>
+        <item quantity="other">%d picked</item>
+    </plurals>
+    <string name="skills_tray_empty">Your picks will appear here</string>
+    <string name="skills_tray_description">Your picks. Tap one to remove it.</string>
+    <string name="skills_remove_pick">Remove %1$s</string>
+    <string name="skills_hint_none">Pick at least 3 so there is enough to match on</string>
+    <plurals name="skills_hint_more">
+        <item quantity="one">Pick %d more to continue</item>
+        <item quantity="other">Pick %d more to continue</item>
+    </plurals>
+    <plurals name="skills_hint_enough">
+        <item quantity="one">%d skill picked. Add more for a sharper match.</item>
+        <item quantity="other">%d skills picked. Add more for a sharper match.</item>
+    </plurals>
+
+    <!-- ui-world-class B7: Welcome map -->
+    <string name="route_you">You</string>
+    <string name="route_data_ai">Data &amp; AI</string>
+    <string name="route_devops">DevOps &amp; cloud</string>
+    <string name="route_game">Game &amp; graphics</string>
+    <string name="route_mobile">Mobile development</string>
+    <string name="route_systems">Systems &amp; embedded</string>
+    <string name="route_web">Web development</string>
+
+    <!-- ui-world-class B5 -->
+    <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
+    <string name="removed_snack">Removed from Saved.</string>
+    <string name="undo">Undo</string>
+    <string name="remove_from_saved">Remove from Saved</string>
+    <!-- Screen-reader label for the overflow button on a saved family; %1$s is the family name, for example Data & AI -->
+    <string name="saved_more">More options for %1$s</string>
+    <string name="more_options">More options</string>
+    <string name="fb_thanks_fits">Your answer helps us measure how well PathFinder works for students here.</string>
+    <!-- %1$s is the reason the student chose, quoted back to them -->
+    <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
+
+    <!-- ui-world-class B4 -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
 
     <!-- ui-world-class B6 -->
     <string name="years_ten_plus">10+</string>

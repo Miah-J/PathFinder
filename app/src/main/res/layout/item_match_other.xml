@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Another family: a stop sized by match strength, and a row that expands in place -->
+<!-- Another family: a stop sized by match strength, and a row that expands in place.
+     RouteDecoration draws the stop in the 44dp start column, centred on the row header. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
-
-    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:id="@+id/track" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk_track" />
-        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk" />
-        <View android:id="@+id/stop" android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center_horizontal" android:layout_marginTop="30dp" android:background="@drawable/route_stop_weak" />
-    </FrameLayout>
+    android:orientation="horizontal"
+    android:paddingStart="44dp">
 
     <FrameLayout
         android:id="@+id/row"
@@ -123,12 +119,21 @@
                         android:textColor="@color/pf_ink" />
 
                     <TextView
-                        android:id="@+id/have"
+                        android:id="@+id/have_none"
                         style="@style/PF.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/pf_green_ink" />
+                        android:text="@string/have_none"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/have"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -146,13 +151,13 @@
                         android:text="@string/worth_adding"
                         android:textColor="@color/pf_ink" />
 
-                    <TextView
+                    <com.google.android.material.chip.ChipGroup
                         android:id="@+id/add"
-                        style="@style/PF.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="@color/pf_accent" />
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton

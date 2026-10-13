@@ -42,36 +42,43 @@
                     app:rippleColor="@color/pf_ripple_on_primary"
                     app:strokeWidth="0dp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-                <com.google.android.material.button.MaterialButton
+                <!-- Save toggle. Both icons and both labels are always laid out (one of each hidden), so the button
+                     keeps one width and the swap can cross-fade. TalkBack reads the button's description instead. -->
+                <FrameLayout
                     android:id="@+id/btn_save"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
+                    android:background="@drawable/bg_save"
+                    android:backgroundTint="@color/pf_primary_deep"
+                    android:clickable="true"
+                    android:contentDescription="@string/save"
+                    android:focusable="true"
+                    android:foreground="@drawable/ripple_save"
                     android:paddingStart="16dp"
-                    android:paddingEnd="18dp"
-                    android:text="@string/save"
-                    android:textSize="15sp"
-                    app:backgroundTint="@color/pf_primary_deep"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_bookmark"
-                    app:iconPadding="8dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/pf_on_primary"
-                    app:rippleColor="@color/pf_ripple_on_primary" />
+                    android:paddingEnd="18dp">
+
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:gravity="center_vertical" android:importantForAccessibility="noHideDescendants" android:orientation="horizontal">
+                        <FrameLayout android:layout_width="18dp" android:layout_height="18dp">
+                            <ImageView android:id="@+id/save_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/ic_bookmark" app:tint="@color/pf_on_primary" />
+                            <ImageView android:id="@+id/saved_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0" android:src="@drawable/ic_bookmark_filled" app:tint="@color/pf_primary" />
+                        </FrameLayout>
+                        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp">
+                            <TextView android:id="@+id/save_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:maxLines="1" android:text="@string/save" android:textAppearance="@style/TextAppearance.PF.Label.Semibold" android:textColor="@color/pf_on_primary" />
+                            <TextView android:id="@+id/saved_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:alpha="0" android:maxLines="1" android:text="@string/saved" android:textAppearance="@style/TextAppearance.PF.Label.Semibold" android:textColor="@color/pf_primary" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </FrameLayout>
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="bottom" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
-                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
-                </LinearLayout>
-                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
-            </LinearLayout>
+            <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
+            <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
 
-            <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:breakStrategy="balanced" android:gravity="end" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
+            <!-- The score sits under the name, so a long family name gets the full width. -->
+            <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
+            <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:breakStrategy="balanced" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
 
             <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
-            <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -81,30 +88,37 @@
             android:paddingStart="@dimen/pf_gutter"
             android:paddingEnd="@dimen/pf_gutter">
 
-            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:accessibilityHeading="true" android:text="@string/roles_title" />
-            <LinearLayout android:id="@+id/roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+            <!-- Each section is one group so the sections can rise in one after another on arrival. -->
+            <LinearLayout android:id="@+id/section_roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/roles_title" />
+                <LinearLayout android:id="@+id/roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+            </LinearLayout>
 
-            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:text="@string/fits_title" />
-            <TextView android:id="@+id/fits_body" style="@style/PF.Body" android:textSize="15sp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/fits_body" />
-            <com.google.android.material.chip.ChipGroup android:id="@+id/fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="8dp" />
+            <LinearLayout android:id="@+id/section_fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/fits_title" />
+                <TextView android:id="@+id/fits_body" style="@style/PF.Body" android:textSize="15sp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/fits_body" />
+                <com.google.android.material.chip.ChipGroup android:id="@+id/fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="8dp" />
+            </LinearLayout>
 
-            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:accessibilityHeading="true" android:text="@string/gaps_title" />
-            <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/gaps_body" android:textSize="15sp" />
-            <LinearLayout android:id="@+id/gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
-            <TextView android:id="@+id/onet_note" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/onet_attribution" android:visibility="gone" />
+            <LinearLayout android:id="@+id/section_gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/gaps_title" />
+                <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/gaps_body" android:textSize="15sp" />
+                <LinearLayout android:id="@+id/gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+                <TextView android:id="@+id/onet_note" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/onet_attribution" android:visibility="gone" />
+            </LinearLayout>
 
-            <!-- Feedback (evaluation data for the Careers Office study) -->
+            <!-- Feedback (evaluation data for the Careers Office study). Only the title line is a live region: it
+                 names each step, so TalkBack says what changed without re-reading the whole card. -->
             <LinearLayout
                 android:id="@+id/feedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:accessibilityLiveRegion="polite"
                 android:background="@drawable/bg_card_outline"
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <TextView android:id="@+id/fb_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:text="@string/fb_question" />
+                <TextView android:id="@+id/fb_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:textSize="18sp" android:text="@string/fb_question" />
 
                 <LinearLayout android:id="@+id/fb_ask" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
                     <com.google.android.material.button.MaterialButton android:id="@+id/btn_yes" style="@style/Widget.PF.Button.Outlined" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/fb_yes" app:backgroundTint="@color/pf_bg" />
@@ -120,20 +134,22 @@
             </LinearLayout>
 
             <!-- Careers Office hand-off -->
-            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:accessibilityHeading="true" android:textSize="18sp" android:text="@string/talk_title" />
-            <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/talk_body" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_share"
-                style="@style/Widget.PF.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="@string/share_summary"
-                android:textColor="@color/pf_accent"
-                app:icon="@drawable/ic_share"
-                app:iconGravity="textStart"
-                app:iconTint="@color/pf_accent"
-                app:strokeColor="@color/pf_accent" />
+            <LinearLayout android:id="@+id/section_talk" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:textSize="18sp" android:text="@string/talk_title" />
+                <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/talk_body" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_share"
+                    style="@style/Widget.PF.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/share_summary"
+                    android:textColor="@color/pf_accent"
+                    app:icon="@drawable/ic_share"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/pf_accent"
+                    app:strokeColor="@color/pf_accent" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
