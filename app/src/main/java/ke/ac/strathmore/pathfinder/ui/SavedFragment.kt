@@ -16,7 +16,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
-import androidx.core.animation.doOnEnd
+import androidx.core.animation.addListener
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -254,36 +254,65 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         binding.updateNote.visibility = if (online) View.GONE else View.VISIBLE
     }
 
-    /** Going offline arrives (ENTER); coming back online leaves (EXIT), faster. */
-    private fun connectionTransition(online: Boolean) = TransitionSet()
-        .setOrdering(TransitionSet.ORDERING_TOGETHER)
-        .addTransition(ChangeBounds().excludeTarget(R.id.offline, true))
-        .addTransition(DropFromTop().addTarget(R.id.offline))
-        .addTransition(Fade().addTarget(R.id.update_note))
-        .setDuration(if (online) Motion.EXIT else Motion.ENTER)
-        .setInterpolator(if (online) Motion.EMPHASIZED_ACCELERATE else Motion.EMPHASIZED_DECELERATE)
+    /**
+     * Going offline the banner arrives (ENTER, decelerating); coming back online it leaves (EXIT, accelerating), faster.
+     * Only the banner accelerates away: the content that stays moves on the standard curve, and the reason line fades
+     * on the same curve and timing as the button's colours, so the two change together.
+     */
+    private fun connectionTransition(online: Boolean): TransitionSet {
+        val bannerTime = if (online) Motion.EXIT else Motion.ENTER
+        return TransitionSet()
+            .setOrdering(TransitionSet.ORDERING_TOGETHER)
+            .addTransition(
+                DropFromTop().addTarget(R.id.offline).setDuration(bannerTime)
+                    .setInterpolator(if (online) Motion.EMPHASIZED_ACCELERATE else Motion.EMPHASIZED_DECELERATE)
+            )
+            .addTransition(
+                ChangeBounds().excludeTarget(R.id.offline, true).setDuration(bannerTime).setInterpolator(Motion.STANDARD)
+            )
+            .addTransition(Fade().addTarget(R.id.update_note).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
+    }
 
-    /** The offline banner drops in from just above its own top edge, and goes back up the same way. */
+    /**
+     * The offline banner drops in from just above its own top edge, and goes back up the same way. A change that
+     * interrupts a slide carries on from where the banner is, instead of jumping it back to rest first.
+     */
     private class DropFromTop : Visibility() {
         override fun onAppear(
             sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
-        ): Animator = slide(view, from = -view.height.toFloat(), to = 0f, alphaFrom = 0f, alphaTo = 1f)
+        ): Animator {
+            // At rest the banner is reset to 0 and fully opaque; anything else means a slide away was interrupted.
+            val interrupted = view.translationY != 0f || view.alpha < 1f
+            return slide(
+                view,
+                from = if (interrupted) view.translationY else -view.height.toFloat(), to = 0f,
+                alphaFrom = if (interrupted) view.alpha else 0f, alphaTo = 1f
+            )
+        }
 
         override fun onDisappear(
             sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
-        ): Animator = slide(view, from = 0f, to = -view.height.toFloat(), alphaFrom = 1f, alphaTo = 0f)
+        ): Animator = slide(view, from = view.translationY, to = -view.height.toFloat(), alphaFrom = view.alpha, alphaTo = 0f)
 
-        private fun slide(view: View, from: Float, to: Float, alphaFrom: Float, alphaTo: Float): Animator =
-            ObjectAnimator.ofPropertyValuesHolder(
+        private fun slide(view: View, from: Float, to: Float, alphaFrom: Float, alphaTo: Float): Animator {
+            var cancelled = false
+            return ObjectAnimator.ofPropertyValuesHolder(
                 view,
                 PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, to),
                 PropertyValuesHolder.ofFloat(View.ALPHA, alphaFrom, alphaTo)
             ).apply {
-                doOnEnd {
-                    view.translationY = 0f
-                    view.alpha = 1f
-                }
+                // Back to rest only when the slide finished; a cancelled one hands its position to the next slide.
+                addListener(
+                    onCancel = { cancelled = true },
+                    onEnd = {
+                        if (!cancelled) {
+                            view.translationY = 0f
+                            view.alpha = 1f
+                        }
+                    }
+                )
             }
+        }
     }
 
     override fun onDestroyView() {
