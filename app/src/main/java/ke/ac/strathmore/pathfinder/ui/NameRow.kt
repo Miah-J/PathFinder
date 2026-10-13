@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
 
 /**
@@ -92,12 +93,13 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         if (stack == stacked) return
         stacked = stack
         orientation = if (stack) VERTICAL else HORIZONTAL
-        (getChildAt(0).layoutParams as LayoutParams).apply {
+        getChildAt(0).updateLayoutParams<LayoutParams> {
             width = if (stack) LayoutParams.MATCH_PARENT else 0
             weight = if (stack) 0f else restWeight
         }
+        // Through setLayoutParams: a start margin changed in place keeps its old resolved left margin.
         for (i in 1 until childCount) {
-            (getChildAt(i).layoutParams as LayoutParams).apply {
+            getChildAt(i).updateLayoutParams<LayoutParams> {
                 marginStart = if (stack) 0 else restStart[i]
                 topMargin = if (stack) restTop[i] + restStart[i] else restTop[i]
             }
