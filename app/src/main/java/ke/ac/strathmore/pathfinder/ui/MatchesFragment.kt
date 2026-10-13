@@ -30,10 +30,10 @@ import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
-import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -56,6 +56,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /** What the screen shows now, so a repeated state does not restart anything. */
     private var shown: MatchesUi? = null
+    /** The model whose results are in the list, or null while it shows none (loading, empty). */
+    private var drawn: MatchesModel? = null
+    /** The newest model, kept while the screen is not drawing (a reveal), so the end of the reveal can catch up. */
+    private var latest: MatchesModel? = null
     /** The step the progress card shows, so a step that completes pops its check once. */
     private var shownStep = -1
     /** True while the route is drawing itself; data arriving meanwhile waits for the end. */
@@ -102,6 +106,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentMatchesBinding.bind(view)
         shown = null
+        drawn = null
+        latest = null
         shownStep = -1
         revealing = false
         leaving = false
@@ -146,12 +152,14 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // A re-run can bring the same scores from different answers, so the run's profile triggers a redraw
-                // too; the runs list gives the date shown while offline.
-                combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, _, _, isOnline ->
+                // A re-run can bring the same scores from different answers, so the run's profile is part of the
+                // model too; the runs list gives the date shown while offline. Emissions that change nothing on
+                // screen (the study sync stamping a stored run) stop here.
+                combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
-                    reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue) to isOnline
-                }.collect { (ui, isOnline) -> render(ui, isOnline) }
+                    val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
+                    MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline))
+                }.distinctUntilChanged().collect(::render)
             }
         }
     }
@@ -166,16 +174,18 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         super.onStop()
     }
 
-    private fun render(ui: MatchesUi, isOnline: Boolean) {
-        if (revealing) return // the reveal ends on the latest results, and the next change renders as usual
+    private fun render(model: MatchesModel) {
+        latest = model
+        if (revealing) return // finishReveal draws whatever arrived meanwhile
         if (leaving) return
+        val ui = model.ui
         val previous = shown
         shown = ui
         back.isEnabled = handlesBack(ui)
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
-            MatchesUi.Revealing -> startReveal(isOnline, fromLoading = previous is MatchesUi.Loading)
-            MatchesUi.Shown -> showResults(isOnline)
+            MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
+            MatchesUi.Shown -> if (previous == MatchesUi.Shown) refreshResults(model) else showResults(model)
             is MatchesUi.Failed -> showFailed(ui.hasEarlier, firstTime = previous !is MatchesUi.Failed)
             MatchesUi.Empty -> showEmpty()
         }
@@ -206,6 +216,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
             )
             shownStep = -1
+            drawn = null
             adapter?.showSkeleton()
             route?.setExpanded(null, animate = false)
             b.list.scrollToPosition(0)
@@ -293,22 +304,39 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     // ---- Results ----
 
     /** Results in full, at once: a return visit, a cancelled update, or the reveal with animations off. */
-    private fun showResults(isOnline: Boolean) {
+    private fun showResults(model: MatchesModel) {
         stopPulse()
         b.loadingHeader.animate().cancel()
         b.loadingHeader.isVisible = false
         b.list.translationY = 0f
         b.list.updatePadding(top = listTop)
         b.errorGroup.isVisible = false
-        val results = vm.results.value
-        submit(results, isOnline, reveal = false)
+        submit(model, reveal = false)
         route?.skeleton = false
         route?.progress = 1f
-        b.empty.isVisible = results.isEmpty()
-        b.list.isVisible = results.isNotEmpty()
+        b.empty.isVisible = model.results.isEmpty()
+        b.list.isVisible = model.results.isNotEmpty()
     }
 
-    private fun submit(results: List<Recommendation>, isOnline: Boolean, reveal: Boolean) {
+    /**
+     * Results already on screen: redraws only what [model] changes. Drawing the whole list again would snap an open
+     * row shut and back, so going offline changes the "Results from" line alone.
+     */
+    private fun refreshResults(model: MatchesModel) {
+        when (resultsChange(drawn, model)) {
+            ResultsChange.NONE -> Unit
+            ResultsChange.HEADER_ONLY -> {
+                adapter?.updateResultsFrom(resultsFromText(model))
+                drawn = model
+            }
+            ResultsChange.ALL -> showResults(model)
+        }
+    }
+
+    private fun resultsFromText(model: MatchesModel): String? =
+        model.resultsFrom?.let { getString(R.string.matches_results_from, dateFormat.format(Date(it))) }
+
+    private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
         val subtitle = vm.header()?.let {
             getString(
@@ -318,13 +346,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 resources.getQuantityString(R.plurals.years_count, it.years, it.years)
             )
         }.orEmpty()
-        val resultsFrom = vm.runs.value.firstOrNull()?.takeIf { !isOnline }
-            ?.let { getString(R.string.matches_results_from, dateFormat.format(Date(it.createdAt))) }
         // A plain show brings back the row that was open (B4); a reveal starts with every row closed, since the line
         // draws past them, and the open row returns when it ends (finishReveal).
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
-        adapter?.submit(results, vm.runProfile.value?.skills.orEmpty(), subtitle, resultsFrom, reveal)
+        adapter?.submit(model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal)
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
+        drawn = model
     }
 
     /**
@@ -332,13 +359,13 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
      * leaves while the route slides up into its place; "Your matches" arrives; then the trunk grows from "You" and
      * each family's row arrives as the line reaches its stop. The navigation bar comes after the third family.
      */
-    private fun startReveal(isOnline: Boolean, fromLoading: Boolean) {
+    private fun startReveal(model: MatchesModel, fromLoading: Boolean) {
         vm.revealDue = false
         b.root.feel(Feel.CONFIRM)
         val list = b.list
         val decoration = route ?: return
         if (!requireContext().motionEnabled()) {
-            showResults(isOnline)
+            showResults(model)
             list.announceForAccessibility(getString(R.string.matching_title_done))
             shown = MatchesUi.Shown
             setNavBarShown(true)
@@ -362,7 +389,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 .start()
         }
         list.updatePadding(top = listTop)
-        submit(vm.results.value, isOnline, reveal = true)
+        submit(model, reveal = true)
         decoration.skeleton = false
         decoration.onStopReached = ::onStopReached
         decoration.progress = 0f
@@ -416,6 +443,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         }
         shown = MatchesUi.Shown
         setNavBarShown(true)
+        // Anything that arrived while the route drew itself (going offline, say) shows now.
+        latest?.takeIf { it.ui != MatchesUi.Revealing }?.let(::render)
     }
 
     /** The top of the "You are here" row in the window, or null when it is off screen. */
@@ -454,6 +483,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     }
 
     private fun showEmpty() {
+        drawn = null
         stopPulse()
         b.loadingHeader.isVisible = false
         b.errorGroup.isVisible = false

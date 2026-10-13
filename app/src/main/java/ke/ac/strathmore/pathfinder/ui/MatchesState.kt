@@ -1,6 +1,9 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import ke.ac.strathmore.pathfinder.AppViewModel.MatchState
+import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.Recommendation
+import ke.ac.strathmore.pathfinder.data.RunEntity
 
 /**
  * What the Matches screen shows. Matching is not a screen of its own any more: it is the first state of Matches, so
@@ -61,3 +64,36 @@ fun handlesBack(ui: MatchesUi): Boolean = ui is MatchesUi.Loading || ui is Match
 
 /** Family stops the route reaches before the bottom navigation arrives, so it comes after the route, not before. */
 const val NAV_BAR_AFTER_STOPS = 3
+
+/**
+ * Everything Matches draws from. Its sources re-emit for changes the screen does not show (the study sync stamps
+ * each stored run), so the screen compares models and redraws only what differs ([resultsChange]).
+ * [resultsFrom] is when the results on screen were made, set only while offline ([resultsFromFor]).
+ */
+data class MatchesModel(
+    val ui: MatchesUi,
+    val results: List<Recommendation>,
+    val profile: Profile?,
+    val resultsFrom: Long?
+)
+
+/** The newest run's time for the "Results from" line, which shows only while offline. Null when it is hidden. */
+fun resultsFromFor(runs: List<RunEntity>, online: Boolean): Long? = if (online) null else runs.firstOrNull()?.createdAt
+
+/** How much of the results on screen a new model changes. */
+enum class ResultsChange {
+    NONE,
+
+    /** Only the "Results from" line under the subtitle: open rows keep their state. */
+    HEADER_ONLY,
+
+    /** The results or the answers behind them: the whole route is drawn again. */
+    ALL
+}
+
+/** What going from [drawn], the model whose results are on screen (null when none are), to [next] changes. */
+fun resultsChange(drawn: MatchesModel?, next: MatchesModel): ResultsChange = when {
+    drawn == null || drawn.results != next.results || drawn.profile != next.profile -> ResultsChange.ALL
+    drawn.resultsFrom != next.resultsFrom -> ResultsChange.HEADER_ONLY
+    else -> ResultsChange.NONE
+}

@@ -111,6 +111,17 @@ class MatchesAdapter(
     }
 
     /**
+     * Changes only the "Results from" line under the subtitle, so an open row keeps its state and nothing else is
+     * bound again.
+     */
+    fun updateResultsFrom(resultsFrom: String?) {
+        val header = items.firstOrNull() as? Item.Header ?: return
+        if (header.resultsFrom == resultsFrom) return
+        items = listOf(header.copy(resultsFrom = resultsFrom)) + items.drop(1)
+        notifyItemChanged(0)
+    }
+
+    /**
      * The loading state: "You are here", then the closest match and the other five families as skeletons. The
      * placeholder scores only size the route's stops (two strong, three weak) while it is drawn in pale grey.
      */
