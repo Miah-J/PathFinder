@@ -84,6 +84,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private var quiet = false
     private var holding = false
     private var rolling = false
+    /** Each +/- button with its pending hold repeat, so none can fire after the view is gone. */
+    private val holdRepeats = mutableListOf<Pair<View, Runnable>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -189,6 +191,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             }
         }
         repeat = Runnable {
+            if (_b == null) return@Runnable // posted before the view was destroyed
             // TalkBack hears the value the hold ends on, not every step on the way.
             holding = true
             quietReadout()
@@ -199,6 +202,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             if (!button.isEnabled) stop(clickToCome = false)
             else button.postDelayed(repeat, Motion.HOLD_REPEAT)
         }
+        holdRepeats += button to repeat
         val slop = ViewConfiguration.get(button.context).scaledTouchSlop
         button.setOnTouchListener { v, event ->
             when (event.actionMasked) {
@@ -344,7 +348,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     /** While values run past quickly, the readout's live region is off and its description waits. */
     private fun quietReadout() {
-        if (quiet) return
+        if (quiet || _b == null) return
         quiet = true
         b.yearsReadout.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
         b.yearsReadout.contentDescription = null
@@ -405,6 +409,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     }
 
     override fun onDestroyView() {
+        holdRepeats.forEach { (button, repeat) -> button.removeCallbacks(repeat) }
+        holdRepeats.clear()
         val running = counter
         counter = null
         running?.cancel()
