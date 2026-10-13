@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ke.ac.strathmore.pathfinder.data.FeedbackEntity
 import ke.ac.strathmore.pathfinder.data.MatchRunner
+import ke.ac.strathmore.pathfinder.data.OpenRow
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.ProfileState
 import ke.ac.strathmore.pathfinder.data.RecommendResult
@@ -76,6 +77,13 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     /** null until the database has been checked; true when an earlier run exists on this phone. */
     val hasEarlierRun = MutableStateFlow<Boolean?>(null)
 
+    private val openRow = OpenRow(handle)
+
+    /** The family row open on Matches; see [OpenRow]. */
+    val expandedFamily: StateFlow<String?> = openRow.family
+
+    fun setExpandedFamily(label: String?) = openRow.set(label)
+
     private val studyPrefs = StudyPrefs(app)
     /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
     val studyAvailable = BuildConfig.STUDY_API_KEY.isNotEmpty()
@@ -132,6 +140,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         rememberRun(run)
         profileState.recordRun(profile)
         _skills.value = draft.value.skills
+        openRow.closeForNewRun()
         results.value = result.recommendations
         SyncWorker.enqueue(getApplication())
         return run

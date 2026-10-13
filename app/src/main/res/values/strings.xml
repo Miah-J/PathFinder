@@ -214,4 +214,13 @@
     <string name="fb_thanks_fits">Your answer helps us measure how well PathFinder works for students here.</string>
     <!-- %1$s is the reason the student chose, quoted back to them -->
     <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
+
+    <!-- ui-world-class B4 -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
 </resources>
