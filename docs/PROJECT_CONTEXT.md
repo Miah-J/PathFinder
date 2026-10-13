@@ -53,7 +53,9 @@ Gap type: **Context**, with an element of **Absence** (no reviewed system report
   evaluate an artefact; (b) controlled experiment app vs Careers Office — cannot randomise career advice, outcomes take years.
 - **Population / unit / sampling:**
   - Phase 1: 30,159 survey respondents with a usable role (official 2025 file); unit = respondent; whole archival
-    dataset, 80/20 stratified split (24,127 train / 6,032 test).
+    dataset, 80/20 stratified split (24,127 train / 6,032 test). Since 13 Oct 2026 the shipped model also trains on the
+    2024 and 2023 surveys (135,234 usable rows) and is scored on two test sets, 2025 (6,032 rows) and 2024 (8,752 rows);
+    see ML_PIPELINE §4d–4e.
   - Phase 2: Strathmore computing students, years 3–4, plus the Careers Office; unit = one student's judgement of their
     recommendation set; **purposive** sample of 20–30 covering different skill profiles (weak families included).
 - **Baselines:** majority class (68.9% on the 6 families); published figures 70.47% (Al-Dossari et al., 2020) and 85%
