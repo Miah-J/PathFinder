@@ -69,7 +69,8 @@
                     style="@style/PF.Number"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_marginStart="12dp"
+                    android:gravity="end" />
 
                 <ImageView
                     android:id="@+id/chevron"
