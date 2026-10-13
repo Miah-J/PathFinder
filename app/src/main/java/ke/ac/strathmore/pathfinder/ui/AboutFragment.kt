@@ -14,6 +14,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.RadioGroup
 import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
+import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -41,6 +42,9 @@ internal fun steppedYears(current: Int?, step: Int): Int? {
     val next = if (current == null) (if (step > 0) 1 else return null) else current + step
     return next.takeIf { it in 0..MAX_YEARS }
 }
+
+/** Where a quick pick's count starts: the number on screen (mid-count or not), or 0 while years show the dash. */
+internal fun countStart(shown: String): Int = shown.toIntOrNull() ?: 0
 
 /**
  * Tells a real click on +/- from the release that ends a hold, which has already stepped. Only the click straight after
@@ -222,14 +226,17 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         return true
     }
 
-    /** A quick pick counts to its value over [Motion.VALUE_COUNT]. The readout's description is final from the start. */
+    /**
+     * A quick pick counts to its value over [Motion.VALUE_COUNT], from the number on screen (a second pick can land
+     * mid-count). The readout's description is final from the start.
+     */
     private fun pickYears(n: Int): Boolean {
-        val from = vm.draft.value.years
-        if (from == n) return false
+        if (vm.draft.value.years == n) return false
+        val shown = countStart(b.yearsValue.text.toString())
         vm.setYears(n)
         renderYears()
         renderContinue()
-        countFrom(from ?: 0, n)
+        if (shown != n) countFrom(shown, n)
         return true
     }
 
@@ -276,7 +283,10 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private fun countFrom(from: Int, to: Int) {
         if (!requireContext().motionEnabled()) return
-        counter?.cancel()
+        // Forget the running count before stopping it, so its end does not redraw a value this count replaces.
+        val previous = counter
+        counter = null
+        previous?.cancel()
         b.yearsValue.animate().cancel()
         b.yearsValue.translationY = 0f
         b.yearsValue.alpha = 1f
@@ -286,7 +296,17 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         counter = ValueAnimator.ofInt(from, to).apply {
             duration = Motion.VALUE_COUNT
             interpolator = Motion.STANDARD_DECELERATE
-            addUpdateListener { _b?.yearsValue?.text = (it.animatedValue as Int).toString() }
+            // The unit agrees with each number shown, so counting 5 to 1 never reads "4 year".
+            addUpdateListener {
+                val shown = it.animatedValue as Int
+                _b?.yearsValue?.text = shown.toString()
+                _b?.yearsUnit?.text = resources.getQuantityString(R.plurals.years_unit, shown)
+            }
+            doOnEnd { anim ->
+                if (counter !== anim) return@doOnEnd // a newer count took over
+                counter = null
+                if (_b != null) renderYears() // the final number and unit, even if the count was cut short
+            }
             start()
         }
     }
@@ -299,8 +319,11 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             b.yearsUnit.text = ""
             b.yearsReadout.contentDescription = getString(R.string.years_unset_desc)
         } else {
-            b.yearsValue.text = y.toString()
-            b.yearsUnit.text = resources.getQuantityString(R.plurals.years_unit, y)
+            if (counter == null) {
+                // A running count draws its own numbers and unit; it calls back here when it ends.
+                b.yearsValue.text = y.toString()
+                b.yearsUnit.text = resources.getQuantityString(R.plurals.years_unit, y)
+            }
             b.yearsReadout.contentDescription =
                 getString(R.string.years_readout_desc, resources.getQuantityString(R.plurals.years_count, y, y))
         }
@@ -326,8 +349,9 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     }
 
     override fun onDestroyView() {
-        counter?.cancel()
+        val running = counter
         counter = null
+        running?.cancel()
         super.onDestroyView()
         _b = null
     }

@@ -29,3 +29,17 @@ class YearsStepTest {
         assertEquals(50, MAX_YEARS)
     }
 }
+
+class CountStartTest {
+
+    @Test
+    fun countsFromTheNumberOnScreen() {
+        // A second pick mid-count starts where the first count had got to, not from the saved value.
+        assertEquals(7, countStart("7"))
+    }
+
+    @Test
+    fun countsFromZeroWhileUnset() {
+        assertEquals(0, countStart("–"))
+    }
+}
