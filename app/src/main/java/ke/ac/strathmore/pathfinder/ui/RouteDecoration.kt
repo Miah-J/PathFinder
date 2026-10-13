@@ -109,11 +109,20 @@ class RouteDecoration(
         pops.getOrPut(position) { SpringValue(POP_FROM) }.restart(POP_FROM, 1f, Motion.POP)
     }
 
-    /** Grows the stop of the expanded row (null when none is open) and shrinks the one that closed. */
-    fun setExpanded(position: Int?) {
+    /**
+     * Grows the stop of the expanded row (null when none is open) and shrinks the one that closed. Positions are
+     * adapter positions, so call it again after the list's data changes. Pass [animate] false for that: it forgets
+     * every grown stop and draws the open one grown at once.
+     */
+    fun setExpanded(position: Int?, animate: Boolean = true) {
+        if (!animate) {
+            grows.values.forEach { it.cancel() }
+            grows.clear()
+            expanded = null
+        }
         if (position == expanded) return
-        expanded?.let { grows[it]?.springTo(1f, Motion.EXPAND) }
-        position?.let { grows.getOrPut(it) { SpringValue(1f) }.springTo(EXPANDED_SCALE, Motion.EXPAND) }
+        expanded?.let { grows[it]?.moveTo(1f, animate) }
+        position?.let { grows.getOrPut(it) { SpringValue(1f) }.moveTo(EXPANDED_SCALE, animate) }
         expanded = position
     }
 
@@ -308,6 +317,8 @@ class RouteDecoration(
             animation.spring.setStiffness(spring.stiffness).setDampingRatio(spring.damping)
             animation.animateToFinalPosition(target)
         }
+
+        fun moveTo(target: Float, animate: Boolean) = if (animate) springTo(target, Motion.EXPAND) else snapTo(target)
 
         fun restart(from: Float, target: Float, spring: Spring) {
             animation.cancel()
