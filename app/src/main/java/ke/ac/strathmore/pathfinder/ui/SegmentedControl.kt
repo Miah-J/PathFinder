@@ -51,6 +51,9 @@ class SegmentedControl @JvmOverloads constructor(
 
     override fun onViewAdded(child: View) {
         super.onViewAdded(child)
+        // bg_segment_item's release fade would otherwise still run with animations removed. The pressed tint shows
+        // at once.
+        child.background?.mutate()?.let { context.gateSelectorFades(it, fadeIn = false) }
         ViewCompat.setAccessibilityDelegate(child, object : AccessibilityDelegateCompat() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
                 super.onInitializeAccessibilityNodeInfo(host, info)

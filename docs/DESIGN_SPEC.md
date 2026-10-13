@@ -28,7 +28,7 @@ reveal per screen, feedback motion on interaction, everything off under reduced 
 | mid | #7DB9DB | weak stops, dashed "to learn" borders |
 | wait | #CBD5E1 | pending step outline |
 | green / green-bg / green-ink | #15803D / #DCFCE7 / #14532D | "you have this skill", completed steps |
-| disabled / disabled-ink | #E2EAF0 / #64748B | disabled buttons |
+| disabled / disabled-ink | #E2EAF0 / #56657A | disabled buttons (ink 4.9:1 on the fill; dark #1B2D3C / #8497A6, 4.7:1) |
 Palette source: ui-ux-pro-max colour DB, "Job Board/Recruitment" (verified match).
 Rule: outlines only on things you can tap or type in; content cards use a soft blue-tinted shadow
 (`0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12)`; Android: 3dp elevation with ink-tinted shadow).
@@ -63,17 +63,165 @@ both modes; the Android 12+ splash disc follows the theme.
 - Touch targets ≥ 48dp (44px on web canvas). Icon buttons always have content descriptions.
 
 ## Motion
-- Welcome: once the splash has gone, the six routes draw out from "You" one after another (600 ms each, 120 ms apart),
-  each stop pops and its label fades in as its line arrives; the steps rise, and the button and note are in by 900 ms.
-  Plays once per launch; any touch finishes it at once.
-- Matches: once per run, matching hands over to the results (motion reference, scene 1): a confirm haptic, the loading
-  header leaves (200 ms, up 16dp) while the skeleton route slides up into place (500 ms, FLIP), "Your matches" arrives
-  150 ms later, then the trunk grows from "You" (900 ms). Each stop pops as the line reaches it, its skeleton fades
-  (100 ms) and its row arrives (300 ms, 8dp from the right) as its % counts up. The bottom navigation arrives after the
-  third family, the note last. Coming back to Matches shows the route drawn.
-- Feedback motion: chip/save pop (overshoot, ~0.25s), years number ticks up/down, expanding rows reveal contents.
-- Screen transitions: forward = slide in from right; back = reverse; top-level tabs = fade.
-- **All of it disabled when the system "remove animations" setting is on.**
+Motion explains what changed and where things went; it never decorates. One moment per app is the focal one, "the route
+draws itself" when matches arrive (see 5. Matches). Everything else is quiet feedback: one spring per moving property,
+exits faster than entrances, reserved space and snackbars instead of layouts that grow, and only transform, alpha,
+colour and canvas drawing on hot paths. Every value below is read from `ui/Motion.kt`, where durations, curves and
+springs are defined. The exceptions are in XML. The three selector fades (`bg_option`, `bg_segment_item`, `radio_pf`,
+150 ms) mirror `EFFECT` and are set from it in code, and switched off when animations are removed
+(`Context.gateSelectorFades`). The two press animators follow the system animator scale.
+
+### Tokens (`ui/Motion.kt`, `object Motion`)
+| Token | Value | Use |
+|---|---|---|
+| `PRESS` | 100 ms | Finger down on anything tappable. Not used in code yet; the XML `press_scale` animators use the same 100 ms |
+| `EFFECT` | 150 ms | Colour, fill and label cross-fades; never overshoots |
+| `EXIT` | 200 ms | Anything leaving; faster than `ENTER` |
+| `ENTER` | 300 ms | Anything arriving |
+| `SCREEN` | 300 ms | Shared axis and fade through between screens |
+| `TRUNK` | 900 ms | The Matches route line growing |
+| `ROUTE_DRAW` | 600 ms | One Welcome route drawing out from "You" |
+| `ROUTE_STAGGER` | 120 ms | Gap between Welcome routes setting off |
+| `SPLASH_FADE` | 200 ms | The system splash fading out; Welcome's intro starts once it has gone |
+| `WELCOME_CTA_BY` | 900 ms | Welcome's button and note are fully in by this long after the splash |
+| `COUNT` | 600 ms | A percentage counting up (`TextView.countUp`): each Matches row's score as the row arrives |
+| `STAGGER` | 50 ms | Gap between neighbours arriving one after another |
+| `MAX_STAGGERED` | 8 | Only this many neighbours are staggered; later ones arrive with the last |
+| `STAGGER_DETAIL` | 30 ms | Gap between small details arriving inside an opening row or card |
+| `QUICK_EXIT` | 100 ms | Something leaving so its replacement can take the same place (a chip's plus before its check, a hint, a tab's chips) |
+| `CLOSE_GAP` | 250 ms | Neighbours closing the gap a removed pick leaves |
+| `PRESSED_SCALE` | 0.97 | Scale of a control while a finger is on it (skill chips and Save use 0.96) |
+| `PULSE` | 1200 ms | One breath of the loading skeleton, out and back in |
+| `ROUTE_SETTLE` | 500 ms | Matching handing over to results: the skeleton route sliding up into the results' place |
+| `HEADER_HANDOVER` | 150 ms | "Your matches" arrives this long after the loading header starts to leave |
+| `TRUNK_DELAY` | 350 ms | The trunk starts to grow once the old header has gone and the route has mostly settled |
+
+Curves (cubic Bezier, the same maths as CSS `cubic-bezier()`): `EMPHASIZED_DECELERATE` (0.05, 0.7, 0.1, 1) for
+arrivals, `EMPHASIZED_ACCELERATE` (0.3, 0, 0.8, 0.15) for exits, `STANDARD` (0.2, 0, 0, 1) for fades and colour,
+`STANDARD_DECELERATE` (0, 0, 0, 1) for counts.
+
+Springs (`Spring(stiffness, damping ratio)`, run through `View.springTo`, which keeps one spring per view property, so
+a second call mid-flight redirects it and keeps its speed):
+| Spring | Stiffness / damping | Use |
+|---|---|---|
+| `POP` | 800 / 0.6 | Stops, check icons, the bookmark; overshoots and rings |
+| `SETTLE` | 700 / 0.9 | Chips and buttons on press and release, a button waking up |
+| `SLIDE` | 1400 / 0.9 | The segment indicator |
+| `EXPAND` | 380 / 0.8 | An expanded row's stop growing |
+
+Value stepper (years), the last block in `object Motion`:
+| Token | Value | Use |
+|---|---|---|
+| `VALUE_IN` | 200 ms | A new value rolling in |
+| `VALUE_COUNT` | 250 ms | A quick pick counting to its value |
+| `HOLD_DELAY` | 400 ms | How long +/- is held before it repeats |
+| `HOLD_REPEAT` | 100 ms | Gap between repeats while +/- is held |
+
+Press feedback: "Find my matches" springs to `PRESSED_SCALE` on `SETTLE` while a finger is down
+(`View.springOnPress`). Save on Career family has its own `SETTLE` spring to 0.96, and skill chips follow their pressed
+state on the same spring to 0.96, so a scroll that starts on a chip never squeezes it. Other buttons keep the XML
+`press_scale` animator (0.97 over 100 ms, back over 180 ms) or `press_scale_soft` (0.985). A view's scale is only ever
+driven by one of these.
+
+### Remove animations
+`Context.motionEnabled()` (`ui/Motion.kt`) is false when the system "Remove animations" setting is on or the phone is
+saving battery (`ValueAnimator.areAnimatorsEnabled()` on API 26 and later, the animator duration scale below that).
+Every motion in the app checks it. When it is false, screens cut without transitions, springs set their target at once,
+counts and cross-fades show the final text, Welcome and Matches appear finished, and the XML selector fades (education
+rows, their radio check, the segment tabs' pressed tint) switch at once. Haptics and live-region announcements stay.
+The XML press animators follow the system animator scale instead.
+
+### Haptics (`ui/Haptics.kt`)
+Call sites say what happened (`View.feel(Feel)`), not which vibration to play. AndroidX picks the closest effect on
+older phones (down to API 24, no permission). The system's touch feedback setting still applies, and haptics don't
+depend on `motionEnabled()`. There is no haptic on navigation, the bottom bar, Continue or share.
+| Feel | Constant | Where it fires |
+|---|---|---|
+| `TOGGLE_ON` | `TOGGLE_ON` | A skill chip picked; a family saved; Undo putting a saved family back |
+| `TOGGLE_OFF` | `TOGGLE_OFF` | A skill chip unpicked or removed from the tray; a family unsaved or removed from Saved; Undo of a save |
+| `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; "Not really" on Career family |
+| `SEGMENT_REPEAT` | `SEGMENT_FREQUENT_TICK` | Each repeat while years +/- is held |
+| `CONFIRM` | `CONFIRM` | Results ready; feedback recorded ("Yes, it fits" or a reason on Career family) |
+| `REJECT` | `REJECT` (silent below API 30, where the stand-in is a long buzz) | A failed match, as the error state shows |
+
+### Screen by screen (what shipped)
+**Between screens.** Each screen sets its own Material transition (`ui/Transitions.kt`), all over `SCREEN` on the
+theme's emphasized easing: shared axis X through onboarding (Welcome, About, Skills), shared axis Z into Career family, and
+fade through into Matches and between Matches and Saved. The transitions can be
+scrubbed (AndroidX Transition 1.5.1, pinned because 1.5.0 froze back-key pops), so with `enableOnBackInvokedCallback` a
+predictive back swipe previews the screen behind, follows the finger and puts everything back if released early. No app
+code handles back. A returning user goes straight to Matches while the splash is still up (it stays until the app knows
+whether an earlier run exists), so Welcome never flashes. The bottom bar slides up over `ENTER`
+(`EMPHASIZED_DECELERATE`) on Matches and Saved and down over `EXIT` (`EMPHASIZED_ACCELERATE`) elsewhere. It never
+animates on the first frame, and while hidden TalkBack and focus skip it. On Career family the status bar icons turn
+white halfway through the entering transition (a `SCREEN / 2` animator, so it follows the system animation speed) and
+dark as the way back starts.
+
+**Welcome.** The intro waits until the window has focus (the splash letting go; after 6 s it gives up and shows
+everything). After `SPLASH_FADE`, the six routes draw out from "You" top to bottom, each over `ROUTE_DRAW` on
+`EMPHASIZED_DECELERATE`, `ROUTE_STAGGER` apart. As a line arrives, its stop pops from 0.4 on `POP` and its label fades
+in over `EFFECT`. The three steps rise 8 dp (`ENTER`, 50 ms apart) from 500 ms after focus, and the button and note rise 10 dp
+from 750 ms, so both are in by `WELCOME_CTA_BY` after the splash; the last route finishes about 1.4 s after focus. The logo, title and
+body never move. The intro plays once per launch (not on the way back from About, not after the view is rebuilt), and
+the first touch anywhere finishes it at once without being swallowed. With TalkBack's explore by touch on it doesn't
+play at all: hover events never reach the touch that ends it, and a button at alpha 0 can't be found.
+
+**About.** Years start as a dash. Tapping + or - rolls the old value out 12 dp the opposite way over `EFFECT`
+(`EMPHASIZED_ACCELERATE`) while the new one rolls in from the direction of change over `VALUE_IN`
+(`EMPHASIZED_DECELERATE`). When the number gets wider or narrower (9 to 10), the unit glides to its new place, keeping
+pace with whichever number is wider. A quick pick counts from the number on screen to its value over `VALUE_COUNT`
+(`STANDARD_DECELERATE`), and the unit's plural agrees with each number shown. Holding + or - repeats every
+`HOLD_REPEAT` after `HOLD_DELAY` (`SEGMENT_REPEAT` each time). It stops at 0 and 50 (the button disables, with no
+buzz), when the finger slides off, or when the screen goes, and the release that ends a hold adds no step. While a
+roll, count or hold runs the readout's live region is off; once nothing moves it reads the final value once. Choosing
+an education level fills the row and fades the radio check over `EFFECT` (selector fades, off with animations) and
+pops the check from 0.6 on `POP` around its own centre, so the row's text never moves.
+
+**Skills.** Every chip keeps one width: a 16 dp slot holds a plus or a check. Picking shrinks the plus to 0.6 and fades
+it over `QUICK_EXIT`, pops the check in from 0.6 on `POP`, and blends the fill and text colour over `EFFECT`.
+Unpicking reverses it, with the plus coming back over `EFFECT`. Chips squeeze to 0.96 on `SETTLE` while pressed. The
+picks tray keeps pick order. A new pick slides in 16 dp from the right over `ENTER` and the tray scrolls to it. A removed
+pick shrinks to 0.92 and fades over `EFFECT`, then its neighbours close the gap over `CLOSE_GAP`. The tray's height is
+always reserved, and "Your picks will appear here" fades out over `QUICK_EXIT` at the first pick and back over `EFFECT`
+when the last one goes. The segment indicator slides on `SLIDE`. On a tab change the chip grid fades out over
+`QUICK_EXIT` and back in over `EFFECT`. A tab's "n picked" count cross-fades, and the line itself appears or goes with
+a bounds change over `EFFECT`. Hints change by cross-fade (out over `QUICK_EXIT`, in over `EFFECT`). The footer follows
+the keyboard frame by frame (Android 11 and later), fades out over `EXIT` once the keyboard is open, and back over
+`ENTER` as it closes. "Find my matches" blends its colours over `EFFECT` as it enables or disables, and wakes from 0.98
+on `SETTLE` at the third pick. "Show all" and "Show fewer" add or remove only the chips past the cut, without
+animation.
+
+**Matches.** "Find my matches" opens Matches in its loading state (4. Matching): the step header and the three-step
+card over a skeleton of the route with the real rows' shape, its bars breathing between full and 0.45 alpha, one breath
+per `PULSE`. Each step's check pops from 0.4 on `POP` as the step completes. When the run is saved (`CONFIRM`),
+matching hands over to the results in one move. The loading header rises 16 dp and fades over `EXIT`
+(`EMPHASIZED_ACCELERATE`) while the route slides up into its new place over `ROUTE_SETTLE` (`EMPHASIZED_DECELERATE`).
+"Your matches" drops in 10 dp over `ENTER`, `HEADER_HANDOVER` after the header starts to leave, and after `TRUNK_DELAY`
+the trunk grows from "You" over `TRUNK`. As the line reaches each stop, the stop pops from 0.4 on `POP`, its skeleton
+fades over `QUICK_EXIT`, its row arrives over `ENTER` (`STANDARD_DECELERATE`; 8 dp from the right, the top card in
+place) and its score counts up over `COUNT`. The bottom bar arrives after the third family and the note last, then
+TalkBack focus moves to "Your matches". A failed match plays `REJECT` and shows the error state. With animations
+removed the results appear at once and "Your map is ready" is still announced. Rows open in place: a tap (`SEGMENT`) grows the row with a
+bounds change over `ENTER` (`EMPHASIZED_DECELERATE`) while closing details fade out, the chevron turns over `EFFECT`,
+the details rise 8 dp `STAGGER_DETAIL` apart, and the row's stop grows to 1.15 on `EXPAND`. One row is open at a time.
+The open row is kept in `SavedStateHandle`, so it is still open after Career family and back, or after the app is
+killed in the background; it comes back already open, without animation. A new run closes it.
+
+**Career family.** The hero moves only with the screen transition; its score is set, not counted. The sections rise
+16 dp once on arrival (`ENTER`, 50 ms apart, starting `SCREEN / 2` in), never again on the way back. Save keeps one
+width. Its fill blends over `EFFECT`, its label and icon cross-fade over `EFFECT`, and the filled bookmark pops in from
+0.6 on `POP` (unsaving is a plain cross-fade). It squeezes to 0.96 on `SETTLE` while pressed. A snackbar confirms, with
+Undo. In the feedback card the chosen answer fills over `EFFECT` while the other answers fade over `EXIT`. The card
+then changes height with a bounds change over `ENTER` while its old content fades out over `EFFECT`. The four reasons
+rise 8 dp `STAGGER_DETAIL` apart; the thanks fade in over `EFFECT` instead. "Yes, it
+fits" and a reason give `CONFIRM`; "Not really" gives `SEGMENT`. Only the card's title line is a live region.
+
+**Saved.** The offline banner drops in from the top over `ENTER` (`EMPHASIZED_DECELERATE`) and pushes the content
+down on the same duration and curve; going back online it lifts out over `EXIT` (`STANDARD`) with the content
+following, and the "Available again when you're online" note fades over `EFFECT`. An interrupted slide carries on from
+where it is, and the state found on arrival never animates. "Update my skills" blends its colours over `EFFECT` as it
+disables and re-enables. Removing a family (overflow menu or TalkBack action) gives `TOGGLE_OFF` and a snackbar with
+Undo (`TOGGLE_ON`); rows appear and go without animation.
 
 ## Navigation
 Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matches, whose first state is matching (3/3).
@@ -105,8 +253,11 @@ Header: back button, route-style progress (3 stops), "Step 1 of 3", title "Start
 Education radio list in a bordered panel (Secondary school · At university, no degree yet · Diploma or associate degree ·
 Bachelor's degree · Master's degree or higher · Something else) – selected row tinted soft with filled check.
 Years spent coding: big number + unit, − / + buttons, quick picks 0 · 1 · 2 · 3 · 5 · 10+; help "Include school,
-bootcamps and teaching yourself. Starting out? Zero is fine." Footer: hint "Choose your education level to continue"
-until chosen; "Continue" disabled until then.
+bootcamps and teaching yourself. Starting out? Zero is fine." Years start unset: the number shows a dash, no quick pick
+is chosen, "-" is disabled and the first "+" gives 1 (0 is a real answer). Years run from 0 to 50 (the model clips
+years of coding there); "-" disables at 0 and "+" at 50, and holding either repeats. TalkBack reads the readout as
+one item ("3 years of coding", or "Years of coding not chosen yet"). Footer: hint "Choose your education level and
+years of coding to continue" until both are answered; "Continue" disabled until then.
 
 ### 3. Skills (Step 2 of 3)
 Title "What have you worked with?", body "Pick anything you've actually used, even in a class project."
@@ -117,9 +268,13 @@ Frameworks holds web frameworks and libraries (e.g. Pandas, React Native). Optio
 a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest in place and becomes "Show fewer
 languages"; above it a status line "Showing all 55 languages" appears (polite live region, so TalkBack hears the change
 while its focus stays on the toggle). A search shows its first 20 matches with "Show all N matches" / "Show fewer
-matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle (selected = primary fill + check, pop on tap).
-No results: "No match for “x”" + advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
-"5 skills picked. Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
+matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle
+and keep one width: a plus when not picked, a check on a primary fill when picked. Each tab reads "Languages, tab 1 of
+4, 3 picked" to TalkBack, with "Selected" on the active one.
+No results: "No match for “x”" + advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips in
+the order they were picked (its height is kept, with "Your picks will appear here" when empty; each chip reads "Remove
+Python"), live hint ("Pick at least 3 so there is enough to match on" / "Pick 2 more to continue" / "5 skills picked.
+Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
 every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
 the profile, Room and the API keep the exact survey wording ("Bash/Shell (all shells)").
 
@@ -237,6 +392,24 @@ under the field and the dialog stays open; typing clears it.
 Contrast ≥ 4.5:1 for text; icon-only buttons labelled; decorative images hidden from TalkBack; live regions for hints,
 progress and feedback; headings marked; selection state not by colour alone (check icons, text); 48dp targets; reduced
 motion respected; safe areas handled (edge-to-edge insets in MainActivity).
+
+Added with the motion work (13 Oct):
+- One announcement per change. While a value runs (the years roll, count or hold), the readout's live region is off
+  and its description waits; when it settles it reads the final value once. Percent count-ups give TalkBack the final
+  value from the start. On Career family only the feedback card's title line is a live region.
+- Matches announces "Your map is ready" when results arrive (with or without animation) and then puts TalkBack on
+  "Your matches"; the loading steps read "done", "in progress" or "waiting".
+- Welcome skips its intro when TalkBack's explore by touch is on, and reads the map as one item ("Six routes leading
+  from you, one to each tech career family: ..."); the family labels and the "You" caption are hidden from it.
+- Matches rows say "Expanded" or "Collapsed", and their action reads "Show details" or "Collapse".
+- Skills tabs say their position and count ("Languages, tab 1 of 4, 3 picked") and "Selected"; tray chips say
+  "Remove Python".
+- A hidden bottom bar is hidden from TalkBack and focus.
+- 48dp floor for every control, including the segment tabs and the years buttons. From 130% text the Skills header
+  scrolls away (search and tabs stay pinned); from 150% the Skills intro line and the long search hint are dropped and
+  Welcome's steps stack.
+- Disabled text (`pf_disabled_ink`) meets 4.5:1 on the disabled fill in both themes.
+- With "remove animations" on, every screen shows its final state at once and keeps its haptics and announcements.
 
 ## Earlier drafts (history)
 - Draft 1: teal #0F766E, Sora + Public Sans, cards with score rings (canvas top row).

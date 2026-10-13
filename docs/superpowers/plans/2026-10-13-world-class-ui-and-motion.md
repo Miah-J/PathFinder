@@ -255,17 +255,18 @@ on float holders. The decoration fires `onStopReached(position)` once per stop a
 
 ### U9. Skills: nothing moves under the thumb
 - **Constant-width chips.** Every chip reserves a 16 dp icon slot: "+" (accent) when not picked, a check when picked.
-  - The + fades out (`EXIT` 100 ms) and the check pops in (`POP`).
+  - The + fades out (`QUICK_EXIT`, 100 ms) and the check pops in (`POP`).
   - The text weight no longer changes.
   - One `SETTLE` spring drives press and release; `pop()` and the `press_scale` animator are both removed from chips.
 - **Tray.**
   - Picks appear in pick order (not sorted).
   - The new chip enters at the end (`ENTER` from 16 dp right) and the tray smooth-scrolls to it.
-  - A removed chip shrinks to 0.92 and fades (`EXIT` 150 ms) while neighbours close the gap (`ChangeBounds` 250 ms).
+  - A removed chip shrinks to 0.92 and fades (`EFFECT`, 150 ms), then neighbours close the gap (`ChangeBounds` over
+    `CLOSE_GAP`, 250 ms).
   - The tray's height is always reserved; when empty it shows "Your picks will appear here" in `pf_muted`.
 - **Tabs.**
   - The segment indicator slides on `SLIDE`.
-  - The chip grid fades through on a tab change (out 90 ms, in 150 ms).
+  - The chip grid fades through on a tab change (out over `QUICK_EXIT`, 100 ms; in over `EFFECT`, 150 ms).
   - Tabs get tab semantics ("Languages, tab 1 of 4, 3 picked").
 - **Keyboard.** The footer follows the keyboard frame by frame (`WindowInsetsAnimationCompat`) instead of vanishing.
 - **Large text.** At font scale 1.3 or more, the step header scrolls away with the chips. Only search and tabs stay
@@ -279,7 +280,7 @@ on float holders. The decoration fires `onStopReached(position)` once per stop a
 - **Gap rows** ("Skills to build next") lose the dashed outline and "+". They get a soft fill and a flag icon until
   they do something (Phase C).
 - **Years value is an odometer:**
-  - The old value rolls out the opposite way (`EXIT` 150 ms).
+  - The old value rolls out the opposite way (`EFFECT`, 150 ms).
   - Hold +/- to repeat every 100 ms after 400 ms (`SEGMENT_REPEAT`).
   - +/- disable at 0 and 50.
 - **Copy:** `pf_disabled_ink` becomes `#56657A` (4.9:1 on `#E2EAF0`). Every disabled button keeps a visible reason
@@ -757,16 +758,17 @@ PR #2 merge.
   - a 16 dp start icon slot always present ("+" `ic_plus` in `pf_accent`, the check `ic_check_white` when checked);
   - constant `TextAppearance.PF.Label` weight;
   - the press scale through `springTo(SCALE_X/Y, 0.96 → 1, SETTLE)` from a touch listener;
-  - picking runs: + out (`EXIT` 100 ms), check in on `POP` from 0.6, fill colour `EFFECT`, `TOGGLE_ON`.
+  - picking runs: + out (`QUICK_EXIT`, 100 ms), check in on `POP` from 0.6, fill colour `EFFECT`, `TOGGLE_ON`.
 - [ ] **Step 2:** Tray per U9:
   - pick order from `vm.draft.skills` (a `LinkedHashSet`);
   - reserved height and placeholder string `skills_tray_empty`;
   - a new chip enters from 16 dp right (`ENTER`) and `picksScroll.smoothScrollTo(end)`;
-  - removal shrinks to 0.92 + fade (`EXIT` 150 ms), then `TransitionManager.beginDelayedTransition(picks, ChangeBounds().setDuration(250))`;
+  - removal shrinks to 0.92 + fade (`EFFECT`, 150 ms), then `TransitionManager.beginDelayedTransition(picks,
+    ChangeBounds().setDuration(Motion.CLOSE_GAP))` (250 ms);
   - `TOGGLE_OFF`.
 - [ ] **Step 3:** Tabs:
   - the indicator view inside `SegmentedControl` slides with `springTo(TRANSLATION_X, …, SLIDE)`;
-  - the grid fades through (out 90 ms, in 150 ms);
+  - the grid fades through (out over `QUICK_EXIT`, 100 ms; in over `EFFECT`, 150 ms);
   - the "n picked" text cross-fades;
   - `SEGMENT` haptic.
 - [ ] **Step 4:** Keyboard:
@@ -831,7 +833,7 @@ MutableStateFlow<String?>` in `SavedStateHandle`).
 `strings.xml`.
 - [ ] **Step 1:** The value rolls:
   - the new value enters from the direction of change (12 dp, `ENTER` 200 ms);
-  - the old value leaves the opposite way (`EXIT` 150 ms);
+  - the old value leaves the opposite way (`EFFECT`, 150 ms);
   - a quick pick counts to its value over 250 ms.
 - [ ] **Step 2:** Hold +/-: repeat every 100 ms after 400 ms with `SEGMENT_REPEAT`. Bounds 0 and 50 disable the button
   (no buzz).

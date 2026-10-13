@@ -5,8 +5,6 @@ import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -128,12 +126,13 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 text = edu.label
                 textSize = 16f
                 setTextColor(ContextCompat.getColor(ctx, R.color.pf_ink))
-                background = ContextCompat.getDrawable(ctx, R.drawable.bg_option)!!.mutate().also(::gateRowFade)
+                background = ctx.gateSelectorFades(ContextCompat.getDrawable(ctx, R.drawable.bg_option)!!.mutate())
                 // Reference indicator (filled check / grey ring) instead of the Material radio dot, wrapped so the
                 // check alone can pop when chosen.
                 isUseMaterialThemeColors = false
                 buttonTintList = null
-                buttonDrawable = PopDrawable(ContextCompat.getDrawable(ctx, R.drawable.radio_pf)!!)
+                val indicator = ContextCompat.getDrawable(ctx, R.drawable.radio_pf)!!.mutate()
+                buttonDrawable = PopDrawable(ctx.gateSelectorFades(indicator))
                 minHeight = 56.dp
                 setPadding(14.dp, 0, 18.dp, 0)
                 isChecked = vm.draft.value.educationId == edu.id
@@ -153,17 +152,6 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             vm.setEducation(chosen?.tag as String?)
             renderContinue()
         }
-    }
-
-    /**
-     * bg_option fades its fill in XML over 150 ms, the value of [Motion.EFFECT]. Set it from the token here, and to 0
-     * with animations off, so the row fill obeys the same switch as every other motion on the screen.
-     */
-    private fun gateRowFade(background: Drawable) {
-        val fill = (background as? RippleDrawable)?.getDrawable(0) as? StateListDrawable ?: return
-        val fade = if (requireContext().motionEnabled()) Motion.EFFECT.toInt() else 0
-        fill.setEnterFadeDuration(fade)
-        fill.setExitFadeDuration(fade)
     }
 
     private fun buildPresets() {
