@@ -356,8 +356,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 resources.getQuantityString(R.plurals.years_count, it.years, it.years)
             )
         }.orEmpty()
-        // A plain show brings back the row that was open (B4); a reveal starts with every row closed, since the line
-        // draws past them, and the open row returns when it ends (finishReveal).
+        // A plain show brings back the row that was open (B4). A reveal is a new run, and a new run starts with every
+        // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
         adapter?.submit(model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal)
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
@@ -446,11 +446,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         revealing = false
         route?.onStopReached = null
         adapter?.endReveal(binding.list)
-        vm.expandedFamily.value?.let { label ->
-            adapter?.restoreExpanded(label)
-            adapter?.notifyDataSetChanged()
-            route?.setExpanded(adapter?.expandedPosition(), animate = false)
-        }
         shown = MatchesUi.Shown
         setNavBarShown(true)
         // Anything that arrived while the route drew itself (going offline, say) shows now.
