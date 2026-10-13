@@ -194,6 +194,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val previous = shown
         shown = ui
         back.isEnabled = handlesBack(ui)
+        // The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal
+        // keep the bar's space, so the list does not change height as the bar arrives mid-reveal.
+        b.root.setBottomNavAway(ui is MatchesUi.Failed)
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
             MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)

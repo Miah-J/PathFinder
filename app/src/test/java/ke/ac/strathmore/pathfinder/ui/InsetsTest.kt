@@ -57,6 +57,20 @@ class InsetsTest {
     }
 
     @Test
+    fun topLevelScreenPadsForTheBottomNavWhileItShows() {
+        // The 210px bar includes the 42px gesture bar it pads for; the screen itself pads nothing for the system bar.
+        assertEquals(210, bottomInset(bars = 0, bottomNav = 210, systemBottom = 42, navAway = false))
+    }
+
+    @Test
+    fun withTheBottomNavAwayTheScreenReachesDownToTheGestureBar() {
+        // The Matches error state: the bar is hidden, so its buttons sit just above the gesture bar, not 210px up.
+        assertEquals(42, bottomInset(bars = 0, bottomNav = 210, systemBottom = 42, navAway = true))
+        // A screen that already pads for the system bar keeps that padding.
+        assertEquals(42, bottomInset(bars = 42, bottomNav = 210, systemBottom = 42, navAway = true))
+    }
+
+    @Test
     fun footerRidesOnTopOfTheKeyboard() {
         // Laid out above the 42px gesture bar, the footer rises by the part of the keyboard above that bar.
         assertEquals(758, keyboardLift(keyboard = 800, navigationBar = 42))

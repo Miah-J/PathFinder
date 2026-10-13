@@ -129,8 +129,9 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/btn_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/welcome_cta" />
     </LinearLayout>
 
-    <!-- Failed: the matching error, moved here from the old Matching screen. "Open earlier results" shows only when
-         an earlier run exists. -->
+    <!-- Failed: the matching error. "Open earlier results" shows only when an earlier run exists. The message scrolls
+         between the back button and the buttons pinned below it, so large text never pushes the buttons off screen;
+         while it shows, the hidden bottom bar's space is left out (MatchesFragment.render). -->
     <LinearLayout
         android:id="@+id/error_group"
         android:layout_width="match_parent"
@@ -143,12 +144,29 @@
         android:visibility="gone">
 
         <com.google.android.material.button.MaterialButton android:id="@+id/btn_error_back" style="@style/Widget.PF.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/back" app:icon="@drawable/ic_back" />
-        <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
-        <ImageView android:layout_width="64dp" android:layout_height="64dp" android:importantForAccessibility="no" android:src="@drawable/ic_broken_route" />
-        <TextView android:id="@+id/error_title" style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:accessibilityLiveRegion="polite" android:text="@string/error_title" />
-        <TextView android:id="@+id/error_body" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/error_body" />
-        <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btn_retry" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/try_again" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <!-- Centred in the space when it fits, as before; scrolls when it doesn't -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp">
+
+                <ImageView android:layout_width="64dp" android:layout_height="64dp" android:importantForAccessibility="no" android:src="@drawable/ic_broken_route" />
+                <TextView android:id="@+id/error_title" style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:accessibilityLiveRegion="polite" android:text="@string/error_title" />
+                <TextView android:id="@+id/error_body" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/error_body" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_retry" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/try_again" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btn_open_earlier" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/open_earlier" />
     </LinearLayout>
 </FrameLayout>

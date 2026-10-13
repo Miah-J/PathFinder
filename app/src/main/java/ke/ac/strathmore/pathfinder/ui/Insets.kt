@@ -27,6 +27,10 @@ import ke.ac.strathmore.pathfinder.R
 private class RootPadding(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     var bars: Insets = Insets.NONE
     var bottomNav = 0
+    /** The system navigation bar's height, kept even when the screen leaves the bottom to the bottom navigation. */
+    var systemBottom = 0
+    /** True while the bottom navigation is away and the screen leaves its space out ([setBottomNavAway]). */
+    var navAway = false
     /** True while [followKeyboard] carries a footer with the sliding keyboard; the padding leaves the keyboard out. */
     var keyboardMoving = false
 }
@@ -41,9 +45,17 @@ private fun View.applyRootPadding() {
         p.left + p.bars.left,
         p.top + p.bars.top,
         p.right + p.bars.right,
-        p.bottom + p.bars.bottom + p.bottomNav
+        p.bottom + bottomInset(p.bars.bottom, p.bottomNav, p.systemBottom, p.navAway)
     )
 }
+
+/**
+ * What a screen root adds at its bottom: the system bar it pads for ([bars]) plus the bottom navigation's height
+ * ([bottomNav], which already covers the gesture bar under it). While the bottom navigation is away ([navAway]) its
+ * space is left out and the screen reaches down to the system navigation bar ([systemBottom]) instead.
+ */
+internal fun bottomInset(bars: Int, bottomNav: Int, systemBottom: Int, navAway: Boolean): Int =
+    if (navAway) maxOf(bars, systemBottom) else bars + bottomNav
 
 /**
  * What a screen pads for: the side bars and cut-outs always, the top and bottom only when asked, and the keyboard
@@ -72,6 +84,7 @@ fun View.padForSystemBars(
 ) {
     rootPadding() // remember the layout padding before anything is added to it
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
+        v.rootPadding().systemBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
         v.rootPadding().bars = screenInsets(
             insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()),
             insets.getInsets(WindowInsetsCompat.Type.ime()),
@@ -171,6 +184,17 @@ fun Fragment.padForBottomNav() {
         override fun onDestroy(owner: LifecycleOwner) = navBar.removeOnLayoutChangeListener(listener)
     })
     update()
+}
+
+/**
+ * Leaves the bottom navigation's space out of this screen root's bottom padding while the bar is away ([away]), so the
+ * screen's own bottom edge sits just above the system navigation bar. For a screen set up with [padForBottomNav].
+ */
+fun View.setBottomNavAway(away: Boolean) {
+    val padding = rootPadding()
+    if (padding.navAway == away) return
+    padding.navAway = away
+    applyRootPadding()
 }
 
 /**
