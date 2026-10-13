@@ -81,6 +81,9 @@ Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matches,
 backing out of a first run that fails returns to Skills with the picks intact and About underneath.
 Bottom navigation (on Matches, Saved and Profile): **Matches · Saved · Profile**. Back from Saved or Profile goes to
 Matches. Profile's "Change" buttons open About you or Skills in editing mode: the button reads "Done" and goes back.
+A new run on changed answers starts the same way as the first: Profile's "Update my matches" and the Matches banner open
+Matches with `run = true`, and Saved's "Update my skills" leads to Skills, whose "Find my matches" does. Each clears the
+stack, so back from the refreshed results leaves the app and never lands on an earlier screen.
 Returning users (a run exists in Room) skip Welcome and land on Matches.
 
 ## Screens
@@ -141,7 +144,10 @@ Skills on a first run.
 
 ### 5. Matches
 "Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
-the stored results were made: "Results from 13 Oct 2026".
+the stored results were made: "Results from 13 Oct 2026" (Saved writes run dates the same way).
+After the answers were changed on Profile, the header adds a soft banner: "Your answers changed since these matches."
+with a secondary "Update my matches" (a new run, as from Profile). Offline the button is disabled with "Available again
+when you're online" under it. Showing or hiding the banner redraws the header only, so an open row stays open.
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
 a **lead line** under them (PF.Small, `pf_on_primary_soft`): "12 points ahead of Data & AI" when the gap to the next
 family is 10 points or more, "Close call: Data & AI is 3 points behind" under 10, "Close call: tied with Data & AI" at 0,
@@ -198,8 +204,8 @@ sections split by soft dividers: Education (label + the answer), Years of coding
 pick order (up to 12, then a "+N more" chip; TalkBack reads the chips as one line). Each section has a "Change" text
 button (read as "Change education", "Change years of coding", "Change skills") that opens About you or Skills in
 editing mode. The answers shown are the draft, so a change shows here at once and works offline.
-"Update my matches" (primary) runs when the answers differ from the ones behind the matches on screen and the phone is
-online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your education and years of
+"Update my matches" (primary) opens Matches with a new run when the answers differ from the ones behind the matches on
+screen and the phone is online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your education and years of
 coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches already use these
 answers", "Available again when you're online". After a student joins the study, Update stays available until a
 run carries their code (runs record the code they were made under), so someone who already has matches can make a
