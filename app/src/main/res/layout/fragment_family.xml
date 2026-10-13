@@ -60,15 +60,12 @@
                     app:rippleColor="@color/pf_ripple_on_primary" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="bottom" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
-                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
-                </LinearLayout>
-                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
-            </LinearLayout>
+            <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
+            <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
 
-            <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:breakStrategy="balanced" android:gravity="end" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
+            <!-- The score sits under the name, so a long family name gets the full width. -->
+            <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
+            <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:breakStrategy="balanced" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
 
             <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
             <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
