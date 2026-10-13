@@ -25,6 +25,9 @@ class SkillCatalog(json: String) {
 
     data class Category(val key: String, val label: String, val options: List<SkillOption>)
 
+    /** Options to take off a list and options to add, each with the index it takes in the new list. */
+    data class ListChanges(val removed: Set<String>, val inserted: List<IndexedValue<SkillOption>>)
+
     val categories: List<Category>
     /** Developer profiles the model was trained on (the Matching footnote). */
     val trainRows: Int
@@ -112,6 +115,20 @@ class SkillCatalog(json: String) {
         ): List<SkillOption> =
             if (expanded) options
             else options.filterIndexed { i, o -> i < limit || o.name in picked }
+
+        /**
+         * How to turn the option names on screen ([shown]) into [target] without touching the ones in both, so their
+         * chips (and a screen reader's place) stay put. Both lists are in catalog order, as [visibleOptions] returns
+         * them: remove [ListChanges.removed], then insert [ListChanges.inserted] in ascending index order.
+         */
+        fun listChanges(shown: List<String>, target: List<SkillOption>): ListChanges {
+            val targetNames = target.mapTo(HashSet()) { it.name }
+            val shownNames = shown.toHashSet()
+            return ListChanges(
+                removed = shown.filterNotTo(HashSet()) { it in targetNames },
+                inserted = target.withIndex().filterNot { it.value.name in shownNames }
+            )
+        }
 
         fun load(context: Context): SkillCatalog =
             SkillCatalog(context.assets.open("skill_catalog.json").bufferedReader().use { it.readText() })

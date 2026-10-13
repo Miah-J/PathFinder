@@ -97,8 +97,10 @@ Search field (searches all categories by name, short label or alias, e.g. "js", 
 Languages · Databases · Tools · Frameworks with "n picked". Tools holds platforms, build and package tools and game engines;
 Frameworks holds web frameworks and libraries (e.g. Pandas, React Native). Options come from the generated
 `assets/skill_catalog.json`, most used first. Each tab opens at its 20 most used options plus anything already picked, then
-a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest; a search shows its first 20 matches
-plus "Show all N matches". Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”"
+a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest in place and becomes "Show fewer
+languages"; above it a status line "Showing all 55 languages" appears (polite live region, so TalkBack hears the change
+while its focus stays on the toggle). A search shows its first 20 matches with "Show all N matches" / "Show fewer
+matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”"
 + advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
 "5 skills picked. Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
 every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
@@ -106,7 +108,8 @@ the profile, Room and the API keep the exact survey wording ("Bash/Shell (all sh
 
 ### 4. Matching (Step 3 of 3)
 Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
-(Reading your profile / Comparing with developers / Ranking career families) – done = green check, current = ringed dot,
+(Reading your profile / Comparing with developers – "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking
+career families) – done = green check, current = ringed dot,
 waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 120,450 developer profiles"
 (the training set; the number comes from the catalog's `train_rows`). Done → "See my matches".
 Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
@@ -119,7 +122,7 @@ Route list: "You are here" origin node → **closest match card** (primary bg, "
 "Python, SQL and PostgreSQL carry most of this match.", white "Explore this route" button) → other five families as stops
 (stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
 (green), "Worth adding" (primary) and "Open details". One open at a time; state announced (expanded/collapsed).
-Note box: "These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a
+Note box: "These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a
 conversation with the Careers Office, not to close one." Empty state: "No matches yet" + "Build my profile".
 
 ### 6. Career family

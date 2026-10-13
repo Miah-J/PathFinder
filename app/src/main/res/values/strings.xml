@@ -36,6 +36,17 @@
     <string name="skills_show_all_plat" tools:ignore="PluralsCandidate">Show all %1$d tools</string>
     <string name="skills_show_all_fw" tools:ignore="PluralsCandidate">Show all %1$d frameworks</string>
     <string name="skills_show_all_matches" tools:ignore="PluralsCandidate">Show all %1$d matches</string>
+    <string name="skills_show_fewer_lang">Show fewer languages</string>
+    <string name="skills_show_fewer_db">Show fewer databases</string>
+    <string name="skills_show_fewer_plat">Show fewer tools</string>
+    <string name="skills_show_fewer_fw">Show fewer frameworks</string>
+    <string name="skills_show_fewer_matches">Show fewer matches</string>
+    <!-- Announced (polite live region) and shown above "Show fewer" once a list is opened in full -->
+    <string name="skills_showing_all_lang" tools:ignore="PluralsCandidate">Showing all %1$d languages</string>
+    <string name="skills_showing_all_db" tools:ignore="PluralsCandidate">Showing all %1$d databases</string>
+    <string name="skills_showing_all_plat" tools:ignore="PluralsCandidate">Showing all %1$d tools</string>
+    <string name="skills_showing_all_fw" tools:ignore="PluralsCandidate">Showing all %1$d frameworks</string>
+    <string name="skills_showing_all_matches" tools:ignore="PluralsCandidate">Showing all %1$d matches</string>
 
     <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
@@ -44,6 +55,7 @@
     <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
     <string name="matching_see">See my matches</string>
     <string name="matching_footnote">Compared against %1$s developer profiles</string>
+    <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
     <string name="error_title">PathFinder couldn\'t connect</string>
     <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
@@ -57,7 +69,7 @@
     <string name="open_details">Open details</string>
     <string name="you_have">You already have</string>
     <string name="worth_adding">Worth adding</string>
-    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a conversation with the Careers Office, not to close one.</string>
+    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
     <string name="matches_empty_title">No matches yet</string>
     <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
 

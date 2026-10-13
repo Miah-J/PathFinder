@@ -226,7 +226,10 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             val gaps = family.commonSkills.filterNot { it in vm.skills.value }.take(3)
             if (gaps.isNotEmpty()) appendLine("Skills to build next: " + gaps.joinToString(", ") { skills.label(it) })
             appendLine()
-            append("Scores compare my skills with developers in the Stack Overflow 2025 survey. A starting point for a conversation, not a verdict.")
+            append(
+                "Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. " +
+                    "A starting point for a conversation, not a verdict."
+            )
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

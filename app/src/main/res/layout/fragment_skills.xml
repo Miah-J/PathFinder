@@ -92,7 +92,18 @@
                 app:chipSpacingHorizontal="8dp"
                 app:chipSpacingVertical="0dp" />
 
-            <!-- Long lists open at the 20 most used options; this reveals the rest -->
+            <!-- Long lists open at the 20 most used options. The toggle reveals or hides the rest in place, so the
+                 chips already shown (and a screen reader's focus on the toggle) stay put; the status line is a
+                 polite live region that says what changed. -->
+            <TextView
+                android:id="@+id/list_status"
+                style="@style/PF.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:accessibilityLiveRegion="polite"
+                android:visibility="gone" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_show_all"
                 style="@style/Widget.PF.Button.Text"

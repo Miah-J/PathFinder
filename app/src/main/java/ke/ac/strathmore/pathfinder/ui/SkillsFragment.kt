@@ -1,14 +1,18 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.children
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -18,6 +22,7 @@ import com.google.android.material.chip.Chip
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
+import ke.ac.strathmore.pathfinder.data.SkillOption
 import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
 import ke.ac.strathmore.pathfinder.databinding.ViewSegmentBinding
 
@@ -37,9 +42,23 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private val catalog get() = vm.repo.skillCatalog
     private val segments: Map<String, ViewSegmentBinding>
         get() = mapOf("lang" to b.tabLang, "db" to b.tabDb, "plat" to b.tabPlat, "fw" to b.tabFw)
-    private val showAllText = mapOf(
-        "lang" to R.string.skills_show_all_lang, "db" to R.string.skills_show_all_db,
-        "plat" to R.string.skills_show_all_plat, "fw" to R.string.skills_show_all_fw
+    /** Option names in the order their chips sit in the chip group. */
+    private var shownNames: List<String> = emptyList()
+
+    /** Copy for the "Show all" / "Show fewer" toggle and its status line, per tab and for search results. */
+    private class ListCopy(val showAll: Int, val showFewer: Int, val showingAll: Int)
+    private val listCopy = mapOf(
+        "lang" to ListCopy(
+            R.string.skills_show_all_lang, R.string.skills_show_fewer_lang, R.string.skills_showing_all_lang
+        ),
+        "db" to ListCopy(R.string.skills_show_all_db, R.string.skills_show_fewer_db, R.string.skills_showing_all_db),
+        "plat" to ListCopy(
+            R.string.skills_show_all_plat, R.string.skills_show_fewer_plat, R.string.skills_showing_all_plat
+        ),
+        "fw" to ListCopy(R.string.skills_show_all_fw, R.string.skills_show_fewer_fw, R.string.skills_showing_all_fw),
+        SEARCH to ListCopy(
+            R.string.skills_show_all_matches, R.string.skills_show_fewer_matches, R.string.skills_showing_all_matches
+        )
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -74,8 +93,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         b.btnClear.setOnClickListener { b.search.setText("") }
         b.btnShowAll.setOnClickListener {
             it.tick()
-            if (query.isEmpty()) expandedTabs += tab else searchExpanded = true
-            renderChips()
+            toggleList()
         }
         b.btnFind.setOnClickListener {
             vm.resetMatchState()
@@ -97,33 +115,72 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
      * used options (plus anything already picked), so a keystroke rebuilds about 20 chips, not the whole catalog.
      */
     private fun renderChips() {
-        val searching = query.isNotEmpty()
-        val all = if (searching) catalog.search(query) else catalog.categories.first { it.key == tab }.options
-        val expanded = if (searching) searchExpanded else tab in expandedTabs
-        val items = SkillCatalog.visibleOptions(all, vm.skills.value, expanded)
+        val all = currentOptions()
+        val items = SkillCatalog.visibleOptions(all, vm.skills.value, isExpanded())
         b.chips.removeAllViews()
-        items.forEach { option ->
-            val name = option.name
-            val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as Chip
-            chip.text = option.label
-            chip.isChecked = name in vm.skills.value
-            styleChip(chip)
-            chip.setOnCheckedChangeListener { v, isChecked ->
-                vm.setSkill(name, isChecked)
-                styleChip(v as Chip)
-                v.pop()
-                v.tick()
-                renderFooter()
-            }
-            b.chips.addView(chip)
-        }
+        items.forEach { b.chips.addView(chipFor(it)) }
+        shownNames = items.map { it.name }
         b.chips.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-        b.btnShowAll.visibility = if (items.size < all.size) View.VISIBLE else View.GONE
-        b.btnShowAll.text = if (searching) getString(R.string.skills_show_all_matches, all.size)
-        else getString(showAllText.getValue(tab), all.size)
         b.noResults.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         b.noResultsTitle.text = getString(R.string.skills_none_title, query)
+        renderListToggle(all)
         renderTabs()
+    }
+
+    /**
+     * "Show all" / "Show fewer": adds or removes only the chips past the cut. The chips already on screen are kept
+     * and the toggle stays in place, so a screen reader keeps its place; the status line announces the change.
+     */
+    private fun toggleList() {
+        if (query.isNotEmpty()) searchExpanded = !searchExpanded
+        else if (!expandedTabs.add(tab)) expandedTabs.remove(tab)
+        val all = currentOptions()
+        val target = SkillCatalog.visibleOptions(all, vm.skills.value, isExpanded())
+        val changes = SkillCatalog.listChanges(shownNames, target)
+        b.chips.children.filter { it.tag in changes.removed }.toList().forEach { b.chips.removeView(it) }
+        changes.inserted.forEach { (index, option) -> b.chips.addView(chipFor(option), index) }
+        shownNames = target.map { it.name }
+        renderListToggle(all)
+        // The new chips push the toggle down. On screen it keeps TalkBack's focus; scrolled away, TalkBack drops its
+        // place and starts again at the top. So with touch exploration on, scroll just enough to keep it in view.
+        val a11y = requireContext().getSystemService(AccessibilityManager::class.java)
+        if (changes.inserted.isNotEmpty() && a11y?.isTouchExplorationEnabled == true) {
+            b.btnShowAll.doOnNextLayout { it.requestRectangleOnScreen(Rect(0, 0, it.width, it.height), true) }
+        }
+    }
+
+    /** The current tab's options, or every match while searching. */
+    private fun currentOptions(): List<SkillOption> =
+        if (query.isNotEmpty()) catalog.search(query) else catalog.categories.first { it.key == tab }.options
+
+    private fun isExpanded() = if (query.isNotEmpty()) searchExpanded else tab in expandedTabs
+
+    /** The toggle shows only when the short list leaves something out; the status line only while all are shown. */
+    private fun renderListToggle(all: List<SkillOption>) {
+        val copy = listCopy.getValue(if (query.isNotEmpty()) SEARCH else tab)
+        val expanded = isExpanded()
+        val needed = SkillCatalog.visibleOptions(all, vm.skills.value, expanded = false).size < all.size
+        b.btnShowAll.visibility = if (needed) View.VISIBLE else View.GONE
+        b.btnShowAll.text = if (expanded) getString(copy.showFewer) else getString(copy.showAll, all.size)
+        b.listStatus.text = getString(copy.showingAll, all.size)
+        b.listStatus.visibility = if (needed && expanded) View.VISIBLE else View.GONE
+    }
+
+    private fun chipFor(option: SkillOption): Chip {
+        val name = option.name
+        val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as Chip
+        chip.text = option.label
+        chip.tag = name
+        chip.isChecked = name in vm.skills.value
+        styleChip(chip)
+        chip.setOnCheckedChangeListener { v, isChecked ->
+            vm.setSkill(name, isChecked)
+            styleChip(v as Chip)
+            v.pop()
+            v.tick()
+            renderFooter()
+        }
+        return chip
     }
 
     /** Segments show how many skills are picked in each category. No segment is active while searching. */
@@ -188,5 +245,10 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     override fun onDestroyView() {
         super.onDestroyView()
         _b = null
+    }
+
+    private companion object {
+        /** [listCopy] key for search results. */
+        const val SEARCH = "search"
     }
 }

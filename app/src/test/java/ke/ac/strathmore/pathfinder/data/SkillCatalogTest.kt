@@ -65,6 +65,42 @@ class SkillCatalogTest {
     }
 
     @Test
+    fun showAllOnlyAddsTheRevealedOptions() {
+        val options = catalog.categories.first { it.key == "plat" }.options
+        val picked = setOf(options[44].name)
+        val shown = SkillCatalog.visibleOptions(options, picked, expanded = false).map { it.name }
+
+        val changes = SkillCatalog.listChanges(shown, SkillCatalog.visibleOptions(options, picked, expanded = true))
+
+        // Nothing already on screen is removed or re-added; the rest slot in at their popularity position.
+        assertTrue(changes.removed.isEmpty())
+        assertTrue(changes.inserted.none { it.value.name in shown })
+        assertEquals(options.size - shown.size, changes.inserted.size)
+        assertEquals(options.map { it.name }, applyTo(shown, changes))
+    }
+
+    @Test
+    fun showFewerOnlyRemovesOptionsPastTheCut() {
+        val options = catalog.categories.first { it.key == "fw" }.options
+        val picked = setOf(options[3].name, options[50].name)
+        val shown = options.map { it.name }
+
+        val target = SkillCatalog.visibleOptions(options, picked, expanded = false)
+        val changes = SkillCatalog.listChanges(shown, target)
+
+        assertTrue(changes.inserted.isEmpty())
+        assertEquals((options.drop(20).map { it.name } - options[50].name).toSet(), changes.removed)
+        assertEquals(target.map { it.name }, applyTo(shown, changes))
+    }
+
+    /** What the Skills screen does with [changes]: remove, then insert in ascending index order. */
+    private fun applyTo(shown: List<String>, changes: SkillCatalog.ListChanges): List<String> {
+        val list = shown.filterNot { it in changes.removed }.toMutableList()
+        changes.inserted.forEach { (index, option) -> list.add(index, option.name) }
+        return list
+    }
+
+    @Test
     fun chipLabelIsShortButValueIsSurveyString() {
         val bash = catalog.option("Bash/Shell (all shells)")
         assertNotNull(bash)
