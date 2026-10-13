@@ -55,8 +55,14 @@ PathFinder/                 <- Android Studio project root (open this folder)
   Verified on an emulator at 100% and 130% text size, and with animations turned off.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
-- App runs on a **demo recommender** (`BuildConfig.USE_DEMO_MODEL = true`, in `app/build.gradle.kts`).
-  The real model is served by `ml/serve.py`. Set the flag to `false` to call it.
+- The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa
+  North) by default. `pathfinder.apiBaseUrl` in `local.properties` points a build at a local server instead. The demo
+  recommender is removed: new matches need a connection, earlier results open offline from Room. Hosting, redeploys and
+  costs: `ml/README.md` ("Azure deploy").
+- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Saved has later
+  runs and "does this match feel right?" answers queued in Room and sent in the background (WorkManager) to
+  `POST /study/sync`, stored in Azure PostgreSQL. Only builds made with `pathfinder.studyKey` in `local.properties` show
+  it. Contract: ML_PIPELINE §7. Session checklist: README ("Running a study session").
 - **Model trained (13 Oct)** with `ml/train.py` on the official 2025, 2024 and 2023 surveys, every technology question
   any of them asked: HGB + sqrt weights, version `2026-10-13-hgb-sqrt-2023-25-allq`. Scored on two held-out sets, each
   with its own majority baseline: 2025 rows 72.6% accuracy, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 rows 78.3%,
@@ -98,7 +104,7 @@ python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv surv
     --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq   # writes models/pathfinder_model.joblib
 python check_model.py                               # audits the saved model on both test sets
 python -m pytest                                    # unit tests
-uvicorn serve:app --host 0.0.0.0 --port 8000        # emulator reaches it at http://10.0.2.2:8000/
+uvicorn serve:app --host 0.0.0.0 --port 8000        # local dev only: set pathfinder.apiBaseUrl=http://10.0.2.2:8000/
 ```
 
 ## Academic integrity
