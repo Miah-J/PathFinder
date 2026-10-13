@@ -154,7 +154,7 @@
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <!-- clipToPadding off: the picks tray reaches into this padding to run to the screen edges, so a chip scrolled
-         past the gutter stays drawn (under the tray's fading edge) instead of being cut at the padding line. -->
+         past the gutter stays drawn up to the screen edge instead of being cut at the padding line. -->
     <LinearLayout
         android:id="@+id/footer"
         style="@style/PF.Footer"

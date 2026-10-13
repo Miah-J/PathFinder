@@ -69,7 +69,8 @@ internal fun TextPaint.longestWord(text: CharSequence): Float =
  */
 fun TextView.keepWordsWhole(minSp: Float) {
     hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-    if (getTag(R.id.pf_whole_words_base) != null) return // already watching; the listener re-fits each new text
+    // Already watching. The listener runs when the view's bounds change, so a new text that keeps them is not re-fitted.
+    if (getTag(R.id.pf_whole_words_base) != null) return
     setTag(R.id.pf_whole_words_base, textSize)
     val min = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, minSp, resources.displayMetrics)
     addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
