@@ -227,15 +227,17 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         }
     }
 
+    /** The skills from the run on screen (not the answers being edited) that are common in this family. */
     private fun bindFits(family: CareerFamily, label: String) {
-        val have = family.commonSkills.filter { it in vm.skills.value }.ifEmpty { vm.reasonsFor(label) }
+        val ranWith = vm.runProfile.value?.skills ?: vm.skills.value
+        val have = family.commonSkills.filter { it in ranWith }.ifEmpty { vm.reasonsFor(label) }
         b.fits.removeAllViews()
         have.forEach { skill ->
             val chip = layoutInflater.inflate(R.layout.chip_static, b.fits, false) as Chip
             chip.text = vm.repo.skillCatalog.label(skill)
             b.fits.addView(chip)
         }
-        if (have.isEmpty()) b.fitsBody.text = "None of your current skills are common in this family yet."
+        if (have.isEmpty()) b.fitsBody.setText(R.string.fits_none)
     }
 
     private fun bindGaps(family: CareerFamily) {
@@ -317,26 +319,29 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val results = vm.results.value
         val catalog = vm.repo.catalog
         val skills = vm.repo.skillCatalog
+        // The summary describes the run these results came from, even if the answers were edited since.
+        val ranWith = vm.runProfile.value?.skills ?: vm.skills.value
         val text = buildString {
-            appendLine("PathFinder summary")
+            appendLine(getString(R.string.share_title))
             appendLine()
-            appendLine("Career family: ${family.name}${score?.let { " ($it% match)" } ?: ""}")
-            if (results.isNotEmpty()) {
-                appendLine("All matches: " + results.joinToString(", ") { "${catalog.displayName(it.label)} ${it.score}%" })
-            }
-            val mySkills = vm.skills.value.map { skills.label(it) }.sortedWith(String.CASE_INSENSITIVE_ORDER)
-            appendLine("My skills: " + mySkills.joinToString(", "))
-            val gaps = family.commonSkills.filterNot { it in vm.skills.value }.take(3)
-            if (gaps.isNotEmpty()) appendLine("Skills to build next: " + gaps.joinToString(", ") { skills.label(it) })
-            appendLine()
-            append(
-                "Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. " +
-                    "A starting point for a conversation, not a verdict."
+            appendLine(
+                if (score == null) getString(R.string.share_family, family.name)
+                else getString(R.string.share_family_score, family.name, score)
             )
+            if (results.isNotEmpty()) {
+                val all = results.joinToString(", ") { getString(R.string.share_match, catalog.displayName(it.label), it.score) }
+                appendLine(getString(R.string.share_all, all))
+            }
+            val mySkills = ranWith.map { skills.label(it) }.sortedWith(String.CASE_INSENSITIVE_ORDER)
+            appendLine(getString(R.string.share_my_skills, mySkills.joinToString(", ")))
+            val gaps = family.commonSkills.filterNot { it in ranWith }.take(3)
+            if (gaps.isNotEmpty()) appendLine(getString(R.string.share_gaps, gaps.joinToString(", ") { skills.label(it) }))
+            appendLine()
+            append(getString(R.string.share_footer))
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "My PathFinder results")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_subject))
             putExtra(Intent.EXTRA_TEXT, text)
         }
         startActivity(Intent.createChooser(send, getString(R.string.share_summary)))

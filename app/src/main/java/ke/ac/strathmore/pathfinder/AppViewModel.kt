@@ -1,19 +1,22 @@
 package ke.ac.strathmore.pathfinder
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ke.ac.strathmore.pathfinder.data.FeedbackEntity
+import ke.ac.strathmore.pathfinder.data.MatchRunner
 import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.ProfileState
+import ke.ac.strathmore.pathfinder.data.RecommendResult
 import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.Repository
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
 import ke.ac.strathmore.pathfinder.data.StudyPrefs
 import ke.ac.strathmore.pathfinder.data.SyncWorker
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,13 +26,26 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** Shared by every screen (activityViewModels), so the profile survives moving between steps. */
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewModel(app) {
 
     val repo = Repository(app)
 
-    val educationId = MutableStateFlow<String?>(null)
-    val years = MutableStateFlow(1)
-    val skills = MutableStateFlow<Set<String>>(emptySet())
+    private val profileState = ProfileState(handle)
+    /** The answers being edited on About and Skills (kept through process death). */
+    val draft: StateFlow<Profile> = profileState.draft
+    /** The answers behind the results on screen; null before the first run. */
+    val runProfile: StateFlow<Profile?> = profileState.runProfile
+    /** True when the answers differ from the ones behind the results on screen. */
+    val draftChanged: StateFlow<Boolean> = profileState.draftChanged
+    /** About can move on once education and years both have an answer. */
+    val canContinue: Boolean get() = profileState.canContinue
+    /** What the Matches subtitle says about the run on screen. */
+    fun header() = profileState.header()
+
+    private val _skills = MutableStateFlow(draft.value.skills)
+    /** The draft's skills in pick order, for screens that only read them. Changes go through [setSkill]. */
+    val skills: StateFlow<Set<String>> = _skills.asStateFlow()
+
     val results = MutableStateFlow<List<Recommendation>>(emptyList())
 
     sealed interface MatchState {
@@ -41,6 +57,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
     private var matchJob: Job? = null
+    private val runner = MatchRunner(
+        recommend = { repo.recommend(it) },
+        save = { profile, result -> saveRun(profile, result) },
+        now = SystemClock::elapsedRealtime
+    )
     private var lastRunId: Long? = null
     private var lastRunUuid: String? = null
     /** The model that scored the results on screen (the latest run), or null when the run did not record one. */
@@ -68,13 +89,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val last = repo.dao.latestRun()
             if (last != null) {
-                results.value = repo.decodeResults(last.resultsJson)
-                // Skills the current catalog no longer offers are dropped here, so they are never sent or shown.
-                val p = repo.decodeProfile(last.profileJson)
-                educationId.value = p.educationId
-                years.value = p.years
-                skills.value = p.skills
+                // The run's model version and answers are in place before its results are published.
                 rememberRun(last)
+                // Skills the current catalog no longer offers are dropped here, so they are never sent or shown.
+                profileState.restoreRun(repo.decodeProfile(last.profileJson))
+                _skills.value = draft.value.skills
+                results.value = repo.decodeResults(last.resultsJson)
             }
             hasEarlierRun.value = last != null
         }
@@ -87,32 +107,34 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         resultsModelVersion = run.modelVersion
     }
 
-    fun profile() = Profile(educationId.value, years.value, skills.value)
+    fun setEducation(id: String?) = profileState.setEducation(id)
+
+    fun setYears(years: Int?) = profileState.setYears(years)
 
     fun setSkill(name: String, picked: Boolean) {
-        skills.value = if (picked) skills.value + name else skills.value - name
+        profileState.setSkill(name, picked)
+        _skills.value = draft.value.skills
     }
 
+    /** Matches the current answers. The steps report real progress; see [MatchRunner]. */
     fun runMatching() {
         matchJob?.cancel()
+        val profile = draft.value
         matchJob = viewModelScope.launch {
-            try {
-                matchState.value = MatchState.Running(0)
-                delay(600)
-                matchState.value = MatchState.Running(1)
-                val result = repo.recommend(profile())
-                matchState.value = MatchState.Running(2)
-                delay(500)
-                results.value = result.recommendations
-                rememberRun(repo.saveRun(profile(), result, studyPrefs.participantCode))
-                SyncWorker.enqueue(getApplication())
-                matchState.value = MatchState.Done
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                matchState.value = MatchState.Failed(e.message ?: "Unknown error")
-            }
+            runner.run(profile).collect { matchState.value = it }
         }
+    }
+
+    /** Stores a finished run and makes it the one on screen. Called by [runner] before it reports Done. */
+    private suspend fun saveRun(profile: Profile, result: RecommendResult): RunEntity {
+        val run = repo.saveRun(profile, result, studyPrefs.participantCode)
+        // Only after the save: the results, their model version and their answers change together.
+        rememberRun(run)
+        profileState.recordRun(profile)
+        _skills.value = draft.value.skills
+        results.value = result.recommendations
+        SyncWorker.enqueue(getApplication())
+        return run
     }
 
     fun cancelMatching() {

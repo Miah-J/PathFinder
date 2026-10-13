@@ -48,12 +48,17 @@ class Repository(context: Context) {
     fun decodeProfile(json: String): Profile = decodeProfile(json, skillCatalog)
 }
 
-/** Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. */
+/**
+ * Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. Years is a
+ * plain number: only runs are stored, and a run always has one (runs saved by earlier versions read back the same).
+ */
 internal data class ProfileSnapshot(val educationId: String?, val years: Int, val skills: List<String>)
 
 /** The profile as stored with each run. */
-fun encodeProfile(profile: Profile): String =
-    Gson().toJson(ProfileSnapshot(profile.educationId, profile.years, profile.skills.toList()))
+fun encodeProfile(profile: Profile): String {
+    val years = requireNotNull(profile.years) { "years not chosen" }
+    return Gson().toJson(ProfileSnapshot(profile.educationId, years, profile.skills.toList()))
+}
 
 /**
  * Reads a stored profile back. Skills the current catalog doesn't offer (an older survey spelling, an option the
