@@ -440,8 +440,10 @@ class MatchesAdapter(
         }
     }
 
-    /** "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or null when there is no runner-up. */
-    /** The lead line under the top family. The runner-up's name stays whole around its "&" ([inlineName]). */
+    /**
+     * The lead line under the top family: "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or
+     * null when there is no runner-up. The runner-up's "&" stays with the word before it ([inlineName]).
+     */
     private fun leadText(context: Context, lead: Lead): String? = when (lead) {
         is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, runnerUp(lead.runnerUp))
         is Lead.Close ->

@@ -20,11 +20,11 @@ const val MIN_ROW_NAME_SP = 13f
 internal const val FIT_SLACK = 0.97f
 
 /**
- * A family name as it appears inside a sentence ("12 points ahead of Data & AI"): the "&" is joined to the words
- * around it with no-break spaces, so a line never ends on "Data" with "& AI" below. Names without "&" still wrap
- * between their words.
+ * A family name as it appears inside a sentence ("12 points ahead of Data & AI"): the "&" is joined to the word before
+ * it with a no-break space, so a line never starts with "&". The space after it still breaks, so a long name such as
+ * "Systems & embedded" can wrap between its words at large text instead of splitting inside one.
  */
-fun inlineName(name: String): String = name.replace(" & ", "\u00A0&\u00A0")
+fun inlineName(name: String): String = name.replace(" & ", "\u00A0& ")
 
 /**
  * The text size at which the longest word fits the [available] width: [current] when it already fits, otherwise

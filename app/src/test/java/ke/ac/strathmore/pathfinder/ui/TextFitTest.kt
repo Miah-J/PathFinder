@@ -65,9 +65,11 @@ class TextFitTest {
     }
 
     @Test
-    fun ampersandStaysWithItsNeighboursInRunningText() {
-        assertEquals("Data\u00A0&\u00A0AI", inlineName("Data & AI"))
-        assertEquals("Systems\u00A0&\u00A0embedded", inlineName("Systems & embedded"))
+    fun ampersandStaysWithTheWordBeforeIt() {
+        // A line never starts with "&", but it can still break after it: one unbreakable "Systems & embedded" was
+        // wider than a 360dp line at 200% text, so it split mid-word.
+        assertEquals("Data\u00A0& AI", inlineName("Data & AI"))
+        assertEquals("Systems\u00A0& embedded", inlineName("Systems & embedded"))
         // Names without "&" still wrap between their words.
         assertEquals("Web development", inlineName("Web development"))
     }
