@@ -1,19 +1,102 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentWelcomeBinding
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
+
+    private companion object {
+        /** The system splash fades out over about this long; the intro starts once it has gone. */
+        const val SPLASH_FADE = 200L
+        /** The button and the note are fully in by this long after the splash. */
+        const val CTA_BY = 900L
+        /** Steps rise once the first routes are out; the button and then the note finish by [CTA_BY]. */
+        const val STEPS_AT = SPLASH_FADE + Motion.ENTER
+        const val CTA_AT = SPLASH_FADE + CTA_BY - Motion.ENTER - Motion.STAGGER
+        /**
+         * If another window still holds focus by now, the finished screen shows instead of waiting for a touch. A slow
+         * emulator's cold start reached focus within 3 s of the screen being created, so this leaves room for slow phones.
+         */
+        const val FOCUS_TIMEOUT = 6000L
+    }
+
+    /** The intro plays once per launch, not again when the user comes back from About. */
+    private var played = false
+    private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
+    private var focusTimeout: Job? = null
+
+    /**
+     * Runs [onFocus] once the window has focus, or [onTimeout] if it doesn't get it in time. The listener sits on the
+     * window's decor view: this screen's views leave the window before onDestroyView, and a listener added through them
+     * could not be removed after that. A returning user's Welcome is replaced before focus, so that path is common.
+     */
+    private fun onceVisible(onFocus: () -> Unit, onTimeout: () -> Unit) {
+        val decor = requireActivity().window.decorView
+        if (decor.hasWindowFocus()) return onFocus()
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) {
+                stopWaiting()
+                onFocus()
+            }
+        }
+        focusListener = listener
+        decor.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        focusTimeout = viewLifecycleOwner.lifecycleScope.launch {
+            delay(FOCUS_TIMEOUT)
+            focusTimeout = null
+            stopWaiting()
+            onTimeout()
+        }
+    }
+
+    private fun stopWaiting() {
+        focusListener?.let { activity?.window?.decorView?.viewTreeObserver?.removeOnWindowFocusChangeListener(it) }
+        focusListener = null
+        focusTimeout?.cancel()
+        focusTimeout = null
+    }
+
+    override fun onDestroyView() {
+        stopWaiting()
+        super.onDestroyView()
+    }
+
+    /** The views that rise in after the map: the three steps, the button and the note. */
+    private fun entering(b: FragmentWelcomeBinding): List<View> = b.steps.children.toList() + listOf(b.btnStart, b.note)
+
+    /** Ends the intro at once: the finished map, with the steps, button and note in place. */
+    private fun showAll(b: FragmentWelcomeBinding) {
+        stopWaiting()
+        b.routeMap.finish()
+        entering(b).forEach {
+            it.animate().cancel(); it.alpha = 1f; it.translationY = 0f
+        }
+    }
+
+    /** Any touch ends the intro. The listener only watches: it never consumes the touch, so it is not a click. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun finishOnTouch(b: FragmentWelcomeBinding) {
+        b.root.setOnTouchListener { root, _ ->
+            root.setOnTouchListener(null)
+            showAll(b)
+            false
+        }
+    }
 
     /**
      * At very large text the three steps don't fit side by side without breaking words, so they stack:
@@ -48,25 +131,31 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         b.btnStart.setOnClickListener { findNavController().navigate(R.id.toAbout) }
         if (requireContext().fontScale >= VERY_LARGE_TEXT) stackSteps(b)
 
-        // The one orchestrated moment on this screen, played once: routes draw out from "You",
-        // the end stops pop as each line arrives, labels slide in, then the steps and the button rise.
-        val animate = requireContext().motionEnabled() && savedInstanceState == null
-        if (!animate) {
-            b.routeMap.setImageResource(R.drawable.route_map)
+        // The one orchestrated moment on this screen, played once: the routes draw out from "You" one by one, each
+        // stop pops and its label fades in as its line arrives. The steps and the button are in place by 900 ms,
+        // and any touch finishes the intro at once.
+        if (played || !requireContext().motionEnabled() || savedInstanceState != null) {
+            showAll(b)
             return
         }
-        val routes = AnimatedVectorDrawableCompat.create(requireContext(), R.drawable.avd_route_map)
-        b.routeMap.setImageDrawable(routes)
-        routes?.start()
-
-        listOf(b.labelLow, b.labelMid, b.labelTop).forEachIndexed { i, label ->
-            label.alpha = 0f
-            label.translationX = 8f.dpF
-            label.animate().alpha(1f).translationX(0f)
-                .setStartDelay(800L + i * Motion.STAGGER)
-                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
-        }
-        rise(b.steps.children.toList(), startDelay = 1060, distance = 8f.dpF)
-        rise(listOf(b.btnStart, b.note), startDelay = 1400, distance = 10f.dpF)
+        played = true
+        // Hold the first frame until the window has focus, which comes as the system splash lets go;
+        // otherwise the intro plays behind a splash whose length varies from launch to launch.
+        b.routeMap.prepare()
+        entering(b).forEach { it.alpha = 0f }
+        onceVisible(
+            onFocus = {
+                // Animations can be turned off, or battery saver come on, while the splash is up.
+                if (!view.context.motionEnabled()) {
+                    showAll(b)
+                } else {
+                    b.routeMap.play(startDelay = SPLASH_FADE)
+                    rise(b.steps.children.toList(), startDelay = STEPS_AT, distance = 8f.dpF)
+                    rise(listOf(b.btnStart, b.note), startDelay = CTA_AT, distance = 10f.dpF)
+                }
+            },
+            onTimeout = { showAll(b) }
+        )
+        finishOnTouch(b)
     }
 }

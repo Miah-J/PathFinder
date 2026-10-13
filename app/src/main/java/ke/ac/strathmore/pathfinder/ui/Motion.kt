@@ -77,6 +77,10 @@ object Motion {
     const val SCREEN = 300L
     /** The route line growing. */
     const val TRUNK = 900L
+    /** One Welcome route drawing out from "You". */
+    const val ROUTE_DRAW = 600L
+    /** Gap between Welcome routes setting off. */
+    const val ROUTE_STAGGER = 120L
     /** A percentage counting up. */
     const val COUNT = 600L
     /** Gap between neighbours arriving one after another. */
