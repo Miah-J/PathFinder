@@ -11,7 +11,7 @@
         { "name": "Data scientist", "desc": "Uses statistics and models to answer real questions." },
         { "name": "Machine learning engineer", "desc": "Trains models and puts them inside products." }
       ],
-      "common_skills": ["Python", "SQL", "R", "PostgreSQL", "Microsoft SQL Server", "MongoDB", "Amazon Web Services (AWS)", "Google Cloud", "Microsoft Azure", "FastAPI", "Flask"],
+      "common_skills": ["Pandas", "NumPy", "Python", "Scikit-Learn", "Torch/PyTorch", "Pip", "Apache Spark", "TensorFlow", "R", "Keras"],
       "gap_notes": {
         "R": "Often used alongside Python for statistics",
         "Google Cloud": "Common home for data and machine learning work",
@@ -28,7 +28,7 @@
         { "name": "Back-end developer", "desc": "Builds the servers, APIs and databases behind a site." },
         { "name": "Full-stack developer", "desc": "Works on both the front end and the back end." }
       ],
-      "common_skills": ["JavaScript", "TypeScript", "HTML/CSS", "PHP", "SQL", "React", "Node.js", "Express", "Next.js", "Angular", "Vue.js", "Laravel", "Django", "MySQL", "PostgreSQL", "Vercel", "Netlify"],
+      "common_skills": ["JavaScript", "TypeScript", "npm", "HTML/CSS", "React", "Node.js", "Webpack", "Yarn", "PostgreSQL", "Vite"],
       "gap_notes": {
         "TypeScript": "Most new web projects use it",
         "React": "The most common front-end library",
@@ -45,7 +45,7 @@
         { "name": "Site reliability engineer", "desc": "Keeps services fast and available." },
         { "name": "System administrator", "desc": "Looks after servers, networks and accounts." }
       ],
-      "common_skills": ["Bash/Shell (all shells)", "Python", "Go", "Amazon Web Services (AWS)", "Microsoft Azure", "Google Cloud", "Cloudflare", "PostgreSQL", "Redis"],
+      "common_skills": ["Bash/Shell (all shells)", "Terraform", "Ansible", "Kubernetes", "Python", "Go", "Prometheus", "Docker", "Pip", "Make"],
       "gap_notes": {
         "Bash/Shell (all shells)": "Everyday tool for automating servers",
         "Go": "Used for many infrastructure tools",
@@ -61,7 +61,7 @@
         { "name": "Desktop application developer", "desc": "Builds programs that run on Windows, macOS or Linux." },
         { "name": "Hardware engineer", "desc": "Designs and tests physical computing parts." }
       ],
-      "common_skills": ["C", "C++", "Rust", "C#", "Python", "Bash/Shell (all shells)", "SQLite"],
+      "common_skills": ["C++", "C", "CMake", "GNU GCC", "Visual Studio Solution", "Qt", "Make", "LLVM's Clang", ".NET Framework (1.0 - 4.8)", "MSBuild"],
       "gap_notes": {
         "C": "The base language for most embedded work",
         "C++": "Used for performance-heavy software",
@@ -77,7 +77,7 @@
         { "name": "iOS developer", "desc": "Builds apps for iPhone and iPad." },
         { "name": "Cross-platform developer", "desc": "Builds one app for both, with Flutter or React Native." }
       ],
-      "common_skills": ["Kotlin", "Java", "Dart", "JavaScript", "TypeScript", "Firebase", "Firebase Realtime Database", "SQLite", "React"],
+      "common_skills": ["Kotlin", "Swift", "Firebase", "Gradle", "SwiftUI", "Flutter", "Dart", "Objective-C", "SQLite", "Java"],
       "gap_notes": {
         "Kotlin": "The main language for Android",
         "Dart": "Used with Flutter for cross-platform apps",
@@ -92,7 +92,7 @@
         { "name": "Game developer", "desc": "Builds gameplay, tools and systems for games." },
         { "name": "Graphics programmer", "desc": "Works on rendering, shaders and visual effects." }
       ],
-      "common_skills": ["C#", "C++", "C", "Python", "JavaScript"],
+      "common_skills": ["C++", "Unity 3D", "MSVC", "CMake", "OpenGL", "C#", "Unreal Engine", "Visual Studio Solution", "LLVM's Clang", "C"],
       "gap_notes": {
         "C#": "Used with the Unity game engine",
         "C++": "Used with Unreal Engine and most game engines"
