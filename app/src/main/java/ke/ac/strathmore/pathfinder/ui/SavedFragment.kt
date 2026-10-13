@@ -11,8 +11,10 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -21,6 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.RunEntity
@@ -44,6 +47,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private val b get() = _b!!
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var joinDialog: AlertDialog? = null
+    private var snackbar: Snackbar? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -146,6 +150,13 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.root.setOnClickListener {
                 findNavController().navigate(R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
+            row.btnMore.contentDescription = getString(R.string.saved_more, catalog.displayName(s.label))
+            row.btnMore.setOnClickListener { showRowMenu(it, s) }
+            // The same action from TalkBack's actions menu, without finding the small button.
+            ViewCompat.addAccessibilityAction(row.root, getString(R.string.remove_from_saved)) { view, _ ->
+                remove(view, s)
+                true
+            }
             b.savedList.addView(row.root)
         }
 
@@ -180,6 +191,29 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
     }
 
+    /** The overflow on a saved family. It holds one action for now: Remove from Saved. */
+    private fun showRowMenu(anchor: View, family: SavedFamilyEntity) {
+        PopupMenu(requireContext(), anchor).apply {
+            menu.add(R.string.remove_from_saved)
+            setOnMenuItemClickListener {
+                remove(anchor, family)
+                true
+            }
+            show()
+        }
+    }
+
+    /** Removes [family] at once and offers Undo, which puts it back with the score and date it was saved with. */
+    private fun remove(source: View, family: SavedFamilyEntity) {
+        source.feel(Feel.TOGGLE_OFF)
+        vm.unsave(family.label)
+        snackbar?.dismiss()
+        snackbar = undoSnackbar(R.string.removed_snack, anchor = requireActivity().findViewById(R.id.nav_bar)) { undo ->
+            undo.feel(Feel.TOGGLE_ON)
+            vm.restoreSaved(family)
+        }
+    }
+
     private fun watchConnection() {
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
@@ -203,6 +237,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         super.onDestroyView()
         joinDialog?.dismiss()
         joinDialog = null
+        snackbar?.dismiss()
+        snackbar = null
         callback?.let {
             val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.unregisterNetworkCallback(it)

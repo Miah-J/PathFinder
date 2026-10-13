@@ -167,6 +167,15 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         }
     }
 
+    fun unsave(label: String) {
+        viewModelScope.launch { repo.dao.unsave(label) }
+    }
+
+    /** Undo for a removal: puts the family back with the score and date it was first saved with. */
+    fun restoreSaved(family: SavedFamilyEntity) {
+        viewModelScope.launch { repo.dao.save(family) }
+    }
+
     fun recordFeedback(label: String, fits: Boolean, reason: String?, onSaved: (Long) -> Unit) {
         viewModelScope.launch {
             val id = repo.dao.insertFeedback(

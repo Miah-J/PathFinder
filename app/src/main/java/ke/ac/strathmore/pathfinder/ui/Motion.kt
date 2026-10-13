@@ -94,6 +94,8 @@ object Motion {
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
+    /** Gap between small details arriving inside an opening row or card. */
+    const val STAGGER_DETAIL = 30L
     /**
      * Something leaving so that its replacement can take the same place: a chip's plus before its check, a hint or a
      * tab's chips before the new ones fade in over [EFFECT]. Quicker than [EXIT], so the swap reads as one change.

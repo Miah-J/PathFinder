@@ -2,6 +2,7 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -9,18 +10,25 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.DynamicAnimation
-import androidx.transition.AutoTransition
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
 import androidx.transition.Transition
 import androidx.transition.TransitionListenerAdapter
 import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -30,6 +38,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
@@ -50,6 +59,17 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private var iconTimer: ValueAnimator? = null
     /** True from a fresh entry until the enter transition starts and takes over the status icons. */
     private var heroIconsWaiting = false
+    /** True once the sections have risen in. Coming back to this screen shows them at once. */
+    private var entered = false
+    /** Whether the Save button shows saved; null until it is first drawn for this view. */
+    private var shownSaved: Boolean? = null
+    /** Set by a tap on Save or Undo, so only a change the person made animates (never the first draw). */
+    private var saveChangePending = false
+    private var saveFill: ValueAnimator? = null
+    private var snackbar: Snackbar? = null
+    private var answerFill: ValueAnimator? = null
+    /** Holds the next feedback step until the chosen answer has filled and the others have faded. */
+    private var feedbackStep: ValueAnimator? = null
 
     private val reasons = listOf(
         "I would not enjoy this work",
@@ -115,6 +135,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.name.text = family.name
         b.score.text = score?.let { "$it%" } ?: ""
         b.score.contentDescription = score?.let { "$it percent match" }
+        b.score.isVisible = score != null
         b.scoreCaption.isVisible = score != null
         b.description.text = family.description
 
@@ -124,6 +145,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         bindFeedback(label)
 
         bindSaveButton(label)
+        renderSave(vm.isSaved(label))
         b.btnShare.setOnClickListener { share(family, score) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -131,31 +153,67 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
                 vm.saved.collect { list -> renderSave(list.any { it.label == label }) }
             }
         }
+
+        // The sections rise in one after another as the hero lands, once. A screen rebuilt later shows them at once.
+        if (savedInstanceState == null && !entered) {
+            val sections = listOf(b.sectionRoles, b.sectionFits, b.sectionGaps, b.feedback, b.sectionTalk)
+            rise(sections, startDelay = Motion.SCREEN / 2, distance = 16f.dpF)
+        }
+        entered = true
     }
 
     /**
-     * The Save button's scale has one driver, a spring. The press squeeze (springs down on touch, back on release) and
-     * the pop on click use the same spring, so they hand over smoothly. The style's press StateListAnimator would
-     * animate the same property and fight the pop, so it is removed here.
+     * The Save button's scale has one driver, a spring: it squeezes while a finger is on the button and springs back
+     * when the finger lifts, slides off or the gesture is cancelled. The new state shows in the icon and label
+     * ([renderSave]), so the tap itself needs no second squeeze.
      */
     @SuppressLint("ClickableViewAccessibility")
     private fun bindSaveButton(label: String) {
         val button = b.btnSave
-        button.stateListAnimator = null
+        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
         button.setOnTouchListener { v, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.springScale(PRESSED_SCALE)
+                MotionEvent.ACTION_DOWN -> v.springScale(SAVE_PRESSED_SCALE)
+                // Sliding off lets go, as the platform does with the pressed state; sliding back does not press again.
+                MotionEvent.ACTION_MOVE -> if (touchLeftView(event.x, event.y, v.width, v.height, slop)) v.springScale(1f)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.springScale(1f)
             }
             false // the click still goes through
         }
-        button.setOnClickListener {
-            val wasSaved = vm.isSaved(label)
+        // The button is a layout, so TalkBack is told it is a button. Its description says Save or Saved.
+        ViewCompat.setAccessibilityDelegate(button, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = Button::class.java.name
+            }
+        })
+        button.setOnClickListener { toggleSave(label) }
+    }
+
+    /**
+     * Saves or removes the family, plays the matching haptic and confirms in a snackbar with Undo. The snackbar floats
+     * over the screen, so the hero keeps its height. Undo after a removal puts back the score and date first saved.
+     */
+    private fun toggleSave(label: String) {
+        val wasSaved = vm.saved.value.firstOrNull { it.label == label }
+        saveChangePending = true
+        snackbar?.dismiss()
+        if (wasSaved == null) {
             vm.toggleSave(label)
-            // A small squeeze that springs back, then the haptic that says whether it was switched on or off.
-            it.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = POP_FROM_SCALE)
-            it.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP, from = POP_FROM_SCALE)
-            it.feel(if (wasSaved) Feel.TOGGLE_OFF else Feel.TOGGLE_ON)
+            b.btnSave.feel(Feel.TOGGLE_ON)
+            snackbar = undoSnackbar(R.string.saved_snack) { undo ->
+                saveChangePending = true
+                undo.feel(Feel.TOGGLE_OFF)
+                vm.unsave(label)
+            }
+        } else {
+            vm.unsave(label)
+            b.btnSave.feel(Feel.TOGGLE_OFF)
+            snackbar = undoSnackbar(R.string.removed_snack) { undo ->
+                saveChangePending = true
+                undo.feel(Feel.TOGGLE_ON)
+                vm.restoreSaved(wasSaved)
+            }
         }
     }
 
@@ -198,17 +256,45 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         (activity as? MainActivity)?.setStatusIconsLight(overHero)
     }
 
+    /**
+     * Shows Save or Saved. After a tap or Undo the change animates: the fill changes colour and the labels cross-fade
+     * over [Motion.EFFECT], and the filled bookmark pops in from small on [Motion.POP] (removing is a plain cross-fade).
+     * The first draw, and any change with motion off, shows the state at once.
+     */
     private fun renderSave(saved: Boolean) {
-        val ctx = requireContext()
-        val primary = ContextCompat.getColor(ctx, R.color.pf_primary)
-        val white = ContextCompat.getColor(ctx, R.color.pf_on_primary)
-        val deep = ContextCompat.getColor(ctx, R.color.pf_primary_deep)
-        b.btnSave.text = getString(if (saved) R.string.saved else R.string.save)
-        b.btnSave.setIconResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
-        b.btnSave.backgroundTintList = ColorStateList.valueOf(if (saved) white else deep)
-        b.btnSave.setTextColor(if (saved) primary else white)
-        b.btnSave.iconTint = ColorStateList.valueOf(if (saved) primary else white)
-        b.savedStatus.visibility = if (saved) View.VISIBLE else View.GONE
+        val binding = _b ?: return
+        if (saved == shownSaved) return
+        val animate = shownSaved != null && saveChangePending && requireContext().motionEnabled()
+        shownSaved = saved
+        saveChangePending = false
+        val button = binding.btnSave
+        button.contentDescription = getString(if (saved) R.string.saved else R.string.save)
+        button.isActivated = saved // the ripple colour follows the fill
+        val fill = ContextCompat.getColor(requireContext(), if (saved) R.color.pf_on_primary else R.color.pf_primary_deep)
+        val arriving = if (saved) listOf(binding.savedIcon, binding.savedLabel) else listOf(binding.saveIcon, binding.saveLabel)
+        val leaving = if (saved) listOf(binding.saveIcon, binding.saveLabel) else listOf(binding.savedIcon, binding.savedLabel)
+        saveFill?.cancel()
+        if (!animate) {
+            (arriving + leaving).forEach { it.animate().cancel() }
+            arriving.forEach { it.alpha = 1f }
+            leaving.forEach { it.alpha = 0f }
+            button.backgroundTintList = ColorStateList.valueOf(fill)
+            return
+        }
+        leaving.forEach { it.animate().alpha(0f).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start() }
+        arriving.forEach { it.animate().alpha(1f).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start() }
+        if (saved) {
+            binding.savedIcon.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = ICON_POP_FROM)
+            binding.savedIcon.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP, from = ICON_POP_FROM)
+        }
+        // From the colour on screen, so a second tap mid-change turns back smoothly.
+        val from = button.backgroundTintList?.defaultColor ?: fill
+        saveFill = ValueAnimator.ofArgb(from, fill).apply {
+            duration = Motion.EFFECT
+            interpolator = Motion.STANDARD
+            addUpdateListener { button.backgroundTintList = ColorStateList.valueOf(it.animatedValue as Int) }
+            start()
+        }
     }
 
     private fun bindRoles(family: CareerFamily) {
@@ -240,11 +326,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         if (have.isEmpty()) b.fitsBody.setText(R.string.fits_none)
     }
 
+    /** Common skills in this family that the run on screen did not have (not the answers being edited). */
     private fun bindGaps(family: CareerFamily) {
         b.gaps.removeAllViews()
         val inDemand = family.inDemand.orEmpty()
         var anyInDemand = false
-        family.commonSkills.filterNot { it in vm.skills.value }.take(3).forEach { skill ->
+        val ranWith = vm.runProfile.value?.skills ?: vm.skills.value
+        family.commonSkills.filterNot { it in ranWith }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
             row.name.text = vm.repo.skillCatalog.label(skill)
             row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
@@ -261,18 +349,27 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.onetNote.isVisible = anyInDemand
     }
 
-    /** "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. */
+    /**
+     * "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. Each step's title
+     * is the card's only live region, so TalkBack says where the card has moved to.
+     */
     private fun bindFeedback(label: String) {
         b.btnYes.setOnClickListener {
+            if (feedbackStep != null) return@setOnClickListener
             it.feel(Feel.CONFIRM)
-            vm.recordFeedback(label, fits = true, reason = null) { feedbackId = it }
-            showThanks("Your answer helps us measure how well PathFinder works for students here.")
+            vm.recordFeedback(label, fits = true, reason = null) { id -> feedbackId = id }
+            choose(b.btnYes, others = listOf(b.btnNo)) { showThanks(getString(R.string.fb_thanks_fits)) }
         }
-        b.btnNo.setOnClickListener { it.feel(Feel.SEGMENT); showReasons(label) }
+        b.btnNo.setOnClickListener {
+            if (feedbackStep != null) return@setOnClickListener
+            it.feel(Feel.SEGMENT)
+            choose(b.btnNo, others = listOf(b.btnYes)) { showReasons(label) }
+        }
         b.btnChange.setOnClickListener {
-            animateFeedback()
             feedbackId?.let { vm.deleteFeedback(it) }
             feedbackId = null
+            animateCardChange(fadeIn = true)
+            listOf(b.btnYes, b.btnNo).forEach { unfill(it) }
             b.fbTitle.setText(R.string.fb_question)
             b.fbAsk.visibility = View.VISIBLE
             b.fbReasons.visibility = View.GONE
@@ -280,33 +377,110 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         }
     }
 
-    /** Feedback steps swap in place; a short cross-fade keeps the card from jumping. */
-    private fun animateFeedback() {
-        val content = b.scroll.getChildAt(0) as ViewGroup
-        TransitionManager.beginDelayedTransition(content, AutoTransition().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
+    /**
+     * The chosen answer fills over [Motion.EFFECT] while the others fade out over [Motion.EXIT], then [next] moves the
+     * card on, so the choice is seen before it goes. With motion off the card moves on at once.
+     */
+    private fun choose(chosen: MaterialButton, others: List<View>, next: () -> Unit) {
+        if (!requireContext().motionEnabled()) {
+            next()
+            return
+        }
+        fill(chosen)
+        // No start delay: the reasons keep the one their entrance stagger set on the same animator.
+        others.forEach {
+            it.animate().alpha(0f).setStartDelay(0).setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start()
+        }
+        feedbackStep = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Motion.EXIT
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) {
+                    feedbackStep = null
+                    if (!cancelled) next()
+                }
+            })
+            start()
+        }
     }
 
+    /** Fills an outlined answer button with the primary colour, its outline and text following. */
+    private fun fill(button: MaterialButton) {
+        val ctx = requireContext()
+        val colours = listOf(
+            R.color.pf_bg to R.color.pf_primary,
+            R.color.pf_line to R.color.pf_primary,
+            R.color.pf_ink to R.color.pf_on_primary
+        ).map { (from, to) -> ContextCompat.getColor(ctx, from) to ContextCompat.getColor(ctx, to) }
+        val blend = ArgbEvaluator()
+        answerFill?.cancel()
+        answerFill = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Motion.EFFECT
+            interpolator = Motion.STANDARD
+            addUpdateListener {
+                val (bg, stroke, text) = colours.map { (from, to) -> blend.evaluate(it.animatedFraction, from, to) as Int }
+                button.backgroundTintList = ColorStateList.valueOf(bg)
+                button.strokeColor = ColorStateList.valueOf(stroke)
+                button.setTextColor(text)
+            }
+            start()
+        }
+    }
+
+    /** Puts an answer button back to its outlined look (the colours set in the layout and style). */
+    private fun unfill(button: MaterialButton) {
+        val ctx = requireContext()
+        button.animate().cancel()
+        button.alpha = 1f
+        button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.pf_bg))
+        button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.pf_line))
+        button.setTextColor(ContextCompat.getColor(ctx, R.color.pf_ink))
+    }
+
+    /**
+     * Animates the next change to the feedback card: the card and everything under it move to their new size
+     * ([ChangeBounds], [Motion.ENTER]) while the old content fades out and, with [fadeIn], the new content fades in.
+     * With motion off the change happens at once.
+     */
+    private fun animateCardChange(fadeIn: Boolean) {
+        if (!requireContext().motionEnabled()) return
+        val change = TransitionSet()
+            .setOrdering(TransitionSet.ORDERING_TOGETHER)
+            .addTransition(Fade(Fade.OUT).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE))
+            .addTransition(ChangeBounds().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
+        if (fadeIn) change.addTransition(Fade(Fade.IN).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
+        TransitionManager.beginDelayedTransition(b.scroll.getChildAt(0) as ViewGroup, change)
+    }
+
+    /** The card grows to fit the reasons, which arrive one after another. */
     private fun showReasons(label: String) {
-        animateFeedback()
+        animateCardChange(fadeIn = false)
         b.fbTitle.setText(R.string.fb_why)
         b.fbAsk.visibility = View.GONE
         b.fbReasons.visibility = View.VISIBLE
         b.fbReasons.removeAllViews()
-        reasons.forEachIndexed { i, text ->
+        val buttons = reasons.mapIndexed { i, text ->
             val btn = layoutInflater.inflate(R.layout.button_reason, b.fbReasons, false) as MaterialButton
             btn.text = text
             (btn.layoutParams as LinearLayout.LayoutParams).topMargin = if (i == 0) 0 else 8.dp
             btn.setOnClickListener {
+                if (feedbackStep != null) return@setOnClickListener
                 it.feel(Feel.CONFIRM)
-                vm.recordFeedback(label, fits = false, reason = text) { feedbackId = it }
-                showThanks("Noted: “$text”. Answers like this show us where the model misses for Kenyan students.")
+                vm.recordFeedback(label, fits = false, reason = text) { id -> feedbackId = id }
+                choose(btn, others = b.fbReasons.children.filter { other -> other !== btn }.toList()) {
+                    showThanks(getString(R.string.fb_thanks_reason, text))
+                }
             }
             b.fbReasons.addView(btn)
+            btn
         }
+        rise(buttons, stagger = Motion.STAGGER_DETAIL, distance = 8f.dpF)
     }
 
+    /** The thanks cross-fades in where the question or reasons were. */
     private fun showThanks(message: String) {
-        animateFeedback()
+        animateCardChange(fadeIn = true)
         b.fbTitle.setText(R.string.fb_thanks)
         b.fbAsk.visibility = View.GONE
         b.fbReasons.visibility = View.GONE
@@ -350,6 +524,17 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     override fun onDestroyView() {
         iconTimer?.cancel()
         iconTimer = null
+        saveFill?.cancel()
+        saveFill = null
+        answerFill?.cancel()
+        answerFill = null
+        feedbackStep?.cancel()
+        feedbackStep = null
+        // Undo belongs to this screen, so it goes with it.
+        snackbar?.dismiss()
+        snackbar = null
+        shownSaved = null
+        saveChangePending = false
         heroIconsWaiting = false
         (activity as? MainActivity)?.setStatusIconsLight(false)
         darkIcons = null
@@ -361,8 +546,15 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
         const val ROLE_STOP_CENTER = 25
         /** Save button scale while a finger is down. */
-        const val PRESSED_SCALE = 0.96f
-        /** Save button scale the pop starts from. */
-        const val POP_FROM_SCALE = 0.92f
+        const val SAVE_PRESSED_SCALE = 0.96f
+        /** The filled bookmark's scale as it starts to pop in. */
+        const val ICON_POP_FROM = 0.6f
     }
 }
+
+/**
+ * True when a finger at ([x], [y]) inside a view's own coordinates has moved more than [slop] past the view's edges,
+ * the same test the platform uses to drop the pressed state.
+ */
+internal fun touchLeftView(x: Float, y: Float, width: Int, height: Int, slop: Float): Boolean =
+    x < -slop || y < -slop || x >= width + slop || y >= height + slop

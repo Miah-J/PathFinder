@@ -76,7 +76,6 @@
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
-    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
     <string name="roles_title">Common roles in this family</string>
     <string name="fits_title">Why it fits you</string>
     <string name="fits_body">These skills from your profile are common in this family.</string>
@@ -203,4 +202,16 @@
     <string name="route_mobile">Mobile development</string>
     <string name="route_systems">Systems &amp; embedded</string>
     <string name="route_web">Web development</string>
+
+    <!-- ui-world-class B5 -->
+    <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
+    <string name="removed_snack">Removed from Saved.</string>
+    <string name="undo">Undo</string>
+    <string name="remove_from_saved">Remove from Saved</string>
+    <!-- Screen-reader label for the overflow button on a saved family; %1$s is the family name, for example Data & AI -->
+    <string name="saved_more">More options for %1$s</string>
+    <string name="more_options">More options</string>
+    <string name="fb_thanks_fits">Your answer helps us measure how well PathFinder works for students here.</string>
+    <!-- %1$s is the reason the student chose, quoted back to them -->
+    <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
 </resources>

@@ -147,21 +147,31 @@ used" and "Scores can change when you add skills". `calibration.json` comes from
 (five bands, 2025 test rows, plus the 0-2 years figure); if it is missing the calibration line is left out.
 
 ### 6. Career family
-Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, a caption
-under the score ("Resemblance to developers in this family", caption size, `pf_on_primary_soft`, right-aligned, balanced
-wrap), one-line description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
-line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why; a
+Primary hero (bottom corners 28): back, Save/Saved toggle, "Your closest match" or "Career family", name (full width, at
+most two lines at 100% text), the % under the name (`PF.Number` 40sp) with its caption directly under it ("Resemblance to
+developers in this family", caption size, `pf_on_primary_soft`, balanced wrap), one-line description. The hero never
+changes height. Saving confirms in a snackbar instead: "Saved. Find it in Saved, even offline." or "Removed from Saved.",
+each with Undo, `pf_on_primary` text on `pf_banner`, above the gesture bar. The toggle keeps one width: its fill changes
+colour and its label cross-fades over `EFFECT`, and the filled bookmark pops in from 0.6 on `POP` (removing is a plain
+cross-fade). Sections rise in once on arrival (`ENTER`, 50 ms stagger), never again on return.
+Sections: **Common roles in this family** (roles as stops on a light
+line), **Why it fits you** (green chips with check), **Skills to build next** (soft-filled rows with a small accent flag
+and a short why, no outline and not tappable; a
 row whose skill is in the family's `in_demand` list adds a third line "In demand in US job ads" in caption size, accent
 colour, and TalkBack reads each row as one item including it; under the rows, only when a label shows, a muted caption
 credits O\*NET 31.0 data from USDOL/ETA under CC BY 4.0, adapted and not endorsed),
 **Does this match feel right?** → Yes, it fits / Not really → *What feels off?* (I would not enjoy this work · I am missing
-too many of the skills · These jobs seem hard to find in Kenya · Something else) → thanks + "Change my answer".
+too many of the skills · These jobs seem hard to find in Kenya · Something else) → thanks + "Change my answer". The chosen
+answer fills while the other fades, the reasons arrive 30 ms apart as the card grows, and the thanks cross-fades in. Only
+the card's title line is a live region, so TalkBack names each step without re-reading the card.
 **Talk it through**: "Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why." +
 "Share summary" (system share sheet, plain-text summary).
 
 ### 7. Saved
 Offline banner (ink bg, wifi-off icon, "You're offline. Everything on this screen still opens. New matches will wait until
-you reconnect."). Saved families (icon tile, name, "64% when you saved it"). "How your matches moved" timeline: date,
+you reconnect."). Saved families (icon tile, name, "64% when you saved it", an overflow
+with "Remove from Saved", also offered as a TalkBack action; Undo in a snackbar above the bottom navigation puts the family
+back with its original score and date). "How your matches moved" timeline: date,
 skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
 (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
 
