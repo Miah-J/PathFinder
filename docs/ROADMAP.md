@@ -27,8 +27,8 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
    `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
-3. **Serve the model** – the model bundle changed (ML_PIPELINE §7), so `serve.py` is rewritten for it in plan Task B2;
-   labels still have to match `careers.json`. Then run it on the laptop and test from the emulator / a phone.
+3. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
+   the labels against `careers.json`). Still to do: run it on the laptop and test from the emulator / a phone.
 4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork, feedback export from Room.
 5. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt

@@ -40,9 +40,14 @@
    Read the "DevType answers NOT used" lists – the family mapping lives in `features.py`.
    Then audit the saved model (a few minutes, it trains six more models): `python check_model.py | tee check_report.txt`.
    It rebuilds the data from the files named in the bundle, refuses to run if their SHA-256 differs, and exits with
-   status 1 if the re-score does not equal the train report. Run the unit tests with `python -m pytest`.
+   status 1 if the re-score does not equal the train report. Run the unit tests (the API ones use the committed bundle) with `python -m pytest`.
    Only load a joblib bundle your own team trained (joblib is pickle).
-4. `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try `/recommend`.
+4. Serve the model from `ml/`: `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try
+   `/recommend`. It loads `models/pathfinder_model.joblib` (next to `serve.py`, whatever the working directory; set
+   `PATHFINDER_MODEL` to use another file). `GET /health` returns the model version, the six classes and the training
+   rows; `POST /recommend` takes the app's answers and returns all six families (contract: `docs/ML_PIPELINE.md` §7).
+   Names that match no model column come back in `ignored`; request bodies are never logged. On Azure the start
+   command, also run from `ml/`, is `gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app`.
 5. In the app set `USE_DEMO_MODEL` to `false` (app/build.gradle.kts).
 
 `features.py` is shared by both scripts – change features in one place only.

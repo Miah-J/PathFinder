@@ -62,8 +62,7 @@ PathFinder/                 <- Android Studio project root (open this folder)
   with its own majority baseline: 2025 rows 72.6% accuracy, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 rows 78.3%,
   0.615, 97.4% vs 72.1% (ML_PIPELINE §4d–4e). The artefact `ml/models/pathfinder_model.joblib` (1.8 MB) is committed;
   `ml/.venv` (Python 3.12) and the survey CSVs are local and gitignored – rebuild them with `ml/README.md`.
-  The bundle layout changed, so `serve.py` is rewritten for it in plan Task B2; until then its old encoding does not
-  match the new bundle.
+  `ml/serve.py` (API v2, ML_PIPELINE §7) serves this bundle: `GET /health` and `POST /recommend`.
   For Deliverable 2, Suraj still mirrors the steps in his own notebook in `SemProject_MLEngine` and must get the same
   numbers. §4c exploratory figures are history only; §4e has the robustness checks (`ml/check_model.py`).
 
