@@ -463,9 +463,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val root = _b?.root ?: return
         root.postDelayed({
             if (_b == null) return@postDelayed
-            // TODO: use Snackbar.aboveSystemBars() from B5 once it lands, instead of anchoring to the navigation bar.
             Snackbar.make(root, text, Snackbar.LENGTH_LONG)
                 .setAnchorView(requireActivity().findViewById<View>(R.id.nav_bar))
+                .aboveSystemBars() // once, after the anchor: it is not idempotent
                 .show()
         }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
