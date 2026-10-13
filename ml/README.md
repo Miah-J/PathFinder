@@ -52,6 +52,35 @@
 
 `features.py` is shared by both scripts – change features in one place only.
 
+## Study sync (Phase 2)
+`POST /study/sync` (`study_api.py`, `study_db.py`, mounted by `serve.py`) receives the runs and "does this match feel right?"
+answers of the 20–30 evaluation participants who entered a study code in the app. Contract, limits and status codes:
+`docs/ML_PIPELINE.md` §7 ("Study sync"). Two settings, both environment variables (on Azure: App Service settings, never
+in the repo, the chat or code):
+
+| Variable | Meaning |
+|---|---|
+| `STUDY_API_KEY` | The value the app sends in the `X-PathFinder-Key` header. Unset or empty: every `/study/sync` request is 503 and the study database is not touched (a plain `/recommend` run makes no `study.db`). Wrong or missing header: 401. |
+| `DATABASE_URL` | SQLAlchemy URL of the study database. Default `sqlite:///` + `study.db` beside `serve.py` (gitignored). Production: `postgresql+psycopg://user:pass@host:5432/pathfinder?sslmode=require` (a plain `postgresql://` URL is read as the same). |
+
+The tables `study_runs` and `study_feedback` are created when the server starts (and on the first sync if the database was
+not reachable then); there are no migrations. Try it locally, then read the rows back:
+```bash
+STUDY_API_KEY=local-test-key uvicorn serve:app --port 8000          # bash; in PowerShell set $env:STUDY_API_KEY first
+curl -X POST localhost:8000/study/sync -H "X-PathFinder-Key: local-test-key" -H "Content-Type: application/json" \
+     -d '{"participant_code": "P07", "feedback": [{"uuid": "9c1d7a52-5b0e-4f3a-a6c8-0d2e4f6a8b10", "career": "Data/AI", "fits": true, "created_at": 1760000100000}]}'
+python -m sqlite3 study.db        # SQLite shell (Python 3.12+); on PostgreSQL use psql with the same URL minus "+psycopg"
+```
+```sql
+-- who has synced, and when last
+SELECT participant_code, count(*) AS runs, max(received_at) AS last_sync FROM study_runs GROUP BY participant_code ORDER BY 1;
+-- current feedback only: an answer the student later changed is kept but marked deleted
+SELECT participant_code, run_uuid, career, fits, reason, created_at FROM study_feedback WHERE NOT deleted ORDER BY participant_code, created_at;
+```
+`skills` and `results` are JSON columns (text in SQLite; on PostgreSQL use `skills::jsonb` and `jsonb_array_elements`).
+`created_at` is the phone's clock in epoch milliseconds, `received_at` the server's (UTC). Neither the key nor a
+request body is ever logged.
+
 Result of the reference run (13 Oct 2026, seed 42): trained on 120,450 rows (2025, 2024 and 2023, every technology
 question), 266 features, HistGradientBoosting + sqrt weights, version `2026-10-13-hgb-sqrt-2023-25-allq`. Two held-out sets,
 each against its own majority baseline: 2025 rows (6,032) accuracy 72.6%, macro F1 0.499, top-3 93.7% vs 68.9%;

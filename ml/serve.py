@@ -7,8 +7,10 @@ Emulator base URL: http://10.0.2.2:8000/     Docs: http://localhost:8000/docs
 The model bundle is models/pathfinder_model.joblib (next to this file) unless PATHFINDER_MODEL names another path.
 Only load a bundle this team trained: joblib is pickle, and loading someone else's file can run their code.
 Request bodies are never logged: this module has no logging, and uvicorn's access log records only the path.
+POST /study/sync (Phase 2 study data, study_api.py) is mounted below; it is off (503) unless STUDY_API_KEY is set.
 """
 import os
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 import joblib
@@ -19,6 +21,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+import study_api
 from features import EDU_COL, FAMILIES, QUESTION_COLS, YEARS_COL
 
 MAX_OPTIONS = 300       # options in one request, over all questions
@@ -148,7 +151,15 @@ class Health(BaseModel):
     train_rows: int
 
 
-app = FastAPI(title="PathFinder")
+@asynccontextmanager
+async def lifespan(app):
+    study_api.startup()
+    yield
+    study_api.dispose_engines()
+
+
+app = FastAPI(title="PathFinder", lifespan=lifespan)
+app.include_router(study_api.router)
 
 
 @app.exception_handler(RequestValidationError)

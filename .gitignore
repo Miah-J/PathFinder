@@ -16,3 +16,5 @@ ml/*.joblib
 ml/*.csv
 ml/metrics.json
 ml/__pycache__/
+# Phase 2 study data (local SQLite; production uses DATABASE_URL)
+ml/study.db*
