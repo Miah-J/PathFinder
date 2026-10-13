@@ -73,7 +73,8 @@ both modes; the Android 12+ splash disc follows the theme.
 
 ## Navigation
 Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matching (3/3) → Matches (stack cleared).
-Bottom navigation (only on Matches and Saved): **Matches · Saved · Profile** (Profile opens About you to edit).
+Bottom navigation (on Matches, Saved and Profile): **Matches · Saved · Profile**. Back from Saved or Profile goes to
+Matches. Profile's "Change" buttons open About you or Skills in editing mode: the button reads "Done" and goes back.
 Returning users (a run exists in Room) skip Welcome and land on Matches.
 
 ## Screens
@@ -165,14 +166,25 @@ you reconnect."). Saved families (icon tile, name, "64% when you saved it"). "Ho
 skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
 (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
 
-**Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on the screen, in
-both the empty and the filled state: `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
+### 8. Profile
+"Your profile" + "PathFinder matches you on these answers." One content card (soft shadow, not tappable) with three
+sections split by soft dividers: Education (label + the answer), Years of coding, and Skills as green check chips in
+pick order (up to 12, then a "+N more" chip; TalkBack reads the chips as one line). Each section has a "Change" text
+button (read as "Change education", "Change years of coding", "Change skills") that opens About you or Skills in
+editing mode. The answers shown are the draft, so a change shows here at once and works offline.
+"Update my matches" (primary) runs when the answers differ from the ones behind the matches on screen and the phone is
+online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your education and years of
+coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches already use these
+answers", "Available again when you're online".
+
+**Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on Profile:
+`bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
 - Not joined: `PF.Title` heading "Taking part in the PathFinder study?" + "Enter study code".
 - Joined: "Study code P07. Your answers are shared with the PathFinder team." (body size, ink, polite live region so
   TalkBack reads it once on joining) + "Stop sharing". Stopping takes effect at once with no confirmation: nothing more is
   sent, and the student can join again with the same code.
 - Only runs and answers created after joining carry the code and are synced; earlier ones stay on the phone. So a
-  participant joins first, then runs "Update my skills".
+  participant joins first, then updates their matches.
 
 **Join dialog** (`MaterialAlertDialogBuilder`, theme `ThemeOverlay.PF.AlertDialog`, set as `materialAlertDialogTheme`):
 title "Join the study" (Space Grotesk Bold 20, ink); body "Your skills, matches and feedback answers will be stored by

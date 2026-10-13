@@ -11,10 +11,12 @@
 
     <fragment android:id="@+id/aboutFragment" android:name="ke.ac.strathmore.pathfinder.ui.AboutFragment">
         <action android:id="@+id/toSkills" app:destination="@id/skillsFragment" />
+        <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
     <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment">
         <action android:id="@+id/toMatching" app:destination="@id/matchingFragment" />
+        <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
     <fragment android:id="@+id/matchingFragment" android:name="ke.ac.strathmore.pathfinder.ui.MatchingFragment">
@@ -36,5 +38,13 @@
         <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment" />
         <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment" />
         <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
+    </fragment>
+
+    <!-- Change buttons open About or Skills with editing = true. Until Matches runs a match itself, Update my
+         matches goes through the Matching screen. -->
+    <fragment android:id="@+id/profileFragment" android:name="ke.ac.strathmore.pathfinder.ui.ProfileFragment">
+        <action android:id="@+id/toAboutFromProfile" app:destination="@id/aboutFragment" />
+        <action android:id="@+id/toSkillsFromProfile" app:destination="@id/skillsFragment" />
+        <action android:id="@+id/toMatchingFromProfile" app:destination="@id/matchingFragment" />
     </fragment>
 </navigation>

@@ -48,20 +48,5 @@
             <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:lineSpacingMultiplier="1.4" android:text="@string/empty_body" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/welcome_cta" />
         </LinearLayout>
-
-        <!-- Phase 2 study: only in builds made with a study key. Shown with and without saved runs. -->
-        <LinearLayout
-            android:id="@+id/study"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:background="@drawable/bg_card_outline"
-            android:orientation="vertical"
-            android:padding="20dp"
-            android:visibility="gone">
-            <TextView android:id="@+id/study_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/study_title" />
-            <TextView android:id="@+id/study_status" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:textColor="@color/pf_ink" android:visibility="gone" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/btn_study" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/study_enter_code" />
-        </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

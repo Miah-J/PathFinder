@@ -1,0 +1,204 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import androidx.appcompat.app.AlertDialog
+import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import ke.ac.strathmore.pathfinder.AppViewModel
+import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.SkillCatalog
+import ke.ac.strathmore.pathfinder.data.StudyPrefs
+import ke.ac.strathmore.pathfinder.databinding.DialogStudyCodeBinding
+import ke.ac.strathmore.pathfinder.databinding.FragmentProfileBinding
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+/** Nav argument for About and Skills: opened from Profile to change one answer, so the button reads "Done" and goes back. */
+const val ARG_EDITING = "editing"
+
+/**
+ * The answers the next match will use, a way to change each one, and the Phase 2 study card. Everything here comes from
+ * the draft on this phone, so it opens offline; only "Update my matches" needs a connection.
+ */
+class ProfileFragment : Fragment(R.layout.fragment_profile) {
+
+    private val vm: AppViewModel by activityViewModels()
+    private var _b: FragmentProfileBinding? = null
+    private val b get() = _b!!
+    private var online = false
+    private var joinDialog: AlertDialog? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        fadeThrough()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        _b = FragmentProfileBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = false)
+        padForBottomNav()
+
+        val editing = bundleOf(ARG_EDITING to true)
+        b.btnChangeEducation.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
+        b.btnChangeYears.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
+        b.btnChangeSkills.setOnClickListener { findNavController().navigate(R.id.toSkillsFromProfile, editing) }
+        b.btnUpdate.setOnClickListener {
+            vm.resetMatchState()
+            findNavController().navigate(R.id.toMatchingFromProfile)
+        }
+
+        setUpStudy()
+        watchConnection {
+            online = it
+            renderUpdate()
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    combine(vm.draft, vm.draftChanged, vm.runProfile) { draft, _, _ -> draft }.collect {
+                        renderAnswers(it)
+                        renderUpdate()
+                    }
+                }
+                launch { vm.studyCode.collect { renderStudy(it) } }
+            }
+        }
+    }
+
+    private fun renderAnswers(draft: Profile) {
+        b.education.text = SkillCatalog.educationById(draft.educationId)?.label ?: getString(R.string.profile_unset)
+        b.years.text = draft.years?.let { resources.getQuantityString(R.plurals.years_count, it, it) }
+            ?: getString(R.string.profile_unset)
+
+        // Pick order, so the newest picks are the ones that fold into "+N more".
+        val catalog = vm.repo.skillCatalog
+        val labels = draft.skills.map { catalog.label(it) }
+        val shown = labels.take(MAX_CHIPS)
+        val more = labels.size - shown.size
+        b.skills.removeAllViews()
+        shown.forEach { b.skills.addView(staticChip(it, withIcon = true)) }
+        if (more > 0) b.skills.addView(staticChip(getString(R.string.profile_more, more), withIcon = false))
+        b.skills.contentDescription = joinNatural(
+            shown + listOfNotNull(if (more > 0) resources.getQuantityString(R.plurals.profile_more_desc, more, more) else null)
+        )
+        b.skills.isVisible = labels.isNotEmpty()
+        b.skillsNone.isVisible = labels.isEmpty()
+    }
+
+    private fun staticChip(text: String, withIcon: Boolean): Chip =
+        (layoutInflater.inflate(R.layout.chip_static, b.skills, false) as Chip).apply {
+            this.text = text
+            isChipIconVisible = withIcon
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+    private fun renderUpdate() {
+        val binding = _b ?: return
+        val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online)
+        binding.btnUpdate.isEnabled = reason == null
+        binding.updateReason.isVisible = reason != null
+        val text = reason?.let { getString(it) }.orEmpty()
+        // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
+        if (binding.updateReason.text.toString() != text) binding.updateReason.text = text
+    }
+
+    /** The Phase 2 study card. Builds without a study key never show it. */
+    private fun setUpStudy() {
+        if (!vm.studyAvailable) return
+        b.study.visibility = View.VISIBLE
+        // Drawn now, before the view is attached, so opening Profile doesn't announce the card.
+        renderStudy(vm.studyCode.value)
+        b.btnStudy.setOnClickListener {
+            if (vm.studyCode.value == null) showJoinDialog() else vm.stopSharing()
+        }
+    }
+
+    private fun renderStudy(code: String?) {
+        if (!vm.studyAvailable) return
+        val joined = code != null
+        b.studyTitle.visibility = if (joined) View.GONE else View.VISIBLE
+        b.studyStatus.visibility = if (joined) View.VISIBLE else View.GONE
+        val status = if (joined) getString(R.string.study_joined, code) else ""
+        // Only on a real change: the status is a live region, and TalkBack reads it each time its text is set.
+        if (b.studyStatus.text.toString() != status) b.studyStatus.text = status
+        b.btnStudy.setText(if (joined) R.string.study_stop else R.string.study_enter_code)
+    }
+
+    /** "Join the study". The dialog stays open, with the error under the field, until the code is a real one. */
+    private fun showJoinDialog() {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val field = DialogStudyCodeBinding.inflate(LayoutInflater.from(builder.context))
+        val dialog = builder
+            .setTitle(R.string.study_dialog_title)
+            .setMessage(R.string.study_dialog_body)
+            .setView(field.root)
+            .setPositiveButton(R.string.study_join, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        fun join() {
+            val code = StudyPrefs.parseCode(field.code.text?.toString().orEmpty())
+            if (code == null) {
+                field.codeLayout.error = getString(R.string.study_code_error)
+                return
+            }
+            vm.joinStudy(code)
+            dialog.dismiss()
+        }
+
+        field.code.doAfterTextChanged { field.codeLayout.error = null }
+        field.code.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { join(); true } else false
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { join() }
+            field.code.requestFocus()
+        }
+        dialog.setOnDismissListener { if (joinDialog === dialog) joinDialog = null }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        joinDialog = dialog
+        dialog.show()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        joinDialog?.dismiss()
+        joinDialog = null
+        _b = null
+    }
+
+    private companion object {
+        /** Skills shown as chips; the rest fold into "+N more". */
+        const val MAX_CHIPS = 12
+    }
+}
+
+/** A match needs at least this many skills, the same as on the Skills screen. */
+private const val MIN_SKILLS = 3
+
+/**
+ * Why "Update my matches" can't run yet, as the string for the line under it, or null when it can. It runs only when
+ * there is something new to match and a connection to match it with; the most fixable reason comes first.
+ */
+internal fun updateBlocker(draft: Profile, hasRun: Boolean, changed: Boolean, online: Boolean): Int? = when {
+    draft.educationId == null || draft.years == null -> R.string.profile_need_answers
+    draft.skills.size < MIN_SKILLS -> R.string.profile_need_skills
+    hasRun && !changed -> R.string.profile_up_to_date
+    !online -> R.string.profile_offline
+    else -> null
+}

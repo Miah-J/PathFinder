@@ -149,7 +149,15 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
         renderChips()
         renderFooter()
+
+        // Opened from Profile to change the picks: they are already kept, so the button just goes back.
+        if (editing) {
+            b.btnFind.setText(R.string.done)
+            b.btnFind.setOnClickListener { findNavController().navigateUp() }
+        }
     }
+
+    private val editing get() = arguments?.getBoolean(ARG_EDITING) == true
 
     /**
      * A tab tap: the white tile slides to the tab straight away, while the chips fade out, change and fade back in
@@ -306,7 +314,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
                 else -> getString(R.string.skills_hint_none)
             }
         )
-        setFindEnabled(total >= MIN_PICKS)
+        setFindEnabled(editing || total >= MIN_PICKS)
         renderTabs()
     }
 

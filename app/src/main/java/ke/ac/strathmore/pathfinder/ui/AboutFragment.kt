@@ -56,6 +56,12 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         renderYears()
         renderContinue()
+
+        // Opened from Profile to change an answer: the change is already kept, so the button just goes back.
+        if (arguments?.getBoolean(ARG_EDITING) == true) {
+            b.btnContinue.setText(R.string.done)
+            b.btnContinue.setOnClickListener { findNavController().navigateUp() }
+        }
     }
 
     private fun buildEducationOptions() {

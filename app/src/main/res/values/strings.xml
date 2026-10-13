@@ -203,4 +203,30 @@
     <string name="route_mobile">Mobile development</string>
     <string name="route_systems">Systems &amp; embedded</string>
     <string name="route_web">Web development</string>
+
+    <!-- ui-world-class B8: Profile -->
+    <string name="profile_title">Your profile</string>
+    <string name="profile_body">PathFinder matches you on these answers.</string>
+    <string name="profile_education">Education</string>
+    <string name="profile_years">Years of coding</string>
+    <string name="profile_skills">Skills</string>
+    <string name="profile_change">Change</string>
+    <string name="profile_change_education">Change education</string>
+    <string name="profile_change_years">Change years of coding</string>
+    <string name="profile_change_skills">Change skills</string>
+    <string name="profile_unset">Not answered yet</string>
+    <string name="profile_no_skills">None picked yet</string>
+    <!-- The last chip when more skills are picked than the card shows -->
+    <string name="profile_more">+%1$d more</string>
+    <plurals name="profile_more_desc">
+        <item quantity="one">%d more skill</item>
+        <item quantity="other">%d more skills</item>
+    </plurals>
+    <string name="profile_update">Update my matches</string>
+    <string name="profile_need_answers">Add your education and years of coding to update your matches</string>
+    <string name="profile_need_skills">Pick at least 3 skills to update your matches</string>
+    <string name="profile_up_to_date">Your matches already use these answers</string>
+    <string name="profile_offline">Available again when you\'re online</string>
+    <!-- About and Skills opened from Profile -->
+    <string name="done">Done</string>
 </resources>
