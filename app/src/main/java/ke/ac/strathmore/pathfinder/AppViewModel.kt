@@ -116,11 +116,15 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         _skills.value = draft.value.skills
     }
 
-    /** Matches the current answers. The steps report real progress; see [MatchRunner]. */
+    /**
+     * Matches the current answers. The steps report real progress; see [MatchRunner]. A run still in progress is
+     * stopped first, unless it has started saving: then it finishes and this one starts after it.
+     */
     fun runMatching() {
-        matchJob?.cancel()
+        val previous = matchJob
         val profile = draft.value
         matchJob = viewModelScope.launch {
+            runner.replace(previous)
             runner.run(profile).collect { matchState.value = it }
         }
     }
