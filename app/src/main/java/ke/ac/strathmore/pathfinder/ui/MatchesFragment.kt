@@ -289,6 +289,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private fun cancel() {
         // After a refusal the message has been said once; saying it again on every back press is noise.
         if (leaving || cancelRefused) return
+        // The run may have finished a moment before this screen drew it: its results are saved and the reveal is on its
+        // way, so there is nothing to cancel, and "Update cancelled" over the new results would be wrong.
+        if (vm.matchState.value !is AppViewModel.MatchState.Running) return
         val action = onCancel(hasEarlier = vm.results.value.isNotEmpty())
         // Cancelling sets the state to Idle, which on a first run reads as "No matches yet". That run leaves for
         // Skills, so the screen stops drawing first rather than show the empty state on its way out.
