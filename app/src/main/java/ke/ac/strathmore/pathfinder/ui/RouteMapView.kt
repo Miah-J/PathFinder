@@ -55,9 +55,10 @@ class RouteMapView @JvmOverloads constructor(
     private val segment = Path()
     private val measure = PathMeasure()
 
-    /** Draw-in state per route: how much of the line is drawn (0..1) and the stop's scale. */
+    /** Draw-in state per route: how much of the line is drawn (0..1), the stop's scale, and whether it has arrived. */
     private var progress = FloatArray(0)
     private var stopScale = FloatArray(0)
+    private var arrived = BooleanArray(0)
     private val animators = mutableListOf<ValueAnimator>()
     private val springs = mutableListOf<SpringAnimation>()
 
@@ -175,8 +176,8 @@ class RouteMapView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         // The ghosts come in from under the card's 1dp outline, which stays unbroken.
-        canvas.withClip(0f, OUTLINE.dpF, width.toFloat(), height - OUTLINE.dpF) {
         // Index loops: this runs every frame of the intro, and a for-each would allocate an iterator each time.
+        canvas.withClip(0f, OUTLINE.dpF, width.toFloat(), height - OUTLINE.dpF) {
             for (i in ghosts.indices) drawPath(ghosts[i], ghostPaint)
         }
         for (i in routes.indices) {
@@ -209,6 +210,7 @@ class RouteMapView @JvmOverloads constructor(
         stopAll()
         progress = FloatArray(labels.size)
         stopScale = FloatArray(labels.size)
+        arrived = BooleanArray(labels.size)
         labels.forEach { it.alpha = 0f }
         invalidate()
     }
@@ -225,9 +227,19 @@ class RouteMapView @JvmOverloads constructor(
                 this.startDelay = startDelay + i * Motion.ROUTE_STAGGER
                 duration = Motion.ROUTE_DRAW
                 interpolator = Motion.EMPHASIZED_DECELERATE
-                addUpdateListener { progress[i] = it.animatedValue as Float; invalidate() }
+                addUpdateListener {
+                    val drawn = it.animatedValue as Float
+                    progress[i] = drawn
+                    // The curve's tail is too slow to see, so the stop pops once the line looks done.
+                    if (drawn >= ARRIVE_AT) arrive(i)
+                    invalidate()
+                }
                 addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) = arrive(i)
+                    override fun onAnimationEnd(animation: Animator) {
+                        progress[i] = 1f
+                        arrive(i)
+                        invalidate()
+                    }
                 })
                 start()
             }
@@ -240,13 +252,15 @@ class RouteMapView @JvmOverloads constructor(
         stopAll()
         progress = FloatArray(labels.size) { 1f }
         stopScale = FloatArray(labels.size) { 1f }
+        arrived = BooleanArray(labels.size) { true }
         labels.forEach { it.animate().cancel(); it.alpha = 1f }
         invalidate()
     }
 
+    /** Route [i] has reached its stop: the stop pops and the label fades in. Once per intro. */
     private fun arrive(i: Int) {
-        if (i !in stopScale.indices) return
-        progress[i] = 1f
+        if (i !in arrived.indices || arrived[i]) return
+        arrived[i] = true
         labels.getOrNull(i)?.animate()?.alpha(1f)?.setDuration(Motion.EFFECT)?.start()
         val holder = FloatValueHolder(STOP_POP_FROM)
         springs += SpringAnimation(holder).apply {
@@ -307,5 +321,7 @@ class RouteMapView @JvmOverloads constructor(
         /** The card outline's width in bg_route_card. */
         const val OUTLINE = 1f
         const val STOP_POP_FROM = 0.4f
+        /** How much of a line is drawn when its stop pops: about 65% of ROUTE_DRAW on EMPHASIZED_DECELERATE. */
+        const val ARRIVE_AT = 0.98f
     }
 }
