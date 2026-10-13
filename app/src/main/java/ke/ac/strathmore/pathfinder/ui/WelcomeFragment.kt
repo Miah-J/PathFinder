@@ -1,10 +1,12 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -72,6 +74,14 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         super.onDestroyView()
     }
 
+    /**
+     * The intro plays only with motion on and nobody exploring by touch. TalkBack's touch exploration sends hover events,
+     * which never reach the touch listener that ends the intro, and it can't find the button while it is at alpha 0.
+     */
+    private fun introAllowed(context: Context): Boolean =
+        context.motionEnabled() &&
+            context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled != true
+
     /** The views that rise in after the map: the three steps, the button and the note. */
     private fun entering(b: FragmentWelcomeBinding): List<View> = b.steps.children.toList() + listOf(b.btnStart, b.note)
 
@@ -130,7 +140,7 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         // The one orchestrated moment on this screen, played once: the routes draw out from "You" one by one, each
         // stop pops and its label fades in as its line arrives. The steps and the button are in place by 900 ms,
         // and any touch finishes the intro at once.
-        if (played || !requireContext().motionEnabled() || savedInstanceState != null) {
+        if (played || !introAllowed(requireContext()) || savedInstanceState != null) {
             showAll(b)
             return
         }
@@ -141,8 +151,8 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         entering(b).forEach { it.alpha = 0f }
         onceVisible(
             onFocus = {
-                // Animations can be turned off, or battery saver come on, while the splash is up.
-                if (!view.context.motionEnabled()) {
+                // Animations can be turned off, battery saver come on or TalkBack start while the splash is up.
+                if (!introAllowed(view.context)) {
                     showAll(b)
                 } else {
                     b.routeMap.play(startDelay = Motion.SPLASH_FADE)
