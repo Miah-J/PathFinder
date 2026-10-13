@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerCatalog
 import ke.ac.strathmore.pathfinder.data.Recommendation
+import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchHeaderBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchOtherBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
@@ -21,11 +22,12 @@ import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
  */
 class MatchesAdapter(
     private val catalog: CareerCatalog,
+    private val skillCatalog: SkillCatalog,
     private val onOpen: (String) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
-        data class Header(val subtitle: String, val demo: Boolean) : Item
+        data class Header(val subtitle: String) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation) : Item
         data class Other(val rec: Recommendation, val isLast: Boolean) : Item
@@ -36,11 +38,11 @@ class MatchesAdapter(
     private var skills: Set<String> = emptySet()
     private var expanded: String? = null
 
-    fun submit(results: List<Recommendation>, userSkills: Set<String>, subtitle: String, demo: Boolean) {
+    fun submit(results: List<Recommendation>, userSkills: Set<String>, subtitle: String) {
         skills = userSkills
         val others = results.drop(1)
         items = buildList {
-            add(Item.Header(subtitle, demo))
+            add(Item.Header(subtitle))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first()))
@@ -96,7 +98,6 @@ class MatchesAdapter(
     private class HeaderVH(val b: ItemMatchHeaderBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: Item.Header) {
             b.subtitle.text = item.subtitle
-            b.demo.visibility = if (item.demo) View.VISIBLE else View.GONE
         }
     }
 
@@ -145,8 +146,9 @@ class MatchesAdapter(
                 b.roles.text = family.roles.joinToString(", ") { it.name } + "."
                 val have = family.commonSkills.filter { it in skills }
                 val add = family.commonSkills.filterNot { it in skills }.take(3)
-                b.have.text = if (have.isEmpty()) "None from your profile yet" else have.joinToString(", ")
-                b.add.text = add.joinToString(", ")
+                b.have.text = if (have.isEmpty()) "None from your profile yet"
+                else have.joinToString(", ") { skillCatalog.label(it) }
+                b.add.text = add.joinToString(", ") { skillCatalog.label(it) }
                 b.addGroup.visibility = if (add.isEmpty()) View.GONE else View.VISIBLE
             }
 
@@ -196,7 +198,7 @@ class MatchesAdapter(
     private fun whyText(rec: Recommendation, top: Boolean): String {
         val reasons = rec.reasons.ifEmpty {
             catalog.find(rec.label)?.commonSkills?.filter { it in skills }?.take(3).orEmpty()
-        }
+        }.map { skillCatalog.label(it) }
         return when {
             reasons.isEmpty() -> "Little overlap with your skills yet"
             top -> "${joinNatural(reasons)} ${if (reasons.size == 1) "carries" else "carry"} most of this match."

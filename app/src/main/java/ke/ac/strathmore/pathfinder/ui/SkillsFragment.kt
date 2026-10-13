@@ -31,14 +31,22 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private val medium: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium) }
     private val strong: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_semibold) }
     private var query = ""
+    /** Tabs opened past the first 20 options, and whether the current search shows all its matches. */
+    private val expandedTabs = mutableSetOf<String>()
+    private var searchExpanded = false
+    private val catalog get() = vm.repo.skillCatalog
     private val segments: Map<String, ViewSegmentBinding>
         get() = mapOf("lang" to b.tabLang, "db" to b.tabDb, "plat" to b.tabPlat, "fw" to b.tabFw)
+    private val showAllText = mapOf(
+        "lang" to R.string.skills_show_all_lang, "db" to R.string.skills_show_all_db,
+        "plat" to R.string.skills_show_all_plat, "fw" to R.string.skills_show_all_fw
+    )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
 
-        SkillCatalog.categories.forEach { cat ->
+        catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
             seg.segLabel.text = cat.label
             seg.root.setOnClickListener {
@@ -51,7 +59,9 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
 
         b.search.doAfterTextChanged {
-            query = it?.toString()?.trim().orEmpty()
+            val next = it?.toString()?.trim().orEmpty()
+            if (next != query) searchExpanded = false
+            query = next
             renderChips()
         }
         b.search.setOnEditorActionListener { v, action, _ ->
@@ -62,6 +72,11 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             } else false
         }
         b.btnClear.setOnClickListener { b.search.setText("") }
+        b.btnShowAll.setOnClickListener {
+            it.tick()
+            if (query.isEmpty()) expandedTabs += tab else searchExpanded = true
+            renderChips()
+        }
         b.btnFind.setOnClickListener {
             vm.resetMatchState()
             findNavController().navigate(R.id.toMatching)
@@ -77,17 +92,20 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         renderFooter()
     }
 
-    /** Rebuilds the option chips for the current tab, or across all tabs while searching. */
+    /**
+     * Rebuilds the option chips for the current tab, or across all tabs while searching. A list opens at its 20 most
+     * used options (plus anything already picked), so a keystroke rebuilds about 20 chips, not the whole catalog.
+     */
     private fun renderChips() {
-        val items = if (query.isEmpty()) {
-            SkillCatalog.categories.first { it.key == tab }.items
-        } else {
-            SkillCatalog.categories.flatMap { it.items }.filter { it.contains(query, ignoreCase = true) }
-        }
+        val searching = query.isNotEmpty()
+        val all = if (searching) catalog.search(query) else catalog.categories.first { it.key == tab }.options
+        val expanded = if (searching) searchExpanded else tab in expandedTabs
+        val items = SkillCatalog.visibleOptions(all, vm.skills.value, expanded)
         b.chips.removeAllViews()
-        items.forEach { name ->
+        items.forEach { option ->
+            val name = option.name
             val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as Chip
-            chip.text = name
+            chip.text = option.label
             chip.isChecked = name in vm.skills.value
             styleChip(chip)
             chip.setOnCheckedChangeListener { v, isChecked ->
@@ -100,6 +118,9 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             b.chips.addView(chip)
         }
         b.chips.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        b.btnShowAll.visibility = if (items.size < all.size) View.VISIBLE else View.GONE
+        b.btnShowAll.text = if (searching) getString(R.string.skills_show_all_matches, all.size)
+        else getString(showAllText.getValue(tab), all.size)
         b.noResults.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         b.noResultsTitle.text = getString(R.string.skills_none_title, query)
         renderTabs()
@@ -107,9 +128,9 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
     /** Segments show how many skills are picked in each category. No segment is active while searching. */
     private fun renderTabs() {
-        SkillCatalog.categories.forEach { cat ->
+        catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
-            val n = cat.items.count { it in vm.skills.value }
+            val n = cat.options.count { it.name in vm.skills.value }
             val active = query.isEmpty() && tab == cat.key
             seg.root.isSelected = active
             seg.segLabel.isSelected = active
@@ -136,11 +157,12 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private fun renderFooter() {
         val picked = vm.skills.value
         b.picks.removeAllViews()
-        picked.sorted().forEach { name ->
+        picked.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { catalog.label(it) }).forEach { name ->
+            val label = catalog.label(name)
             val chip = layoutInflater.inflate(R.layout.chip_pick, b.picks, false) as Chip
-            chip.text = name
-            chip.contentDescription = "Remove $name"
-            chip.closeIconContentDescription = "Remove $name"
+            chip.text = label
+            chip.contentDescription = "Remove $label"
+            chip.closeIconContentDescription = "Remove $label"
             val remove = View.OnClickListener {
                 it.tick()
                 vm.setSkill(name, false)

@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+// Retrofit needs the base URL to end with "/".
+val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "http://10.0.2.2:8000/").trim().trimEnd('/') + "/"
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
@@ -16,12 +25,10 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // 10.0.2.2 is your computer when running in the Android emulator.
-        // On a real phone, use your laptop's Wi-Fi IP, e.g. "http://192.168.1.20:8000/".
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
-        // true = use the built-in demo recommender (no backend needed).
-        // Set to false once the FastAPI /recommend endpoint is running.
-        buildConfigField("boolean", "USE_DEMO_MODEL", "true")
+        // Where the model API runs. Set `pathfinder.apiBaseUrl=...` in local.properties (not committed) to point at
+        // another server, e.g. a laptop's Wi-Fi IP for a real phone. Without it the app calls 10.0.2.2, which is
+        // your computer when running in the Android emulator.
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
     buildTypes {
@@ -74,6 +81,10 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.google.code.gson:gson:2.11.0")
+
+    // JVM tests (skill catalog, API client). mockwebserver 3.14.9 matches the OkHttp that Retrofit 2.11 uses.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:3.14.9")
 
     // Instrumented tests (Room migrations)
     androidTestImplementation("androidx.room:room-testing:2.6.1")

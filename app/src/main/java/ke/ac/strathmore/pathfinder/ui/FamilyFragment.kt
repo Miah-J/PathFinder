@@ -140,7 +140,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.fits.removeAllViews()
         have.forEach { skill ->
             val chip = layoutInflater.inflate(R.layout.chip_static, b.fits, false) as Chip
-            chip.text = skill
+            chip.text = vm.repo.skillCatalog.label(skill)
             b.fits.addView(chip)
         }
         if (have.isEmpty()) b.fitsBody.text = "None of your current skills are common in this family yet."
@@ -150,7 +150,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.gaps.removeAllViews()
         family.commonSkills.filterNot { it in vm.skills.value }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
-            row.name.text = skill
+            row.name.text = vm.repo.skillCatalog.label(skill)
             row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
             b.gaps.addView(row.root)
         }
@@ -213,6 +213,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private fun share(family: CareerFamily, score: Int?) {
         val results = vm.results.value
         val catalog = vm.repo.catalog
+        val skills = vm.repo.skillCatalog
         val text = buildString {
             appendLine("PathFinder summary")
             appendLine()
@@ -220,9 +221,10 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             if (results.isNotEmpty()) {
                 appendLine("All matches: " + results.joinToString(", ") { "${catalog.displayName(it.label)} ${it.score}%" })
             }
-            appendLine("My skills: " + vm.skills.value.sorted().joinToString(", "))
+            val mySkills = vm.skills.value.map { skills.label(it) }.sortedWith(String.CASE_INSENSITIVE_ORDER)
+            appendLine("My skills: " + mySkills.joinToString(", "))
             val gaps = family.commonSkills.filterNot { it in vm.skills.value }.take(3)
-            if (gaps.isNotEmpty()) appendLine("Skills to build next: " + gaps.joinToString(", "))
+            if (gaps.isNotEmpty()) appendLine("Skills to build next: " + gaps.joinToString(", ") { skills.label(it) })
             appendLine()
             append("Scores compare my skills with developers in the Stack Overflow 2025 survey. A starting point for a conversation, not a verdict.")
         }

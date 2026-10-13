@@ -115,11 +115,10 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
 
     private fun setOnline(online: Boolean) {
         val binding = _b ?: return
-        // In demo mode the "model" runs on the phone, so updating works offline too.
-        val canUpdate = online || vm.repo.usingDemoModel
+        // New matches come from the remote model, so updating waits for a connection.
         binding.offline.visibility = if (online) View.GONE else View.VISIBLE
-        binding.btnUpdate.isEnabled = canUpdate
-        binding.updateNote.visibility = if (canUpdate) View.GONE else View.VISIBLE
+        binding.btnUpdate.isEnabled = online
+        binding.updateNote.visibility = if (online) View.GONE else View.VISIBLE
     }
 
     override fun onDestroyView() {

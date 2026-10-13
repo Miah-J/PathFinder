@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">PathFinder</string>
     <string name="welcome_title">Where could your skills take you?</string>
     <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
-    <string name="welcome_note">Takes about a minute. Your answers stay on this phone.</string>
+    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren\'t stored.</string>
     <string name="welcome_map_desc">Three routes leading from you to career families such as Data and AI, web development, and DevOps and cloud</string>
     <string name="step_1">Your background</string>
     <string name="step_2">Your skills</string>
@@ -30,6 +30,12 @@
     <string name="skills_none_title">No match for “%1$s”</string>
     <string name="skills_none_body">PathFinder uses the skill names from the developer survey. Try a shorter word, such as “Java” instead of “Java 17”.</string>
     <string name="skills_clear">Clear search</string>
+    <!-- Shown only when a list has more than 20 options, so the count is never 1 -->
+    <string name="skills_show_all_lang" tools:ignore="PluralsCandidate">Show all %1$d languages</string>
+    <string name="skills_show_all_db" tools:ignore="PluralsCandidate">Show all %1$d databases</string>
+    <string name="skills_show_all_plat" tools:ignore="PluralsCandidate">Show all %1$d tools</string>
+    <string name="skills_show_all_fw" tools:ignore="PluralsCandidate">Show all %1$d frameworks</string>
+    <string name="skills_show_all_matches" tools:ignore="PluralsCandidate">Show all %1$d matches</string>
 
     <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
@@ -37,6 +43,7 @@
     <string name="matching_sub">This usually takes a few seconds.</string>
     <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
     <string name="matching_see">See my matches</string>
+    <string name="matching_footnote">Compared against %1$s developer profiles</string>
     <string name="cancel">Cancel</string>
     <string name="error_title">PathFinder couldn\'t connect</string>
     <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
@@ -53,7 +60,6 @@
     <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a conversation with the Careers Office, not to close one.</string>
     <string name="matches_empty_title">No matches yet</string>
     <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
-    <string name="demo_badge">Demo model: sample scores until the PathFinder API is connected.</string>
 
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>

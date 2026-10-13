@@ -54,6 +54,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val last = repo.dao.latestRun()
             if (last != null) {
                 results.value = repo.decodeResults(last.resultsJson)
+                // Skills the current catalog no longer offers are dropped here, so they are never sent or shown.
                 val p = repo.decodeProfile(last.profileJson)
                 educationId.value = p.educationId
                 years.value = p.years
@@ -83,11 +84,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 matchState.value = MatchState.Running(0)
                 delay(600)
                 matchState.value = MatchState.Running(1)
-                val recs = repo.recommend(profile())
+                val result = repo.recommend(profile())
                 matchState.value = MatchState.Running(2)
                 delay(500)
-                results.value = recs
-                rememberRun(repo.saveRun(profile(), recs))
+                results.value = result.recommendations
+                rememberRun(repo.saveRun(profile(), result))
                 matchState.value = MatchState.Done
             } catch (e: CancellationException) {
                 throw e
