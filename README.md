@@ -73,7 +73,7 @@ Every "Does this match feel right?" answer is stored in the Room table `feedback
 (family, fits yes/no, reason, time, run id). Open **App Inspection › Database Inspector**
 in Android Studio while the app runs to view or export it.
 
-Students taking part enter a study code (P00 to P99) on the Saved screen. Runs and answers they create after that are
+Students taking part enter a study code (P00 to P99) on the Profile screen. Runs and answers they create after that are
 sent in the background (WorkManager, once the phone is online) to the API's `POST /study/sync`; nothing created before
 joining, and nothing from anyone without a code, ever leaves the phone. Contract: `docs/ML_PIPELINE.md` §7 ("Study sync").
 
@@ -84,7 +84,7 @@ anywhere else) before building the APK you hand out:
 pathfinder.studyKey=<the server's STUDY_API_KEY>
 ```
 
-Without it the build has no study card on Saved and never syncs. The key lives in the Azure web app's settings. Write
+Without it the build has no study card on Profile and never syncs. The key lives in the Azure web app's settings. Write
 it straight into `local.properties` without showing it (Git Bash; needs `az login` first):
 
 ```bash
@@ -119,7 +119,7 @@ DELETE FROM study_feedback WHERE participant_code = 'P00';
 DELETE FROM study_runs WHERE participant_code = 'P00';
 ```
 
-1. The participant joins first: **Saved, Enter study code**, type the code, **Join study**. Runs and answers created
+1. The participant joins first: **Profile, Enter study code**, type the code, **Join study**. Runs and answers created
    before joining are never shared, so a returning user must join before they update their profile.
 2. Then they build their profile (or choose **Update my skills**), see their matches, open the families and answer
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.

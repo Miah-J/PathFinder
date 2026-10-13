@@ -36,11 +36,18 @@ class MatchesAdapter(
     private val skillCatalog: SkillCatalog,
     private val onOpen: (String) -> Unit,
     /** Opens "How to read your scores" for the closest match's score. */
-    private val onExplain: (topScore: Int) -> Unit
+    private val onExplain: (topScore: Int) -> Unit,
+    /** "Update my matches" in the answers-changed banner. */
+    private val onUpdateAnswers: () -> Unit = {}
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
-        data class Header(val subtitle: String, val resultsFrom: String?) : Item
+        data class Header(
+            val subtitle: String,
+            val resultsFrom: String?,
+            val answersChanged: Boolean,
+            val updateReason: String?
+        ) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation, val lead: Lead) : Item
         data class Other(val rec: Recommendation) : Item
@@ -85,21 +92,25 @@ class MatchesAdapter(
 
     /**
      * Shows [results]. With [reveal] each row stays behind its skeleton until [reveal] is called for its position;
-     * [resultsFrom] is the "Results from" line shown under the subtitle while offline, or null.
+     * [resultsFrom] is the "Results from" line shown under the subtitle while offline, or null; [answersChanged] shows
+     * the banner offering a new run on the changed answers, with its button disabled and [updateReason] under it
+     * when the run can't start yet.
      */
     fun submit(
         results: List<Recommendation>,
         userSkills: Set<String>,
         subtitle: String,
         resultsFrom: String? = null,
-        reveal: Boolean = false
+        reveal: Boolean = false,
+        answersChanged: Boolean = false,
+        updateReason: String? = null
     ) {
         skeleton = false
         revealed = if (reveal) mutableSetOf() else null
         skills = userSkills
         val others = results.drop(1)
         items = buildList {
-            add(Item.Header(subtitle, resultsFrom))
+            add(Item.Header(subtitle, resultsFrom, answersChanged, updateReason))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first(), ScoreReading.lead(results)))
@@ -111,13 +122,14 @@ class MatchesAdapter(
     }
 
     /**
-     * Changes only the "Results from" line under the subtitle, so an open row keeps its state and nothing else is
-     * bound again.
+     * Changes only the header's "Results from" line and answers-changed banner, so an open row keeps its state and
+     * nothing else is bound again.
      */
-    fun updateResultsFrom(resultsFrom: String?) {
+    fun updateHeader(resultsFrom: String?, answersChanged: Boolean, updateReason: String?) {
         val header = items.firstOrNull() as? Item.Header ?: return
-        if (header.resultsFrom == resultsFrom) return
-        items = listOf(header.copy(resultsFrom = resultsFrom)) + items.drop(1)
+        val next = header.copy(resultsFrom = resultsFrom, answersChanged = answersChanged, updateReason = updateReason)
+        if (next == header) return
+        items = listOf(next) + items.drop(1)
         notifyItemChanged(0)
     }
 
@@ -184,7 +196,9 @@ class MatchesAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inf = LayoutInflater.from(parent.context)
         return when (viewType) {
-            TYPE_HEADER -> HeaderVH(ItemMatchHeaderBinding.inflate(inf, parent, false))
+            TYPE_HEADER -> HeaderVH(ItemMatchHeaderBinding.inflate(inf, parent, false)).also { vh ->
+                vh.b.btnUpdateAnswers.setOnClickListener { onUpdateAnswers() }
+            }
             TYPE_TOP -> TopVH(ItemMatchTopBinding.inflate(inf, parent, false))
             TYPE_OTHER -> OtherVH(ItemMatchOtherBinding.inflate(inf, parent, false))
             TYPE_ORIGIN -> PlainVH(inf.inflate(R.layout.item_match_origin, parent, false))
@@ -220,6 +234,11 @@ class MatchesAdapter(
             b.subtitle.text = item.subtitle
             b.resultsFrom.text = item.resultsFrom
             b.resultsFrom.isVisible = item.resultsFrom != null
+            b.answersChanged.isVisible = item.answersChanged
+            // A new run needs enough skills and a connection; when it can't start, the button says why.
+            b.btnUpdateAnswers.isEnabled = item.updateReason == null
+            b.updateAnswersReason.text = item.updateReason
+            b.updateAnswersReason.isVisible = item.updateReason != null
         }
     }
 

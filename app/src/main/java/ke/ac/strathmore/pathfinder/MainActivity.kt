@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nav: NavController
     private val vm: AppViewModel by viewModels()
 
-    private val topLevel = setOf(R.id.matchesFragment, R.id.savedFragment)
+    private val topLevel = setOf(R.id.matchesFragment, R.id.savedFragment, R.id.profileFragment)
     /** Whether the bottom navigation is in view. Null until the first screen decides, which it does without motion. */
     private var navBarShown: Boolean? = null
 

@@ -181,7 +181,7 @@
     <string name="skills_tray_empty">Your picks will appear here</string>
     <string name="skills_tray_description">Your picks. Tap one to remove it.</string>
     <string name="skills_remove_pick">Remove %1$s</string>
-    <string name="skills_hint_none">Pick at least 3 so there is enough to match on</string>
+    <string name="skills_hint_none">Pick at least %1$d so there is enough to match on</string>
     <plurals name="skills_hint_more">
         <item quantity="one">Pick %d more to continue</item>
         <item quantity="other">Pick %d more to continue</item>
@@ -245,5 +245,39 @@
     <plurals name="years_unit">
         <item quantity="one">year</item>
         <item quantity="other">years</item>
+    </plurals>
+
+    <!-- ui-world-class B8: Profile -->
+    <string name="profile_title">Your profile</string>
+    <string name="profile_body">PathFinder matches you on these answers.</string>
+    <string name="profile_education">Education</string>
+    <string name="profile_years">Years of coding</string>
+    <string name="profile_skills">Skills</string>
+    <string name="profile_change">Change</string>
+    <string name="profile_change_education">Change education</string>
+    <string name="profile_change_years">Change years of coding</string>
+    <string name="profile_change_skills">Change skills</string>
+    <string name="profile_unset">Not answered yet</string>
+    <string name="profile_no_skills">None picked yet</string>
+    <!-- The last chip when more skills are picked than the card shows -->
+    <string name="profile_more">+%1$d more</string>
+    <plurals name="profile_more_desc">
+        <item quantity="one">%d more skill</item>
+        <item quantity="other">%d more skills</item>
+    </plurals>
+    <string name="profile_update">Update my matches</string>
+    <string name="profile_need_answers">Add your education and years of coding to update your matches</string>
+    <plurals name="profile_need_skills">
+        <item quantity="one">Pick at least %d skill to update your matches</item>
+        <item quantity="other">Pick at least %d skills to update your matches</item>
+    </plurals>
+    <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Matches header, after the answers changed -->
+    <string name="matches_answers_changed">Your answers changed since these matches.</string>
+    <!-- About and Skills opened from Profile -->
+    <string name="done">Done</string>
+    <plurals name="skills_hint_editing">
+        <item quantity="one">%d skill picked</item>
+        <item quantity="other">%d skills picked</item>
     </plurals>
 </resources>

@@ -3,24 +3,15 @@ package ke.ac.strathmore.pathfinder.ui
 import android.animation.Animator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
-import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.animation.addListener
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
-import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -33,22 +24,16 @@ import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
 import androidx.transition.TransitionValues
 import androidx.transition.Visibility
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
-import ke.ac.strathmore.pathfinder.data.StudyPrefs
-import ke.ac.strathmore.pathfinder.databinding.DialogStudyCodeBinding
 import ke.ac.strathmore.pathfinder.databinding.FragmentSavedBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Everything here comes from Room, so it opens with no connection. */
 class SavedFragment : Fragment(R.layout.fragment_saved) {
@@ -56,12 +41,9 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private val vm: AppViewModel by activityViewModels()
     private var _b: FragmentSavedBinding? = null
     private val b get() = _b!!
-    private var callback: ConnectivityManager.NetworkCallback? = null
     /** The connection state on screen; null until this view has shown one. */
     private var shownOnline: Boolean? = null
-    private var joinDialog: AlertDialog? = null
     private var snackbar: Snackbar? = null
-    private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,8 +57,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         b.btnUpdate.setOnClickListener { vm.resetMatchState(); findNavController().navigate(R.id.toSkillsFromSaved) }
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
 
-        watchConnection()
-        setUpStudy()
+        shownOnline = null
+        watchConnection(::setOnline)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -84,67 +66,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
                     combine(vm.saved, vm.runs) { saved, runs -> saved to runs }
                         .collect { (saved, runs) -> render(saved, runs) }
                 }
-                launch { vm.studyCode.collect { renderStudy(it) } }
             }
         }
-    }
-
-    /** The Phase 2 study card. Builds without a study key never show it. */
-    private fun setUpStudy() {
-        if (!vm.studyAvailable) return
-        b.study.visibility = View.VISIBLE
-        // Drawn now, before the view is attached, so opening Saved doesn't announce the card.
-        renderStudy(vm.studyCode.value)
-        b.btnStudy.setOnClickListener {
-            if (vm.studyCode.value == null) showJoinDialog() else vm.stopSharing()
-        }
-    }
-
-    private fun renderStudy(code: String?) {
-        if (!vm.studyAvailable) return
-        val joined = code != null
-        b.studyTitle.visibility = if (joined) View.GONE else View.VISIBLE
-        b.studyStatus.visibility = if (joined) View.VISIBLE else View.GONE
-        val status = if (joined) getString(R.string.study_joined, code) else ""
-        // Only on a real change: the status is a live region, and TalkBack reads it each time its text is set.
-        if (b.studyStatus.text.toString() != status) b.studyStatus.text = status
-        b.btnStudy.setText(if (joined) R.string.study_stop else R.string.study_enter_code)
-    }
-
-    /** "Join the study". The dialog stays open, with the error under the field, until the code is a real one. */
-    private fun showJoinDialog() {
-        val builder = MaterialAlertDialogBuilder(requireContext())
-        val field = DialogStudyCodeBinding.inflate(LayoutInflater.from(builder.context))
-        val dialog = builder
-            .setTitle(R.string.study_dialog_title)
-            .setMessage(R.string.study_dialog_body)
-            .setView(field.root)
-            .setPositiveButton(R.string.study_join, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-
-        fun join() {
-            val code = StudyPrefs.parseCode(field.code.text?.toString().orEmpty())
-            if (code == null) {
-                field.codeLayout.error = getString(R.string.study_code_error)
-                return
-            }
-            vm.joinStudy(code)
-            dialog.dismiss()
-        }
-
-        field.code.doAfterTextChanged { field.codeLayout.error = null }
-        field.code.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) { join(); true } else false
-        }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { join() }
-            field.code.requestFocus()
-        }
-        dialog.setOnDismissListener { if (joinDialog === dialog) joinDialog = null }
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-        joinDialog = dialog
-        dialog.show()
     }
 
     private fun render(saved: List<SavedFamilyEntity>, runs: List<RunEntity>) {
@@ -179,7 +102,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             val older = runs.getOrNull(i + 1)
             val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
             row.meta.visibility = View.VISIBLE
-            row.metaLeft.text = dateFormat.format(Date(run.createdAt))
+            row.metaLeft.text = runDate(run.createdAt)
             row.metaRight.text = "${run.skillCount} skills"
             row.name.text = catalog.displayName(run.topLabel)
             row.name.typeface = heading
@@ -225,18 +148,6 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             undo.feel(Feel.TOGGLE_ON)
             vm.restoreSaved(family)
         }
-    }
-
-    private fun watchConnection() {
-        shownOnline = null
-        val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
-        val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { view?.post { setOnline(true) } }
-            override fun onLost(network: Network) { view?.post { setOnline(false) } }
-        }
-        cm.registerDefaultNetworkCallback(cb)
-        callback = cb
     }
 
     private fun setOnline(online: Boolean) {
@@ -314,15 +225,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        joinDialog?.dismiss()
-        joinDialog = null
         snackbar?.dismiss()
         snackbar = null
-        callback?.let {
-            val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            cm.unregisterNetworkCallback(it)
-        }
-        callback = null
         _b = null
     }
 }
