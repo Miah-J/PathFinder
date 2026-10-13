@@ -80,7 +80,8 @@ Logo + "PathFinder". Hero card: white with faint 24px grid, three routes from "Y
 **Web development** (mid), **DevOps & cloud** (light). Headline "Where could your skills take you?"; body "Tell PathFinder
 what you've worked with. It compares you with working developers and maps the tech careers you're closest to."
 "How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line).
-CTA "Build my profile"; note "Takes about a minute. Your answers stay on this phone."
+CTA "Build my profile"; note "Takes about a minute. Your answers are sent securely to work out your matches and aren't
+stored." (the profile goes to the model API over HTTPS, is used for the match and is discarded).
 
 ### 2. About you (Step 1 of 3)
 Header: back button, route-style progress (3 stops), "Step 1 of 3", title "Start with where you are now".
@@ -92,22 +93,28 @@ until chosen; "Continue" disabled until then.
 
 ### 3. Skills (Step 2 of 3)
 Title "What have you worked with?", body "Pick anything you've actually used, even in a class project."
-Search field (searches all categories). Segmented tabs Languages · Databases · Platforms · Frameworks with "n picked".
-Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”" + advice + "Clear search".
-Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" / "5 skills picked. Add more
-for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Option names = survey wording exactly.
+Search field (searches all categories by name, short label or alias, e.g. "js", "postgres", "k8s"). Segmented tabs
+Languages · Databases · Tools · Frameworks with "n picked". Tools holds platforms, build and package tools and game engines;
+Frameworks holds web frameworks and libraries (e.g. Pandas, React Native). Options come from the generated
+`assets/skill_catalog.json`, most used first. Each tab opens at its 20 most used options plus anything already picked, then
+a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest; a search shows its first 20 matches
+plus "Show all N matches". Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”"
++ advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
+"5 skills picked. Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
+every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
+the profile, Room and the API keep the exact survey wording ("Bash/Shell (all shells)").
 
 ### 4. Matching (Step 3 of 3)
 Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
 (Reading your profile / Comparing with developers / Ranking career families) – done = green check, current = ringed dot,
-waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 24,127 developer profiles" (the training set)
-(or "Demo model running on this phone"). Done → "See my matches".
+waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 120,450 developer profiles"
+(the training set; the number comes from the catalog's `train_rows`). Done → "See my matches".
 Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
 saved, so you won't need to fill it in again. Results from earlier runs still open offline." Buttons "Try again",
 "Open earlier results".
 
 ### 5. Matches
-"Your matches" + "Based on N skills, <education> and Y years of coding." (+ demo notice when demo model is on).
+"Your matches" + "Based on N skills, <education> and Y years of coding."
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
 "Python, SQL and PostgreSQL carry most of this match.", white "Explore this route" button) → other five families as stops
 (stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
