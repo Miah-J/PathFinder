@@ -70,6 +70,13 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
      * and not again when the screen is rebuilt (a rotation).
      */
     var rejectDue = false
+    /**
+     * Whether the phone had a connection when the last run failed. The error copy explains that attempt
+     * ([ke.ac.strathmore.pathfinder.ui.failureCopy]), so it is fixed when the run fails instead of following the
+     * connection afterwards.
+     */
+    var failedOnline = false
+        private set
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
@@ -149,7 +156,10 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         rejectDue = true
         matchJob = viewModelScope.launch {
             runner.replace(previous)
-            runner.run(profile).collect { matchState.value = it }
+            runner.run(profile).collect {
+                if (it is MatchState.Failed) failedOnline = getApplication<Application>().isOnline()
+                matchState.value = it
+            }
         }
     }
 

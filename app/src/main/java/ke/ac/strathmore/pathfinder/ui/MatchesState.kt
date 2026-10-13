@@ -135,16 +135,16 @@ fun lostFirstRun(restoredRun: Boolean, ui: MatchesUi, hasEarlierRun: Boolean): B
 
 /** What the error state says went wrong. */
 enum class FailureCopy {
-    /** The phone has no connection: "PathFinder couldn't connect", and that earlier results still open. */
+    /** The phone had no connection: "PathFinder couldn't connect", and that earlier results still open. */
     OFFLINE,
 
-    /** The phone is online but PathFinder's server could not be reached: nothing about the student's internet. */
+    /** The phone was online but PathFinder's server could not be reached: nothing about the student's internet. */
     SERVER
 }
 
 /**
- * The error copy for [ui]: a failed run blames the connection only when the phone has none ([online] false). A phone
- * that has a connection failed to reach the server (a lookup that failed after a network change, a timeout, a server
+ * The error copy for [ui]: a failed run blames the connection only when the phone had none as it failed ([online]
+ * false). A phone that had a connection failed to reach the server (a lookup that failed after a network change, a timeout, a server
  * error), and telling the student to check their internet would send them looking for a fault they don't have.
  * Null unless the run failed.
  */

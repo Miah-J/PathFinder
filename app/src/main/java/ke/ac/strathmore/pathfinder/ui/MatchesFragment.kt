@@ -159,7 +159,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
                     MatchesModel(
                         ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null,
-                        failure = failureCopy(ui, isOnline)
+                        failure = failureCopy(ui, online = vm.failedOnline)
                     )
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
                     .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
@@ -515,9 +515,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.loadingHeader.isVisible = false
         b.list.isVisible = false
         b.empty.isVisible = false
-        b.errorGroup.isVisible = true
-        // The connection is blamed only when the phone has none (failureCopy), and the text follows it while shown.
-        // Only a real change is set: the title is a live region, so setting it again would read it out again.
+        // The connection is blamed only when the phone had none as the run failed (failureCopy). The text is set
+        // before the group shows, and only when it changes: the title is a live region, read out on each change.
         val (title, body) = when (copy) {
             FailureCopy.OFFLINE -> R.string.error_title to R.string.error_body
             FailureCopy.SERVER -> R.string.error_server_title to R.string.error_server_body
@@ -526,6 +525,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             b.errorTitle.setText(title)
             b.errorBody.setText(body)
         }
+        b.errorGroup.isVisible = true
         b.btnOpenEarlier.isVisible = hasEarlier
         b.btnErrorBack.setOnClickListener { leaveError(hasEarlier) }
         if (vm.rejectDue) {

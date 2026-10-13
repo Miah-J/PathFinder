@@ -300,8 +300,8 @@ Error state: broken-route icon and copy that blames the connection only when the
 "PathFinder couldn’t connect", "New matches need an internet connection. Your profile is saved, so you won’t need to
 fill it in again. Results from earlier runs still open offline." Online (the server could not be reached): "PathFinder
 couldn’t reach its server", "This is usually brief, so try again in a moment. Your profile is saved, so you won’t need
-to fill it in again." The copy follows the connection while shown. Buttons "Try again" and, only when an earlier run
-exists, "Open earlier results". Back (button or system) goes to the earlier results, or to Skills on a first run.
+to fill it in again." The copy is chosen as the run fails and stays until the next try. Buttons "Try again" and, only
+when an earlier run exists, "Open earlier results". Back (button or system) goes to the earlier results, or to Skills on a first run.
 
 ### 5. Matches
 "Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
