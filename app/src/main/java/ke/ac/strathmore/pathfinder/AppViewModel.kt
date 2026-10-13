@@ -62,6 +62,11 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
      * and coming back to Matches later shows it straight away.
      */
     var revealDue = false
+    /**
+     * True from the start of a run until Matches has signalled that it failed, so the error buzzes once per failure
+     * and not again when the screen is rebuilt (a rotation).
+     */
+    var rejectDue = false
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
@@ -137,6 +142,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         val previous = matchJob
         val profile = draft.value
         revealDue = true
+        rejectDue = true
         matchJob = viewModelScope.launch {
             runner.replace(previous)
             runner.run(profile).collect { matchState.value = it }

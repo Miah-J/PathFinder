@@ -196,7 +196,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
             MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
             MatchesUi.Shown -> if (previous == MatchesUi.Shown) refreshResults(model) else showResults(model)
-            is MatchesUi.Failed -> showFailed(ui.hasEarlier, firstTime = previous !is MatchesUi.Failed)
+            is MatchesUi.Failed -> showFailed(ui.hasEarlier)
             MatchesUi.Empty -> showEmpty()
         }
         if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
@@ -471,7 +471,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     // ---- Failed and empty ----
 
-    private fun showFailed(hasEarlier: Boolean, firstTime: Boolean) {
+    private fun showFailed(hasEarlier: Boolean) {
         stopPulse()
         b.loadingHeader.animate().cancel()
         b.loadingHeader.isVisible = false
@@ -480,7 +480,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.errorGroup.isVisible = true
         b.btnOpenEarlier.isVisible = hasEarlier
         b.btnErrorBack.setOnClickListener { leaveError(hasEarlier) }
-        if (firstTime) b.root.feel(Feel.REJECT)
+        if (vm.rejectDue) {
+            vm.rejectDue = false
+            b.root.feel(Feel.REJECT)
+        }
     }
 
     /** Back from the error: to the earlier results if there are any, otherwise to Skills. */
