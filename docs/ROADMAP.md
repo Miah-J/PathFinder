@@ -50,6 +50,11 @@ recommender is gone. Remaining:
    (part of B9). Still to do before the **1 Nov freeze**: Matching as the loading state of Matches (B2), the Profile
    screen (B8), and B9's device matrix, motion comparison and freeze checks (version code and name). The phase C items
    wait until after the evaluation, so every participant sees the same build.
+   **Pending for the last step of B9 (not done, not dropped):** the checks that need a real phone, namely frame
+   smoothness measured with `gfxinfo`, how the haptics feel, and the snackbar on Android 9/10. The user's phone stays
+   off limits until every other task is finished; at that step the user is asked to connect it, and only these checks
+   run on it. The phone runs Android 15 or later, so the Android 9/10 check needs an API 28/29 emulator image (a
+   download the user approves).
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in

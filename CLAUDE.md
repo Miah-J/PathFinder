@@ -62,7 +62,9 @@ PathFinder/                 <- Android Studio project root (open this folder)
   describe the run that produced them, not answers edited since (draft and run profile are kept apart in
   `SavedStateHandle`). One `RouteDecoration` draws the Matches route, and Welcome draws six equal routes
   (`RouteMapView`). Still being finished before the 1 Nov freeze: Matching folded into Matches as its loading state,
-  the Profile screen, and the final device and freeze checks. `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
+  the Profile screen, and the final device and freeze checks; the checks that need a real phone (frame smoothness,
+  haptic feel, the Android 9/10 snackbar) wait for one last step, when the user is asked to connect their phone.
+  `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa
