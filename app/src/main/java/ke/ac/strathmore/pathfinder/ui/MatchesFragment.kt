@@ -118,7 +118,13 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         listTop = b.list.paddingTop
         // While loading, the list starts below the header floating over it, whatever height the header has.
         b.loadingHeader.addOnLayoutChangeListener { header, _, _, _, _, _, _, _, _ ->
-            if (header.isVisible && !revealing) _b?.list?.updatePadding(top = listTop + header.height)
+            val list = _b?.list ?: return@addOnLayoutChangeListener
+            val top = listTop + header.height
+            if (!header.isVisible || revealing || list.paddingTop == top) return@addOnLayoutChangeListener
+            list.updatePadding(top = top)
+            // A list keeps its rows where they were when its padding changes, which would leave "You" and the
+            // closest match under the header; start it again from the top.
+            list.scrollToPosition(0)
         }
 
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }
