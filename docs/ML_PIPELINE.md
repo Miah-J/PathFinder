@@ -180,7 +180,8 @@ The 2025 and 2024 surveys are each split 80/20, stratified on family (seed 42), 
 (checked by `ResponseId`). Usable rows: 2025 30,159; 2024 43,760; 2023 61,315. The all-questions matrix has 266
 features (152 are options 2025 asked). Variants B, C1 and C0.5 train on 120,450 rows; "older" means 2023 and 2024
 (2021 and 2022 for variant D). A fills a blank YearsCode with the 2025 median (14), exactly as `train.py` does, and
-reproduces the 4a row; the multi-year variants fill with the pooled median of their training years (12).
+reproduces the 4a row; the multi-year variants fill with the pooled median of their training years (12 for B, C1 and
+C0.5; 11 for D, which adds 2021 and 2022).
 
 | Variant | Train rows | 2025 test: Acc | Macro F1 | Top-3 | 2024 test: Acc | Macro F1 | Top-3 |
 |---|---|---|---|---|---|---|---|
