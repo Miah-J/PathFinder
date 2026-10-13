@@ -3,6 +3,7 @@ package ke.ac.strathmore.pathfinder.ui
 import android.view.View
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
 import androidx.fragment.app.Fragment
@@ -20,6 +21,8 @@ import ke.ac.strathmore.pathfinder.R
 private class RootPadding(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     var bars: Insets = Insets.NONE
     var bottomNav = 0
+    /** True while [followKeyboard] carries a footer with the sliding keyboard; the padding leaves the keyboard out. */
+    var keyboardMoving = false
 }
 
 private fun View.rootPadding(): RootPadding =
@@ -68,7 +71,7 @@ fun View.padForSystemBars(
             insets.getInsets(WindowInsetsCompat.Type.ime()),
             top,
             bottom,
-            ime
+            ime && !v.rootPadding().keyboardMoving
         )
         v.applyRootPadding()
         onInsets?.invoke(insets)
@@ -76,6 +79,67 @@ fun View.padForSystemBars(
     }
     // A new screen is attached after the window last handed out insets, so ask for them again.
     doOnAttach { ViewCompat.requestApplyInsets(it) }
+}
+
+/** True while the keyboard is sliding and [followKeyboard] is carrying this screen's footer with it. */
+val View.keyboardMoving: Boolean get() = rootPadding().keyboardMoving
+
+/** How far a footer laid out above the navigation bar must rise to sit on top of a keyboard [keyboard] tall. */
+internal fun keyboardLift(keyboard: Int, navigationBar: Int): Int = (keyboard - navigationBar).coerceAtLeast(0)
+
+/**
+ * Makes [footer] ride on top of the keyboard frame by frame as it opens or closes. Call it on a screen root padded with
+ * `ime = true`. Without it, Android hands the screen the keyboard's final height before the keyboard has moved, so the
+ * layout jumps in one frame. While the keyboard slides, the root's padding leaves it out and the footer is lifted by
+ * however much keyboard shows above the navigation bar. When it stops, the padding takes the keyboard back and the
+ * lift returns to zero in the same frame, so nothing moves. [onStart] says whether the keyboard is opening.
+ * Android 11 and later; on older phones the window resizes in one step, as before.
+ */
+fun View.followKeyboard(footer: View, onStart: (opening: Boolean) -> Unit) {
+    val root = this
+    val callback = object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+        private var keyboard: WindowInsetsAnimationCompat? = null
+
+        override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+            if (animation.typeMask and WindowInsetsCompat.Type.ime() == 0) return
+            keyboard = animation
+            root.rootPadding().keyboardMoving = true
+        }
+
+        override fun onStart(
+            animation: WindowInsetsAnimationCompat,
+            bounds: WindowInsetsAnimationCompat.BoundsCompat
+        ): WindowInsetsAnimationCompat.BoundsCompat {
+            if (animation == keyboard) {
+                // The window already reports where the keyboard will end up.
+                onStart(ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) == true)
+            }
+            return bounds
+        }
+
+        override fun onProgress(
+            insets: WindowInsetsCompat,
+            runningAnimations: List<WindowInsetsAnimationCompat>
+        ): WindowInsetsCompat {
+            if (keyboard == null) return insets
+            val lift = keyboardLift(
+                insets.getInsets(WindowInsetsCompat.Type.ime()).bottom,
+                insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            )
+            footer.translationY = -lift.toFloat()
+            return insets
+        }
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) {
+            if (animation != keyboard) return
+            keyboard = null
+            root.rootPadding().keyboardMoving = false
+            footer.translationY = 0f
+            // Apply the final padding now rather than on a later pass, so the footer does not drop for a frame.
+            ViewCompat.getRootWindowInsets(root)?.let { ViewCompat.dispatchApplyWindowInsets(root, it) }
+        }
+    }
+    ViewCompat.setWindowInsetsAnimationCallback(footer, callback)
 }
 
 /** How far below its place the bottom navigation sits: nothing while shown, its own height while hidden. */

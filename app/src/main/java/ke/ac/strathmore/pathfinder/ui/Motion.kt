@@ -2,12 +2,15 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.provider.Settings
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import ke.ac.strathmore.pathfinder.R
@@ -83,6 +86,16 @@ object Motion {
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
+    /** A skill chip's plus leaving as its check arrives. Quicker than [EXIT], so the swap reads as one change. */
+    const val MARK_EXIT = 100L
+    /** A pick leaving the tray. Faster than one arriving. */
+    const val PICK_EXIT = 150L
+    /** Neighbours closing the gap a removed pick leaves. */
+    const val CLOSE_GAP = 250L
+    /** Content swapped in place (a tab's chips, a hint) fades out this fast, then fades in over [EFFECT]. */
+    const val FADE_OUT = 90L
+    /** How far a control shrinks while a finger is on it ([PRESS] uses the same value for its StateListAnimator). */
+    const val PRESSED_SCALE = 0.97f
 
     val EMPHASIZED_DECELERATE = CubicBezier(0.05f, 0.7f, 0.1f, 1f)
     val EMPHASIZED_ACCELERATE = CubicBezier(0.3f, 0f, 0.8f, 0.15f)
@@ -112,16 +125,17 @@ internal fun shouldAnimate(enabled: Boolean): Boolean = enabled
 
 /** The springs running on one view, one per animated property. */
 private class SpringSet {
-    val byProperty = HashMap<DynamicAnimation.ViewProperty, SpringAnimation>()
+    val byProperty = HashMap<FloatPropertyCompat<View>, SpringAnimation>()
 }
 
 /**
  * Moves a view property to [target] with a spring. The view keeps one spring per property, so a second call mid-flight
  * redirects the same spring and keeps its speed instead of starting a new one. Pass [from] to restart from a given
  * value instead (a pop that starts small); it drops any spring still running. With motion off the value is set at once.
- * Do not also animate the same property with a StateListAnimator or ViewPropertyAnimator.
+ * Do not also animate the same property with a StateListAnimator or ViewPropertyAnimator. [property] is usually one of
+ * DynamicAnimation's (SCALE_X, TRANSLATION_X); a view can also pass its own, like the segment indicator's position.
  */
-fun View.springTo(property: DynamicAnimation.ViewProperty, target: Float, spring: Spring, from: Float? = null) {
+fun View.springTo(property: FloatPropertyCompat<View>, target: Float, spring: Spring, from: Float? = null) {
     val springs = getTag(R.id.pf_springs) as? SpringSet ?: SpringSet().also { setTag(R.id.pf_springs, it) }
     if (!shouldAnimate(context.motionEnabled())) {
         springs.byProperty[property]?.cancel()
@@ -135,6 +149,35 @@ fun View.springTo(property: DynamicAnimation.ViewProperty, target: Float, spring
     }
     animation.spring.setStiffness(spring.stiffness).setDampingRatio(spring.damping)
     animation.animateToFinalPosition(target)
+}
+
+/**
+ * Squeezes this view to [pressedScale] while a finger is down and springs it back on release, on one [Motion.SETTLE]
+ * spring per axis, so another spring on its scale hands over smoothly. Removes the style's press StateListAnimator,
+ * which would drive the same property. For views outside scrolling lists: inside one, a drag that starts on the view
+ * would squeeze it (SkillChip follows the pressed state instead).
+ */
+@SuppressLint("ClickableViewAccessibility")
+fun View.springOnPress(pressedScale: Float = Motion.PRESSED_SCALE) {
+    stateListAnimator = null
+    setOnTouchListener { v, event ->
+        val target = when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> pressedScale
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> 1f
+            else -> null
+        }
+        if (target != null) {
+            v.springTo(DynamicAnimation.SCALE_X, target, Motion.SETTLE)
+            v.springTo(DynamicAnimation.SCALE_Y, target, Motion.SETTLE)
+        }
+        false // the click still goes through
+    }
+}
+
+/** Sets [property] to [value] at once, stopping any spring [springTo] has running on it. */
+fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
+    (getTag(R.id.pf_springs) as? SpringSet)?.byProperty?.get(property)?.cancel()
+    property.setValue(this, value)
 }
 
 /**
@@ -155,6 +198,32 @@ fun TextView.countUp(to: Int, suffix: String = "%") {
     }
     setTag(R.id.pf_count_animator, counter)
     counter.start()
+}
+
+/**
+ * Swaps this text for [next] by fading the old text out and the new one in, so a hint or count changes in place
+ * instead of flicking. Calls during the fade keep only the latest text. A live region still announces the change.
+ * With [animate] false, motion off, or before the view is laid out, the text is set at once and any fade is dropped.
+ */
+fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true) {
+    val pending = getTag(R.id.pf_pending_text) as? CharSequence
+    if (pending == null && text.toString() == next.toString()) return
+    if (!animate || !shouldAnimate(context.motionEnabled()) || !isLaidOut) {
+        animate().cancel()
+        setTag(R.id.pf_pending_text, null)
+        alpha = 1f
+        text = next
+        return
+    }
+    if (pending != null && pending.toString() == next.toString()) return
+    setTag(R.id.pf_pending_text, next)
+    animate().alpha(0f).setStartDelay(0).setDuration(Motion.FADE_OUT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+        .withEndAction {
+            text = getTag(R.id.pf_pending_text) as? CharSequence ?: next
+            setTag(R.id.pf_pending_text, null)
+            animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start()
+        }
+        .start()
 }
 
 /** Start delay of the item at [index]: one [stagger] apart, but never later than the last staggered item. */
