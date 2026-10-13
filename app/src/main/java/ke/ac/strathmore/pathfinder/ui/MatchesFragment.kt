@@ -60,6 +60,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var shownStep = -1
     /** True while the route is drawing itself; data arriving meanwhile waits for the end. */
     private var revealing = false
+    /** True once the screen is going back to Skills: it draws nothing more on its way out. */
+    private var leaving = false
     private var familiesReached = 0
     private var trunk: ValueAnimator? = null
     private var pulse: ValueAnimator? = null
@@ -100,6 +102,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         shown = null
         shownStep = -1
         revealing = false
+        leaving = false
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
 
@@ -163,6 +166,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private fun render(ui: MatchesUi, isOnline: Boolean) {
         if (revealing) return // the reveal ends on the latest results, and the next change renders as usual
+        if (leaving) return
         val previous = shown
         shown = ui
         back.isEnabled = handlesBack(ui)
@@ -240,13 +244,19 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /** Cancel and system back while loading. */
     private fun cancel() {
+        if (leaving) return
+        val action = onCancel(hasEarlier = vm.results.value.isNotEmpty())
+        // Cancelling sets the state to Idle, which on a first run reads as "No matches yet". That run leaves for
+        // Skills, so the screen stops drawing first rather than show the empty state on its way out.
+        leaving = action == CancelAction.BACK_TO_SKILLS
         // A run that has started saving is kept: say so and let it finish into the reveal.
         if (!vm.cancelMatching()) {
+            leaving = false
             b.stepHeader.btnBack.isEnabled = false
             b.stepHeader.body.text = getString(R.string.matching_cancel_refused)
             return
         }
-        when (onCancel(hasEarlier = vm.results.value.isNotEmpty())) {
+        when (action) {
             // The state is Idle now, so the earlier results show; the snackbar says why.
             CancelAction.SHOW_EARLIER -> showSnackbar(R.string.matches_update_cancelled)
             CancelAction.BACK_TO_SKILLS -> backToSkills()
@@ -258,6 +268,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
      * backward as a back press would. The run cleared the stack, so the two screens are added again.
      */
     private fun backToSkills() {
+        leaving = true
         val nav = findNavController()
         if (requireContext().motionEnabled()) {
             exitTransition = MaterialSharedAxis(MaterialSharedAxis.X, false).setDuration(Motion.SCREEN)
@@ -433,6 +444,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /** Back from the error: to the earlier results if there are any, otherwise to Skills. */
     private fun leaveError(hasEarlier: Boolean) {
+        if (leaving) return
         if (hasEarlier) vm.resetMatchState() else backToSkills()
     }
 
