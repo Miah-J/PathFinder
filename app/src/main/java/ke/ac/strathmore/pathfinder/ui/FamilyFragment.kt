@@ -1,8 +1,10 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -81,18 +83,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         bindGaps(family)
         bindFeedback(label)
 
-        b.btnSave.setOnClickListener {
-            val wasSaved = vm.isSaved(label)
-            vm.toggleSave(label)
-            // The button squeezes in a little and springs back; the haptic says whether it was switched on or off.
-            if (b.btnSave.context.motionEnabled()) {
-                b.btnSave.scaleX = 0.92f
-                b.btnSave.scaleY = 0.92f
-            }
-            b.btnSave.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP)
-            b.btnSave.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP)
-            b.btnSave.feel(if (wasSaved) Feel.TOGGLE_OFF else Feel.TOGGLE_ON)
-        }
+        bindSaveButton(label)
         b.btnShare.setOnClickListener { share(family, score) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -100,6 +91,37 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
                 vm.saved.collect { list -> renderSave(list.any { it.label == label }) }
             }
         }
+    }
+
+    /**
+     * The Save button's scale has one driver, a spring. The press squeeze (springs down on touch, back on release) and
+     * the pop on click use the same spring, so they hand over smoothly. The style's press StateListAnimator would
+     * animate the same property and fight the pop, so it is removed here.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun bindSaveButton(label: String) {
+        val button = b.btnSave
+        button.stateListAnimator = null
+        button.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.springScale(PRESSED_SCALE)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.springScale(1f)
+            }
+            false // the click still goes through
+        }
+        button.setOnClickListener {
+            val wasSaved = vm.isSaved(label)
+            vm.toggleSave(label)
+            // A small squeeze that springs back, then the haptic that says whether it was switched on or off.
+            it.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = POP_FROM_SCALE)
+            it.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP, from = POP_FROM_SCALE)
+            it.feel(if (wasSaved) Feel.TOGGLE_OFF else Feel.TOGGLE_ON)
+        }
+    }
+
+    private fun View.springScale(target: Float) {
+        springTo(DynamicAnimation.SCALE_X, target, Motion.SETTLE)
+        springTo(DynamicAnimation.SCALE_Y, target, Motion.SETTLE)
     }
 
     private fun updateStatusBar(scrollY: Int) {
@@ -268,5 +290,9 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private companion object {
         /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
         const val ROLE_STOP_CENTER = 25
+        /** Save button scale while a finger is down. */
+        const val PRESSED_SCALE = 0.96f
+        /** Save button scale the pop starts from. */
+        const val POP_FROM_SCALE = 0.92f
     }
 }

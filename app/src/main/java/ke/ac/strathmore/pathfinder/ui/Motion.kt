@@ -117,10 +117,11 @@ private class SpringSet {
 
 /**
  * Moves a view property to [target] with a spring. The view keeps one spring per property, so a second call mid-flight
- * redirects the same spring and keeps its speed instead of starting a new one. With motion off the value is set at once.
+ * redirects the same spring and keeps its speed instead of starting a new one. Pass [from] to restart from a given
+ * value instead (a pop that starts small); it drops any spring still running. With motion off the value is set at once.
  * Do not also animate the same property with a StateListAnimator or ViewPropertyAnimator.
  */
-fun View.springTo(property: DynamicAnimation.ViewProperty, target: Float, spring: Spring) {
+fun View.springTo(property: DynamicAnimation.ViewProperty, target: Float, spring: Spring, from: Float? = null) {
     val springs = getTag(R.id.pf_springs) as? SpringSet ?: SpringSet().also { setTag(R.id.pf_springs, it) }
     if (!shouldAnimate(context.motionEnabled())) {
         springs.byProperty[property]?.cancel()
@@ -128,6 +129,10 @@ fun View.springTo(property: DynamicAnimation.ViewProperty, target: Float, spring
         return
     }
     val animation = springs.byProperty.getOrPut(property) { SpringAnimation(this, property).setSpring(SpringForce()) }
+    if (from != null) {
+        animation.cancel()
+        property.setValue(this, from)
+    }
     animation.spring.setStiffness(spring.stiffness).setDampingRatio(spring.damping)
     animation.animateToFinalPosition(target)
 }
