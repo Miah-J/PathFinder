@@ -41,6 +41,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var _b: FragmentProfileBinding? = null
     private val b get() = _b!!
     private var online = false
+    /** The study code was entered after the run on screen, so a run under the code is still to make. */
+    private var runBeforeStudy = false
     private var joinDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +73,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    combine(vm.draft, vm.draftChanged, vm.runProfile) { draft, _, _ -> draft }.collect {
+                    combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, code, runs ->
+                        // Runs record the code they were made under; the newest run is the one on screen.
+                        runBeforeStudy = code != null && runs.firstOrNull()?.participantCode != code
+                        draft
+                    }.collect {
                         renderAnswers(it)
                         renderUpdate()
                     }
@@ -110,7 +116,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     private fun renderUpdate() {
         val binding = _b ?: return
-        val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online)
+        val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online, runBeforeStudy)
         binding.btnUpdate.isEnabled = reason == null
         binding.updateReason.isVisible = reason != null
         val text = when (reason) {
@@ -200,17 +206,19 @@ internal enum class UpdateBlocker { NEED_ANSWERS, NEED_SKILLS, UP_TO_DATE, OFFLI
 
 /**
  * Why "Update my matches" can't run yet, or null when it can. It runs only when there is something new to match and a
- * connection to match it with; the most fixable reason comes first.
+ * connection to match it with; the most fixable reason comes first. Answers that haven't changed still count as new
+ * when the study code was entered after the run on screen ([runBeforeStudy]), so a participant can make a coded run.
  */
 internal fun updateBlocker(
     draft: Profile,
     hasRun: Boolean,
     changed: Boolean,
-    online: Boolean
+    online: Boolean,
+    runBeforeStudy: Boolean = false
 ): UpdateBlocker? = when {
     draft.educationId == null || draft.years == null -> UpdateBlocker.NEED_ANSWERS
     draft.skills.size < MIN_SKILLS -> UpdateBlocker.NEED_SKILLS
-    hasRun && !changed -> UpdateBlocker.UP_TO_DATE
+    hasRun && !changed && !runBeforeStudy -> UpdateBlocker.UP_TO_DATE
     !online -> UpdateBlocker.OFFLINE
     else -> null
 }

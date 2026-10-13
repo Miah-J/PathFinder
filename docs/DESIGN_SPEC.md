@@ -175,7 +175,9 @@ editing mode. The answers shown are the draft, so a change shows here at once an
 "Update my matches" (primary) runs when the answers differ from the ones behind the matches on screen and the phone is
 online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your education and years of
 coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches already use these
-answers", "Available again when you're online".
+answers", "Available again when you're online". After a student joins the study, Update stays available until a
+run carries their code (runs record the code they were made under), so someone who already has matches can make a
+coded run without changing an answer.
 
 **Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on Profile:
 `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.

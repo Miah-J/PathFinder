@@ -50,6 +50,15 @@ class ProfileUpdateTest {
     }
 
     @Test
+    fun aRunFromBeforeJoiningTheStudyCanBeRedoneUnchanged() {
+        assertNull(updateBlocker(complete, hasRun = true, changed = false, online = true, runBeforeStudy = true))
+        assertEquals(
+            UpdateBlocker.OFFLINE,
+            updateBlocker(complete, hasRun = true, changed = false, online = false, runBeforeStudy = true)
+        )
+    }
+
+    @Test
     fun theSkillMinimumIsTheSharedOne() {
         val justEnough = complete.copy(skills = (1..MIN_SKILLS).map { "S$it" }.toSet())
         assertNull(updateBlocker(justEnough, hasRun = true, changed = true, online = true))
