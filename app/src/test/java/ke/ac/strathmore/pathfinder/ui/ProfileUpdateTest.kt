@@ -3,7 +3,9 @@ package ke.ac.strathmore.pathfinder.ui
 import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.Profile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProfileUpdateTest {
@@ -64,6 +66,28 @@ class ProfileUpdateTest {
         assertNull(updateBlocker(justEnough, hasRun = true, changed = true, online = true))
         val oneShort = complete.copy(skills = (1 until MIN_SKILLS).map { "S$it" }.toSet())
         assertEquals(UpdateBlocker.NEED_SKILLS, updateBlocker(oneShort, hasRun = true, changed = true, online = true))
+    }
+
+    @Test
+    fun noStudyCodeMeansNoStudyRunIsOwed() {
+        assertFalse(runPredatesStudy(studyCode = null, latestRunCode = null))
+        // Stopped sharing after a coded run: nothing more is owed.
+        assertFalse(runPredatesStudy(studyCode = null, latestRunCode = "P07"))
+    }
+
+    @Test
+    fun joiningAfterTheRunOnScreenOwesACodedRun() {
+        assertTrue(runPredatesStudy(studyCode = "P07", latestRunCode = null))
+    }
+
+    @Test
+    fun aRunUnderTheCurrentCodeOwesNothing() {
+        assertFalse(runPredatesStudy(studyCode = "P07", latestRunCode = "P07"))
+    }
+
+    @Test
+    fun aRunUnderAnotherCodeOwesARunUnderTheNewOne() {
+        assertTrue(runPredatesStudy(studyCode = "P08", latestRunCode = "P07"))
     }
 
     @Test

@@ -74,8 +74,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, code, runs ->
-                        // Runs record the code they were made under; the newest run is the one on screen.
-                        runBeforeStudy = code != null && runs.firstOrNull()?.participantCode != code
+                        // The newest run is the one on screen.
+                        runBeforeStudy = runPredatesStudy(code, runs.firstOrNull()?.participantCode)
                         draft
                     }.collect {
                         renderAnswers(it)
@@ -200,6 +200,14 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         const val MAX_CHIPS = 12
     }
 }
+
+/**
+ * True when the student entered study code [studyCode] after the run on screen was made, so a run under the code is
+ * still owed. Runs record the code they were made under ([latestRunCode], null for none); [studyCode] is null when the
+ * student isn't taking part, including after they stop sharing.
+ */
+internal fun runPredatesStudy(studyCode: String?, latestRunCode: String?): Boolean =
+    studyCode != null && latestRunCode != studyCode
 
 /** Why "Update my matches" can't run yet; Profile shows one line for it. */
 internal enum class UpdateBlocker { NEED_ANSWERS, NEED_SKILLS, UP_TO_DATE, OFFLINE }
