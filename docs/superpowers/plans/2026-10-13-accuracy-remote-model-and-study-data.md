@@ -151,9 +151,9 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ### D4. Privacy
 - **Matching:** the profile (skills, education level, years) goes to the API over HTTPS. It is used and discarded.
   The API never stores or logs request bodies, and App Service HTTP logging stays off.
-- **Study data:** only students who enter a study code (`P01`–`P999`, handed out at the session) have their runs and
-  feedback stored, under that code, in the Postgres database in South Africa North. No names or contact details are
-  ever sent.
+- **Study data:** only students who enter a study code (`P00`–`P99`, handed out at the session; `P00` is the test
+  code) have their runs and feedback stored, under that code, in the Postgres database in South Africa North. No names
+  or contact details are ever sent.
 - **Copy change:** the Welcome note "Your answers stay on this phone" is no longer true. It becomes "Takes about a
   minute. Your answers are sent securely to work out your matches and aren't stored."
 - **Consent and ethics:** the consent form must say where the data goes and how to withdraw. Khillon checks it with
@@ -162,7 +162,7 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ### D5. Repository and the other Claude session (done 13 Oct)
 - **Repository:** private `https://github.com/Miah-J/PathFinder`.
   - `main` is the handoff as received.
-  - `ui-polish` holds the other session's UI work plus this session's ML commit `0fadf12`.
+  - `ui-polish` holds the other session's UI work plus this session's ML commit `206852e`.
   - Both are pushed with upstream tracking.
 - **Rules agreed with the other session:**
   - Nobody switches branches in `D:\Projects\PathFinder`.
@@ -247,7 +247,7 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ---
 
 ### Task 0: Repository and worktree
-- [x] **Done 13 Oct:** this session's ML work was committed as `0fadf12`. The private repo `Miah-J/PathFinder` was
+- [x] **Done 13 Oct:** this session's ML work was committed as `206852e`. The private repo `Miah-J/PathFinder` was
   created and `main` and `ui-polish` were pushed. The other session confirmed the rules in D5.
 - [ ] **Step 1:** Create the worktree `D:\Projects\PathFinder-worktrees\model-integration` on new branch
   `model-integration` from `origin/ui-polish` (superpowers:using-git-worktrees). Copy `local.properties` into it, then
@@ -466,7 +466,7 @@ POST /study/sync   header X-PathFinder-Key: <STUDY_API_KEY>
 200 → { "accepted_runs": ["uuid"], "accepted_feedback": ["uuid"] }
 ```
 Validation (422 if it fails):
-- the code must match `^P\d{2,3}$`;
+- the code must match `^P\d{2}$` (`P00` to `P99`: the `participant_code` column is `VARCHAR(3)`);
 - `career` must be one of the classes;
 - at most 300 skills;
 - strings at most 200 characters;
@@ -495,7 +495,7 @@ database comes from `DATABASE_URL` (default `sqlite:///study.db`) and the key fr
   Prefer **South Africa North**, then the closest allowed region.
 - [ ] **Step 2:** Provision with the Azure CLI, all in one resource group `pathfinder-rg`:
   - App Service plan B1 Linux and a Python 3.12 web app, with Always On, HTTPS only and HTTP logging off.
-  - Startup command: `gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app`.
+  - Startup command: `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app`.
   - App settings: `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, `PATHFINDER_MODEL=models/pathfinder_model.joblib`,
     `DATABASE_URL` and `STUDY_API_KEY`.
   - PostgreSQL Flexible Server B1MS with the free offer applied, 32 GB, firewall "allow Azure services", database
@@ -548,7 +548,7 @@ The Gradle changes are:
 - `STUDY_API_KEY` read from `local.properties` `pathfinder.studyKey`, empty if absent and never committed.
 
 **Interfaces:**
-- `StudyPrefs(context)`, with `var participantCode: String?` and `CODE_PATTERN = Regex("^P\\d{2,3}$")`.
+- `StudyPrefs(context)`, with `var participantCode: String?` and `CODE_PATTERN = Regex("^P\\d{2}$")`.
 - `StudyApi`, a Retrofit interface following the C1 contract on the same base URL.
 - `StudySync(dao: PathFinderDao, api: StudyApi, key: String)`, with `suspend fun syncPending(code: String): Boolean`.
 - `SyncWorker : CoroutineWorker`, with `companion object { fun enqueue(context: Context) }`. It uses unique work

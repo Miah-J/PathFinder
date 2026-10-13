@@ -18,6 +18,7 @@ import ke.ac.strathmore.pathfinder.AppViewModel.MatchState
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchingBinding
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 class MatchingFragment : Fragment(R.layout.fragment_matching) {
 
@@ -32,8 +33,9 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
 
         if (vm.matchState.value == MatchState.Idle) vm.runMatching()
 
-        b.footnote.text = if (vm.repo.usingDemoModel) "Demo model running on this phone"
-        else "Compared against 24,127 developer profiles"
+        b.footnote.text = getString(
+            R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+        )
 
         b.btnCancel.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }
         b.btnErrorBack.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }

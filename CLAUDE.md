@@ -36,7 +36,7 @@ PathFinder/                 <- Android Studio project root (open this folder)
   XML views + ViewBinding, Navigation Component (single activity, fragments), RecyclerView, Room (KSP), Retrofit + Gson,
   coroutines/StateFlow. One shared `AppViewModel` via `activityViewModels()`.
   This matches the ICS 3102 labs (RecyclerView wk5, Navigation, Retrofit wk11, Room wk12) — **do not switch to Compose**.
-- **ML:** Python, pandas, scikit-learn (HistGradientBoostingClassifier), joblib, FastAPI + uvicorn.
+- **ML:** Python 3.12, pandas, scikit-learn 1.9.1 (pinned; HistGradientBoostingClassifier), joblib, FastAPI + uvicorn.
 - Package: `ke.ac.strathmore.pathfinder`. App code in `app/src/main/java/ke/ac/strathmore/pathfinder/{data,ui}`.
 - Design tokens in `res/values/{colors,styles,themes}.xml`, dark values in `res/values-night/`. Never hardcode new
   colours; add tokens. Use `pf_primary` only for fills behind white content (`pf_on_primary*`); text, icons and route
@@ -55,23 +55,37 @@ PathFinder/                 <- Android Studio project root (open this folder)
   Verified on an emulator at 100% and 130% text size, and with animations turned off.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
-- App runs on a **demo recommender** (`BuildConfig.USE_DEMO_MODEL = true`, in `app/build.gradle.kts`).
-  The real model is served by `ml/serve.py`. Set the flag to `false` to call it.
-- **Model trained (13 Oct)** with `ml/train.py` on the official survey file: HGB + sqrt weights, 73.0% accuracy,
-  0.496 macro F1, 93.7% top-3 vs 68.9% baseline (ML_PIPELINE §4a). `ml/.venv` (Python 3.12), the CSV and
-  `pathfinder_model.joblib` are local and gitignored – rebuild them with `ml/README.md`. `serve.py` checked over HTTP.
+- The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa
+  North) by default. `pathfinder.apiBaseUrl` in `local.properties` points a build at a local server instead. The demo
+  recommender is removed: new matches need a connection, earlier results open offline from Room. Hosting, redeploys and
+  costs: `ml/README.md` ("Azure deploy").
+- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Saved has later
+  runs and "does this match feel right?" answers queued in Room and sent in the background (WorkManager) to
+  `POST /study/sync`, stored in Azure PostgreSQL. Only builds made with `pathfinder.studyKey` in `local.properties` show
+  it. Contract: ML_PIPELINE §7. Session checklist: README ("Running a study session").
+- **Model trained (13 Oct)** with `ml/train.py` on the official 2025, 2024 and 2023 surveys, every technology question
+  any of them asked: HGB + sqrt weights, version `2026-10-13-hgb-sqrt-2023-25-allq`. Scored on two held-out sets, each
+  with its own majority baseline: 2025 rows 72.6% accuracy, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 rows 78.3%,
+  0.615, 97.4% vs 72.1% (ML_PIPELINE §4d–4e). The artefact `ml/models/pathfinder_model.joblib` (1.8 MB) is committed;
+  `ml/.venv` (Python 3.12) and the survey CSVs are local and gitignored – rebuild them with `ml/README.md`.
+  `ml/serve.py` (API v2, ML_PIPELINE §7) serves this bundle: `GET /health` and `POST /recommend`.
   For Deliverable 2, Suraj still mirrors the steps in his own notebook in `SemProject_MLEngine` and must get the same
-  numbers. §4c exploratory figures are history only; §4b has the robustness checks (`ml/check_model.py`).
+  numbers. §4c exploratory figures are history only; §4e has the robustness checks (`ml/check_model.py`).
 
 ## Non-negotiable decisions (don't change without asking)
-1. Dataset: **Stack Overflow Annual Developer Survey 2025**, official file (`survey_results_public.csv`, 49,191 × 172;
-   the Kaggle copy used for D1 is 49,123 × 170), target **DevType** grouped into **6 career families**: Web Developer,
-   Data/AI, DevOps/Cloud, Systems/Embedded, Mobile Developer, Game/Graphics. 30,159 usable rows. Architect, QA/test,
-   security, DBA, "AI apps or physical AI" and applied scientist are excluded (see ML doc §5 for why).
+1. Dataset: **Stack Overflow Annual Developer Survey 2025 plus the 2024 and 2023 surveys** (widened from 2025 only on
+   13 Oct 2026, with the accuracy plan), official files from the `StackExchange/Survey` archive (2025
+   `survey_results_public.csv`, 49,191 × 172; `survey_2024.csv`; `survey_2023.csv`; the Kaggle copy used for D1 is
+   49,123 × 170). Target **DevType** grouped into **6 career families**: Web Developer, Data/AI, DevOps/Cloud,
+   Systems/Embedded, Mobile Developer, Game/Graphics. 30,159 usable rows in 2025, 135,234 across the three years.
+   The model learns from every technology question any of those years asked; a question a year did not ask is missing,
+   not "no". Architect, QA/test, security, DBA, "AI apps or physical AI" (2024: "Developer, AI") and applied scientist
+   are excluded (see ML doc §5 for why). 2021–22 were tested and not adopted; 2026 is never trained on (ML doc §4d, §3b).
 2. Model: **HistGradientBoostingClassifier with square-root dampened class weights.** Report **top-3 accuracy**
    as the headline plus accuracy, macro F1, majority baseline, and accuracy by experience band.
-3. App inputs = model features: languages, databases, platforms, web frameworks (survey option names, exact strings),
-   education level, years coding. Do not add inputs the model has no column for.
+3. App inputs = model features: languages, databases, platforms (including tools and game engines), web frameworks and
+   libraries (survey option names, exact strings), education level, years coding. Do not add inputs the model has no
+   column for.
 4. Career family labels returned by the API must equal the `label` values in `app/src/main/assets/careers.json`.
 5. Offline: results, saved families, run history and feedback live in Room.
 6. Population: students, recent graduates and working developers in tech (Kenya). Model is weakest for low-experience
@@ -86,8 +100,16 @@ PathFinder/                 <- Android Studio project root (open this folder)
 # ML (from ml/)
 python -m venv .venv && .venv/Scripts/activate      # Windows; use source .venv/bin/activate on macOS/Linux
 pip install -r requirements.txt
-python train.py --csv path/to/survey_results_public.csv --out pathfinder_model.joblib
-uvicorn serve:app --host 0.0.0.0 --port 8000        # emulator reaches it at http://10.0.2.2:8000/
+python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \
+    --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq   # writes models/pathfinder_model.joblib
+python check_model.py                               # audits the saved model on both test sets
+# After a retrain (ml/README.md, step 3): regenerate the app's files, update the pins, test, commit
+python export_catalog.py --model models/pathfinder_model.joblib --app ../app   # skill_catalog.json, common_skills
+python onet_demand.py --onet "onet/Software Skills.txt" --app ../app           # in_demand, if O*NET is downloaded
+#   then set the version and train-row pins in tests/test_api.py, run pytest, commit, and rebuild the APK if
+#   skill_catalog.json changed (a new version always changes it)
+python -m pytest                                    # unit tests
+uvicorn serve:app --host 0.0.0.0 --port 8000        # local dev only: set pathfinder.apiBaseUrl=http://10.0.2.2:8000/
 ```
 
 ## Academic integrity

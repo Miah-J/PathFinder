@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
 }
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+// Retrofit needs the base URL to end with "/".
+val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "https://pathfinder-api-ke.azurewebsites.net/").trim().trimEnd('/') + "/"
+// The key the study server expects in X-PathFinder-Key. Only participant builds set it; it is never committed.
+val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").trim()
+    .replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
@@ -14,13 +26,15 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // 10.0.2.2 is your computer when running in the Android emulator.
-        // On a real phone, use your laptop's Wi-Fi IP, e.g. "http://192.168.1.20:8000/".
-        buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8000/\"")
-        // true = use the built-in demo recommender (no backend needed).
-        // Set to false once the FastAPI /recommend endpoint is running.
-        buildConfigField("boolean", "USE_DEMO_MODEL", "true")
+        // Where the model API runs. Without `pathfinder.apiBaseUrl` in local.properties (not committed) the app calls
+        // the API on Azure. For local development set it to http://10.0.2.2:8000/ (your computer, seen from the
+        // Android emulator) or to a laptop's Wi-Fi IP for a real phone, and run `uvicorn serve:app` from ml/.
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it the
+        // Saved screen has no study section and nothing is ever synced.
+        buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
     }
 
     buildTypes {
@@ -40,6 +54,15 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    sourceSets {
+        // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
+        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
+    }
+}
+
+ksp {
+    // Room writes one JSON per database version here; MigrationTest reads them.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -60,8 +83,20 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
+    // WorkManager (sends study participants' runs and feedback once the phone is online)
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.google.code.gson:gson:2.11.0")
+
+    // JVM tests (skill catalog, API client). mockwebserver 3.14.9 matches the OkHttp that Retrofit 2.11 uses.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver:3.14.9")
+
+    // Instrumented tests (Room migrations)
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

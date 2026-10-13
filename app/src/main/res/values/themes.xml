@@ -33,12 +33,43 @@
         <item name="materialButtonStyle">@style/Widget.PF.Button</item>
         <item name="bottomNavigationStyle">@style/Widget.PF.BottomNav</item>
         <item name="textInputStyle">@style/Widget.PF.TextField</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.PF.AlertDialog</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/pf_light_bars</item>
     </style>
 
     <style name="Theme.PathFinder" parent="Base.Theme.PathFinder" />
+
+    <!-- Dialogs (one theme for light and dark: every colour is a role token with a values-night value).
+         The surface is pf_surface, not Material's tinted container. Actions are accent text: the default colorPrimary
+         text is 2.7:1 on the dark surface. colorPrimary is accent here too, because in a dialog it only draws
+         lines and text (cursor, selection handles), never a fill. -->
+    <style name="ThemeOverlay.PF.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">@color/pf_surface</item>
+        <!-- No elevation tint: it would wash the surface with primary -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorPrimary">@color/pf_accent</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.PF.Button.Text.Dialog</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.PF.Button.Text.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.PF.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.PF.Body.Text</item>
+    </style>
+    <!-- Font set on the style itself, as PF.Title does: the theme's DM Sans would win over a text appearance -->
+    <style name="MaterialAlertDialog.PF.Title.Text" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/TextAppearance.PF.DialogTitle</item>
+        <item name="android:fontFamily">@font/space_grotesk_bold</item>
+        <item name="fontFamily">@font/space_grotesk_bold</item>
+        <item name="android:textColor">@color/pf_ink</item>
+        <item name="android:letterSpacing">-0.015</item>
+        <item name="android:breakStrategy">balanced</item>
+    </style>
+    <style name="MaterialAlertDialog.PF.Body.Text" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textAppearance">@style/TextAppearance.PF.Body</item>
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="android:textColor">@color/pf_muted</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+    </style>
 
     <style name="Widget.PF.BottomNav" parent="Widget.Material3.BottomNavigationView">
         <item name="backgroundTint">@color/pf_surface</item>

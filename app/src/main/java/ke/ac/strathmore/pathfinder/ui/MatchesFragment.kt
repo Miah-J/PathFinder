@@ -29,7 +29,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentMatchesBinding.bind(view)
-        val adapter = MatchesAdapter(vm.repo.catalog) { label ->
+        val adapter = MatchesAdapter(vm.repo.catalog, vm.repo.skillCatalog) { label ->
             findNavController().navigate(R.id.toFamily, bundleOf("family" to label))
         }
         b.list.layoutManager = LinearLayoutManager(requireContext())
@@ -42,7 +42,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                     val p = vm.profile()
                     val edu = SkillCatalog.educationById(p.educationId)?.label?.lowercase() ?: "your education"
                     val subtitle = "Based on ${p.skills.size} skills, $edu and ${p.years} ${yearsLabel(p.years)} of coding."
-                    adapter.submit(results, p.skills, subtitle, vm.repo.usingDemoModel)
+                    adapter.submit(results, p.skills, subtitle)
                     b.empty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                     b.list.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
 

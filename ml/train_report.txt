@@ -1,6 +1,6 @@
-Loaded 49,191 rows x 172 columns   sha256 2d1f65308877282edfb4470520eabbc08cb499118432a3dcec6a66c086aa2baa
 
-DevType values NOT used (review this list):
+2025: survey_results_public.csv  49,191 rows x 172 columns  sha256 2d1f65308877282edfb4470520eabbc08cb499118432a3dcec6a66c086aa2baa
+DevType answers NOT used in 2025 (review this list):
 DevType
 <blank>                                       5511
 Student                                       3008
@@ -22,55 +22,153 @@ Database administrator or engineer             175
 UX, Research Ops or UI design professional     115
 Financial analyst or engineer                   94
 
-Usable rows: 30,159
-family
-Web Developer       20778
-Systems/Embedded     3193
-Data/AI              2372
-DevOps/Cloud         1974
-Mobile Developer     1391
-Game/Graphics         451
+2024: survey_2024.csv  65,437 rows x 114 columns  sha256 7f2c2dbf6989d00b80a7351de4bb3af4b52b21cc52d5c947891bbc4f4e5cbe49
+DevType answers NOT used in 2024 (review this list):
+DevType
+<blank>                                 5992
+Student                                 5102
+Other (please specify):                 2458
+Engineering manager                     1275
+Academic researcher                     1238
+Research & Development role              943
+Senior Executive (C-Suite, VP, etc.)     837
+Developer, AI                            543
+Developer, QA or test                    525
+Project manager                          418
+Security professional                    356
+Educator                                 355
+Scientist                                332
+Product manager                          290
+Blockchain                               235
+Developer Experience                     224
+Designer                                 182
+Database administrator                   171
+Developer Advocate                       105
+Marketing or sales professional           96
 
-Features: 152
-Train rows: 24,127   Test rows: 6,032
+2023: survey_2023.csv  89,184 rows x 84 columns  sha256 828874a3cf0fa1bbb4c3da6a87e5822b8563bbc04b21f9869479480dbcff410c
+DevType answers NOT used in 2023 (review this list):
+DevType
+<blank>                                 12312
+Other (please specify):                  3080
+Engineering manager                      2033
+Student                                  1996
+Academic researcher                      1354
+Research & Development role              1353
+Senior Executive (C-Suite, VP, etc.)     1332
+Project manager                           589
+Developer, QA or test                     586
+Security professional                     474
+Product manager                           446
+Educator                                  415
+Scientist                                 351
+Developer Experience                      326
+Blockchain                                323
+Designer                                  281
+Database administrator                    257
+Developer Advocate                        212
+Marketing or sales professional           149
 
+Usable rows (a role that maps to one of the six families):
+  2025: 30,159  {'Web Developer': 20778, 'Systems/Embedded': 3193, 'Data/AI': 2372, 'DevOps/Cloud': 1974, 'Mobile Developer': 1391, 'Game/Graphics': 451}
+  2024: 43,760  {'Web Developer': 31537, 'Systems/Embedded': 4316, 'Data/AI': 2665, 'DevOps/Cloud': 2515, 'Mobile Developer': 2021, 'Game/Graphics': 706}
+  2023: 61,315  {'Web Developer': 44551, 'Systems/Embedded': 6035, 'Data/AI': 3673, 'DevOps/Cloud': 3593, 'Mobile Developer': 2597, 'Game/Graphics': 866}
+
+A blank YearsCode takes the median of the training rows: 12 (median of all rows: 12)
+
+Features: 266   Train rows: 120,450   Test rows: 6,032 (2025), 8,752 (2024)
+Trained HistGradientBoosting: 78 boosting rounds x 6 classes
+
+=== 2025 test set: 6,032 held-out rows ===
 Majority baseline (Web Developer): 0.689   Random guess: 0.167
+HistGradientBoosting (sqrt weights)    acc 0.726  macroF1 0.499  top3 0.937  top5 0.993
 
-Logistic Regression                    acc 0.744  macroF1 0.443  top3 0.939  top5 0.994
-Random Forest                          acc 0.743  macroF1 0.370  top3 0.938  top5 0.994
-HistGradientBoosting (no weights)      acc 0.752  macroF1 0.450  top3 0.942  top5 0.994
-HistGradientBoosting (inverse weights) acc 0.511  macroF1 0.382  top3 0.853  top5 0.982
-HistGradientBoosting (sqrt weights) *  acc 0.730  macroF1 0.496  top3 0.937  top5 0.993
-
-Per-class report (chosen model):
+Per-class report:
                   precision    recall  f1-score   support
 
-         Data/AI      0.504     0.420     0.458       474
-    DevOps/Cloud      0.467     0.319     0.379       395
-   Game/Graphics      0.288     0.211     0.244        90
-Mobile Developer      0.683     0.504     0.580       278
-Systems/Embedded      0.484     0.466     0.475       639
-   Web Developer      0.808     0.871     0.839      4156
+         Data/AI      0.469     0.447     0.458       474
+    DevOps/Cloud      0.444     0.342     0.386       395
+   Game/Graphics      0.266     0.278     0.272        90
+Mobile Developer      0.635     0.525     0.575       278
+Systems/Embedded      0.523     0.427     0.470       639
+   Web Developer      0.810     0.863     0.836      4156
 
-        accuracy                          0.730      6032
-       macro avg      0.539     0.465     0.496      6032
-    weighted avg      0.714     0.730     0.719      6032
+        accuracy                          0.726      6032
+       macro avg      0.524     0.480     0.499      6032
+    weighted avg      0.713     0.726     0.717      6032
 
 Confusion matrix (rows = true, cols = predicted):
                   Data/AI  DevOps/Cloud  Game/Graphics  Mobile Developer  Systems/Embedded  Web Developer
-Data/AI               199            19              0                 1                35            220
-DevOps/Cloud           33           126              7                 3                23            203
-Game/Graphics           2             1             19                 3                23             42
-Mobile Developer        5             2              4               140                 9            118
-Systems/Embedded       28            14             16                 7               298            276
-Web Developer         128           108             20                51               228           3621
+Data/AI               212            11              1                 5                29            216
+DevOps/Cloud           32           135              6                 6                21            195
+Game/Graphics           1             2             25                 2                18             42
+Mobile Developer        4             2              2               146                 9            115
+Systems/Embedded       38            19             29                 6               273            274
+Web Developer         165           135             31                65               172           3588
 
 By years coding:
-    0-2 yrs  n=  117  acc 0.564  top3 0.872  baseline 0.538
-    3-5 yrs  n=  658  acc 0.751  top3 0.938  baseline 0.713
-   6-10 yrs  n= 1523  acc 0.752  top3 0.931  baseline 0.698
-    11+ yrs  n= 3734  acc 0.723  top3 0.941  baseline 0.686
+    0-2 yrs  n=  117  acc 0.590  top3 0.872  baseline 0.538
+    3-5 yrs  n=  658  acc 0.726  top3 0.936  baseline 0.713
+   6-10 yrs  n= 1523  acc 0.750  top3 0.932  baseline 0.698
+    11+ yrs  n= 3734  acc 0.720  top3 0.942  baseline 0.686
 
-Kenya test respondents: {'n': 20, 'accuracy': 0.9, 'top3': 0.9, 'baseline': 0.75}
+Kenya test respondents: {'n': 20, 'accuracy': 0.85, 'top3': 1.0, 'baseline': 0.75}
 
-Saved pathfinder_model.joblib and metrics.json
+=== 2024 test set: 8,752 held-out rows ===
+Majority baseline (Web Developer): 0.721   Random guess: 0.167
+HistGradientBoosting (sqrt weights)    acc 0.783  macroF1 0.615  top3 0.974  top5 0.998
+
+Per-class report:
+                  precision    recall  f1-score   support
+
+         Data/AI      0.588     0.689     0.634       533
+    DevOps/Cloud      0.458     0.435     0.446       503
+   Game/Graphics      0.462     0.596     0.520       141
+Mobile Developer      0.629     0.738     0.679       404
+Systems/Embedded      0.525     0.556     0.540       863
+   Web Developer      0.889     0.857     0.872      6308
+
+        accuracy                          0.783      8752
+       macro avg      0.592     0.645     0.615      8752
+    weighted avg      0.791     0.783     0.786      8752
+
+Confusion matrix (rows = true, cols = predicted):
+                  Data/AI  DevOps/Cloud  Game/Graphics  Mobile Developer  Systems/Embedded  Web Developer
+Data/AI               367            20              5                 4                31            106
+DevOps/Cloud           38           219              7                 7                34            198
+Game/Graphics           4             3             84                 4                19             27
+Mobile Developer        4             6              2               298                13             81
+Systems/Embedded       31            31             31                26               480            264
+Web Developer         180           199             53               135               338           5403
+
+By years coding:
+    0-2 yrs  n=  277  acc 0.809  top3 0.968  baseline 0.729
+    3-5 yrs  n= 1232  acc 0.800  top3 0.967  baseline 0.744
+   6-10 yrs  n= 2554  acc 0.789  top3 0.976  baseline 0.717
+    11+ yrs  n= 4689  acc 0.773  top3 0.975  baseline 0.716
+
+Kenya test respondents: {'n': 32, 'accuracy': 0.625, 'top3': 0.9062, 'baseline': 0.6562}
+
+=== Model comparison: the same 120,450 training rows and test sets as the shipped model ===
+Class weights: none = 1, inverse = n / (k * class count), sqrt = its square root; every older-year row is x1 on top.
+Logistic Regression imputes a missing answer as 0 inside a Pipeline; Random Forest and HGB take missing values as they are.
+
+2025 test set: 6,032 rows, majority baseline (Web Developer) 0.689
+  Model                                       acc  macroF1   top3   top5
+  Logistic Regression                       0.748    0.422  0.938  0.994
+  Random Forest (300 trees)                 0.744    0.369  0.940  0.994
+  HGB, no weights                           0.754    0.446  0.944  0.994
+  HGB, inverse-frequency weights            0.473    0.365  0.775  0.980
+  HGB, sqrt-dampened weights (shipped)      0.726    0.499  0.937  0.993
+
+2024 test set: 8,752 rows, majority baseline (Web Developer) 0.721
+  Model                                       acc  macroF1   top3   top5
+  Logistic Regression                       0.805    0.594  0.973  0.998
+  Random Forest (300 trees)                 0.798    0.520  0.972  0.998
+  HGB, no weights                           0.807    0.598  0.975  0.998
+  HGB, inverse-frequency weights            0.647    0.522  0.930  0.995
+  HGB, sqrt-dampened weights (shipped)      0.783    0.615  0.974  0.998
+
+Logistic Regression: converged after 922 iterations (max_iter 2000).
+
+Saved models\pathfinder_model.joblib and metrics.json

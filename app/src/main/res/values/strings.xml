@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">PathFinder</string>
     <string name="welcome_title">Where could your skills take you?</string>
     <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
-    <string name="welcome_note">Takes about a minute. Your answers stay on this phone.</string>
+    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren\'t stored.</string>
     <string name="welcome_map_desc">Three routes leading from you to career families such as Data and AI, web development, and DevOps and cloud</string>
     <string name="step_1">Your background</string>
     <string name="step_2">Your skills</string>
@@ -30,6 +30,23 @@
     <string name="skills_none_title">No match for “%1$s”</string>
     <string name="skills_none_body">PathFinder uses the skill names from the developer survey. Try a shorter word, such as “Java” instead of “Java 17”.</string>
     <string name="skills_clear">Clear search</string>
+    <!-- Shown only when a list has more than 20 options, so the count is never 1 -->
+    <string name="skills_show_all_lang" tools:ignore="PluralsCandidate">Show all %1$d languages</string>
+    <string name="skills_show_all_db" tools:ignore="PluralsCandidate">Show all %1$d databases</string>
+    <string name="skills_show_all_plat" tools:ignore="PluralsCandidate">Show all %1$d tools</string>
+    <string name="skills_show_all_fw" tools:ignore="PluralsCandidate">Show all %1$d frameworks</string>
+    <string name="skills_show_all_matches" tools:ignore="PluralsCandidate">Show all %1$d matches</string>
+    <string name="skills_show_fewer_lang">Show fewer languages</string>
+    <string name="skills_show_fewer_db">Show fewer databases</string>
+    <string name="skills_show_fewer_plat">Show fewer tools</string>
+    <string name="skills_show_fewer_fw">Show fewer frameworks</string>
+    <string name="skills_show_fewer_matches">Show fewer matches</string>
+    <!-- Announced (polite live region) and shown above "Show fewer" once a list is opened in full -->
+    <string name="skills_showing_all_lang" tools:ignore="PluralsCandidate">Showing all %1$d languages</string>
+    <string name="skills_showing_all_db" tools:ignore="PluralsCandidate">Showing all %1$d databases</string>
+    <string name="skills_showing_all_plat" tools:ignore="PluralsCandidate">Showing all %1$d tools</string>
+    <string name="skills_showing_all_fw" tools:ignore="PluralsCandidate">Showing all %1$d frameworks</string>
+    <string name="skills_showing_all_matches" tools:ignore="PluralsCandidate">Showing all %1$d matches</string>
 
     <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
@@ -37,6 +54,8 @@
     <string name="matching_sub">This usually takes a few seconds.</string>
     <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
     <string name="matching_see">See my matches</string>
+    <string name="matching_footnote">Compared against %1$s developer profiles</string>
+    <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
     <string name="error_title">PathFinder couldn\'t connect</string>
     <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
@@ -50,10 +69,9 @@
     <string name="open_details">Open details</string>
     <string name="you_have">You already have</string>
     <string name="worth_adding">Worth adding</string>
-    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a conversation with the Careers Office, not to close one.</string>
+    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
     <string name="matches_empty_title">No matches yet</string>
     <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
-    <string name="demo_badge">Demo model: sample scores until the PathFinder API is connected.</string>
 
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
@@ -64,6 +82,8 @@
     <string name="fits_body">These skills from your profile are common in this family.</string>
     <string name="gaps_title">Skills to build next</string>
     <string name="gaps_body">Common in this family but not in your profile yet.</string>
+    <string name="gap_in_demand">In demand in US job ads</string>
+    <string name="onet_attribution">Demand labels use O*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted by the PathFinder team and not endorsed by USDOL/ETA. O*NET is a trademark of USDOL/ETA.</string>
     <string name="fb_question">Does this match feel right?</string>
     <string name="fb_yes">Yes, it fits</string>
     <string name="fb_no">Not really</string>
@@ -82,6 +102,15 @@
     <string name="update_offline">Available again when you\'re online</string>
     <string name="empty_title">No routes saved yet</string>
     <string name="empty_body">Run your first match and the results land here, ready to open without a connection.</string>
+    <string name="study_title">Taking part in the PathFinder study?</string>
+    <string name="study_enter_code">Enter study code</string>
+    <string name="study_joined">Study code %1$s. Your answers are shared with the PathFinder team.</string>
+    <string name="study_stop">Stop sharing</string>
+    <string name="study_dialog_title">Join the study</string>
+    <string name="study_dialog_body">Your skills, matches and feedback answers will be stored by the PathFinder team under this code. Your name and contact details are never sent.</string>
+    <string name="study_code_hint">Study code, for example P07</string>
+    <string name="study_join">Join study</string>
+    <string name="study_code_error">Use the code the PathFinder team gave you, like P07</string>
 
     <string name="nav_matches">Matches</string>
     <string name="nav_saved">Saved</string>

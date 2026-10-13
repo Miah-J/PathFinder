@@ -18,6 +18,8 @@ Findings:
 - Q19: the office will **review sample recommendations and help identify evaluators** via proper channels.
 
 ## 2. Problem statement (provisional, narrowed to what the dataset supports)
+*Note (13 Oct 2026), for §2–4: the wording below still says "offline", but the app now needs a connection for new matches. See the first open decision in `ROADMAP.md` before reusing it.*
+
 > Computing students at Strathmore choose their technology specialisation without any structured assessment of their
 > technical skills, because the Careers Office advises through unstructured conversation and collects only a student's
 > name, year of study and course, with no instrument for relating a student's skills to the technology roles available
@@ -53,11 +55,14 @@ Gap type: **Context**, with an element of **Absence** (no reviewed system report
   evaluate an artefact; (b) controlled experiment app vs Careers Office — cannot randomise career advice, outcomes take years.
 - **Population / unit / sampling:**
   - Phase 1: 30,159 survey respondents with a usable role (official 2025 file); unit = respondent; whole archival
-    dataset, 80/20 stratified split (24,127 train / 6,032 test).
+    dataset, 80/20 stratified split (24,127 train / 6,032 test). Since 13 Oct 2026 the shipped model also trains on the
+    2024 and 2023 surveys (135,234 usable rows) and is scored on two test sets, 2025 (6,032 rows) and 2024 (8,752 rows);
+    see ML_PIPELINE §4d–4e.
   - Phase 2: Strathmore computing students, years 3–4, plus the Careers Office; unit = one student's judgement of their
     recommendation set; **purposive** sample of 20–30 covering different skill profiles (weak families included).
-- **Baselines:** majority class (68.9% on the 6 families); published figures 70.47% (Al-Dossari et al., 2020) and 85%
-  (Siswipraptini et al., 2024) — different tasks, not directly comparable; current practice (unstructured conversation).
+- **Baselines:** majority class, always Web Developer (68.9% on the 2025 test rows and 72.1% on the 2024 test rows, so each
+  test set is scored against its own); published figures 70.47% (Al-Dossari et al., 2020) and 85% (Siswipraptini et al.,
+  2024) — different tasks, not directly comparable; current practice (unstructured conversation).
 - **Cannot tell us:** whether users end up in better careers (cross-sectional); that the model is accurate for
   students (trained on experienced developers — report by experience band); anything causal ("is associated with",
   never "causes"); ground truth (student judgement = perceived accuracy); generalisation beyond Strathmore computing students.
@@ -116,8 +121,9 @@ Faruque & Khushbu (2025, Education and Information Technologies, Springer) Bangl
 - *Why these stakeholders?* Careers Office = where students go for this decision; they see it first-hand; no assessment
   tool; agreed to help evaluate. Students = end users. Employers = future stakeholder (job-market alignment).
 - *Will you adapt the dataset to Kenya?* Not for training — deliberately. The question is whether global data transfers;
-  adapting first would leave nothing to test. We check locally two ways: the survey's 148 Kenyan respondents (only 20
-  fall in the test set with a usable role – too few to evaluate on, which is itself the argument for Phase 2), and
+  adapting first would leave nothing to test. We check locally two ways: the 2025 survey's 148 Kenyan respondents (only
+  20 fall in the 2025 test set with a usable role, and 32 in the 2024 test set – too few to evaluate on, which is itself
+  the argument for Phase 2), and
   Strathmore students + Careers Office judging recommendations. A Kenyan dataset with the same questions is future work.
 - *Why train on working developers?* Ten public datasets tested; student datasets were too small (≈200 rows) or had labels
   unrelated to features (classifier at chance) or were deterministic (100% ± 0.000). Stack Overflow was the only large,
