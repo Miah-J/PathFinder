@@ -132,7 +132,8 @@ A row under 10% shows "Little overlap with your skills yet" in place of its reas
 the handle is decorative and hidden from TalkBack; no slide when animations are removed). Headings (title, "How
 PathFinder works") are marked as headings. Lines in order: what a score is and is not; "When PathFinder's top score is
 between 0% and 40%, the top family matched the developer's actual job family about 6 times in 10." (only when
-`calibration.json` has a band for the top score; never says "10 times in 10" unless every test row was right);
+`calibration.json` has a band for the top score and the run was scored by the model the file measured (same
+model version); never says "10 times in 10" unless every test row was right);
 the early-career caveat (only for 2 years of coding or fewer); the Careers Office line; then "Compared with
 120,450 developers in the Stack Overflow developer surveys" (the model's training rows), "Age, gender and country are not
 used" and "Scores can change when you add skills". `calibration.json` comes from `ml/check_model.py --export-calibration`

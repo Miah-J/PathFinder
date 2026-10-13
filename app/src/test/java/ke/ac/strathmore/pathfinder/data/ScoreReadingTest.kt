@@ -60,17 +60,9 @@ class ScoreReadingTest {
 
     @Test
     fun earlyCareerCaveatIsForTwoYearsOrFewer() {
-        val calibration = Calibration("""{"early_career": {"max_years": 2, "top1_correct": 0.59, "n": 117}}""")
-        assertTrue(ScoreReading.showsEarlyCareerCaveat(0, calibration))
-        assertTrue(ScoreReading.showsEarlyCareerCaveat(2, calibration))
-        assertFalse(ScoreReading.showsEarlyCareerCaveat(3, calibration))
-    }
-
-    @Test
-    fun earlyCareerCaveatDoesNotNeedTheCalibrationFile() {
-        val missing = Calibration("")
-        assertTrue(ScoreReading.showsEarlyCareerCaveat(1, missing))
-        assertFalse(ScoreReading.showsEarlyCareerCaveat(5, missing))
+        assertTrue(ScoreReading.showsEarlyCareerCaveat(0))
+        assertTrue(ScoreReading.showsEarlyCareerCaveat(2))
+        assertFalse(ScoreReading.showsEarlyCareerCaveat(3))
     }
 
     @Test

@@ -41,10 +41,9 @@ object ScoreReading {
     fun showsReason(score: Int): Boolean = score >= MIN_SCORE_FOR_REASON
 
     /**
-     * Whether the sheet adds "PathFinder is least sure for people in their first two years of coding". It follows
-     * the years the calibration file measured, and holds even when the file is missing: the caveat is about the
-     * model's known weak spot, not a figure that could be invented.
+     * Whether the sheet adds "PathFinder is least sure for people in their first two years of coding". The words say
+     * two years, so the decision uses the same two; it does not depend on the calibration file, because the caveat is
+     * about the model's known weak spot, not a figure that could be invented.
      */
-    fun showsEarlyCareerCaveat(years: Int, calibration: Calibration): Boolean =
-        years <= (calibration.earlyCareer?.max ?: EARLY_CAREER_YEARS)
+    fun showsEarlyCareerCaveat(years: Int): Boolean = years <= EARLY_CAREER_YEARS
 }

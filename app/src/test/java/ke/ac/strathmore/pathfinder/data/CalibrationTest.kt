@@ -82,6 +82,53 @@ class CalibrationTest {
     }
 
     @Test
+    fun aNullEntryInsideBandsIsSkippedInsteadOfCrashing() {
+        val json = """{"bands": [null, {"min": 0, "max": 100, "top1_correct": 0.7, "n": 50}, null]}"""
+        val calibration = Calibration(json)
+        assertEquals(1, calibration.bands.size)
+        assertEquals(0.7, calibration.band(50)!!.top1Correct, 1e-9)
+    }
+
+    @Test
+    fun anyOtherShapeProblemHidesTheFigureInsteadOfCrashing() {
+        listOf(
+            """{"bands": [null]}""",
+            """{"bands": [{"min": "x", "max": 100, "top1_correct": 0.7, "n": 5}]}""",
+            """{"bands": "none", "early_career": 3}""",
+            """{"bands": [[1, 2]]}""",
+            """{"early_career": null}"""
+        ).forEach { json ->
+            val calibration = Calibration(json)
+            assertNull("json: $json", calibration.band(50))
+        }
+    }
+
+    @Test
+    fun bandShowsWhenTheRunModelIsTheOneThatWasMeasured() {
+        val calibration = Calibration(sample)
+        assertEquals(40, calibration.bandForRun(45, "v1")?.min)
+    }
+
+    @Test
+    fun bandHidesWhenADifferentModelScoredTheRun() {
+        val calibration = Calibration(sample)
+        assertNull(calibration.bandForRun(45, "v2"))
+        assertNull(calibration.bandForRun(45, ""))
+    }
+
+    @Test
+    fun bandHidesWhenTheRunHasNoModelVersion() {
+        assertNull(Calibration(sample).bandForRun(45, null))
+    }
+
+    @Test
+    fun bandHidesWhenTheFileSaysNoModelVersion() {
+        val json = """{"bands": [{"min": 0, "max": 100, "top1_correct": 0.7, "n": 50}]}"""
+        assertNull(Calibration(json).bandForRun(45, "v1"))
+        assertNull(Calibration(json).bandForRun(45, null))
+    }
+
+    @Test
     fun earlyCareerWithoutFiguresIsAbsent() {
         val json = """{"bands": [], "early_career": {"max_years": 2, "top1_correct": null, "n": 0}}"""
         assertNull(Calibration(json).earlyCareer)

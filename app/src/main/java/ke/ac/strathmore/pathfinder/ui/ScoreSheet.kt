@@ -43,18 +43,19 @@ class ScoreSheet : BottomSheetDialogFragment() {
         val args = requireArguments()
         val topScore = args.getInt(ARG_TOP_SCORE)
         val years = args.getInt(ARG_YEARS)
-        val calibration = vm.repo.calibration
+        val modelVersion = args.getString(ARG_MODEL_VERSION)
 
         ViewCompat.setAccessibilityHeading(b.title, true)
         ViewCompat.setAccessibilityHeading(b.worksTitle, true)
         ViewCompat.setAccessibilityPaneTitle(b.root, getString(R.string.score_sheet_title))
 
-        calibration.band(topScore)?.let { band ->
+        // The figure belongs to the model that was measured, so it is shown only for a run that model scored.
+        vm.repo.calibration.bandForRun(topScore, modelVersion)?.let { band ->
             b.calibration.text =
                 getString(R.string.score_sheet_calibration, band.min, band.max, ScoreReading.timesInTen(band))
             b.calibration.isVisible = true
         }
-        b.earlyCareer.isVisible = ScoreReading.showsEarlyCareerCaveat(years, calibration)
+        b.earlyCareer.isVisible = ScoreReading.showsEarlyCareerCaveat(years)
         b.compared.text = getString(
             R.string.score_sheet_compared, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
         )
@@ -66,12 +67,17 @@ class ScoreSheet : BottomSheetDialogFragment() {
         private const val TAG = "score_sheet"
         private const val ARG_TOP_SCORE = "top_score"
         private const val ARG_YEARS = "years"
+        private const val ARG_MODEL_VERSION = "model_version"
 
-        /** Shows the sheet for a run whose closest match scored [topScore], with [years] of coding. */
-        fun show(manager: FragmentManager, topScore: Int, years: Int) {
+        /**
+         * Shows the sheet for a run whose closest match scored [topScore], with [years] of coding. [modelVersion] is
+         * the model that scored the run (null when it was not recorded).
+         */
+        fun show(manager: FragmentManager, topScore: Int, years: Int, modelVersion: String?) {
             if (manager.findFragmentByTag(TAG) != null) return
-            ScoreSheet().apply { arguments = bundleOf(ARG_TOP_SCORE to topScore, ARG_YEARS to years) }
-                .show(manager, TAG)
+            ScoreSheet().apply {
+                arguments = bundleOf(ARG_TOP_SCORE to topScore, ARG_YEARS to years, ARG_MODEL_VERSION to modelVersion)
+            }.show(manager, TAG)
         }
     }
 }

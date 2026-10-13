@@ -40,7 +40,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             vm.repo.catalog,
             vm.repo.skillCatalog,
             onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
-            onExplain = { topScore -> ScoreSheet.show(childFragmentManager, topScore, vm.years.value) }
+            onExplain = { topScore ->
+                ScoreSheet.show(childFragmentManager, topScore, vm.years.value, vm.resultsModelVersion)
+            }
         )
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = adapter

@@ -43,6 +43,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var matchJob: Job? = null
     private var lastRunId: Long? = null
     private var lastRunUuid: String? = null
+    /** The model that scored the results on screen (the latest run), or null when the run did not record one. */
+    var resultsModelVersion: String? = null
+        private set
 
     val runs: StateFlow<List<RunEntity>> =
         repo.dao.runs().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -81,6 +84,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun rememberRun(run: RunEntity) {
         lastRunId = run.id
         lastRunUuid = run.uuid
+        resultsModelVersion = run.modelVersion
     }
 
     fun profile() = Profile(educationId.value, years.value, skills.value)
