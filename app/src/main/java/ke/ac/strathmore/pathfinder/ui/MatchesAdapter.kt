@@ -42,7 +42,12 @@ class MatchesAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
-        data class Header(val subtitle: String, val resultsFrom: String?, val answersChanged: Boolean) : Item
+        data class Header(
+            val subtitle: String,
+            val resultsFrom: String?,
+            val answersChanged: Boolean,
+            val updateReason: String?
+        ) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation, val lead: Lead) : Item
         data class Other(val rec: Recommendation) : Item
@@ -88,7 +93,8 @@ class MatchesAdapter(
     /**
      * Shows [results]. With [reveal] each row stays behind its skeleton until [reveal] is called for its position;
      * [resultsFrom] is the "Results from" line shown under the subtitle while offline, or null; [answersChanged] shows
-     * the banner offering a new run on the changed answers.
+     * the banner offering a new run on the changed answers, with its button disabled and [updateReason] under it
+     * when the run can't start yet.
      */
     fun submit(
         results: List<Recommendation>,
@@ -96,14 +102,15 @@ class MatchesAdapter(
         subtitle: String,
         resultsFrom: String? = null,
         reveal: Boolean = false,
-        answersChanged: Boolean = false
+        answersChanged: Boolean = false,
+        updateReason: String? = null
     ) {
         skeleton = false
         revealed = if (reveal) mutableSetOf() else null
         skills = userSkills
         val others = results.drop(1)
         items = buildList {
-            add(Item.Header(subtitle, resultsFrom, answersChanged))
+            add(Item.Header(subtitle, resultsFrom, answersChanged, updateReason))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first(), ScoreReading.lead(results)))
@@ -118,9 +125,9 @@ class MatchesAdapter(
      * Changes only the header's "Results from" line and answers-changed banner, so an open row keeps its state and
      * nothing else is bound again.
      */
-    fun updateHeader(resultsFrom: String?, answersChanged: Boolean) {
+    fun updateHeader(resultsFrom: String?, answersChanged: Boolean, updateReason: String?) {
         val header = items.firstOrNull() as? Item.Header ?: return
-        val next = header.copy(resultsFrom = resultsFrom, answersChanged = answersChanged)
+        val next = header.copy(resultsFrom = resultsFrom, answersChanged = answersChanged, updateReason = updateReason)
         if (next == header) return
         items = listOf(next) + items.drop(1)
         notifyItemChanged(0)
@@ -228,10 +235,10 @@ class MatchesAdapter(
             b.resultsFrom.text = item.resultsFrom
             b.resultsFrom.isVisible = item.resultsFrom != null
             b.answersChanged.isVisible = item.answersChanged
-            // The "Results from" line shows only offline, and a new run needs a connection.
-            val online = item.resultsFrom == null
-            b.btnUpdateAnswers.isEnabled = online
-            b.updateAnswersReason.isVisible = !online
+            // A new run needs enough skills and a connection; when it can't start, the button says why.
+            b.btnUpdateAnswers.isEnabled = item.updateReason == null
+            b.updateAnswersReason.text = item.updateReason
+            b.updateAnswersReason.isVisible = item.updateReason != null
         }
     }
 

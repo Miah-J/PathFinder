@@ -1,5 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -117,13 +118,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online, runBeforeStudy)
         binding.btnUpdate.isEnabled = reason == null
         binding.updateReason.isVisible = reason != null
-        val text = when (reason) {
-            UpdateBlocker.NEED_ANSWERS -> getString(R.string.profile_need_answers)
-            UpdateBlocker.NEED_SKILLS -> resources.getQuantityString(R.plurals.profile_need_skills, MIN_SKILLS, MIN_SKILLS)
-            UpdateBlocker.UP_TO_DATE -> getString(R.string.profile_up_to_date)
-            UpdateBlocker.OFFLINE -> getString(R.string.update_offline)
-            null -> ""
-        }
+        val text = reason?.let { resources.updateBlockerText(it) }.orEmpty()
         // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
         if (binding.updateReason.text.toString() != text) binding.updateReason.text = text
     }
@@ -207,8 +202,16 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 internal fun runPredatesStudy(studyCode: String?, latestRunCode: String?): Boolean =
     studyCode != null && latestRunCode != studyCode
 
-/** Why "Update my matches" can't run yet; Profile shows one line for it. */
-internal enum class UpdateBlocker { NEED_ANSWERS, NEED_SKILLS, UP_TO_DATE, OFFLINE }
+/** Why "Update my matches" can't run yet; Profile and the Matches banner each show one line for it. */
+enum class UpdateBlocker { NEED_ANSWERS, NEED_SKILLS, UP_TO_DATE, OFFLINE }
+
+/** The line that says [reason], the same on Profile and under the Matches banner's button. */
+internal fun Resources.updateBlockerText(reason: UpdateBlocker): String = when (reason) {
+    UpdateBlocker.NEED_ANSWERS -> getString(R.string.profile_need_answers)
+    UpdateBlocker.NEED_SKILLS -> getQuantityString(R.plurals.profile_need_skills, MIN_SKILLS, MIN_SKILLS)
+    UpdateBlocker.UP_TO_DATE -> getString(R.string.profile_up_to_date)
+    UpdateBlocker.OFFLINE -> getString(R.string.update_offline)
+}
 
 /**
  * Why "Update my matches" can't run yet, or null when it can. It runs only when there is something new to match and a

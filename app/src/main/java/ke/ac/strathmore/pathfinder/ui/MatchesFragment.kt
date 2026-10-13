@@ -27,6 +27,7 @@ import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -151,12 +152,14 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 // A re-run can bring the same scores from different answers, so the run's profile is part of the
                 // model too; the runs list gives the date shown while offline. Emissions that change nothing on
                 // screen (the study sync stamping a stored run) stop here.
+                // The banner's button follows the draft and the connection too (updateBlock).
+                val banner = combine(vm.draft, vm.draftChanged, online, ::DraftState)
                 combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
                     MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null)
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
-                    .combine(vm.draftChanged) { model, changed -> model.copy(answersChanged = changed) }
+                    .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
                     .distinctUntilChanged().collect(::render)
             }
         }
@@ -332,7 +335,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         when (resultsChange(drawn, model)) {
             ResultsChange.NONE -> Unit
             ResultsChange.HEADER_ONLY -> {
-                adapter?.updateHeader(resultsFromText(model), model.answersChanged)
+                adapter?.updateHeader(resultsFromText(model), model.answersChanged, updateReasonText(model))
                 drawn = model
             }
             ResultsChange.ALL -> showResults(model)
@@ -342,12 +345,17 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private fun resultsFromText(model: MatchesModel): String? =
         model.resultsFrom?.let { getString(R.string.matches_results_from, runDate(it)) }
 
+    private fun updateReasonText(model: MatchesModel): String? =
+        model.updateBlock?.let { resources.updateBlockerText(it) }
+
     /**
      * "Update my matches" from the answers-changed banner: a new run on the changed answers, the same way Skills and
-     * Profile start one. Only from shown results, never while a run or its reveal is under way.
+     * Profile start one. Only from shown results, never while a run or its reveal is under way, and only when the
+     * answers can be matched ([bannerBlocker], checked here against the draft as it is now).
      */
     private fun updateMatches() {
         if (shown != MatchesUi.Shown || revealing) return
+        if (bannerBlocker(vm.draft.value, online.value) != null) return
         findNavController().navigate(R.id.runMatching, bundleOf("run" to true))
     }
 
@@ -366,7 +374,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
         adapter?.submit(
             model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal,
-            answersChanged = model.answersChanged
+            answersChanged = model.answersChanged, updateReason = updateReasonText(model)
         )
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
         drawn = model
@@ -589,6 +597,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         _b = null
         super.onDestroyView()
     }
+
+    /** The draft, whether it changed since the run on screen, and the connection: what the banner's button follows. */
+    private data class DraftState(val draft: Profile, val changed: Boolean, val online: Boolean)
 
     private companion object {
         /** Steps in the progress card. */

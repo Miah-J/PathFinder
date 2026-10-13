@@ -128,11 +128,72 @@ class MatchesStateTest {
     }
 
     @Test
+    fun theUpdateButtonChangingStateUpdatesTheHeaderOnly() {
+        // A draft can drop from 3 skills to 2 while it stays changed: the banner stays, its button and reason change.
+        val changed = model().copy(answersChanged = true)
+        val blocked = changed.copy(updateBlock = UpdateBlocker.NEED_SKILLS)
+        assertEquals(ResultsChange.HEADER_ONLY, resultsChange(changed, blocked))
+        assertEquals(ResultsChange.HEADER_ONLY, resultsChange(blocked, changed))
+        val offline = blocked.copy(updateBlock = UpdateBlocker.OFFLINE)
+        assertEquals(ResultsChange.HEADER_ONLY, resultsChange(blocked, offline))
+        assertEquals(ResultsChange.NONE, resultsChange(blocked, blocked.copy()))
+    }
+
+    @Test
     fun newResultsOrAnswersRedrawEverything() {
         assertEquals(ResultsChange.ALL, resultsChange(null, model()))
         assertEquals(ResultsChange.ALL, resultsChange(model(), model(results = results.reversed())))
         // A re-run can bring the same scores from different answers; the subtitle and chips change.
         assertEquals(ResultsChange.ALL, resultsChange(model(), model(profile = profile.copy(years = 3))))
+    }
+
+    // ---- The banner's "Update my matches" ----
+
+    private val twoSkills = profile.copy(skills = setOf("Python", "SQL"))
+
+    @Test
+    fun bannerUpdateRunsWithEnoughSkillsOnline() {
+        assertNull(bannerBlocker(profile, online = true))
+    }
+
+    @Test
+    fun bannerUpdateWaitsForTheSkillMinimum() {
+        // Editing can leave fewer skills than a run needs; the banner holds to the rule Profile does.
+        assertEquals(UpdateBlocker.NEED_SKILLS, bannerBlocker(twoSkills, online = true))
+        assertEquals(UpdateBlocker.NEED_SKILLS, bannerBlocker(profile.copy(skills = emptySet()), online = true))
+        // Too few skills is the more fixable reason, so it wins over offline.
+        assertEquals(UpdateBlocker.NEED_SKILLS, bannerBlocker(twoSkills, online = false))
+    }
+
+    @Test
+    fun bannerUpdateWaitsForAConnection() {
+        assertEquals(UpdateBlocker.OFFLINE, bannerBlocker(profile, online = false))
+    }
+
+    @Test
+    fun bannerUpdateNeedsBothAnswers() {
+        assertEquals(UpdateBlocker.NEED_ANSWERS, bannerBlocker(profile.copy(educationId = null), online = true))
+        assertEquals(UpdateBlocker.NEED_ANSWERS, bannerBlocker(profile.copy(years = null), online = true))
+    }
+
+    @Test
+    fun changedAnswersCarryTheBannersBlockerIntoTheModel() {
+        val shown = model()
+        assertEquals(
+            shown.copy(answersChanged = true, updateBlock = UpdateBlocker.NEED_SKILLS),
+            shown.withBanner(twoSkills, draftChanged = true, online = true)
+        )
+        assertEquals(
+            shown.copy(answersChanged = true, updateBlock = UpdateBlocker.OFFLINE),
+            shown.withBanner(profile, draftChanged = true, online = false)
+        )
+        assertEquals(shown.copy(answersChanged = true), shown.withBanner(profile, draftChanged = true, online = true))
+    }
+
+    @Test
+    fun unchangedAnswersShowNoBannerAndNoBlocker() {
+        // Without a banner there is no button to hold back, so the model carries no reason either.
+        assertEquals(model(), model().withBanner(twoSkills, draftChanged = false, online = false))
     }
 
     // ---- A first run lost with the app ----

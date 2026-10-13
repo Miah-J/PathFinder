@@ -21,6 +21,6 @@
         android:visibility="gone">
         <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/matches_answers_changed" android:textColor="@color/pf_ink" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btn_update_answers" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/profile_update" />
-        <TextView android:id="@+id/update_answers_reason" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/update_offline" android:visibility="gone" />
+        <TextView android:id="@+id/update_answers_reason" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
