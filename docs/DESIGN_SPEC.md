@@ -128,7 +128,10 @@ conversation with the Careers Office, not to close one." Empty state: "No matche
 ### 6. Career family
 Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, one-line
 description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
-line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why),
+line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why; a
+row whose skill is in the family's `in_demand` list adds a third line "In demand in US job ads" in caption size, accent
+colour, and TalkBack reads each row as one item including it; under the rows, only when a label shows, a muted caption
+credits O\*NET 31.0 data from USDOL/ETA under CC BY 4.0, adapted and not endorsed),
 **Does this match feel right?** → Yes, it fits / Not really → *What feels off?* (I would not enjoy this work · I am missing
 too many of the skills · These jobs seem hard to find in Kenya · Something else) → thanks + "Change my answer".
 **Talk it through**: "Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why." +

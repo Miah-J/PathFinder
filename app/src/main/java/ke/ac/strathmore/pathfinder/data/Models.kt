@@ -18,7 +18,8 @@ data class CareerFamily(
     val description: String,
     val roles: List<Role>,
     @SerializedName("common_skills") val commonSkills: List<String>,
-    @SerializedName("gap_notes") val gapNotes: Map<String, String>?
+    @SerializedName("gap_notes") val gapNotes: Map<String, String>?,
+    @SerializedName("in_demand") val inDemand: List<String>? = null
 )
 
 data class Education(val id: String, val label: String, val surveyValue: String)

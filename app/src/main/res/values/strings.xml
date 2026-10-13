@@ -82,6 +82,8 @@
     <string name="fits_body">These skills from your profile are common in this family.</string>
     <string name="gaps_title">Skills to build next</string>
     <string name="gaps_body">Common in this family but not in your profile yet.</string>
+    <string name="gap_in_demand">In demand in US job ads</string>
+    <string name="onet_attribution">Demand labels use O*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted by the PathFinder team and not endorsed by USDOL/ETA. O*NET is a trademark of USDOL/ETA.</string>
     <string name="fb_question">Does this match feel right?</string>
     <string name="fb_yes">Yes, it fits</string>
     <string name="fb_no">Not really</string>
