@@ -35,8 +35,8 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         const val FOCUS_TIMEOUT = 6000L
     }
 
-    /** The intro plays once per launch, not again when the user comes back from About. */
     private val vm: AppViewModel by activityViewModels()
+    /** The intro plays once per launch, not again when the user comes back from About. */
     private var played = false
     private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
     private var focusTimeout: Job? = null
