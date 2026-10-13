@@ -295,7 +295,11 @@ class MatchesAdapter(
 
     private inner class TopVH(val b: ItemMatchTopBinding) :
         RouteRow(b.root, b.card, b.row, R.layout.skel_match_top, b.score, slide = 0f) {
-        init { b.card.softPress() }
+        init {
+            b.card.softPress()
+            // Large text on a narrow phone: "development" can't fit beside the score, so shrink or stack, never split.
+            b.nameRow.fit(b.name, MIN_NAME_SP)
+        }
 
         /** Empty text keeps the hidden card about the height of a real one while its skeleton shows. */
         fun bindSkeleton() {
@@ -330,7 +334,10 @@ class MatchesAdapter(
 
     private inner class OtherVH(val b: ItemMatchOtherBinding) :
         RouteRow(b.root, b.card, b.row, R.layout.skel_match_other, b.score, slide = ROW_SLIDE.dpF) {
-        init { b.card.softPress() }
+        init {
+            b.card.softPress()
+            b.nameRow.fit(b.name, MIN_ROW_NAME_SP)
+        }
 
         /** Empty text keeps the hidden row the height of a closed real one while its skeleton shows. */
         fun bindSkeleton() {
@@ -434,15 +441,18 @@ class MatchesAdapter(
     }
 
     /** "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or null when there is no runner-up. */
+    /** The lead line under the top family. The runner-up's name stays whole around its "&" ([inlineName]). */
     private fun leadText(context: Context, lead: Lead): String? = when (lead) {
-        is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, catalog.displayName(lead.runnerUp))
+        is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, runnerUp(lead.runnerUp))
         is Lead.Close ->
-            if (lead.points == 0) context.getString(R.string.lead_tied, catalog.displayName(lead.runnerUp))
+            if (lead.points == 0) context.getString(R.string.lead_tied, runnerUp(lead.runnerUp))
             else context.resources.getQuantityString(
-                R.plurals.lead_close, lead.points, lead.points, catalog.displayName(lead.runnerUp)
+                R.plurals.lead_close, lead.points, lead.points, runnerUp(lead.runnerUp)
             )
         Lead.Alone -> null
     }
+
+    private fun runnerUp(label: String) = inlineName(catalog.displayName(label))
 
     private fun whyText(context: Context, rec: Recommendation, top: Boolean): String {
         val reasons = rec.reasons.ifEmpty {

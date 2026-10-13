@@ -153,9 +153,12 @@
         </androidx.core.widget.NestedScrollView>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
+    <!-- clipToPadding off: the picks tray reaches into this padding to run to the screen edges, so a chip scrolled
+         past the gutter stays drawn (under the tray's fading edge) instead of being cut at the padding line. -->
     <LinearLayout
         android:id="@+id/footer"
-        style="@style/PF.Footer">
+        style="@style/PF.Footer"
+        android:clipToPadding="false">
 
         <!-- Picks tray runs to the screen edges so it reads as a scrollable strip. Its height is kept even while it
              is empty, so the hint and button never move when the first pick arrives. -->
@@ -180,16 +183,16 @@
                 android:maxLines="1"
                 android:text="@string/skills_tray_empty" />
 
+            <!-- No fading edge: it starts at the padding line, so it faded chips mid-way across the gutter. The
+                 screen edge already shows there is more to scroll. -->
             <HorizontalScrollView
                 android:id="@+id/picks_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:clipToPadding="false"
-                android:fadingEdgeLength="24dp"
                 android:paddingStart="@dimen/pf_gutter"
                 android:paddingEnd="@dimen/pf_gutter"
-                android:requiresFadingEdge="horizontal"
                 android:scrollbars="none">
 
                 <com.google.android.material.chip.ChipGroup

@@ -8,4 +8,6 @@
     <item name="pf_root_padding" type="id" />
     <!-- View tag key used by ui/EnabledFade.kt -->
     <item name="pf_enabled_fade" type="id" />
+    <!-- View tag key used by ui/TextFit.kt -->
+    <item name="pf_whole_words_base" type="id" />
 </resources>

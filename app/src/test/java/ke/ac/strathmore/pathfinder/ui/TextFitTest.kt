@@ -1,0 +1,74 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TextFitTest {
+
+    @Test
+    fun aNameThatFitsKeepsItsSize() {
+        assertEquals(52f, wholeWordTextSize(current = 52f, longestWord = 300f, available = 400f, min = 44f))
+    }
+
+    @Test
+    fun aLongWordShrinksTheTextJustEnoughToFit() {
+        // "development" is 500 px wide at 52 px but the card is 400 px wide: 52 * 400 / 500.
+        assertEquals(41.6f, wholeWordTextSize(current = 52f, longestWord = 500f, available = 400f, min = 30f), 0.001f)
+    }
+
+    @Test
+    fun theTextNeverShrinksBelowTheReadableMinimum() {
+        assertEquals(44f, wholeWordTextSize(current = 52f, longestWord = 800f, available = 400f, min = 44f))
+    }
+
+    @Test
+    fun aNameThatFitsBesideItsScoreStaysThereAtFullSize() {
+        assertEquals(
+            NameFit(stacked = false, size = 52f),
+            fitName(base = 52f, longestWord = 300f, beside = 400f, full = 600f, min = 44f)
+        )
+    }
+
+    @Test
+    fun aNameShrinksALittleToStayBesideItsScore() {
+        // 52 * 450 / 500 = 46.8 px, above the 44 px floor.
+        val fit = fitName(base = 52f, longestWord = 500f, beside = 450f, full = 600f, min = 44f)
+        assertFalse(fit.stacked)
+        assertEquals(46.8f, fit.size, 0.001f)
+    }
+
+    @Test
+    fun aNameThatWouldShrinkPastTheFloorStacksAtItsFullSize() {
+        assertEquals(
+            NameFit(stacked = true, size = 52f),
+            fitName(base = 52f, longestWord = 500f, beside = 300f, full = 600f, min = 44f)
+        )
+    }
+
+    @Test
+    fun aRowStacksWhenATextUnderTheNameWouldSplitBesideTheScore() {
+        // The name fits, but the reason's "PostgreSQL" doesn't: the score moves under them, the name keeps its size.
+        assertEquals(
+            NameFit(stacked = true, size = 52f),
+            fitName(base = 52f, longestWord = 300f, beside = 400f, full = 600f, min = 44f, restFits = false)
+        )
+    }
+
+    @Test
+    fun aStackedNameStillShrinksToFitTheFullWidth() {
+        // A 360dp phone at 200% text: even the card's full width needs the name 7% smaller.
+        val fit = fitName(base = 52f, longestWord = 500f, beside = 300f, full = 465f, min = 44f)
+        assertTrue(fit.stacked)
+        assertEquals(48.36f, fit.size, 0.001f)
+    }
+
+    @Test
+    fun ampersandStaysWithItsNeighboursInRunningText() {
+        assertEquals("Data\u00A0&\u00A0AI", inlineName("Data & AI"))
+        assertEquals("Systems\u00A0&\u00A0embedded", inlineName("Systems & embedded"))
+        // Names without "&" still wrap between their words.
+        assertEquals("Web development", inlineName("Web development"))
+    }
+}

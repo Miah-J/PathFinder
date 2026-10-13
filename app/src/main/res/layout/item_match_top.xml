@@ -26,7 +26,9 @@
             android:orientation="vertical"
             android:padding="18dp">
 
-            <LinearLayout
+            <!-- Name beside the score; NameRow stacks them when the name's longest word can't fit beside it -->
+            <ke.ac.strathmore.pathfinder.ui.NameRow
+                android:id="@+id/name_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -63,11 +65,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
+                    android:gravity="end"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.03"
                     android:textColor="@color/pf_on_primary"
                     android:textSize="34sp" />
-            </LinearLayout>
+            </ke.ac.strathmore.pathfinder.ui.NameRow>
 
             <!-- How far ahead the closest match is, or that it is a close call -->
             <TextView

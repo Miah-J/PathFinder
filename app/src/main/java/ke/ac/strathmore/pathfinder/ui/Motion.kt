@@ -14,11 +14,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
+import androidx.core.animation.doOnEnd
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import ke.ac.strathmore.pathfinder.R
+import kotlin.math.ceil
 
 /**
  * A cubic Bezier easing curve from (0,0) to (1,1) with control points (x1,y1) and (x2,y2), the same maths as CSS
@@ -241,7 +243,9 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 
 /**
  * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away so it never
- * reads a half-counted number. With motion off the final text is set at once.
+ * reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps the
+ * final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
+ * where its end edge should stay put.
  */
 fun TextView.countUp(to: Int, suffix: String = "%") {
     (getTag(R.id.pf_count_animator) as? ValueAnimator)?.cancel()
@@ -250,10 +254,13 @@ fun TextView.countUp(to: Int, suffix: String = "%") {
         text = "$to$suffix"
         return
     }
+    val restWidth = minWidth.coerceAtLeast(0)
+    minWidth = ceil(paint.measureText("$to$suffix")).toInt() + compoundPaddingLeft + compoundPaddingRight
     val counter = ValueAnimator.ofInt(0, to).apply {
         duration = Motion.COUNT
         interpolator = Motion.STANDARD_DECELERATE
         addUpdateListener { text = "${it.animatedValue}$suffix" }
+        doOnEnd { minWidth = restWidth } // also runs when a new count cancels this one
     }
     setTag(R.id.pf_count_animator, counter)
     counter.start()
