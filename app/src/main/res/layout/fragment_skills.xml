@@ -69,14 +69,14 @@
                         android:textSize="16sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Category control: soft track, the active category is a white tile -->
+                <!-- Category control: soft track, the active category is a white tile that slides between them -->
                 <ke.ac.strathmore.pathfinder.ui.SegmentedControl
                     android:id="@+id/tabs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_segment"
-                    android:contentDescription="Skill categories"
+                    android:contentDescription="@string/skills_categories"
                     android:orientation="horizontal"
                     android:padding="4dp">
 
@@ -157,29 +157,50 @@
         android:id="@+id/footer"
         style="@style/PF.Footer">
 
-        <!-- Picks tray runs to the screen edges so it reads as a scrollable strip -->
-        <HorizontalScrollView
-            android:id="@+id/picks_scroll"
+        <!-- Picks tray runs to the screen edges so it reads as a scrollable strip. Its height is kept even while it
+             is empty, so the hint and button never move when the first pick arrives. -->
+        <FrameLayout
+            android:id="@+id/tray"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="-24dp"
             android:layout_marginEnd="-24dp"
             android:layout_marginBottom="4dp"
-            android:clipToPadding="false"
-            android:fadingEdgeLength="24dp"
-            android:paddingStart="@dimen/pf_gutter"
-            android:paddingEnd="@dimen/pf_gutter"
-            android:requiresFadingEdge="horizontal"
-            android:scrollbars="none">
+            android:minHeight="48dp">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/picks"
+            <TextView
+                android:id="@+id/tray_empty"
+                style="@style/PF.Small"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:contentDescription="Your picks. Tap one to remove it."
-                app:chipSpacingHorizontal="6dp"
-                app:singleLine="true" />
-        </HorizontalScrollView>
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="@dimen/pf_gutter"
+                android:layout_marginEnd="@dimen/pf_gutter"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/skills_tray_empty" />
+
+            <HorizontalScrollView
+                android:id="@+id/picks_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:clipToPadding="false"
+                android:fadingEdgeLength="24dp"
+                android:paddingStart="@dimen/pf_gutter"
+                android:paddingEnd="@dimen/pf_gutter"
+                android:requiresFadingEdge="horizontal"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/picks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/skills_tray_description"
+                    app:chipSpacingHorizontal="6dp"
+                    app:singleLine="true" />
+            </HorizontalScrollView>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/hint"

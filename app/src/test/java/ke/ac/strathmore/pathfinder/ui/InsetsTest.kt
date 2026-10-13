@@ -55,4 +55,13 @@ class InsetsTest {
         assertEquals(0f, navBarOffset(shown = true, height = 300), 0f)
         assertEquals(300f, navBarOffset(shown = false, height = 300), 0f)
     }
+
+    @Test
+    fun footerRidesOnTopOfTheKeyboard() {
+        // Laid out above the 42px gesture bar, the footer rises by the part of the keyboard above that bar.
+        assertEquals(758, keyboardLift(keyboard = 800, navigationBar = 42))
+        assertEquals(0, keyboardLift(keyboard = 0, navigationBar = 42))
+        // The first frames of an opening keyboard are shorter than the gesture bar: no lift yet.
+        assertEquals(0, keyboardLift(keyboard = 30, navigationBar = 42))
+    }
 }

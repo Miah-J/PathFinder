@@ -174,4 +174,24 @@
     <string name="share_my_skills">My skills: %1$s</string>
     <string name="share_gaps">Skills to build next: %1$s</string>
     <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
+
+    <!-- ui-world-class: skills -->
+    <string name="skills_categories">Skill categories</string>
+    <string name="skills_tab_selected">Selected</string>
+    <plurals name="skills_tab_picked">
+        <item quantity="one">%d picked</item>
+        <item quantity="other">%d picked</item>
+    </plurals>
+    <string name="skills_tray_empty">Your picks will appear here</string>
+    <string name="skills_tray_description">Your picks. Tap one to remove it.</string>
+    <string name="skills_remove_pick">Remove %1$s</string>
+    <string name="skills_hint_none">Pick at least 3 so there is enough to match on</string>
+    <plurals name="skills_hint_more">
+        <item quantity="one">Pick %d more to continue</item>
+        <item quantity="other">Pick %d more to continue</item>
+    </plurals>
+    <plurals name="skills_hint_enough">
+        <item quantity="one">%d skill picked. Add more for a sharper match.</item>
+        <item quantity="other">%d skills picked. Add more for a sharper match.</item>
+    </plurals>
 </resources>
