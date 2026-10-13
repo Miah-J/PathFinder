@@ -7,6 +7,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.animation.doOnEnd
@@ -376,7 +377,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val decoration = route ?: return
         if (!requireContext().motionEnabled()) {
             showResults(model)
-            list.announceForAccessibility(getString(R.string.matching_title_done))
+            // Focus first, then the announcement, so moving the focus does not cut it off.
+            list.doOnPreDraw {
+                focusHeading()
+                _b?.root?.announceForAccessibility(getString(R.string.matching_title_done))
+            }
             shown = MatchesUi.Shown
             setNavBarShown(true)
             return
@@ -392,7 +397,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val youBefore = if (fromLoading) originTop() else null
         if (fromLoading && b.loadingHeader.isVisible) {
             renderSteps(STEPS)
-            b.stepHeader.title.text = getString(R.string.matching_title_done) // announced: a live region
+            // Said by the screen, not by the title's live region: the title fades out at once, and an update on a
+            // view that is leaving can go unread.
+            b.stepHeader.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+            b.stepHeader.title.text = getString(R.string.matching_title_done)
+            b.root.announceForAccessibility(getString(R.string.matching_title_done))
             // Hide the header this animation moved: by its end the screen may have a new view.
             val header = b.loadingHeader
             header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
@@ -448,10 +457,21 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         revealing = false
         route?.onStopReached = null
         adapter?.endReveal(binding.list)
+        focusHeading()
         shown = MatchesUi.Shown
         setNavBarShown(true)
         // Anything that arrived while the route drew itself (going offline, say) shows now.
         latest?.takeIf { it.ui != MatchesUi.Revealing }?.let(::render)
+    }
+
+    /**
+     * Puts TalkBack on "Your matches" once the route is drawn, so a screen-reader user starts at the top of the results
+     * rather than wherever the loading view left them. Without a screen reader this does nothing.
+     */
+    private fun focusHeading() {
+        val list = _b?.list ?: return
+        list.findViewHolderForAdapterPosition(0)?.itemView?.findViewById<View>(R.id.title)
+            ?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
     /** The top of the "You are here" row in the window, or null when it is off screen. */

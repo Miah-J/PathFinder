@@ -5,7 +5,7 @@
     android:orientation="vertical"
     android:paddingBottom="18dp">
 
-    <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/matches_title" />
+    <TextView android:id="@+id/title" style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/matches_title" />
     <TextView android:id="@+id/subtitle" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="15sp" />
     <!-- Offline only: when these stored results were made -->
     <TextView android:id="@+id/results_from" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:visibility="gone" />
