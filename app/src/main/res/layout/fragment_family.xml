@@ -64,8 +64,8 @@
                             <ImageView android:id="@+id/saved_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0" android:src="@drawable/ic_bookmark_filled" app:tint="@color/pf_primary" />
                         </FrameLayout>
                         <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp">
-                            <TextView android:id="@+id/save_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/save" android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/pf_on_primary" />
-                            <TextView android:id="@+id/saved_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:alpha="0" android:maxLines="1" android:text="@string/saved" android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/pf_primary" />
+                            <TextView android:id="@+id/save_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:maxLines="1" android:text="@string/save" android:textAppearance="@style/TextAppearance.PF.Label.Semibold" android:textColor="@color/pf_on_primary" />
+                            <TextView android:id="@+id/saved_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:alpha="0" android:maxLines="1" android:text="@string/saved" android:textAppearance="@style/TextAppearance.PF.Label.Semibold" android:textColor="@color/pf_primary" />
                         </FrameLayout>
                     </LinearLayout>
                 </FrameLayout>
