@@ -22,6 +22,11 @@ class Repository(context: Context) {
         client.recommend(profile)
     }
 
+    /** Wakes the model API and opens a connection to it before a match. Throws on failure; callers ignore it. */
+    suspend fun warmUp() = withContext(Dispatchers.IO) {
+        client.warmUp()
+    }
+
     /**
      * Stores a finished run and returns it as saved, with the row id Room assigned. [participantCode] is the study code
      * in force now (null when the student is not taking part); only runs that carry one are ever synced.

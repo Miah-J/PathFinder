@@ -226,4 +226,23 @@ class MatchesStateTest {
         // A rotation keeps the run going.
         assertFalse(lostFirstRun(restoredRun = true, ui = MatchesUi.Loading(1), hasEarlierRun = false))
     }
+
+    // ---- What the error state blames ----
+
+    @Test
+    fun aFailureWithNoConnectionKeepsTheConnectionCopy() {
+        assertEquals(FailureCopy.OFFLINE, failureCopy(MatchesUi.Failed(hasEarlier = false), online = false))
+    }
+
+    @Test
+    fun aFailureWhileOnlineDoesNotBlameTheStudentsInternet() {
+        assertEquals(FailureCopy.SERVER, failureCopy(MatchesUi.Failed(hasEarlier = true), online = true))
+    }
+
+    @Test
+    fun onlyAFailureHasErrorCopy() {
+        // So a connection change on the results redraws nothing (the model stays equal).
+        assertNull(failureCopy(MatchesUi.Shown, online = false))
+        assertNull(failureCopy(MatchesUi.Loading(1), online = true))
+    }
 }

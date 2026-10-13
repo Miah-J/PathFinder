@@ -157,7 +157,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
-                    MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null)
+                    MatchesModel(
+                        ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null,
+                        failure = failureCopy(ui, online = vm.failedOnline)
+                    )
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
                     .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
                     .distinctUntilChanged().collect(::render)
@@ -193,7 +196,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
             MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
             MatchesUi.Shown -> if (previous == MatchesUi.Shown) refreshResults(model) else showResults(model)
-            is MatchesUi.Failed -> showFailed(ui.hasEarlier)
+            is MatchesUi.Failed -> showFailed(ui.hasEarlier, model.failure ?: FailureCopy.OFFLINE)
             MatchesUi.Empty -> showEmpty()
         }
         if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
@@ -506,12 +509,22 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     // ---- Failed and empty ----
 
-    private fun showFailed(hasEarlier: Boolean) {
+    private fun showFailed(hasEarlier: Boolean, copy: FailureCopy) {
         stopPulse()
         b.loadingHeader.animate().cancel()
         b.loadingHeader.isVisible = false
         b.list.isVisible = false
         b.empty.isVisible = false
+        // The connection is blamed only when the phone had none as the run failed (failureCopy). The text is set
+        // before the group shows, and only when it changes: the title is a live region, read out on each change.
+        val (title, body) = when (copy) {
+            FailureCopy.OFFLINE -> R.string.error_title to R.string.error_body
+            FailureCopy.SERVER -> R.string.error_server_title to R.string.error_server_body
+        }
+        if (b.errorTitle.text.toString() != getString(title)) {
+            b.errorTitle.setText(title)
+            b.errorBody.setText(body)
+        }
         b.errorGroup.isVisible = true
         b.btnOpenEarlier.isVisible = hasEarlier
         b.btnErrorBack.setOnClickListener { leaveError(hasEarlier) }
