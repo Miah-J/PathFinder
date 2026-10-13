@@ -103,6 +103,11 @@ pip install -r requirements.txt
 python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \
     --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq   # writes models/pathfinder_model.joblib
 python check_model.py                               # audits the saved model on both test sets
+# After a retrain (ml/README.md, step 3): regenerate the app's files, update the pins, test, commit
+python export_catalog.py --model models/pathfinder_model.joblib --app ../app   # skill_catalog.json, common_skills
+python onet_demand.py --onet "onet/Software Skills.txt" --app ../app           # in_demand, if O*NET is downloaded
+#   then set the version and train-row pins in tests/test_api.py, run pytest, commit, and rebuild the APK if
+#   skill_catalog.json changed (a new version always changes it)
 python -m pytest                                    # unit tests
 uvicorn serve:app --host 0.0.0.0 --port 8000        # local dev only: set pathfinder.apiBaseUrl=http://10.0.2.2:8000/
 ```

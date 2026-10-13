@@ -52,6 +52,21 @@
    It rebuilds the data from the files named in the bundle, refuses to run if their SHA-256 differs, and exits with
    status 1 if the re-score does not equal the train report. Run the unit tests (the API ones use the committed bundle) with `python -m pytest`.
    Only load a joblib bundle your own team trained (joblib is pickle).
+
+   **After a retrain** (a new version string, new rows or new columns), regenerate what the app and the tests carry. From `ml/`:
+   1. `python export_catalog.py --model models/pathfinder_model.joblib --app ../app` rewrites `skill_catalog.json` (the
+      options, the model version and the training rows) and each family's `common_skills` in `careers.json`.
+   2. If `ml/onet/Software Skills.txt` is downloaded (see "In-demand labels"):
+      `python onet_demand.py --onet "onet/Software Skills.txt" --app ../app`, so every `in_demand` entry is still a catalog option.
+   3. Update the version string and the training-row count pinned in `test_health_reports_version_and_train_rows`
+      (`tests/test_api.py`).
+   4. `python -m pytest`. `test_generated_files_are_current` fails if step 1 was skipped, and a manual `az webapp deploy`
+      does not run the tests, so run them first.
+   5. Commit the bundle, `skill_catalog.json`, `careers.json` and the test change together.
+   6. Rebuild the APK if `skill_catalog.json` changed. The catalog records the model version and training rows, so a new
+      version always changes it. An app that is not rebuilt keeps working, but it shows the old row count in the Matching
+      footnote, and if the columns changed it cannot pick the new options and still sends removed ones (the server lists
+      them under `ignored`).
 4. Serve the model from `ml/`: `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try
    `/recommend`. It loads `models/pathfinder_model.joblib` (next to `serve.py`, whatever the working directory; set
    `PATHFINDER_MODEL` to use another file). `GET /health` returns the model version, the six classes and the training
@@ -165,7 +180,8 @@ App Service builds the environment on each deploy (3 to 5 minutes), then restart
 a 504 after about 230 s even though the deploy carries on and succeeds. Don't change app settings or the start command
 while a deploy is building: every change restarts the site, and a restart mid-build starts it on a half-replaced
 environment (`No module named 'uvicorn'`) until the build finishes. A new model is a new
-`models/pathfinder_model.joblib` and a redeploy – no new APK.
+`models/pathfinder_model.joblib` and a redeploy – no new APK as long as the catalog is unchanged (see "After a retrain"
+under step 3: a new version string changes the catalog's version and row count).
 
 **Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**`, or by hand from the
 Actions tab ("Run workflow"). It runs the tests, packs `ml/` the same way and deploys. It only works once the workflow file
