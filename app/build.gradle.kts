@@ -70,6 +70,9 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.13.0")
+    // Material brings Transition 1.5.0, which ignores animateToEnd() on a seekable transition that has not started
+    // yet. A pop from the back key or button then froze half way. 1.5.1 fixes it (b/338624457).
+    implementation("androidx.transition:transition:1.5.1")
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
     implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
