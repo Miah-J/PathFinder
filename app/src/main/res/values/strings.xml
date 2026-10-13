@@ -280,4 +280,8 @@
         <item quantity="one">%d skill picked</item>
         <item quantity="other">%d skills picked</item>
     </plurals>
+
+    <!-- ui-world-class B9n: matching failed while the phone is online, so the copy doesn't blame the student's internet -->
+    <string name="error_server_title">PathFinder couldn’t reach its server</string>
+    <string name="error_server_body">This is usually brief, so try again in a moment. Your profile is saved, so you won’t need to fill it in again.</string>
 </resources>

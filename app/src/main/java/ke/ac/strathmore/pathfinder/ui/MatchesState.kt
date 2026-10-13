@@ -80,7 +80,9 @@ data class MatchesModel(
     /** The answers changed since the run on screen: the header offers "Update my matches". */
     val answersChanged: Boolean = false,
     /** Why the banner's button can't run yet ([bannerBlocker]), or null when it can. Null without the banner. */
-    val updateBlock: UpdateBlocker? = null
+    val updateBlock: UpdateBlocker? = null,
+    /** What the error state says went wrong ([failureCopy]); null unless matching failed. */
+    val failure: FailureCopy? = null
 )
 
 /**
@@ -130,3 +132,24 @@ fun resultsChange(drawn: MatchesModel?, next: MatchesModel): ResultsChange = whe
  */
 fun lostFirstRun(restoredRun: Boolean, ui: MatchesUi, hasEarlierRun: Boolean): Boolean =
     restoredRun && ui == MatchesUi.Empty && !hasEarlierRun
+
+/** What the error state says went wrong. */
+enum class FailureCopy {
+    /** The phone has no connection: "PathFinder couldn't connect", and that earlier results still open. */
+    OFFLINE,
+
+    /** The phone is online but PathFinder's server could not be reached: nothing about the student's internet. */
+    SERVER
+}
+
+/**
+ * The error copy for [ui]: a failed run blames the connection only when the phone has none ([online] false). A phone
+ * that has a connection failed to reach the server (a lookup that failed after a network change, a timeout, a server
+ * error), and telling the student to check their internet would send them looking for a fault they don't have.
+ * Null unless the run failed.
+ */
+fun failureCopy(ui: MatchesUi, online: Boolean): FailureCopy? = when {
+    ui !is MatchesUi.Failed -> null
+    online -> FailureCopy.SERVER
+    else -> FailureCopy.OFFLINE
+}
