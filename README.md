@@ -62,7 +62,7 @@ Every "Does this match feel right?" answer is stored in the Room table `feedback
 (family, fits yes/no, reason, time, run id). Open **App Inspection › Database Inspector**
 in Android Studio while the app runs to view or export it.
 
-Students taking part enter a study code (P01–P999) on the Saved screen. Runs and answers they create after that are
+Students taking part enter a study code (P00 to P99) on the Saved screen. Runs and answers they create after that are
 sent in the background (WorkManager, once the phone is online) to the API's `POST /study/sync`; nothing created before
 joining, and nothing from anyone without a code, ever leaves the phone. Contract: `docs/ML_PIPELINE.md` §7 ("Study sync").
 

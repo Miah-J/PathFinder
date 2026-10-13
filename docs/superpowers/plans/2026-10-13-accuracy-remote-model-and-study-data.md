@@ -151,9 +151,9 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ### D4. Privacy
 - **Matching:** the profile (skills, education level, years) goes to the API over HTTPS. It is used and discarded.
   The API never stores or logs request bodies, and App Service HTTP logging stays off.
-- **Study data:** only students who enter a study code (`P01`–`P999`, handed out at the session) have their runs and
-  feedback stored, under that code, in the Postgres database in South Africa North. No names or contact details are
-  ever sent.
+- **Study data:** only students who enter a study code (`P00`–`P99`, handed out at the session; `P00` is the test
+  code) have their runs and feedback stored, under that code, in the Postgres database in South Africa North. No names
+  or contact details are ever sent.
 - **Copy change:** the Welcome note "Your answers stay on this phone" is no longer true. It becomes "Takes about a
   minute. Your answers are sent securely to work out your matches and aren't stored."
 - **Consent and ethics:** the consent form must say where the data goes and how to withdraw. Khillon checks it with
@@ -466,7 +466,7 @@ POST /study/sync   header X-PathFinder-Key: <STUDY_API_KEY>
 200 → { "accepted_runs": ["uuid"], "accepted_feedback": ["uuid"] }
 ```
 Validation (422 if it fails):
-- the code must match `^P\d{2,3}$`;
+- the code must match `^P\d{2}$` (`P00` to `P99`: the `participant_code` column is `VARCHAR(3)`);
 - `career` must be one of the classes;
 - at most 300 skills;
 - strings at most 200 characters;
@@ -548,7 +548,7 @@ The Gradle changes are:
 - `STUDY_API_KEY` read from `local.properties` `pathfinder.studyKey`, empty if absent and never committed.
 
 **Interfaces:**
-- `StudyPrefs(context)`, with `var participantCode: String?` and `CODE_PATTERN = Regex("^P\\d{2,3}$")`.
+- `StudyPrefs(context)`, with `var participantCode: String?` and `CODE_PATTERN = Regex("^P\\d{2}$")`.
 - `StudyApi`, a Retrofit interface following the C1 contract on the same base URL.
 - `StudySync(dao: PathFinderDao, api: StudyApi, key: String)`, with `suspend fun syncPending(code: String): Boolean`.
 - `SyncWorker : CoroutineWorker`, with `companion object { fun enqueue(context: Context) }`. It uses unique work

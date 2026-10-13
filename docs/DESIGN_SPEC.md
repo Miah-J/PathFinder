@@ -153,7 +153,7 @@ both the empty and the filled state: `bg_card_outline` panel, 20dp padding, one 
 title "Join the study" (Space Grotesk Bold 20, ink); body "Your skills, matches and feedback answers will be stored by
 the PathFinder team under this code. Your name and contact details are never sent." (DM Sans 16, muted); one field
 with the hint "Study code, for example P07" (capitals keyboard, lower case accepted and upper-cased); actions "Cancel"
-and "Join study". A code that doesn't match `P` + 2–3 digits shows "Use the code the PathFinder team gave you, like P07"
+and "Join study". A code that doesn't match `P` + two digits (P00 to P99) shows "Use the code the PathFinder team gave you, like P07"
 under the field and the dialog stays open; typing clears it.
 - Surface is `pf_surface` with Material's elevation tint off (Material's own dialog container is a lavender grey).
 - Actions use `Widget.PF.Button.Text` (`pf_accent`). Material's default `colorPrimary` text is 2.7:1 on the dark

@@ -484,7 +484,7 @@ Response:
 Present scores as "how closely your skills resemble developers in each family", never as probability of success.
 
 ### Study sync (Phase 2): `POST /study/sync` (`ml/study_api.py`, `ml/study_db.py`)
-For the 20–30 evaluation participants only: a student who entered a study code (P01–P999) in the app has their runs and
+For the 20–30 evaluation participants only: a student who entered a study code (P00–P99) in the app has their runs and
 "does this match feel right?" answers synced in the background. Everyone else's data stays on the phone.
 ```
 POST /study/sync        header  X-PathFinder-Key: <STUDY_API_KEY>
@@ -510,8 +510,9 @@ POST /study/sync        header  X-PathFinder-Key: <STUDY_API_KEY>
   processed late) leaves it deleted, so a changed answer is always a new `uuid`, never the old row switched back. The
   server stamps every stored row with `received_at` (UTC) on each upsert. The response lists the `uuid` of every run and
   feedback row in the request, each spelled as the app sent it; rows are never skipped.
-- **`participant_code`** matches `^P[0-9]{2,3}$` and applies to every row of the request. If a row is sent again under a
-  different code, the last code wins. **`uuid` / `run_uuid`** are 32 hex digits, hyphenated 8-4-4-4-12 or not, in either
+- **`participant_code`** matches `^P[0-9]{2}$` (`P00` to `P99`, two ASCII digits; `P00` is the test code, `P01` to `P30` the
+  planned participants; the database column is `VARCHAR(3)`) and applies to every row of the request. If a row is sent
+  again under a different code, the last code wins. **`uuid` / `run_uuid`** are 32 hex digits, hyphenated 8-4-4-4-12 or not, in either
   case (send `UUID.randomUUID().toString()`); the server stores them lower case and hyphenated, so one row sent in two
   spellings is still one row. If a `uuid` appears twice in one request (in any spelling) the server merges the copies
   before writing: the last copy is stored, except that a feedback row marked `deleted` in any copy stays deleted.
