@@ -52,6 +52,31 @@
 
 `features.py` is shared by both scripts – change features in one place only.
 
+## In-demand labels (O*NET)
+On the Career family screen, a "Skills to build next" row gets the label "In demand in US job ads" when its skill is in
+that family's `in_demand` list in `careers.json`. `onet_demand.py` writes those lists from O*NET 31.0 "Software Skills"
+(named "Technology Skills" before release 30.3): the catalog options O*NET flags Hot Technology or In Demand for the
+family's occupations. Web Developer is 15-1254.00, Data/AI 15-2051.00 and .01, DevOps/Cloud 15-1244.00 and 15-1299.08,
+Systems/Embedded 17-2061.00, Game/Graphics 15-1255.01, and Mobile Developer 15-1252.00 (Software Developers, since
+mobile has no code of its own). Product names match a catalog option ignoring case, or through the hand-checked
+`ALIASES` table in the script ("Oracle Java" is Java); a product with no clear catalog option is left out. It is a US
+signal, and the label says so. Hot Technology is the same for every occupation that lists a product, so it marks skills
+in demand across US job ads; In Demand is specific to the occupation.
+
+The O*NET files are not in the repository. Download the text database `db_31_0_text.zip` (13,183,034 bytes, SHA-256
+`6883548adf5fde64cf6f801b35d15519c9225f2732c3cab0e281c652d16b23a9`) from https://www.onetcenter.org/database.html, put
+`Software Skills.txt` in `ml/onet/` (gitignored), then run from `ml/` after any `export_catalog.py` run:
+```bash
+python onet_demand.py --onet "onet/Software Skills.txt" --app ../app
+```
+It only inserts or replaces the `in_demand` arrays; `export_catalog.py` in turn leaves them alone. It prints the products
+O*NET flags that match no catalog option, which is where to look when extending `ALIASES`.
+
+Attribution (required by the licence, also shown in the app under the labels): This product includes information from
+the O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under
+the CC BY 4.0 license. The PathFinder team has modified all or some of this information. USDOL/ETA has not approved,
+endorsed, or tested these modifications. O*NET® is a trademark of USDOL/ETA.
+
 ## Study sync (Phase 2)
 `POST /study/sync` (`study_api.py`, `study_db.py`, mounted by `serve.py`) receives the runs and "does this match feel right?"
 answers of the 20–30 evaluation participants who entered a study code in the app. Contract, limits and status codes:
