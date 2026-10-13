@@ -70,7 +70,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         _b = FragmentSkillsBinding.bind(view)
         // The bottom pads for the keyboard too, so the chips end above it. While typing, the keyboard owns the bottom
         // of the screen: tuck the footer away so results stay visible.
-        view.padForSystemBars(top = true, bottom = true) { insets ->
+        view.padForSystemBars(top = true, bottom = true, ime = true) { insets ->
             _b?.footer?.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
         }
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))

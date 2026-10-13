@@ -12,28 +12,42 @@ class InsetsTest {
 
     @Test
     fun stepScreenPadsForBothBars() {
-        assertEquals(Insets.of(0, 63, 0, 42), screenInsets(bars, Insets.NONE, top = true, bottom = true))
+        assertEquals(
+            Insets.of(0, 63, 0, 42),
+            screenInsets(bars, Insets.NONE, top = true, bottom = true, ime = false)
+        )
     }
 
     @Test
     fun heroScreenLeavesTheTopToItsHero() {
-        assertEquals(Insets.of(0, 0, 0, 42), screenInsets(bars, Insets.NONE, top = false, bottom = true))
+        assertEquals(
+            Insets.of(0, 0, 0, 42),
+            screenInsets(bars, Insets.NONE, top = false, bottom = true, ime = false)
+        )
     }
 
     @Test
-    fun keyboardTakesTheBottomWhenItIsTaller() {
-        assertEquals(Insets.of(0, 63, 0, 800), screenInsets(bars, keyboard, top = true, bottom = true))
+    fun typingScreenMakesRoomForATallerKeyboard() {
+        assertEquals(Insets.of(0, 63, 0, 800), screenInsets(bars, keyboard, top = true, bottom = true, ime = true))
+    }
+
+    @Test
+    fun otherScreensIgnoreAKeyboardStillClosing() {
+        assertEquals(Insets.of(0, 63, 0, 42), screenInsets(bars, keyboard, top = true, bottom = true, ime = false))
     }
 
     @Test
     fun topLevelScreenLeavesTheBottomToTheBottomNav() {
-        assertEquals(Insets.of(0, 63, 0, 0), screenInsets(bars, keyboard, top = true, bottom = false))
+        assertEquals(Insets.of(0, 63, 0, 0), screenInsets(bars, keyboard, top = true, bottom = false, ime = false))
     }
 
     @Test
     fun sidesAreAlwaysPaddedForLandscapeBarsAndCutouts() {
         val landscape = Insets.of(96, 63, 42, 0)
-        assertEquals(Insets.of(96, 0, 42, 0), screenInsets(landscape, Insets.NONE, top = false, bottom = false))
+        assertEquals(
+            Insets.of(96, 0, 42, 0),
+            screenInsets(landscape, Insets.NONE, top = false, bottom = false, ime = false)
+        )
     }
 
     @Test

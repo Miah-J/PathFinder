@@ -36,28 +36,39 @@ private fun View.applyRootPadding() {
     )
 }
 
-/** What a screen pads for: the side bars and cut-outs always, the top and bottom only when asked. */
-internal fun screenInsets(bars: Insets, ime: Insets, top: Boolean, bottom: Boolean): Insets = Insets.of(
-    bars.left,
-    if (top) bars.top else 0,
-    bars.right,
-    // The keyboard covers the navigation bar, so the bottom is whichever of the two is taller.
-    if (bottom) maxOf(bars.bottom, ime.bottom) else 0
-)
+/**
+ * What a screen pads for: the side bars and cut-outs always, the top and bottom only when asked, and the keyboard
+ * only on a screen you type in ([ime]).
+ */
+internal fun screenInsets(bars: Insets, keyboard: Insets, top: Boolean, bottom: Boolean, ime: Boolean): Insets =
+    Insets.of(
+        bars.left,
+        if (top) bars.top else 0,
+        bars.right,
+        // The keyboard covers the navigation bar, so the bottom is whichever of the two is taller.
+        if (bottom) maxOf(bars.bottom, if (ime) keyboard.bottom else 0) else 0
+    )
 
 /**
- * Pads this screen root for the status bar ([top]) and for the navigation bar or keyboard ([bottom]). [onInsets] gets
- * the same insets for anything else on the screen that needs them. The insets stop at this root, so nothing inside the
- * screen pads for them a second time.
+ * Pads this screen root for the status bar ([top]) and the navigation bar ([bottom]). Only a screen you type in sets
+ * [ime], so its bottom also makes room for the keyboard; on any other screen a keyboard still closing from the last
+ * screen would pad it for a moment and then jump. [onInsets] gets the same insets for anything else on the screen that
+ * needs them. The insets stop at this root, so nothing inside the screen pads for them a second time.
  */
-fun View.padForSystemBars(top: Boolean, bottom: Boolean, onInsets: ((WindowInsetsCompat) -> Unit)? = null) {
+fun View.padForSystemBars(
+    top: Boolean,
+    bottom: Boolean,
+    ime: Boolean = false,
+    onInsets: ((WindowInsetsCompat) -> Unit)? = null
+) {
     rootPadding() // remember the layout padding before anything is added to it
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
         v.rootPadding().bars = screenInsets(
             insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()),
             insets.getInsets(WindowInsetsCompat.Type.ime()),
             top,
-            bottom
+            bottom,
+            ime
         )
         v.applyRootPadding()
         onInsets?.invoke(insets)
