@@ -215,7 +215,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             row.contentDescription = getString(state, label.text)
             if (i < step && i >= shownStep && shownStep >= 0) popIcon(icon)
         }
-        b.progress.setProgressCompat(step.coerceAtMost(STEPS), context.motionEnabled() && shownStep >= 0)
+        b.stepProgress.setProgressCompat(step.coerceAtMost(STEPS), context.motionEnabled() && shownStep >= 0)
         shownStep = step
     }
 
