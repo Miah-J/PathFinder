@@ -434,15 +434,18 @@ class MatchesAdapter(
     }
 
     /** "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or null when there is no runner-up. */
+    /** The lead line under the top family. The runner-up's name stays whole around its "&" ([inlineName]). */
     private fun leadText(context: Context, lead: Lead): String? = when (lead) {
-        is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, catalog.displayName(lead.runnerUp))
+        is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, runnerUp(lead.runnerUp))
         is Lead.Close ->
-            if (lead.points == 0) context.getString(R.string.lead_tied, catalog.displayName(lead.runnerUp))
+            if (lead.points == 0) context.getString(R.string.lead_tied, runnerUp(lead.runnerUp))
             else context.resources.getQuantityString(
-                R.plurals.lead_close, lead.points, lead.points, catalog.displayName(lead.runnerUp)
+                R.plurals.lead_close, lead.points, lead.points, runnerUp(lead.runnerUp)
             )
         Lead.Alone -> null
     }
+
+    private fun runnerUp(label: String) = inlineName(catalog.displayName(label))
 
     private fun whyText(context: Context, rec: Recommendation, top: Boolean): String {
         val reasons = rec.reasons.ifEmpty {

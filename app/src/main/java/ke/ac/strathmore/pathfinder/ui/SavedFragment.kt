@@ -113,7 +113,9 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.value.text = "${run.topScore}%"
             row.desc.text = when {
                 older == null -> "Your first run."
-                older.topLabel != run.topLabel -> "${catalog.displayName(run.topLabel)} moved to the top, ahead of ${catalog.displayName(older.topLabel)}."
+                older.topLabel != run.topLabel ->
+                    "${inlineName(catalog.displayName(run.topLabel))} moved to the top, " +
+                        "ahead of ${inlineName(catalog.displayName(older.topLabel))}."
                 else -> "Still your closest match, ${older.topScore}% last time."
             }
             // Newest run is a filled stop. The line runs from the newest stop to the oldest.
