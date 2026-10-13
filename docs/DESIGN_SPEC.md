@@ -69,8 +69,7 @@ exits faster than entrances, reserved space and snackbars instead of layouts tha
 colour and canvas drawing on hot paths. Every value below is read from `ui/Motion.kt`, where durations, curves and
 springs are defined. The exceptions are in XML. The three selector fades (`bg_option`, `bg_segment_item`, `radio_pf`,
 150 ms) mirror `EFFECT` and are set from it in code, and switched off when animations are removed
-(`Context.gateSelectorFades`). The two press animators follow the system animator scale. The Matching skeleton's
-900 ms pulse is a literal that goes with B2.
+(`Context.gateSelectorFades`). The two press animators follow the system animator scale.
 
 ### Tokens (`ui/Motion.kt`, `object Motion`)
 | Token | Value | Use |
@@ -85,13 +84,17 @@ springs are defined. The exceptions are in XML. The three selector fades (`bg_op
 | `ROUTE_STAGGER` | 120 ms | Gap between Welcome routes setting off |
 | `SPLASH_FADE` | 200 ms | The system splash fading out; Welcome's intro starts once it has gone |
 | `WELCOME_CTA_BY` | 900 ms | Welcome's button and note are fully in by this long after the splash |
-| `COUNT` | 600 ms | A percentage counting up (`TextView.countUp`). Not used by a screen yet |
+| `COUNT` | 600 ms | A percentage counting up (`TextView.countUp`): each Matches row's score as the row arrives |
 | `STAGGER` | 50 ms | Gap between neighbours arriving one after another |
 | `MAX_STAGGERED` | 8 | Only this many neighbours are staggered; later ones arrive with the last |
 | `STAGGER_DETAIL` | 30 ms | Gap between small details arriving inside an opening row or card |
 | `QUICK_EXIT` | 100 ms | Something leaving so its replacement can take the same place (a chip's plus before its check, a hint, a tab's chips) |
 | `CLOSE_GAP` | 250 ms | Neighbours closing the gap a removed pick leaves |
 | `PRESSED_SCALE` | 0.97 | Scale of a control while a finger is on it (skill chips and Save use 0.96) |
+| `PULSE` | 1200 ms | One breath of the loading skeleton, out and back in |
+| `ROUTE_SETTLE` | 500 ms | Matching handing over to results: the skeleton route sliding up into the results' place |
+| `HEADER_HANDOVER` | 150 ms | "Your matches" arrives this long after the loading header starts to leave |
+| `TRUNK_DELAY` | 350 ms | The trunk starts to grow once the old header has gone and the route has mostly settled |
 
 Curves (cubic Bezier, the same maths as CSS `cubic-bezier()`): `EMPHASIZED_DECELERATE` (0.05, 0.7, 0.1, 1) for
 arrivals, `EMPHASIZED_ACCELERATE` (0.3, 0, 0.8, 0.15) for exits, `STANDARD` (0.2, 0, 0, 1) for fades and colour,
@@ -139,12 +142,12 @@ depend on `motionEnabled()`. There is no haptic on navigation, the bottom bar, C
 | `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; "Not really" on Career family |
 | `SEGMENT_REPEAT` | `SEGMENT_FREQUENT_TICK` | Each repeat while years +/- is held |
 | `CONFIRM` | `CONFIRM` | Results ready; feedback recorded ("Yes, it fits" or a reason on Career family) |
-| `REJECT` | `REJECT` (silent below API 30, where the stand-in is a long buzz) | Defined for a failed match; no screen plays it yet |
+| `REJECT` | `REJECT` (silent below API 30, where the stand-in is a long buzz) | A failed match, as the error state shows |
 
 ### Screen by screen (what shipped)
 **Between screens.** Each screen sets its own Material transition (`ui/Transitions.kt`), all over `SCREEN` on the
-theme's emphasized easing: shared axis X through onboarding (Welcome, About, Skills, and Matching until it becomes part
-of Matches), shared axis Z into Career family, and fade through between Matches and Saved. The transitions can be
+theme's emphasized easing: shared axis X through onboarding (Welcome, About, Skills), shared axis Z into Career family, and
+fade through into Matches and between Matches and Saved. The transitions can be
 scrubbed (AndroidX Transition 1.5.1, pinned because 1.5.0 froze back-key pops), so with `enableOnBackInvokedCallback` a
 predictive back swipe previews the screen behind, follows the finger and puts everything back if released early. No app
 code handles back. A returning user goes straight to Matches while the splash is still up (it stays until the app knows
@@ -188,7 +191,17 @@ the keyboard frame by frame (Android 11 and later), fades out over `EXIT` once t
 on `SETTLE` at the third pick. "Show all" and "Show fewer" add or remove only the chips past the cut, without
 animation.
 
-**Matches.** Loading and the route reveal: see 5. Matches. Rows open in place: a tap (`SEGMENT`) grows the row with a
+**Matches.** "Find my matches" opens Matches in its loading state (4. Matching): the step header and the three-step
+card over a skeleton of the route with the real rows' shape, its bars breathing between full and 0.45 alpha, one breath
+per `PULSE`. Each step's check pops from 0.4 on `POP` as the step completes. When the run is saved (`CONFIRM`),
+matching hands over to the results in one move. The loading header rises 16 dp and fades over `EXIT`
+(`EMPHASIZED_ACCELERATE`) while the route slides up into its new place over `ROUTE_SETTLE` (`EMPHASIZED_DECELERATE`).
+"Your matches" drops in 10 dp over `ENTER`, `HEADER_HANDOVER` after the header starts to leave, and after `TRUNK_DELAY`
+the trunk grows from "You" over `TRUNK`. As the line reaches each stop, the stop pops from 0.4 on `POP`, its skeleton
+fades over `QUICK_EXIT`, its row arrives over `ENTER` (`STANDARD_DECELERATE`; 8 dp from the right, the top card in
+place) and its score counts up over `COUNT`. The bottom bar arrives after the third family and the note last, then
+TalkBack focus moves to "Your matches". A failed match plays `REJECT` and shows the error state. With animations
+removed the results appear at once and "Your map is ready" is still announced. Rows open in place: a tap (`SEGMENT`) grows the row with a
 bounds change over `ENTER` (`EMPHASIZED_DECELERATE`) while closing details fade out, the chevron turns over `EFFECT`,
 the details rise 8 dp `STAGGER_DETAIL` apart, and the row's stop grows to 1.15 on `EXPAND`. One row is open at a time.
 The open row is kept in `SavedStateHandle`, so it is still open after Career family and back, or after the app is
@@ -362,8 +375,10 @@ motion respected; safe areas handled (edge-to-edge insets in MainActivity).
 
 Added with the motion work (13 Oct):
 - One announcement per change. While a value runs (the years roll, count or hold), the readout's live region is off
-  and its description waits; when it settles it reads the final value once. On Career family only the feedback
-  card's title line is a live region.
+  and its description waits; when it settles it reads the final value once. Percent count-ups give TalkBack the final
+  value from the start. On Career family only the feedback card's title line is a live region.
+- Matches announces "Your map is ready" when results arrive (with or without animation) and then puts TalkBack on
+  "Your matches"; the loading steps read "done", "in progress" or "waiting".
 - Welcome skips its intro when TalkBack's explore by touch is on, and reads the map as one item ("Six routes leading
   from you, one to each tech career family: ..."); the family labels and the "You" caption are hidden from it.
 - Matches rows say "Expanded" or "Collapsed", and their action reads "Show details" or "Collapse".

@@ -768,7 +768,7 @@ PR #2 merge.
   - `TOGGLE_OFF`.
 - [ ] **Step 3:** Tabs:
   - the indicator view inside `SegmentedControl` slides with `springTo(TRANSLATION_X, …, SLIDE)`;
-  - the grid fades through (out 90 ms, in 150 ms);
+  - the grid fades through (out over `QUICK_EXIT`, 100 ms; in over `EFFECT`, 150 ms);
   - the "n picked" text cross-fades;
   - `SEGMENT` haptic.
 - [ ] **Step 4:** Keyboard:

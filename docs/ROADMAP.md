@@ -8,7 +8,7 @@
 | Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
-| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1, B3 to B7 and the Saved banner part of B9 merged on `ui-world-class`; B2, B8 and the rest of B9 being finished |
+| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1 to B7 and the Saved banner part of B9 merged on `ui-world-class`; B8 and the rest of B9 being finished |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -47,8 +47,9 @@ recommender is gone. Remaining:
    that explain themselves, results tied to the run that made them, the large-text floor (A0 to A5); the route
    decoration (B1), Skills chips and tray (B3), Matches rows that expand in place (B4), Career family save, hero,
    entrance and feedback (B5), the About years odometer (B6), Welcome's six routes (B7) and the Saved offline banner
-   (part of B9). Still to do before the **1 Nov freeze**: Matching as the loading state of Matches (B2), the Profile
-   screen (B8), and B9's device matrix, motion comparison and freeze checks (version code and name). The phase C items
+   (part of B9), and Matching as the loading state of Matches with the route drawing itself (B2). Still to do before
+   the **1 Nov freeze**: the Profile screen (B8), and B9's device matrix, motion comparison and freeze checks (version
+   code and name). The phase C items
    wait until after the evaluation, so every participant sees the same build.
    **Pending for the last step of B9 (not done, not dropped):** the checks that need a real phone, namely frame
    smoothness measured with `gfxinfo`, how the haptics feel, and the snackbar on Android 9/10. The user's phone stays
@@ -111,7 +112,7 @@ recommender is gone. Remaining:
   steps (request built, model answered, run saved; each held at least 400 ms only when it was faster) and a skeleton
   with the result's shape, then draws the route. Cancel or back while loading shows the earlier results with "Update
   cancelled. These are your earlier matches.", or returns to Skills on a first run. The separate Matching screen is
-  removed. Being built (B2).
+  removed. Built (B2).
 - 13 Oct 2026 - **Welcome draws six equal routes** (decision U11, approved by the user). One line from "You" to each
   career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
   The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
