@@ -57,6 +57,16 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     }
 
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
+    /**
+     * True from the start of a run until Matches begins drawing its results, so the route draws itself once per run
+     * and coming back to Matches later shows it straight away.
+     */
+    var revealDue = false
+    /**
+     * True from the start of a run until Matches has signalled that it failed, so the error buzzes once per failure
+     * and not again when the screen is rebuilt (a rotation).
+     */
+    var rejectDue = false
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
@@ -124,11 +134,17 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         _skills.value = draft.value.skills
     }
 
-    /** Matches the current answers. The steps report real progress; see [MatchRunner]. */
+    /**
+     * Matches the current answers. The steps report real progress; see [MatchRunner]. A run still in progress is
+     * stopped first, unless it has started saving: then it finishes and this one starts after it.
+     */
     fun runMatching() {
-        matchJob?.cancel()
+        val previous = matchJob
         val profile = draft.value
+        revealDue = true
+        rejectDue = true
         matchJob = viewModelScope.launch {
+            runner.replace(previous)
             runner.run(profile).collect { matchState.value = it }
         }
     }

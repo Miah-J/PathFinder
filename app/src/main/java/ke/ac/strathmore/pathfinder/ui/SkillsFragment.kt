@@ -7,6 +7,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -136,10 +137,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
         // A spring drives the button's scale (press and wake-up), so it has no press StateListAnimator.
         b.btnFind.springOnPress()
-        b.btnFind.setOnClickListener {
-            vm.resetMatchState()
-            findNavController().navigate(R.id.toMatching)
-        }
+        // Matches starts the run and shows it loading, then draws the results in place.
+        b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
         renderChips()
         renderFooter()

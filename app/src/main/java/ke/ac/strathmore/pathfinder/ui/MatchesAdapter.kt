@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
@@ -39,7 +40,7 @@ class MatchesAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
-        data class Header(val subtitle: String) : Item
+        data class Header(val subtitle: String, val resultsFrom: String?) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation, val lead: Lead) : Item
         data class Other(val rec: Recommendation) : Item
@@ -73,11 +74,32 @@ class MatchesAdapter(
         list = null
     }
 
-    fun submit(results: List<Recommendation>, userSkills: Set<String>, subtitle: String) {
+    /** While matching runs: the route's rows as skeletons with the real rows' shape, and no header or note yet. */
+    private var skeleton = false
+
+    /**
+     * During a reveal, the positions whose stop the route has reached. Any other row is bound hidden behind its
+     * skeleton, so a row scrolled into view mid-reveal still waits for its stop. Null when no reveal is running.
+     */
+    private var revealed: MutableSet<Int>? = null
+
+    /**
+     * Shows [results]. With [reveal] each row stays behind its skeleton until [reveal] is called for its position;
+     * [resultsFrom] is the "Results from" line shown under the subtitle while offline, or null.
+     */
+    fun submit(
+        results: List<Recommendation>,
+        userSkills: Set<String>,
+        subtitle: String,
+        resultsFrom: String? = null,
+        reveal: Boolean = false
+    ) {
+        skeleton = false
+        revealed = if (reveal) mutableSetOf() else null
         skills = userSkills
         val others = results.drop(1)
         items = buildList {
-            add(Item.Header(subtitle))
+            add(Item.Header(subtitle, resultsFrom))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first(), ScoreReading.lead(results)))
@@ -87,6 +109,59 @@ class MatchesAdapter(
         }
         notifyDataSetChanged()
     }
+
+    /**
+     * Changes only the "Results from" line under the subtitle, so an open row keeps its state and nothing else is
+     * bound again.
+     */
+    fun updateResultsFrom(resultsFrom: String?) {
+        val header = items.firstOrNull() as? Item.Header ?: return
+        if (header.resultsFrom == resultsFrom) return
+        items = listOf(header.copy(resultsFrom = resultsFrom)) + items.drop(1)
+        notifyItemChanged(0)
+    }
+
+    /**
+     * The loading state: "You are here", then the closest match and the other five families as skeletons. The
+     * placeholder scores only size the route's stops (two strong, three weak) while it is drawn in pale grey.
+     */
+    fun showSkeleton() {
+        skeleton = true
+        revealed = null
+        items = buildList {
+            add(Item.Origin)
+            add(Item.Top(Recommendation("", 0), Lead.Alone))
+            SKELETON_SCORES.forEach { add(Item.Other(Recommendation("", it))) }
+        }
+        notifyDataSetChanged()
+    }
+
+    /** The route reached [position]: that row's content takes the place of its skeleton, and its score counts up. */
+    fun reveal(position: Int, holder: RecyclerView.ViewHolder?) {
+        val waiting = revealed ?: return
+        if (!waiting.add(position)) return
+        (holder as? RouteRow)?.reveal(animate = true)
+    }
+
+    /**
+     * The reveal is over. Rows still behind a skeleton (the line reached their stop while they were off screen)
+     * show now, and the note under the route fades in.
+     */
+    fun endReveal(list: RecyclerView) {
+        if (revealed == null) return
+        revealed = null
+        for (i in 0 until list.childCount) {
+            val holder = list.getChildViewHolder(list.getChildAt(i))
+            when {
+                holder is RouteRow -> holder.reveal(animate = true)
+                holder.itemViewType == TYPE_NOTE -> holder.itemView.animate().alpha(1f).setStartDelay(0)
+                    .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
+            }
+        }
+    }
+
+    /** Whether the row at [position] shows its content rather than its skeleton. */
+    private fun isShown(position: Int) = !skeleton && revealed?.contains(position) != false
 
     override fun getItemCount() = items.size
 
@@ -120,10 +195,12 @@ class MatchesAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = items[position]) {
             is Item.Header -> (holder as HeaderVH).bind(item)
-            is Item.Top -> (holder as TopVH).bind(item)
-            is Item.Other -> (holder as OtherVH).bind(item)
-            else -> Unit
+            is Item.Top -> if (skeleton) (holder as TopVH).bindSkeleton() else (holder as TopVH).bind(item)
+            is Item.Other -> if (skeleton) (holder as OtherVH).bindSkeleton() else (holder as OtherVH).bind(item)
+            Item.Note -> holder.itemView.alpha = if (revealed == null) 1f else 0f // fades in when the reveal ends
+            Item.Origin -> Unit
         }
+        if (holder is RouteRow) holder.showContent(isShown(position))
     }
 
     /** A toggle only re-renders the open state, so the row animates in place instead of cross-fading. */
@@ -141,17 +218,81 @@ class MatchesAdapter(
     private class HeaderVH(val b: ItemMatchHeaderBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(item: Item.Header) {
             b.subtitle.text = item.subtitle
+            b.resultsFrom.text = item.resultsFrom
+            b.resultsFrom.isVisible = item.resultsFrom != null
         }
     }
 
-    private inner class TopVH(val b: ItemMatchTopBinding) : RecyclerView.ViewHolder(b.root) {
+    /**
+     * A family row on the route. While matching runs, and during the reveal until the line reaches it, a skeleton of
+     * the same shape covers its card. [reveal] swaps them: the skeleton leaves quickly and the card arrives as its
+     * score counts up. The skeleton also takes taps and hides the card from TalkBack while it is in place.
+     */
+    private abstract class RouteRow(
+        itemView: View,
+        private val card: View,
+        row: ViewGroup,
+        skeletonLayout: Int,
+        private val score: TextView,
+        /** How far the card slides in from, in px; 0 to only fade. */
+        private val slide: Float
+    ) : RecyclerView.ViewHolder(itemView) {
+        private val skeleton: View =
+            LayoutInflater.from(itemView.context).inflate(skeletonLayout, row, false).also { row.addView(it) }
+        /** The score the count-up ends on; set when the row is bound to a result. */
+        protected var scoreValue = 0
+        private var shown = true
+
+        /** Shows the card ([show]) or the skeleton at once, as the row is bound. */
+        fun showContent(show: Boolean) {
+            shown = show
+            card.animate().cancel()
+            skeleton.animate().cancel()
+            card.alpha = if (show) 1f else 0f
+            card.translationX = 0f
+            card.importantForAccessibility =
+                if (show) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            skeleton.alpha = 1f
+            skeleton.isVisible = !show
+        }
+
+        /** The route has reached this row. */
+        fun reveal(animate: Boolean) {
+            if (shown) return
+            if (!animate || !itemView.context.motionEnabled()) {
+                showContent(true)
+                return
+            }
+            shown = true
+            card.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            skeleton.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
+                .setInterpolator(Motion.STANDARD).withEndAction { skeleton.isVisible = false }.start()
+            card.translationX = slide
+            card.animate().alpha(1f).translationX(0f).setStartDelay(0).setDuration(Motion.ENTER)
+                .setInterpolator(Motion.STANDARD_DECELERATE).start()
+            score.countUp(scoreValue)
+        }
+    }
+
+    private inner class TopVH(val b: ItemMatchTopBinding) :
+        RouteRow(b.root, b.card, b.row, R.layout.skel_match_top, b.score, slide = 0f) {
         init { b.card.softPress() }
+
+        /** Empty text keeps the hidden card about the height of a real one while its skeleton shows. */
+        fun bindSkeleton() {
+            b.name.text = ""
+            b.score.text = ""
+            b.lead.text = ""
+            b.lead.isVisible = true
+            b.reason.text = ""
+        }
 
         fun bind(item: Item.Top) {
             val rec = item.rec
             val context = b.root.context
             val name = catalog.displayName(rec.label)
             val lead = leadText(context, item.lead)
+            scoreValue = rec.score
             b.name.text = name
             b.score.text = "${rec.score}%"
             b.lead.text = lead
@@ -168,19 +309,27 @@ class MatchesAdapter(
         }
     }
 
-    private inner class OtherVH(val b: ItemMatchOtherBinding) : RecyclerView.ViewHolder(b.root) {
-        private var score = 0
-
+    private inner class OtherVH(val b: ItemMatchOtherBinding) :
+        RouteRow(b.root, b.card, b.row, R.layout.skel_match_other, b.score, slide = ROW_SLIDE.dpF) {
         init { b.card.softPress() }
+
+        /** Empty text keeps the hidden row the height of a closed real one while its skeleton shows. */
+        fun bindSkeleton() {
+            b.name.text = ""
+            b.reason.text = ""
+            b.score.text = ""
+            b.details.visibility = View.GONE
+            b.chevron.rotation = 0f
+        }
 
         fun bind(item: Item.Other) {
             val rec = item.rec
             val family = catalog.find(rec.label)
             val strong = RouteGeometry.strengthFor(rec.score, isTop = false) == Strength.STRONG
+            scoreValue = rec.score
 
             b.name.text = catalog.displayName(rec.label)
             b.reason.text = whyText(b.root.context, rec, top = false)
-            score = rec.score
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
@@ -221,7 +370,8 @@ class MatchesAdapter(
             }
             val context = b.root.context
             val name = b.name.text
-            b.rowHeader.contentDescription = context.getString(R.string.match_row_desc, name, score, b.reason.text)
+            b.rowHeader.contentDescription =
+                context.getString(R.string.match_row_desc, name, scoreValue, b.reason.text)
             ViewCompat.setStateDescription(
                 b.rowHeader, context.getString(if (open) R.string.row_expanded else R.string.row_collapsed)
             )
@@ -237,6 +387,8 @@ class MatchesAdapter(
      * once: the card grows, the rows below slide down with it, and a closing row's contents fade as it shrinks.
      */
     private fun toggle(label: String, position: Int) {
+        // Rows stay closed while they are skeletons or the route is drawing past them.
+        if (skeleton || revealed != null) return
         val previous = expanded
         expanded = if (previous == label) null else label
         list?.let { if (it.context.motionEnabled()) TransitionManager.beginDelayedTransition(it, rowTransition()) }
@@ -292,5 +444,9 @@ class MatchesAdapter(
         const val TYPE_OTHER = 3
         const val TYPE_NOTE = 4
         private const val PAYLOAD_TOGGLE = "toggle"
+        /** Placeholder scores for the five skeleton families: two strong stops, three weak, as results usually are. */
+        private val SKELETON_SCORES = listOf(20, 16, 8, 5, 3)
+        /** How far a family row slides in from as the route reaches it, in dp. */
+        private const val ROW_SLIDE = 8f
     }
 }

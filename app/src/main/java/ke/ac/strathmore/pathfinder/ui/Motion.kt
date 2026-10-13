@@ -110,6 +110,14 @@ object Motion {
     const val CLOSE_GAP = 250L
     /** Scale of a control while a finger is on it; the press_scale StateListAnimator uses the same value. */
     const val PRESSED_SCALE = 0.97f
+    /** One breath of the loading skeleton, out and back in. */
+    const val PULSE = 1200L
+    /** Matching handing over to results: the skeleton route sliding up into the place the results take. */
+    const val ROUTE_SETTLE = 500L
+    /** "Your matches" arrives this long after the loading header starts to leave, so the two never overlap much. */
+    const val HEADER_HANDOVER = 150L
+    /** The trunk starts to grow once the old header has gone and the route has mostly settled. */
+    const val TRUNK_DELAY = 350L
 
     val EMPHASIZED_DECELERATE = CubicBezier(0.05f, 0.7f, 0.1f, 1f)
     val EMPHASIZED_ACCELERATE = CubicBezier(0.3f, 0f, 0.8f, 0.15f)

@@ -21,8 +21,7 @@ runs open offline). To use a server on your own computer instead, see "Connect t
 | Welcome | `WelcomeFragment` | Routes draw in once (animated vector). Skipped for returning users. |
 | About you | `AboutFragment` | Education radio list, years stepper + quick picks. Continue locked until education chosen. |
 | Skills | `SkillsFragment` | 4 category tabs, search across all, removable picks tray, needs 3+ skills. |
-| Matching | `MatchingFragment` | 3-step progress, skeleton preview, error state with retry / open earlier results. |
-| Matches | `MatchesFragment` + `MatchesAdapter` | Route line: closest match card, other families expand in place. |
+| Matches | `MatchesFragment` + `MatchesAdapter` | Matching is its loading state: 3-step progress over a skeleton route, then the route draws itself. Closest match card, other families expand in place. Error state with retry / open earlier results. |
 | Career family | `FamilyFragment` | Roles, matched skills, skills to build, save, feedback, share summary. |
 | Saved | `SavedFragment` | Saved families + run history from Room. Offline banner, empty state. |
 

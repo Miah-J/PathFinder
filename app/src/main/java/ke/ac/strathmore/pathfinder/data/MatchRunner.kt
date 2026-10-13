@@ -58,6 +58,15 @@ class MatchRunner(
         return true
     }
 
+    /**
+     * Makes way for a new run: stops [previous] through [cancel], or, if it has started saving, lets it finish, and
+     * returns once it has ended. So two runs never overlap and a run being stored is never cut off.
+     */
+    suspend fun replace(previous: Job?) {
+        cancel(previous)
+        previous?.join()
+    }
+
     /** Keeps the current step on screen until [minStepMs] has passed since [start]. */
     private suspend fun holdSince(start: Long) {
         val left = minStepMs - (now() - start)

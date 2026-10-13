@@ -130,4 +130,60 @@ class MatchRunnerTest {
         assertFalse(job.isCancelled)
         assertFalse(runner.committed)
     }
+
+    @Test
+    fun cancelDuringASlowSaveIsRefusedAndTheSaveFinishes() = runTest {
+        var saves = 0
+        val runner = runner(recommend = { result }, save = { _, _ -> delay(1_000); saves++; savedRun })
+        val seen = mutableListOf<MatchState>()
+        val job = launch { runner.run(profile).collect { seen += it } }
+
+        advanceTimeBy(900) // the save began at 800 and is still suspended
+        assertEquals(MatchState.Running(2), seen.last())
+        assertEquals(0, saves)
+        assertFalse(runner.cancel(job))
+        advanceUntilIdle()
+
+        assertEquals(1, saves)
+        assertEquals(MatchState.Done, seen.last())
+        assertFalse(job.isCancelled)
+    }
+
+    @Test
+    fun newRunStopsARunThatHasNotStartedSaving() = runTest {
+        val runner = runner(recommend = { delay(1_000); result })
+        val first = launch { runner.run(profile).collect {} }
+        advanceTimeBy(600) // still waiting for the model
+
+        val seen = mutableListOf<MatchState>()
+        launch {
+            runner.replace(first)
+            runner.run(profile).collect { seen += it }
+        }
+        advanceUntilIdle()
+
+        assertTrue(first.isCancelled)
+        assertEquals(MatchState.Done, seen.last())
+    }
+
+    @Test
+    fun newRunWaitsForASaveInProgress() = runTest {
+        val runner = runner(recommend = { result }, save = { _, _ -> delay(1_000); savedRun })
+        val firstSeen = mutableListOf<Pair<MatchState, Long>>()
+        val first = launch { runner.run(profile).collect { firstSeen += it to testScheduler.currentTime } }
+        advanceTimeBy(900) // the first run is saving
+
+        val secondSeen = mutableListOf<Pair<MatchState, Long>>()
+        launch {
+            runner.replace(first)
+            runner.run(profile).collect { secondSeen += it to testScheduler.currentTime }
+        }
+        advanceUntilIdle()
+
+        // The first run is kept and ends with Done before the second one starts.
+        assertFalse(first.isCancelled)
+        assertEquals(MatchState.Done, firstSeen.last().first)
+        assertTrue(secondSeen.first().second >= firstSeen.last().second)
+        assertEquals(MatchState.Done, secondSeen.last().first)
+    }
 }
