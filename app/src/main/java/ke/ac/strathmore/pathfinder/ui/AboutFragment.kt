@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.RadioGroup
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -59,6 +60,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         // Opened from Profile to change an answer: the change is already kept, so the button just goes back.
         if (arguments?.getBoolean(ARG_EDITING) == true) {
+            b.header.progress.isVisible = false
+            b.header.eyebrow.isVisible = false
             b.btnContinue.setText(R.string.done)
             b.btnContinue.setOnClickListener { findNavController().navigateUp() }
         }

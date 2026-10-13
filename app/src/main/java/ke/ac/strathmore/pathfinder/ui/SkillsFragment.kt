@@ -153,6 +153,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         // Opened from Profile to change the picks: they are already kept, so the button just goes back.
         if (editing) {
             b.btnFind.setText(R.string.done)
+            b.header.progress.isVisible = false
+            b.header.eyebrow.isVisible = false
             b.btnFind.setOnClickListener { findNavController().navigateUp() }
         }
     }
@@ -310,6 +312,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         b.hint.crossFadeText(
             when {
                 missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
+                // Opened from Profile: Profile's own line explains a short list, so this just counts.
+                editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
                 total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
                 else -> getString(R.string.skills_hint_none)
             }

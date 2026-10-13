@@ -230,3 +230,7 @@
     <!-- About and Skills opened from Profile -->
     <string name="done">Done</string>
 </resources>
+    <plurals name="skills_hint_editing">
+        <item quantity="one">%d skill picked</item>
+        <item quantity="other">%d skills picked</item>
+    </plurals>
