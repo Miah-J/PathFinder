@@ -76,6 +76,15 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     /** null until the database has been checked; true when an earlier run exists on this phone. */
     val hasEarlierRun = MutableStateFlow<Boolean?>(null)
 
+    private val state = handle
+
+    /** The family row open on Matches. Saved state keeps it across Career family and back, and process death. */
+    val expandedFamily: StateFlow<String?> = state.getStateFlow(EXPANDED_FAMILY, null)
+
+    fun setExpandedFamily(label: String?) {
+        state[EXPANDED_FAMILY] = label
+    }
+
     private val studyPrefs = StudyPrefs(app)
     /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
     val studyAvailable = BuildConfig.STUDY_API_KEY.isNotEmpty()
@@ -210,3 +219,5 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         SyncWorker.cancel(getApplication())
     }
 }
+
+private const val EXPANDED_FAMILY = "expandedFamily"

@@ -47,8 +47,14 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         )
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = adapter
+        // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
+        b.list.itemAnimator = null
         val route = RouteDecoration(requireContext(), adapter::strengthAt).also { this.route = it }
         b.list.addItemDecoration(route)
+        adapter.onExpandedChanged = { label, position ->
+            vm.setExpandedFamily(label)
+            route.setExpanded(position)
+        }
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -65,7 +71,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                             resources.getQuantityString(R.plurals.years_count, it.years, it.years)
                         )
                     }.orEmpty()
+                    adapter.restoreExpanded(vm.expandedFamily.value)
                     adapter.submit(results, run?.skills.orEmpty(), subtitle)
+                    route.setExpanded(adapter.expandedPosition(), animate = false)
                     b.empty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                     b.list.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
 

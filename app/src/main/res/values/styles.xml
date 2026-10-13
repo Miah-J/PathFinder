@@ -256,6 +256,12 @@
         <item name="android:clickable">false</item>
         <item name="android:focusable">false</item>
     </style>
+    <!-- A skill worth adding: same shape as the green "you have this" chip, in the soft blue, with no check -->
+    <style name="Widget.PF.Chip.Static.Soft">
+        <item name="chipBackgroundColor">@color/pf_soft</item>
+        <item name="android:textColor">@color/pf_accent</item>
+        <item name="chipIconVisible">false</item>
+    </style>
     <style name="PF.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/pf_soft</item>
         <item name="android:width">60dp</item>

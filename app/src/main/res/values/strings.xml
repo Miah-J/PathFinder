@@ -194,4 +194,11 @@
         <item quantity="one">%d skill picked. Add more for a sharper match.</item>
         <item quantity="other">%d skills picked. Add more for a sharper match.</item>
     </plurals>
+
+    <!-- ui-world-class B4 -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
 </resources>
