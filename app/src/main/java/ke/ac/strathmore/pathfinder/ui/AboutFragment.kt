@@ -27,6 +27,18 @@ import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.databinding.FragmentAboutBinding
 
+/** The model clips years of coding to 0-50, so the stepper does too. */
+internal const val MAX_YEARS = 50
+
+/**
+ * The years after one "+" ([step] 1) or "-" ([step] -1). The first "+" gives 1, "-" does nothing while years are unset,
+ * and the value stays within 0..[MAX_YEARS]. Null means nothing changes, so no roll and no haptic.
+ */
+internal fun steppedYears(current: Int?, step: Int): Int? {
+    val next = if (current == null) (if (step > 0) 1 else return null) else current + step
+    return next.takeIf { it in 0..MAX_YEARS }
+}
+
 class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private val vm: AppViewModel by activityViewModels()
@@ -157,9 +169,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
      */
     private fun stepYears(step: Int): Boolean {
         if (_b == null) return false
-        val current = vm.draft.value.years
-        val next = if (current == null) (if (step > 0) 1 else return false) else current + step
-        if (next !in 0..MAX_YEARS) return false
+        val next = steppedYears(vm.draft.value.years, step) ?: return false
         val before = b.yearsValue.text.toString()
         vm.setYears(next)
         renderYears()
@@ -301,8 +311,6 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     }
 
     private companion object {
-        /** The model clips years of coding to 0-50, so the stepper does too. */
-        const val MAX_YEARS = 50
         /** How far the digits travel when they roll. */
         const val ROLL_DP = 12f
         /** Where the check starts its pop. */
