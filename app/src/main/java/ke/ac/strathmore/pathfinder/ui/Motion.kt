@@ -83,6 +83,8 @@ object Motion {
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
+    /** Gap between small details arriving inside an opening row or card. */
+    const val STAGGER_DETAIL = 30L
 
     val EMPHASIZED_DECELERATE = CubicBezier(0.05f, 0.7f, 0.1f, 1f)
     val EMPHASIZED_ACCELERATE = CubicBezier(0.3f, 0f, 0.8f, 0.15f)

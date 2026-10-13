@@ -107,18 +107,18 @@
                 <TextView android:id="@+id/onet_note" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/onet_attribution" android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Feedback (evaluation data for the Careers Office study) -->
+            <!-- Feedback (evaluation data for the Careers Office study). Only the title line is a live region: it
+                 names each step, so TalkBack says what changed without re-reading the whole card. -->
             <LinearLayout
                 android:id="@+id/feedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
-                android:accessibilityLiveRegion="polite"
                 android:background="@drawable/bg_card_outline"
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <TextView android:id="@+id/fb_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:text="@string/fb_question" />
+                <TextView android:id="@+id/fb_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:textSize="18sp" android:text="@string/fb_question" />
 
                 <LinearLayout android:id="@+id/fb_ask" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
                     <com.google.android.material.button.MaterialButton android:id="@+id/btn_yes" style="@style/Widget.PF.Button.Outlined" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/fb_yes" app:backgroundTint="@color/pf_bg" />
