@@ -203,11 +203,15 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         out.animate().cancel()
         unit.animate().cancel()
 
-        // The unit is laid out after the new value on the next pass; start it where it is now and let it settle.
+        // The unit is laid out after the new value on the next pass; start it where it is now and let it settle,
+        // keeping pace with whichever number is wider: it follows narrower digits as the old ones leave, and makes
+        // room early for wider ones as they arrive.
         val shift = value.paint.measureText(old) - value.paint.measureText(value.text.toString())
+        val narrower = shift > 0
         unit.translationX += if (unit.layoutDirection == View.LAYOUT_DIRECTION_RTL) -shift else shift
         unit.animate().translationX(0f)
-            .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
+            .setDuration(if (narrower) Motion.EFFECT else Motion.VALUE_IN)
+            .setInterpolator(if (narrower) Motion.EMPHASIZED_ACCELERATE else Motion.EMPHASIZED_DECELERATE)
             .start()
 
         out.text = old
