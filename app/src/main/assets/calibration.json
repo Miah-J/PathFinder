@@ -1,0 +1,41 @@
+{
+  "model_version": "2026-10-13-hgb-sqrt-2023-25-allq",
+  "test_year": 2025,
+  "bands": [
+    {
+      "min": 0,
+      "max": 40,
+      "top1_correct": 0.574,
+      "n": 953
+    },
+    {
+      "min": 40,
+      "max": 60,
+      "top1_correct": 0.6045,
+      "n": 2111
+    },
+    {
+      "min": 60,
+      "max": 80,
+      "top1_correct": 0.786,
+      "n": 1458
+    },
+    {
+      "min": 80,
+      "max": 90,
+      "top1_correct": 0.9219,
+      "n": 909
+    },
+    {
+      "min": 90,
+      "max": 100,
+      "top1_correct": 0.9517,
+      "n": 601
+    }
+  ],
+  "early_career": {
+    "max_years": 2,
+    "top1_correct": 0.5897,
+    "n": 117
+  }
+}
