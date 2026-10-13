@@ -1,5 +1,8 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -15,6 +18,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.transition.AutoTransition
+import androidx.transition.Transition
+import androidx.transition.TransitionListenerAdapter
 import androidx.transition.TransitionManager
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -41,6 +46,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private val b get() = _b!!
     private var feedbackId: Long? = null
     private var darkIcons: Boolean? = null
+    /** Counts down to the status icon change halfway through arriving or leaving. */
+    private var iconTimer: ValueAnimator? = null
 
     private val reasons = listOf(
         "I would not enjoy this work",
@@ -48,6 +55,26 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         "These jobs seem hard to find in Kenya",
         "Something else"
     )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisZ()
+        // The status icons change halfway through leaving, as the light screen behind takes over. A back swipe that
+        // is let go of plays the transition back to its start: the hero is in view again, and so are white icons.
+        (returnTransition as? Transition)?.addListener(object : TransitionListenerAdapter() {
+            override fun onTransitionStart(transition: Transition, isReverse: Boolean) {
+                if (_b == null) return
+                iconTimer?.cancel()
+                if (!isReverse) changeIconsHalfway { setHeroIcons(false) }
+            }
+
+            override fun onTransitionEnd(transition: Transition, isReverse: Boolean) {
+                val binding = _b ?: return
+                iconTimer?.cancel()
+                if (isReverse) updateStatusBar(binding.scroll.scrollY)
+            }
+        })
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentFamilyBinding.bind(view)
@@ -59,15 +86,18 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
 
         // The hero runs under the status bar (white icons). When it scrolls away, the scrim fades in
         // behind the bar and the icons turn dark again.
-        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
+        view.padForSystemBars(top = false, bottom = true) { insets ->
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             b.hero.updatePadding(top = top + 16.dp)
             b.statusScrim.layoutParams = b.statusScrim.layoutParams.apply { height = top }
-            insets
         }
-        ViewCompat.requestApplyInsets(b.root)
         b.scroll.setOnScrollChangeListener { _: View, _: Int, y: Int, _: Int, _: Int -> updateStatusBar(y) }
-        updateStatusBar(0)
+        // Arriving, the hero fades in over the light screen it replaces: the dark icons stay until halfway.
+        if (savedInstanceState == null && enterTransition != null) {
+            changeIconsHalfway { _b?.let { updateStatusBar(it.scroll.scrollY) } }
+        } else {
+            updateStatusBar(0)
+        }
 
         // Hero
         val score = vm.scoreFor(label)
@@ -130,11 +160,32 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val fadeStart = binding.hero.height - scrim - 24.dp
         val t = if (binding.hero.height == 0) 0f else ((scrollY - fadeStart) / 24f.dpF).coerceIn(0f, 1f)
         binding.statusScrim.alpha = t
-        val dark = t > 0.5f
-        if (dark != darkIcons) {
-            darkIcons = dark
-            (activity as? MainActivity)?.setStatusBarOverHero(!dark)
+        setHeroIcons(t <= 0.5f)
+    }
+
+    /**
+     * Runs [change] halfway through a screen transition. The wait is an animator rather than a plain delay, so it
+     * stretches with the system animation speed exactly as the transition does.
+     */
+    private fun changeIconsHalfway(change: () -> Unit) {
+        iconTimer?.cancel()
+        iconTimer = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = Motion.SCREEN / 2
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) { if (!cancelled) change() }
+            })
+            start()
         }
+    }
+
+    /** White status icons while the hero is under the status bar, the theme's icons otherwise. */
+    private fun setHeroIcons(overHero: Boolean) {
+        val dark = !overHero
+        if (dark == darkIcons) return
+        darkIcons = dark
+        (activity as? MainActivity)?.setStatusIconsLight(overHero)
     }
 
     private fun renderSave(saved: Boolean) {
@@ -282,7 +333,10 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     }
 
     override fun onDestroyView() {
-        (activity as? MainActivity)?.setStatusBarOverHero(false)
+        iconTimer?.cancel()
+        iconTimer = null
+        (activity as? MainActivity)?.setStatusIconsLight(false)
+        darkIcons = null
         super.onDestroyView()
         _b = null
     }

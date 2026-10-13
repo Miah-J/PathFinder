@@ -61,8 +61,18 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         )
     )
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisX()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
+        // The bottom pads for the keyboard too, so the chips end above it. While typing, the keyboard owns the bottom
+        // of the screen: tuck the footer away so results stay visible.
+        view.padForSystemBars(top = true, bottom = true) { insets ->
+            _b?.footer?.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
+        }
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
         b.header.root.scrollAwayWithLargeText()
         compactSkillsForLargeText(b)
@@ -100,12 +110,6 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         b.btnFind.setOnClickListener {
             vm.resetMatchState()
             findNavController().navigate(R.id.toMatching)
-        }
-
-        // While typing, the keyboard owns the bottom of the screen: tuck the footer away so results stay visible.
-        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
-            _b?.footer?.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
-            insets
         }
 
         renderChips()

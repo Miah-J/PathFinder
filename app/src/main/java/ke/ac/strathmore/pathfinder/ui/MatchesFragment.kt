@@ -27,8 +27,15 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var animated = false
     private var trunkAnimator: ValueAnimator? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        fadeThrough()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentMatchesBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = false)
+        padForBottomNav()
         val adapter = MatchesAdapter(vm.repo.catalog, vm.repo.skillCatalog) { label ->
             findNavController().navigate(R.id.toFamily, bundleOf("family" to label))
         }

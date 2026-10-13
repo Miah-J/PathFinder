@@ -28,8 +28,14 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
     private var pulse: ObjectAnimator? = null
     private var shownDone = false
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisX()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentMatchingBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = true)
 
         if (vm.matchState.value == MatchState.Idle) vm.runMatching()
 

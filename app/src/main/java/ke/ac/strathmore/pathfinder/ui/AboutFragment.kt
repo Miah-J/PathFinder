@@ -26,8 +26,14 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private var regular: Typeface? = null
     private var strong: Typeface? = null
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisX()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentAboutBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = true)
         setupStepHeader(b.header, 0, getString(R.string.about_title))
         b.header.root.scrollAwayWithLargeText()
         regular = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_regular)

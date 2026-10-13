@@ -46,8 +46,15 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private var joinDialog: AlertDialog? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        fadeThrough()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSavedBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = false)
+        padForBottomNav()
         b.btnUpdate.setOnClickListener { vm.resetMatchState(); findNavController().navigate(R.id.toSkillsFromSaved) }
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
 

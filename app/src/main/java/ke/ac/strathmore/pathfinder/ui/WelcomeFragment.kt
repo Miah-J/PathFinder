@@ -37,8 +37,14 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisX()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentWelcomeBinding.bind(view)
+        view.padForSystemBars(top = true, bottom = true)
         b.btnStart.setOnClickListener { findNavController().navigate(R.id.toAbout) }
         if (requireContext().fontScale >= VERY_LARGE_TEXT) stackSteps(b)
 

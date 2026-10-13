@@ -3,4 +3,6 @@
     <!-- View tag keys used by ui/Motion.kt -->
     <item name="pf_springs" type="id" />
     <item name="pf_count_animator" type="id" />
+    <!-- View tag key used by ui/Insets.kt -->
+    <item name="pf_root_padding" type="id" />
 </resources>

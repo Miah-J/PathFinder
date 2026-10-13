@@ -1,0 +1,44 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import androidx.core.graphics.Insets
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class InsetsTest {
+
+    /** Portrait phone: a 63px status bar on top and a 42px gesture bar at the bottom. */
+    private val bars = Insets.of(0, 63, 0, 42)
+    private val keyboard = Insets.of(0, 0, 0, 800)
+
+    @Test
+    fun stepScreenPadsForBothBars() {
+        assertEquals(Insets.of(0, 63, 0, 42), screenInsets(bars, Insets.NONE, top = true, bottom = true))
+    }
+
+    @Test
+    fun heroScreenLeavesTheTopToItsHero() {
+        assertEquals(Insets.of(0, 0, 0, 42), screenInsets(bars, Insets.NONE, top = false, bottom = true))
+    }
+
+    @Test
+    fun keyboardTakesTheBottomWhenItIsTaller() {
+        assertEquals(Insets.of(0, 63, 0, 800), screenInsets(bars, keyboard, top = true, bottom = true))
+    }
+
+    @Test
+    fun topLevelScreenLeavesTheBottomToTheBottomNav() {
+        assertEquals(Insets.of(0, 63, 0, 0), screenInsets(bars, keyboard, top = true, bottom = false))
+    }
+
+    @Test
+    fun sidesAreAlwaysPaddedForLandscapeBarsAndCutouts() {
+        val landscape = Insets.of(96, 63, 42, 0)
+        assertEquals(Insets.of(96, 0, 42, 0), screenInsets(landscape, Insets.NONE, top = false, bottom = false))
+    }
+
+    @Test
+    fun hiddenNavBarSitsItsOwnHeightBelowTheScreen() {
+        assertEquals(0f, navBarOffset(shown = true, height = 300), 0f)
+        assertEquals(300f, navBarOffset(shown = false, height = 300), 0f)
+    }
+}

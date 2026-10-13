@@ -1,42 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Screen transitions are set by each fragment (ui/Transitions.kt), not on these actions. -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_graph"
     app:startDestination="@id/welcomeFragment">
 
     <fragment android:id="@+id/welcomeFragment" android:name="ke.ac.strathmore.pathfinder.ui.WelcomeFragment">
-        <action android:id="@+id/toAbout" app:destination="@id/aboutFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toAbout" app:destination="@id/aboutFragment" />
     </fragment>
 
     <fragment android:id="@+id/aboutFragment" android:name="ke.ac.strathmore.pathfinder.ui.AboutFragment">
-        <action android:id="@+id/toSkills" app:destination="@id/skillsFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toSkills" app:destination="@id/skillsFragment" />
     </fragment>
 
     <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment">
-        <action android:id="@+id/toMatching" app:destination="@id/matchingFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toMatching" app:destination="@id/matchingFragment" />
     </fragment>
 
     <fragment android:id="@+id/matchingFragment" android:name="ke.ac.strathmore.pathfinder.ui.MatchingFragment">
         <action android:id="@+id/toMatches" app:destination="@id/matchesFragment"
-            app:popUpTo="@id/welcomeFragment" app:popUpToInclusive="true"
-            app:enterAnim="@anim/fade_in" app:exitAnim="@anim/fade_out" />
-        <action android:id="@+id/toSaved" app:destination="@id/savedFragment"
-            app:enterAnim="@anim/fade_in" app:exitAnim="@anim/fade_out" />
+            app:popUpTo="@id/welcomeFragment" app:popUpToInclusive="true" />
+        <action android:id="@+id/toSaved" app:destination="@id/savedFragment" />
     </fragment>
 
     <fragment android:id="@+id/matchesFragment" android:name="ke.ac.strathmore.pathfinder.ui.MatchesFragment">
-        <action android:id="@+id/toFamily" app:destination="@id/familyFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
-        <action android:id="@+id/toStart" app:destination="@id/aboutFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toFamily" app:destination="@id/familyFragment" />
+        <action android:id="@+id/toStart" app:destination="@id/aboutFragment" />
     </fragment>
 
     <fragment android:id="@+id/familyFragment" android:name="ke.ac.strathmore.pathfinder.ui.FamilyFragment">
@@ -44,14 +33,8 @@
     </fragment>
 
     <fragment android:id="@+id/savedFragment" android:name="ke.ac.strathmore.pathfinder.ui.SavedFragment">
-        <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
-        <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
-        <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment"
-            app:enterAnim="@anim/slide_in_right" app:exitAnim="@anim/slide_out_left"
-            app:popEnterAnim="@anim/slide_in_left" app:popExitAnim="@anim/slide_out_right" />
+        <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment" />
+        <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment" />
+        <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
     </fragment>
 </navigation>
