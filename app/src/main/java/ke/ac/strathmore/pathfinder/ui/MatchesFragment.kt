@@ -393,9 +393,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         if (fromLoading && b.loadingHeader.isVisible) {
             renderSteps(STEPS)
             b.stepHeader.title.text = getString(R.string.matching_title_done) // announced: a live region
-            b.loadingHeader.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
+            // Hide the header this animation moved: by its end the screen may have a new view.
+            val header = b.loadingHeader
+            header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
                 .setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-                .withEndAction { _b?.loadingHeader?.isVisible = false }
+                .withEndAction { header.isVisible = false }
                 .start()
         }
         list.updatePadding(top = listTop)
