@@ -19,8 +19,8 @@ class StudyPrefs(context: Context) {
         }
 
     companion object {
-        /** Same rule as the server. Kotlin's \d is ASCII 0–9 only. */
-        val CODE_PATTERN = Regex("^P\\d{2}$")
+        /** Same rule as the server. `[0-9]`, not `\d`: Android's ICU regex engine lets `\d` match other scripts' digits. */
+        val CODE_PATTERN = Regex("^P[0-9]{2}$")
 
         private const val FILE = "study"
         private const val KEY_CODE = "participant_code"

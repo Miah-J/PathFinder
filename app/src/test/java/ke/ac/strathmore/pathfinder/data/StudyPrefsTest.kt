@@ -17,4 +17,14 @@ class StudyPrefsTest {
             assertNull("\"$it\" is not a study code", StudyPrefs.parseCode(it))
         }
     }
+
+    /**
+     * The case above passes with `\d` on the JVM, where `\d` means ASCII digits only. Android's ICU regex engine
+     * matches Arabic-Indic, Devanagari and full-width digits with `\d`, and a unit test cannot run that engine. So pin
+     * the pattern text: the server's pattern is `^P[0-9]{2}$`.
+     */
+    @Test
+    fun codePatternSpellsOutTheDigitsInsteadOfUsingBackslashD() {
+        assertEquals("^P[0-9]{2}$", StudyPrefs.CODE_PATTERN.pattern)
+    }
 }
