@@ -2,6 +2,16 @@
 
 1. Create the environment (Python 3.12):
    `py -3.12 -m venv .venv` then `.venv/Scripts/python -m pip install -r requirements.txt`
+
+   `requirements.txt` sets floors, not pins (scikit-learn is the one pin), so a new environment takes the newest releases.
+   The reference run (13 Oct 2026, Python 3.12.10, `pip freeze`) used pandas 3.0.6, numpy 2.5.4, scikit-learn 1.9.1,
+   fastapi 0.143.0, starlette 1.7.0 and httpx2 2.13.1. The committed bundle was pickled with pandas 3.0.6 and numpy 2.5.4
+   (its `lift` table has pandas 3's `str` index), so load it with pandas 3 or newer. The floors are the oldest versions
+   checked: pandas 3.0.0, numpy 2.0.0, fastapi 0.133.0 and starlette 1.2.0 pass `pytest tests` (171 passed, 2 skipped).
+   fastapi 0.133 is the first release that allows starlette 1.x, and starlette 1.2 is the first whose `TestClient` works
+   with httpx2 (the package `requirements.txt` asks for, not httpx). Azure installs `requirements.txt` on every deploy, so
+   an unpinned package moves to its newest release then. To freeze the API for the study, copy the versions above into
+   `requirements.txt` as `==` pins and commit.
 2. Download the survey from Stack Overflow's official archive (StackExchange/Survey on GitHub, 141 MB):
    ```bash
    curl -L -o survey_results_public.csv https://media.githubusercontent.com/media/StackExchange/Survey/main/packages/archive/2025/results.csv
