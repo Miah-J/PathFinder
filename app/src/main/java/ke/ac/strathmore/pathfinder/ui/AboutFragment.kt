@@ -1,12 +1,22 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.graphics.Canvas
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.RadioGroup
+import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.dynamicanimation.animation.FloatValueHolder
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
@@ -25,6 +35,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private val presets = listOf(0, 1, 2, 3, 5, 10)
     private var regular: Typeface? = null
     private var strong: Typeface? = null
+    private var counter: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,17 +52,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         buildEducationOptions()
         buildPresets()
-
-        b.btnMinus.setOnClickListener { v ->
-            val years = vm.draft.value.years ?: return@setOnClickListener
-            v.feel(Feel.SEGMENT)
-            setYears(years - 1, -1)
-        }
-        // Years start unset; the first "+" picks 1.
-        b.btnPlus.setOnClickListener {
-            it.feel(Feel.SEGMENT)
-            setYears(vm.draft.value.years?.plus(1) ?: 1, 1)
-        }
+        holdToRepeat(b.btnMinus, -1)
+        holdToRepeat(b.btnPlus, 1)
         b.btnContinue.setOnClickListener { findNavController().navigate(R.id.toSkills) }
 
         renderYears()
@@ -68,10 +70,11 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 textSize = 16f
                 setTextColor(ContextCompat.getColor(ctx, R.color.pf_ink))
                 background = ContextCompat.getDrawable(ctx, R.drawable.bg_option)
-                // Reference indicator (filled check / grey ring) instead of the Material radio dot.
+                // Reference indicator (filled check / grey ring) instead of the Material radio dot, wrapped so the
+                // check alone can pop when chosen.
                 isUseMaterialThemeColors = false
                 buttonTintList = null
-                buttonDrawable = ContextCompat.getDrawable(ctx, R.drawable.radio_pf)
+                buttonDrawable = PopDrawable(ContextCompat.getDrawable(ctx, R.drawable.radio_pf)!!)
                 minHeight = 56.dp
                 setPadding(14.dp, 0, 18.dp, 0)
                 isChecked = vm.draft.value.educationId == edu.id
@@ -79,13 +82,16 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             }
             b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        // The row fills over EFFECT (bg_option's fade), the check pops, and SEGMENT fires.
         b.eduGroup.setOnCheckedChangeListener { group, checkedId ->
             for (i in 0 until group.childCount) {
                 val rb = group.getChildAt(i) as MaterialRadioButton
                 rb.typeface = if (rb.id == checkedId) strong else regular
             }
-            group.findViewById<View>(checkedId)?.feel(Feel.SEGMENT)
-            vm.setEducation(group.findViewById<View>(checkedId)?.tag as String?)
+            val chosen = group.findViewById<MaterialRadioButton>(checkedId)
+            chosen?.feel(Feel.SEGMENT)
+            if (requireContext().motionEnabled()) (chosen?.buttonDrawable as? PopDrawable)?.pop()
+            vm.setEducation(chosen?.tag as String?)
             renderContinue()
         }
     }
@@ -95,30 +101,121 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             val chip = layoutInflater.inflate(R.layout.chip_preset, b.yearPresets, false) as Chip
             chip.id = View.generateViewId()
             chip.tag = n
-            chip.text = if (n == 10) "10+" else n.toString()
-            chip.contentDescription = if (n == 10) "10 or more years" else "$n ${yearsLabel(n)}"
+            chip.text = if (n == 10) getString(R.string.years_ten_plus) else n.toString()
+            chip.contentDescription =
+                if (n == 10) getString(R.string.years_ten_plus_desc)
+                else resources.getQuantityString(R.plurals.years_count, n, n)
             chip.isCheckedIconVisible = false
             chip.setOnClickListener {
-                it.feel(Feel.SEGMENT)
-                setYears(n, if (n > (vm.draft.value.years ?: -1)) 1 else -1)
+                if (pickYears(n)) it.feel(Feel.SEGMENT)
             }
             b.yearPresets.addView(chip)
         }
     }
 
-    private fun setYears(value: Int, direction: Int) {
-        val next = value.coerceIn(0, 40)
-        if (next == vm.draft.value.years) { renderYears(); return }
+    /**
+     * Tap steps once (SEGMENT); hold repeats every [Motion.HOLD_REPEAT] after [Motion.HOLD_DELAY] (SEGMENT_REPEAT).
+     * At 0 and [MAX_YEARS] the button is disabled, so a hold just stops there without a buzz.
+     */
+    @SuppressLint("ClickableViewAccessibility") // the touch listener only times the hold; taps still go to performClick
+    private fun holdToRepeat(button: View, step: Int) {
+        var repeated = false
+        val repeat = object : Runnable {
+            override fun run() {
+                if (!stepYears(step)) return
+                button.feel(Feel.SEGMENT_REPEAT)
+                repeated = true
+                button.postDelayed(this, Motion.HOLD_REPEAT)
+            }
+        }
+        val slop = ViewConfiguration.get(button.context).scaledTouchSlop
+        button.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    repeated = false
+                    v.postDelayed(repeat, Motion.HOLD_DELAY)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.removeCallbacks(repeat)
+                // Sliding off the button stops the hold, the same point at which it stops counting as a press.
+                MotionEvent.ACTION_MOVE ->
+                    if (event.x < -slop || event.y < -slop || event.x > v.width + slop || event.y > v.height + slop) {
+                        v.removeCallbacks(repeat)
+                    }
+            }
+            false
+        }
+        button.setOnClickListener { v ->
+            // A hold already stepped; the release that ends it is not one more step.
+            if (repeated) repeated = false
+            else if (stepYears(step)) v.feel(Feel.SEGMENT)
+        }
+    }
+
+    /**
+     * Moves years one up or down with the odometer roll. Years start unset: the first "+" gives 1, and "-" does
+     * nothing until there is a value. Returns false when nothing changed (unset, or at a bound).
+     */
+    private fun stepYears(step: Int): Boolean {
+        if (_b == null) return false
+        val current = vm.draft.value.years
+        val next = if (current == null) (if (step > 0) 1 else return false) else current + step
+        if (next !in 0..MAX_YEARS) return false
+        val before = b.yearsValue.text.toString()
         vm.setYears(next)
         renderYears()
         renderContinue()
-        // The number rolls in from the direction it moved: up for more, down for fewer.
-        if (requireContext().motionEnabled()) {
-            b.yearsValue.animate().cancel()
-            b.yearsValue.translationY = direction * 12f.dpF
-            b.yearsValue.alpha = 0f
-            b.yearsValue.animate().translationY(0f).alpha(1f)
-                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
+        roll(before, direction = step)
+        return true
+    }
+
+    /** A quick pick counts to its value over [Motion.VALUE_COUNT]. The readout's description is final from the start. */
+    private fun pickYears(n: Int): Boolean {
+        val from = vm.draft.value.years
+        if (from == n) return false
+        vm.setYears(n)
+        renderYears()
+        renderContinue()
+        countFrom(from ?: 0, n)
+        return true
+    }
+
+    /** The old value rolls out one way while the new one rolls in from the direction of change. */
+    private fun roll(old: String, direction: Int) {
+        if (!requireContext().motionEnabled()) return
+        counter?.cancel()
+        val value = b.yearsValue
+        val out = b.yearsValueOut
+        value.animate().cancel()
+        out.animate().cancel()
+
+        out.text = old
+        out.visibility = View.VISIBLE
+        out.alpha = 1f
+        out.translationY = 0f
+        out.animate().translationY(-direction * ROLL_DP.dpF).alpha(0f)
+            .setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction { out.visibility = View.INVISIBLE }
+            .start()
+
+        value.translationY = direction * ROLL_DP.dpF
+        value.alpha = 0f
+        value.animate().translationY(0f).alpha(1f)
+            .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
+            .start()
+    }
+
+    private fun countFrom(from: Int, to: Int) {
+        if (!requireContext().motionEnabled()) return
+        counter?.cancel()
+        b.yearsValue.animate().cancel()
+        b.yearsValue.translationY = 0f
+        b.yearsValue.alpha = 1f
+        b.yearsValueOut.visibility = View.INVISIBLE
+        counter = ValueAnimator.ofInt(from, to).apply {
+            duration = Motion.VALUE_COUNT
+            interpolator = Motion.STANDARD_DECELERATE
+            addUpdateListener { _b?.yearsValue?.text = (it.animatedValue as Int).toString() }
+            start()
         }
     }
 
@@ -131,18 +228,22 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             b.yearsReadout.contentDescription = getString(R.string.years_unset_desc)
         } else {
             b.yearsValue.text = y.toString()
-            b.yearsUnit.text = yearsLabel(y)
+            b.yearsUnit.text = resources.getQuantityString(R.plurals.years_unit, y)
             b.yearsReadout.contentDescription =
                 getString(R.string.years_readout_desc, resources.getQuantityString(R.plurals.years_count, y, y))
         }
-        val canGoDown = y != null && y > 0
-        b.btnMinus.isEnabled = canGoDown
-        b.btnMinus.alpha = if (canGoDown) 1f else 0.4f
+        setStepper(b.btnMinus, enabled = y != null && y > 0)
+        setStepper(b.btnPlus, enabled = y == null || y < MAX_YEARS)
         for (i in 0 until b.yearPresets.childCount) {
             val chip = b.yearPresets.getChildAt(i) as Chip
             val n = chip.tag as Int
             chip.isChecked = y != null && (if (n == 10) y >= 10 else n == y)
         }
+    }
+
+    private fun setStepper(button: View, enabled: Boolean) {
+        button.isEnabled = enabled
+        button.alpha = if (enabled) 1f else 0.4f
     }
 
     /** Continue needs an education level and a number of years. */
@@ -153,7 +254,46 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     }
 
     override fun onDestroyView() {
+        counter?.cancel()
+        counter = null
         super.onDestroyView()
         _b = null
+    }
+
+    /**
+     * Draws the radio indicator and can pop it: the check scales up from [POP_FROM] on [Motion.POP] around its own
+     * centre (inset 18dp, 22dp wide; see radio_pf.xml), so the row's text never moves.
+     */
+    private class PopDrawable(inner: Drawable) : DrawableWrapperCompat(inner) {
+        private var scale = 1f
+        private var popping: SpringAnimation? = null
+
+        fun pop() {
+            popping?.cancel()
+            popping = SpringAnimation(FloatValueHolder(POP_FROM)).apply {
+                spring = SpringForce(1f).setStiffness(Motion.POP.stiffness).setDampingRatio(Motion.POP.damping)
+                addUpdateListener { _, value, _ -> scale = value; invalidateSelf() }
+                start()
+            }
+        }
+
+        override fun draw(canvas: Canvas) {
+            if (scale == 1f) return super.draw(canvas)
+            val save = canvas.save()
+            canvas.scale(scale, scale, bounds.left + INDICATOR_CENTRE_DP.dpF, bounds.exactCenterY())
+            super.draw(canvas)
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private companion object {
+        /** The model clips years of coding to 0-50, so the stepper does too. */
+        const val MAX_YEARS = 50
+        /** How far the digits travel when they roll. */
+        const val ROLL_DP = 12f
+        /** Where the check starts its pop. */
+        const val POP_FROM = 0.6f
+        /** 18dp inset plus half of the 22dp indicator. */
+        const val INDICATOR_CENTRE_DP = 29f
     }
 }

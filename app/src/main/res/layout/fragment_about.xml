@@ -89,36 +89,55 @@
                     android:paddingEnd="12dp"
                     android:paddingBottom="12dp">
 
-                    <!-- Number and unit share a baseline, like "3 years" set in type -->
-                    <LinearLayout
+                    <!-- Number and unit share a baseline, like "3 years" set in type. The readout is the odometer's
+                         window: the old value (years_value_out) rolls out over the new one and is clipped here. -->
+                    <RelativeLayout
                         android:id="@+id/years_readout"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:accessibilityLiveRegion="polite"
-                        android:baselineAligned="true"
-                        android:focusable="true"
-                        android:orientation="horizontal">
+                        android:focusable="true">
 
                         <TextView
                             android:id="@+id/years_value"
                             style="@style/PF.Display"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
                             android:fontFeatureSettings="tnum"
+                            android:importantForAccessibility="no"
                             android:includeFontPadding="false"
                             android:letterSpacing="-0.025"
                             android:lineSpacingMultiplier="1"
                             android:textSize="40sp" />
 
                         <TextView
+                            android:id="@+id/years_value_out"
+                            style="@style/PF.Display"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignStart="@id/years_value"
+                            android:layout_alignBaseline="@id/years_value"
+                            android:fontFeatureSettings="tnum"
+                            android:importantForAccessibility="no"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="-0.025"
+                            android:lineSpacingMultiplier="1"
+                            android:textSize="40sp"
+                            android:visibility="invisible" />
+
+                        <TextView
                             android:id="@+id/years_unit"
                             style="@style/PF.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_alignBaseline="@id/years_value"
                             android:layout_marginStart="6dp"
+                            android:layout_toEndOf="@id/years_value"
+                            android:importantForAccessibility="no"
                             android:textSize="15sp" />
-                    </LinearLayout>
+                    </RelativeLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_minus"

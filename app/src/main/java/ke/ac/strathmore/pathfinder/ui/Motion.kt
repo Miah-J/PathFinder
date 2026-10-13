@@ -97,6 +97,16 @@ object Motion {
     val SLIDE = Spring(1400f, 0.9f)
     /** An expanded row's stop growing. */
     val EXPAND = Spring(380f, 0.8f)
+
+    // Value stepper (years)
+    /** A new value rolling in. */
+    const val VALUE_IN = 200L
+    /** A quick pick counting to its value. */
+    const val VALUE_COUNT = 250L
+    /** How long a +/- press is held before it starts repeating. */
+    const val HOLD_DELAY = 400L
+    /** Gap between repeats while +/- is held. */
+    const val HOLD_REPEAT = 100L
 }
 
 /**
