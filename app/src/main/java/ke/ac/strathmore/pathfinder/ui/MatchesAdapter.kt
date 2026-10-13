@@ -295,7 +295,11 @@ class MatchesAdapter(
 
     private inner class TopVH(val b: ItemMatchTopBinding) :
         RouteRow(b.root, b.card, b.row, R.layout.skel_match_top, b.score, slide = 0f) {
-        init { b.card.softPress() }
+        init {
+            b.card.softPress()
+            // At 200% text "development" is wider than the card; shrink that name a little rather than split the word.
+            b.name.keepWordsWhole(MIN_NAME_SP)
+        }
 
         /** Empty text keeps the hidden card about the height of a real one while its skeleton shows. */
         fun bindSkeleton() {
@@ -330,7 +334,10 @@ class MatchesAdapter(
 
     private inner class OtherVH(val b: ItemMatchOtherBinding) :
         RouteRow(b.root, b.card, b.row, R.layout.skel_match_other, b.score, slide = ROW_SLIDE.dpF) {
-        init { b.card.softPress() }
+        init {
+            b.card.softPress()
+            b.name.keepWordsWhole(MIN_ROW_NAME_SP)
+        }
 
         /** Empty text keeps the hidden row the height of a closed real one while its skeleton shows. */
         fun bindSkeleton() {
