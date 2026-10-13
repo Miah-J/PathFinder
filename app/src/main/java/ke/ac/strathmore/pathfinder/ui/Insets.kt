@@ -1,13 +1,19 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.app.Activity
+import android.content.ContextWrapper
+import android.os.Build
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnAttach
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.R
 
 /*
@@ -102,3 +108,25 @@ fun Fragment.padForBottomNav() {
     })
     update()
 }
+
+/**
+ * Keeps a snackbar that has no anchor above the navigation bar. From Android 11 every view gets the window insets and
+ * Material lifts the snackbar by the bar's height itself. Before Android 11 a screen root that consumes the insets (as
+ * ours do) stops them reaching views added after it, so the snackbar would sit under a 3-button bar. There its bottom
+ * margin gets the bar's height here instead. Call after setting any anchor and before show().
+ */
+fun Snackbar.aboveSystemBars(): Snackbar {
+    val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<Activity>().firstOrNull()
+    val window = activity?.window ?: return this
+    val insets = ViewCompat.getRootWindowInsets(window.decorView)
+    val bars = insets?.getInsets(WindowInsetsCompat.Type.systemBars())?.bottom ?: 0
+    val lift = snackbarLift(Build.VERSION.SDK_INT, anchored = anchorView != null, barsBottom = bars)
+    // Material keeps the margin set here as the snackbar's own and adds any inset it receives on top.
+    if (lift > 0) view.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin += lift }
+    return this
+}
+
+/** How far [aboveSystemBars] lifts a snackbar: the bar's height before Android 11 when nothing anchors it, else 0. */
+internal fun snackbarLift(sdk: Int, anchored: Boolean, barsBottom: Int): Int =
+    if (anchored || sdk >= Build.VERSION_CODES.R) 0 else barsBottom
