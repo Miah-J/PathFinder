@@ -300,7 +300,7 @@ Skills on a first run.
 ### 5. Matches
 "Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
 the stored results were made: "Results from 13 Oct 2026" (Saved writes run dates the same way).
-After the answers were changed on Profile, the header adds a soft banner: "Your answers changed since these matches."
+After the answers changed, the header adds a soft banner: "Your answers changed since these matches."
 with a secondary "Update my matches" (a new run, as from Profile). Offline the button is disabled with "Available again
 when you're online" under it. Showing or hiding the banner redraws the header only, so an open row stays open.
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
@@ -360,11 +360,11 @@ pick order (up to 12, then a "+N more" chip; TalkBack reads the chips as one lin
 button (read as "Change education", "Change years of coding", "Change skills") that opens About you or Skills in
 editing mode. The answers shown are the draft, so a change shows here at once and works offline.
 "Update my matches" (primary) opens Matches with a new run when the answers differ from the ones behind the matches on
-screen and the phone is online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your education and years of
-coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches already use these
-answers", "Available again when you're online". After a student joins the study, Update stays available until a
-run carries their code (runs record the code they were made under), so someone who already has matches can make a
-coded run without changing an answer.
+screen and the phone is online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your
+education and years of coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches
+already use these answers", "Available again when you're online". After a student joins the study, Update stays
+available until a run carries their code (runs record the code they were made under), so someone who already has matches
+can make a coded run without changing an answer.
 
 **Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on Profile:
 `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
