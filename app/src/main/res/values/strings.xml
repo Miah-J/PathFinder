@@ -143,4 +143,35 @@
     <string name="score_sheet_not_used">Age, gender and country are not used.</string>
     <string name="score_sheet_changes">Scores can change when you add skills, because the comparison changes.</string>
     <string name="score_sheet_close">Close</string>
+
+    <!-- ui-world-class A4 -->
+    <string name="about_need_answers">Choose your education level and years of coding to continue</string>
+    <string name="years_unset">–</string>
+    <string name="years_unset_desc">Years of coding not chosen yet</string>
+    <string name="matches_subtitle">Based on %1$s, %2$s and %3$s of coding.</string>
+    <plurals name="skills_count">
+        <item quantity="one">%d skill</item>
+        <item quantity="other">%d skills</item>
+    </plurals>
+    <plurals name="years_count">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <string name="edu_phrase_sec">secondary school</string>
+    <string name="edu_phrase_some">some university study</string>
+    <string name="edu_phrase_assoc">a diploma</string>
+    <string name="edu_phrase_bach">a bachelor\'s degree</string>
+    <string name="edu_phrase_mast">a master\'s degree or higher</string>
+    <string name="edu_phrase_other">your education</string>
+    <string name="years_readout_desc">%1$s of coding</string>
+    <string name="fits_none">None of your skills from this run are common in this family yet.</string>
+    <string name="share_title">PathFinder summary</string>
+    <string name="share_subject">My PathFinder results</string>
+    <string name="share_family">Career family: %1$s</string>
+    <string name="share_family_score">Career family: %1$s (%2$d%% match)</string>
+    <string name="share_match">%1$s %2$d%%</string>
+    <string name="share_all">All matches: %1$s</string>
+    <string name="share_my_skills">My skills: %1$s</string>
+    <string name="share_gaps">Skills to build next: %1$s</string>
+    <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
 </resources>

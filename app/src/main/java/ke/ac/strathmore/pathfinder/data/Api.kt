@@ -85,5 +85,6 @@ fun Profile.toRequest(catalog: SkillCatalog): RecommendRequest {
         option.columns.forEach { column -> answers.getValue(column) += option.name }
     }
     val edLevel = listOfNotNull(SkillCatalog.educationById(educationId)?.surveyValue)
-    return RecommendRequest(answers = answers + (ED_LEVEL to edLevel), yearsCode = years)
+    val yearsCode = requireNotNull(years) { "years not chosen" }
+    return RecommendRequest(answers = answers + (ED_LEVEL to edLevel), yearsCode = yearsCode)
 }

@@ -24,9 +24,12 @@ data class CareerFamily(
 
 data class Education(val id: String, val label: String, val surveyValue: String)
 
-/** Everything the user entered. Kept in the ViewModel and saved with each run. */
+/**
+ * Everything the user entered. Kept in the ViewModel and saved with each run. [years] is null until the user picks a
+ * number on About; a run can't start before then, so every saved run has it.
+ */
 data class Profile(
     val educationId: String?,
-    val years: Int,
+    val years: Int?,
     val skills: Set<String>
 )

@@ -17,8 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
-import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class MatchesFragment : Fragment(R.layout.fragment_matches) {
@@ -41,7 +41,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             vm.repo.skillCatalog,
             onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
             onExplain = { topScore ->
-                ScoreSheet.show(childFragmentManager, topScore, vm.years.value, vm.resultsModelVersion)
+                vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             }
         )
         b.list.layoutManager = LinearLayoutManager(requireContext())
@@ -50,11 +50,19 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                vm.results.collect { results ->
-                    val p = vm.profile()
-                    val edu = SkillCatalog.educationById(p.educationId)?.label?.lowercase() ?: "your education"
-                    val subtitle = "Based on ${p.skills.size} skills, $edu and ${p.years} ${yearsLabel(p.years)} of coding."
-                    adapter.submit(results, p.skills, subtitle)
+                // A re-run can bring the same scores from different answers, so the run's profile triggers a redraw too.
+                combine(vm.results, vm.runProfile) { results, run -> results to run }.collect { (results, run) ->
+                    // The subtitle and "you already have" describe the run these results came from, not the draft.
+                    val header = vm.header()
+                    val subtitle = header?.let {
+                        getString(
+                            R.string.matches_subtitle,
+                            resources.getQuantityString(R.plurals.skills_count, it.skillCount, it.skillCount),
+                            getString(it.educationPhrase),
+                            resources.getQuantityString(R.plurals.years_count, it.years, it.years)
+                        )
+                    }.orEmpty()
+                    adapter.submit(results, run?.skills.orEmpty(), subtitle)
                     b.empty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                     b.list.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
 

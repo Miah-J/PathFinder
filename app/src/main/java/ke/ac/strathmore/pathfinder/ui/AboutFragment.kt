@@ -42,8 +42,16 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         buildEducationOptions()
         buildPresets()
 
-        b.btnMinus.setOnClickListener { it.feel(Feel.SEGMENT); setYears(vm.years.value - 1, -1) }
-        b.btnPlus.setOnClickListener { it.feel(Feel.SEGMENT); setYears(vm.years.value + 1, 1) }
+        b.btnMinus.setOnClickListener { v ->
+            val years = vm.draft.value.years ?: return@setOnClickListener
+            v.feel(Feel.SEGMENT)
+            setYears(years - 1, -1)
+        }
+        // Years start unset; the first "+" picks 1.
+        b.btnPlus.setOnClickListener {
+            it.feel(Feel.SEGMENT)
+            setYears(vm.draft.value.years?.plus(1) ?: 1, 1)
+        }
         b.btnContinue.setOnClickListener { findNavController().navigate(R.id.toSkills) }
 
         renderYears()
@@ -66,7 +74,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 buttonDrawable = ContextCompat.getDrawable(ctx, R.drawable.radio_pf)
                 minHeight = 56.dp
                 setPadding(14.dp, 0, 18.dp, 0)
-                isChecked = vm.educationId.value == edu.id
+                isChecked = vm.draft.value.educationId == edu.id
                 typeface = if (isChecked) strong else regular
             }
             b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -77,7 +85,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 rb.typeface = if (rb.id == checkedId) strong else regular
             }
             group.findViewById<View>(checkedId)?.feel(Feel.SEGMENT)
-            vm.educationId.value = group.findViewById<View>(checkedId)?.tag as String?
+            vm.setEducation(group.findViewById<View>(checkedId)?.tag as String?)
             renderContinue()
         }
     }
@@ -92,7 +100,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             chip.isCheckedIconVisible = false
             chip.setOnClickListener {
                 it.feel(Feel.SEGMENT)
-                setYears(n, if (n > vm.years.value) 1 else -1)
+                setYears(n, if (n > (vm.draft.value.years ?: -1)) 1 else -1)
             }
             b.yearPresets.addView(chip)
         }
@@ -100,9 +108,10 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private fun setYears(value: Int, direction: Int) {
         val next = value.coerceIn(0, 40)
-        if (next == vm.years.value) { renderYears(); return }
-        vm.years.value = next
+        if (next == vm.draft.value.years) { renderYears(); return }
+        vm.setYears(next)
         renderYears()
+        renderContinue()
         // The number rolls in from the direction it moved: up for more, down for fewer.
         if (requireContext().motionEnabled()) {
             b.yearsValue.animate().cancel()
@@ -113,22 +122,32 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         }
     }
 
+    /** Shows the years, or a dash with no preset picked until the user chooses (zero is a real answer). */
     private fun renderYears() {
-        val y = vm.years.value
-        b.yearsValue.text = y.toString()
-        b.yearsUnit.text = yearsLabel(y)
-        b.yearsReadout.contentDescription = "$y ${yearsLabel(y)} coding"
-        b.btnMinus.isEnabled = y > 0
-        b.btnMinus.alpha = if (y > 0) 1f else 0.4f
+        val y = vm.draft.value.years
+        if (y == null) {
+            b.yearsValue.setText(R.string.years_unset)
+            b.yearsUnit.text = ""
+            b.yearsReadout.contentDescription = getString(R.string.years_unset_desc)
+        } else {
+            b.yearsValue.text = y.toString()
+            b.yearsUnit.text = yearsLabel(y)
+            b.yearsReadout.contentDescription =
+                getString(R.string.years_readout_desc, resources.getQuantityString(R.plurals.years_count, y, y))
+        }
+        val canGoDown = y != null && y > 0
+        b.btnMinus.isEnabled = canGoDown
+        b.btnMinus.alpha = if (canGoDown) 1f else 0.4f
         for (i in 0 until b.yearPresets.childCount) {
             val chip = b.yearPresets.getChildAt(i) as Chip
             val n = chip.tag as Int
-            chip.isChecked = if (n == 10) y >= 10 else n == y
+            chip.isChecked = y != null && (if (n == 10) y >= 10 else n == y)
         }
     }
 
+    /** Continue needs an education level and a number of years. */
     private fun renderContinue() {
-        val ready = vm.educationId.value != null
+        val ready = vm.canContinue
         b.btnContinue.isEnabled = ready
         b.hint.visibility = if (ready) View.GONE else View.VISIBLE
     }

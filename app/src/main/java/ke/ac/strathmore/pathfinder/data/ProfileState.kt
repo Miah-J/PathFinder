@@ -1,0 +1,108 @@
+package ke.ac.strathmore.pathfinder.data
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
+import ke.ac.strathmore.pathfinder.R
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * The answers being edited ([draft]) and the answers behind the results on screen ([runProfile]) are kept apart, so
+ * results always describe the run that made them, even after the user goes back and changes something.
+ * The draft lives in the [SavedStateHandle], so a phone that kills the app in the background doesn't lose picks;
+ * skills keep the order they were picked in.
+ */
+class ProfileState(private val handle: SavedStateHandle) {
+
+    private val _draft = MutableStateFlow(
+        Profile(
+            educationId = handle.get<String>(KEY_EDUCATION),
+            years = handle.get<Int>(KEY_YEARS),
+            skills = handle.get<ArrayList<String>>(KEY_SKILLS).orEmpty().toCollection(LinkedHashSet())
+        )
+    )
+    val draft: StateFlow<Profile> = _draft.asStateFlow()
+
+    private val _runProfile = MutableStateFlow<Profile?>(null)
+    /** The answers the results on screen were made from; null before the first run. */
+    val runProfile: StateFlow<Profile?> = _runProfile.asStateFlow()
+
+    private val _draftChanged = MutableStateFlow(false)
+    /** True when the answers differ from the ones behind the results on screen (skill order doesn't count). */
+    val draftChanged: StateFlow<Boolean> = _draftChanged.asStateFlow()
+
+    /** About can move on once both questions have an answer. Zero years is an answer. */
+    val canContinue: Boolean get() = draft.value.educationId != null && draft.value.years != null
+
+    fun setEducation(id: String?) = edit { it.copy(educationId = id) }
+
+    fun setYears(years: Int?) = edit { it.copy(years = years) }
+
+    fun setSkill(name: String, picked: Boolean) = edit {
+        val skills = LinkedHashSet(it.skills)
+        if (picked) skills += name else skills -= name
+        it.copy(skills = skills)
+    }
+
+    /**
+     * App start: the latest saved run is what Matches shows. Its answers also become the draft, unless the handle
+     * already holds answers the user was editing before the app was killed.
+     */
+    fun restoreRun(profile: Profile) {
+        _runProfile.value = profile
+        if (handle.get<Boolean>(KEY_EDITED) == true) refreshChanged() else setDraft(profile)
+    }
+
+    /** A run just finished with [profile], which was the draft when it started. */
+    fun recordRun(profile: Profile) {
+        _runProfile.value = profile
+        setDraft(profile)
+    }
+
+    /** What the Matches subtitle says about the run on screen, or null before the first run. */
+    fun header(): MatchesHeader? = runProfile.value?.let { MatchesHeader.of(it) }
+
+    private fun edit(change: (Profile) -> Profile) {
+        handle[KEY_EDITED] = true
+        setDraft(change(_draft.value))
+    }
+
+    private fun setDraft(profile: Profile) {
+        _draft.value = profile
+        handle[KEY_EDUCATION] = profile.educationId
+        handle[KEY_YEARS] = profile.years
+        handle[KEY_SKILLS] = ArrayList(profile.skills)
+        refreshChanged()
+    }
+
+    private fun refreshChanged() {
+        val run = _runProfile.value
+        _draftChanged.value = run != null && run != _draft.value
+    }
+
+    private companion object {
+        const val KEY_EDUCATION = "draft_education"
+        const val KEY_YEARS = "draft_years"
+        const val KEY_SKILLS = "draft_skills"
+        const val KEY_EDITED = "draft_edited"
+    }
+}
+
+/** The facts the Matches subtitle states, taken from the run on screen. */
+data class MatchesHeader(val skillCount: Int, @StringRes val educationPhrase: Int, val years: Int) {
+    companion object {
+        fun of(profile: Profile) = MatchesHeader(profile.skills.size, educationPhrase(profile.educationId), profile.years ?: 0)
+
+        /** A phrase that reads well inside "Based on 5 skills, ___ and 2 years of coding." */
+        @StringRes
+        fun educationPhrase(id: String?): Int = when (id) {
+            "sec" -> R.string.edu_phrase_sec
+            "some" -> R.string.edu_phrase_some
+            "assoc" -> R.string.edu_phrase_assoc
+            "bach" -> R.string.edu_phrase_bach
+            "mast" -> R.string.edu_phrase_mast
+            else -> R.string.edu_phrase_other
+        }
+    }
+}
