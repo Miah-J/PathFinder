@@ -301,8 +301,10 @@ Skills on a first run.
 "Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
 the stored results were made: "Results from 13 Oct 2026" (Saved writes run dates the same way).
 After the answers changed, the header adds a soft banner: "Your answers changed since these matches."
-with a secondary "Update my matches" (a new run, as from Profile). Offline the button is disabled with "Available again
-when you're online" under it. Showing or hiding the banner redraws the header only, so an open row stays open.
+with a secondary "Update my matches" (a new run, as from Profile). The button follows Profile's rules: when a run can't
+start it is disabled with the reason under it, "Pick at least 3 skills to update your matches" after skills were removed
+while editing, or "Available again when you're online". Showing or hiding the banner or that reason redraws the header
+only, so an open row stays open.
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
 a **lead line** under them (PF.Small, `pf_on_primary_soft`): "12 points ahead of Data & AI" when the gap to the next
 family is 10 points or more, "Close call: Data & AI is 3 points behind" under 10, "Close call: tied with Data & AI" at 0,
