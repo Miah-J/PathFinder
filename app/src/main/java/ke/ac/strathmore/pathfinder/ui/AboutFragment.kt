@@ -42,6 +42,19 @@ internal fun steppedYears(current: Int?, step: Int): Int? {
     return next.takeIf { it in 0..MAX_YEARS }
 }
 
+/** The quick pick that stands for this many years and more. */
+internal const val TEN_PLUS = 10
+
+/** Whether the quick pick [preset] is checked for [years]: its own number, or "10+" for 10 and more. */
+internal fun presetChecked(preset: Int, years: Int?): Boolean =
+    years != null && (if (preset == TEN_PLUS) years >= TEN_PLUS else preset == years)
+
+/**
+ * Whether a tap on the quick pick [picked] changes [years]. A tap on the pick that is already checked changes nothing,
+ * and the pick stays checked: the chip unchecks itself on every tap, so the screen draws the years again.
+ */
+internal fun pickChangesYears(picked: Int, years: Int?): Boolean = !presetChecked(picked, years)
+
 /** Where a quick pick's count starts: the number on screen (mid-count or not), or 0 while years show the dash. */
 internal fun countStart(shown: String): Int = shown.toIntOrNull() ?: 0
 
@@ -75,7 +88,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     private val vm: AppViewModel by activityViewModels()
     private var _b: FragmentAboutBinding? = null
     private val b get() = _b!!
-    private val presets = listOf(0, 1, 2, 3, 5, 10)
+    private val presets = listOf(0, 1, 2, 3, 5, TEN_PLUS)
     private var regular: Typeface? = null
     private var strong: Typeface? = null
     private var counter: ValueAnimator? = null
@@ -164,13 +177,14 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             val chip = layoutInflater.inflate(R.layout.chip_preset, b.yearPresets, false) as Chip
             chip.id = View.generateViewId()
             chip.tag = n
-            chip.text = if (n == 10) getString(R.string.years_ten_plus) else n.toString()
+            chip.text = if (n == TEN_PLUS) getString(R.string.years_ten_plus) else n.toString()
             chip.contentDescription =
-                if (n == 10) getString(R.string.years_ten_plus_desc)
+                if (n == TEN_PLUS) getString(R.string.years_ten_plus_desc)
                 else resources.getQuantityString(R.plurals.years_count, n, n)
             chip.isCheckedIconVisible = false
+            // A tap on the checked pick changes nothing, but the chip has unchecked itself: draw the years again.
             chip.setOnClickListener {
-                if (pickYears(n)) it.feel(Feel.SEGMENT)
+                if (pickYears(n)) it.feel(Feel.SEGMENT) else renderYears()
             }
             b.yearPresets.addView(chip)
         }
@@ -251,7 +265,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
      * mid-count). TalkBack hears only the value it lands on.
      */
     private fun pickYears(n: Int): Boolean {
-        if (vm.draft.value.years == n) return false
+        if (!pickChangesYears(n, vm.draft.value.years)) return false
         val shown = countStart(b.yearsValue.text.toString())
         val counts = shown != n && requireContext().motionEnabled()
         // Quiet before the value changes, or TalkBack hears it now and again when the count lands.
@@ -386,8 +400,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         setStepper(b.btnPlus, enabled = y == null || y < MAX_YEARS)
         for (i in 0 until b.yearPresets.childCount) {
             val chip = b.yearPresets.getChildAt(i) as Chip
-            val n = chip.tag as Int
-            chip.isChecked = y != null && (if (n == 10) y >= 10 else n == y)
+            chip.isChecked = presetChecked(chip.tag as Int, y)
         }
     }
 
