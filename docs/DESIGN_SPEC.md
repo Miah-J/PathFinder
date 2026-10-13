@@ -100,8 +100,8 @@ Frameworks holds web frameworks and libraries (e.g. Pandas, React Native). Optio
 a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest in place and becomes "Show fewer
 languages"; above it a status line "Showing all 55 languages" appears (polite live region, so TalkBack hears the change
 while its focus stays on the toggle). A search shows its first 20 matches with "Show all N matches" / "Show fewer
-matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”"
-+ advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
+matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle (selected = primary fill + check, pop on tap).
+No results: "No match for “x”" + advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
 "5 skills picked. Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
 every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
 the profile, Room and the API keep the exact survey wording ("Bash/Shell (all shells)").
