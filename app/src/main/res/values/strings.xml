@@ -48,7 +48,6 @@
     <string name="skills_showing_all_fw" tools:ignore="PluralsCandidate">Showing all %1$d frameworks</string>
     <string name="skills_showing_all_matches" tools:ignore="PluralsCandidate">Showing all %1$d matches</string>
 
-    <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
     <string name="matching_title_done">Your map is ready</string>
     <string name="matching_sub">This usually takes a few seconds.</string>
