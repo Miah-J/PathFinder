@@ -5,6 +5,7 @@ import android.text.Layout
 import android.text.TextPaint
 import android.util.AttributeSet
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -34,9 +35,10 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     private var min = 0f
     private val measure = TextPaint()
     private var stacked = false
-    /** Each side child's start and top margins, and the column's weight, as inflated. */
+    /** Each side child's start and top margins, its gravity, and the column's weight, as inflated. */
     private val restStart = mutableListOf<Int>()
     private val restTop = mutableListOf<Int>()
+    private val restGravity = mutableListOf<Int>()
     private var restWeight = 0f
 
     /**
@@ -53,6 +55,7 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             val lp = getChildAt(i).layoutParams as LayoutParams
             restStart += lp.marginStart
             restTop += lp.topMargin
+            restGravity += (getChildAt(i) as? TextView)?.gravity ?: Gravity.NO_GRAVITY
         }
         rest = (getChildAt(0) as? ViewGroup)?.children?.filterIsInstance<TextView>()?.filter { it !== name }?.toList()
             .orEmpty()
@@ -113,9 +116,16 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         }
         // Through setLayoutParams: a start margin changed in place keeps its old resolved left margin.
         for (i in 1 until childCount) {
-            getChildAt(i).updateLayoutParams<LayoutParams> {
+            val child = getChildAt(i)
+            child.updateLayoutParams<LayoutParams> {
                 marginStart = if (stack) 0 else restStart[i]
                 topMargin = if (stack) restTop[i] + restStart[i] else restTop[i]
+            }
+            // The score keeps its end edge beside the name; under it, it lines up with the name's start, so while it
+            // counts up (at the final number's width, see countUp) the digits grow from the start edge.
+            if (child is TextView) {
+                child.gravity = if (stack) Gravity.START or (restGravity[i] and Gravity.VERTICAL_GRAVITY_MASK)
+                else restGravity[i]
             }
         }
     }
