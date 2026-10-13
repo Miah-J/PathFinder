@@ -50,7 +50,7 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Category control: soft track, the active category is a white tile -->
-        <LinearLayout
+        <ke.ac.strathmore.pathfinder.ui.SegmentedControl
             android:id="@+id/tabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -64,7 +64,7 @@
             <include android:id="@+id/tab_db" layout="@layout/view_segment" />
             <include android:id="@+id/tab_plat" layout="@layout/view_segment" />
             <include android:id="@+id/tab_fw" layout="@layout/view_segment" />
-        </LinearLayout>
+        </ke.ac.strathmore.pathfinder.ui.SegmentedControl>
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView

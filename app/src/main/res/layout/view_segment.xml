@@ -13,17 +13,19 @@
     android:paddingTop="4dp"
     android:paddingBottom="4dp">
 
+    <!-- SegmentedControl shrinks all four labels together when a large font size would cut one off -->
     <TextView
         android:id="@+id/seg_label"
-        android:layout_width="wrap_content"
-        android:ellipsize="end"
-        android:paddingStart="2dp"
-        android:paddingEnd="2dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
         android:fontFamily="@font/dm_sans_medium"
+        android:gravity="center"
         android:maxLines="1"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
         android:textColor="@color/segment_text"
+        android:ellipsize="end"
         android:textSize="13sp" />
 
     <TextView
