@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Closest match: the biggest stop on the route and the one primary card. The whole card opens the family. -->
+<!-- Closest match: the biggest stop on the route and the one primary card. The whole card opens the family.
+     RouteDecoration draws the stop in the 44dp start column. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
-
-    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:id="@+id/track" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk_track" />
-        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk" />
-        <View android:id="@+id/stop" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center_horizontal" android:layout_marginTop="27dp" android:background="@drawable/route_stop_strong" />
-    </FrameLayout>
+    android:orientation="horizontal"
+    android:paddingStart="44dp">
 
     <FrameLayout
         android:id="@+id/row"

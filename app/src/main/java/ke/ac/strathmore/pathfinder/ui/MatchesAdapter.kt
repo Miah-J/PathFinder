@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
@@ -21,8 +20,8 @@ import ke.ac.strathmore.pathfinder.databinding.ItemMatchOtherBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
 
 /**
- * The results screen as one route line: header, "You are here", the closest match as a big stop,
- * then the other families as smaller stops that expand in place.
+ * The results screen as one route: header, "You are here", the closest match as a big stop,
+ * then the other families as smaller stops that expand in place. [RouteDecoration] draws the line and stops.
  */
 class MatchesAdapter(
     private val catalog: CareerCatalog,
@@ -36,7 +35,7 @@ class MatchesAdapter(
         data class Header(val subtitle: String) : Item
         data object Origin : Item
         data class Top(val rec: Recommendation, val lead: Lead) : Item
-        data class Other(val rec: Recommendation, val isLast: Boolean) : Item
+        data class Other(val rec: Recommendation) : Item
         data object Note : Item
     }
 
@@ -52,7 +51,7 @@ class MatchesAdapter(
             if (results.isNotEmpty()) {
                 add(Item.Origin)
                 add(Item.Top(results.first(), ScoreReading.lead(results)))
-                others.forEachIndexed { i, r -> add(Item.Other(r, i == others.lastIndex)) }
+                others.forEach { add(Item.Other(it)) }
                 add(Item.Note)
             }
         }
@@ -60,6 +59,14 @@ class MatchesAdapter(
     }
 
     override fun getItemCount() = items.size
+
+    /** How the route draws the stop at [position], or null where the route has no stop. */
+    fun strengthAt(position: Int): Strength? = when (val item = items.getOrNull(position)) {
+        Item.Origin -> Strength.ORIGIN
+        is Item.Top -> Strength.TOP
+        is Item.Other -> RouteGeometry.strengthFor(item.rec.score, isTop = false)
+        else -> null
+    }
 
     override fun getItemViewType(position: Int) = when (items[position]) {
         is Item.Header -> TYPE_HEADER
@@ -134,26 +141,12 @@ class MatchesAdapter(
         fun bind(item: Item.Other) {
             val rec = item.rec
             val family = catalog.find(rec.label)
-            val strong = rec.score >= 15
+            val strong = RouteGeometry.strengthFor(rec.score, isTop = false) == Strength.STRONG
 
             b.name.text = catalog.displayName(rec.label)
             b.reason.text = whyText(b.root.context, rec, top = false)
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
-
-            // Stop size says how strong the match is; each includes a 5dp halo of the screen colour.
-            val size = if (strong) 32.dp else 26.dp
-            b.stop.setBackgroundResource(if (strong) R.drawable.route_stop_mid else R.drawable.route_stop_weak)
-            (b.stop.layoutParams as FrameLayout.LayoutParams).apply {
-                width = size; height = size; topMargin = STOP_CENTER.dp - size / 2
-            }.also { b.stop.layoutParams = it }
-
-            // The route line ends at the last family's stop.
-            listOf(b.trunk, b.track).forEach { line ->
-                (line.layoutParams as FrameLayout.LayoutParams).apply {
-                    height = if (item.isLast) STOP_CENTER.dp else ViewGroup.LayoutParams.MATCH_PARENT
-                }.also { line.layoutParams = it }
-            }
 
             if (family != null) {
                 b.roles.text = family.roles.joinToString(", ") { it.name } + "."
@@ -240,7 +233,5 @@ class MatchesAdapter(
         const val TYPE_OTHER = 3
         const val TYPE_NOTE = 4
         private const val PAYLOAD_TOGGLE = "toggle"
-        /** Distance from a family row's top to its stop centre: 10dp padding + half the 66dp header. */
-        private const val STOP_CENTER = 43
     }
 }

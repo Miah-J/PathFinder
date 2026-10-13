@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Route origin: "You are here". The trunk starts at this node. -->
+<!-- Route origin: "You are here". RouteDecoration draws its node and starts the trunk in the 44dp start column. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="48dp"
-    android:orientation="horizontal">
-
-    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:id="@+id/track" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk_track" />
-        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:background="@drawable/trunk" />
-        <View android:id="@+id/stop" android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:background="@drawable/route_node_you" />
-    </FrameLayout>
+    android:orientation="horizontal"
+    android:paddingStart="44dp">
 
     <TextView
         android:id="@+id/label"
