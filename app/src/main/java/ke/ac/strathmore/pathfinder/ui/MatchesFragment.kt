@@ -23,6 +23,7 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
@@ -65,6 +66,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var cancelRefused = false
     private var familiesReached = 0
     private var trunk: ValueAnimator? = null
+    /** The "Update cancelled" snackbar, and its show while it waits for the bottom bar. */
+    private var snackbar: Snackbar? = null
+    private var pendingSnackbar: Runnable? = null
     private var pulse: ValueAnimator? = null
     /** The list's top padding from the layout; while loading it also clears the header floating over it. */
     private var listTop = 0
@@ -612,14 +616,19 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /**
      * Shows [text] above the navigation bar once the bar has slid back in (the cancelled run brings it back), so the
-     * snackbar is not anchored to where the hidden bar sat.
+     * snackbar is not anchored to where the hidden bar sat. It belongs to this view and goes with it.
      */
     private fun showSnackbar(text: Int) {
         val root = _b?.root ?: return
-        root.postDelayed({
-            if (_b == null) return@postDelayed
-            pfSnackbar(text, anchor = requireActivity().findViewById(R.id.nav_bar)).show()
-        }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
+        pendingSnackbar?.let(root::removeCallbacks)
+        val show = Runnable {
+            pendingSnackbar = null
+            if (_b == null) return@Runnable
+            snackbar?.dismiss()
+            snackbar = pfSnackbar(text, anchor = requireActivity().findViewById(R.id.nav_bar)).also { it.show() }
+        }
+        pendingSnackbar = show
+        root.postDelayed(show, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
 
     override fun onDestroyView() {
@@ -633,6 +642,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route = null
         adapter = null
         findNavController().removeOnDestinationChangedListener(becameCurrent)
+        pendingSnackbar?.let { _b?.root?.removeCallbacks(it) }
+        pendingSnackbar = null
+        snackbar?.dismiss()
+        snackbar = null
         _b = null
         super.onDestroyView()
     }
