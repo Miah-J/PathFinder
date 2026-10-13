@@ -64,6 +64,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
+        b.header.root.scrollAwayWithLargeText()
+        if (requireContext().fontScale >= VERY_LARGE_TEXT) b.search.setHint(R.string.skills_search_hint_short)
 
         catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
