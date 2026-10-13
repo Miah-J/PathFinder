@@ -153,14 +153,17 @@ class RouteDecoration(
         c.drawLine(route.x, y, route.x + (placed.cardEdgeX - route.x) * growth, y, line)
     }
 
-    /** Each stop sits in a halo of the screen colour, so the lines pass behind it. Sizes match the Draft 3 stops. */
+    /**
+     * Each stop sits in a 5dp halo of the screen colour, so the lines pass behind it. Sizes include the halo: "You" is a
+     * 22dp ink node with an 8dp dot, then 40, 32 and 26dp stops with 6, 6 and 5dp rings (U8 in the UI plan).
+     */
     private fun drawStop(c: Canvas, x: Float, stop: Stop, scale: Float) {
         val y = stop.centerY
         val (outer, inner, ringWidth) = when (stop.strength) {
             Strength.ORIGIN -> Triple(32f, 22f, 0f)
             Strength.TOP -> Triple(40f, 30f, 6f)
-            Strength.STRONG -> Triple(32f, 22f, 5f)
-            Strength.WEAK -> Triple(26f, 16f, 4f)
+            Strength.STRONG -> Triple(32f, 22f, 6f)
+            Strength.WEAK -> Triple(26f, 16f, 5f)
         }
         fill.color = halo
         c.drawCircle(x, y, outer.dpF / 2f * scale, fill)
