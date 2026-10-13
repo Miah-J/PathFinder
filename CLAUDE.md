@@ -43,16 +43,31 @@ PathFinder/                 <- Android Studio project root (open this folder)
   lines on screens or cards use `pf_accent`. Role table: `docs/DESIGN_SPEC.md` › Tokens.
 - Copy: plain sentence case, active voice, no exclamation marks, no "→" in button text, no all-caps labels.
 - Accessibility floor: 48dp touch targets, labelled icon buttons, state not shown by colour alone,
-  respect "remove animations" (see `motionEnabled()` in `ui/Ui.kt`).
+  respect "remove animations" (see `motionEnabled()` in `ui/Motion.kt`).
 
 ## Current state (as of 13 Oct 2026)
 - The app **builds and runs** (`gradlew installDebug`, Gradle 8.9 wrapper included). From the command line use
   **JDK 17–21** (e.g. `JAVA_HOME` = Eclipse Adoptium 21); Android Studio's bundled JBR 25 is too new for Gradle 8.9.
 - 13 Oct UI pass brought every screen in line with `docs/design-reference/`: DM Sans inside Material components
   (theme `textAppearance*` slots), blue-tinted card shadows (`PF.Elevated`, tint in `values-v28`), press feedback
-  (`animator/press_scale*`), haptics (`tick()` / `confirm()` in `ui/Ui.kt`), reference radio/segmented control/search,
+  (`animator/press_scale*`), haptics (`View.feel(Feel)` in `ui/Haptics.kt`), reference radio/segmented control/search,
   haloed route stops, the Matches trunk-grow reveal, and the edge-to-edge Career family hero.
   Verified on an emulator at 100% and 130% text size, and with animations turned off.
+- **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
+  `ui-world-class`). Durations, curves and springs come from `ui/Motion.kt`; the three XML selector fades mirror
+  `EFFECT` and are switched off in code when animations are removed, and the XML press animators follow the system
+  animator scale. Every haptic goes through `View.feel(Feel)` in `ui/Haptics.kt` (the earlier `tick()` and
+  `confirm()` are gone); with "remove animations" on,
+  screens show their final state at once and keep their haptics and announcements. Screens change with Material shared
+  axis and fade-through transitions that predictive back can scrub. Scores explain themselves (a lead line and a "What
+  does this score mean?" sheet, calibrated from `calibration.json`). Matches, "Why it fits you" and the share summary
+  describe the run that produced them, not answers edited since (draft and run profile are kept apart in
+  `SavedStateHandle`). One `RouteDecoration` draws the Matches route, and Welcome draws six equal routes
+  (`RouteMapView`). Matching is now the loading state of Matches, and the route draws itself when results arrive.
+  Still being finished before the 1 Nov freeze: the Profile screen and the final device and freeze checks; the
+  checks that need a real phone (frame smoothness,
+  haptic feel, the Android 9/10 snackbar) wait for one last step, when the user is asked to connect their phone.
+  `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa
