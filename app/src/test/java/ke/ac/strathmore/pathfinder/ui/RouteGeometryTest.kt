@@ -58,4 +58,16 @@ class RouteGeometryTest {
         // The closest match is the top stop even when its score is low.
         assertEquals(Strength.TOP, RouteGeometry.strengthFor(9, isTop = true))
     }
+
+    @Test
+    fun tipLandsExactlyOnTheEndWithAwkwardFloats() {
+        // Pairs where originY + (endY - originY) * 1 rounds one float step away from endY.
+        val pairs = listOf(98.37927f to 2734.5432f, 382.74573f to 2594.5378f, 352.62213f to 1929.9772f, 68.12262f to 1926.6154f)
+        pairs.forEach { (origin, end) ->
+            assertEquals("end for $origin..$end", end, RouteGeometry.tipY(origin, end, 1f), 0f)
+            assertEquals("origin for $origin..$end", origin, RouteGeometry.tipY(origin, end, 0f), 0f)
+            val last = Stop(9, end, Strength.WEAK)
+            assertEquals(listOf(9), RouteGeometry.newlyReached(Float.NEGATIVE_INFINITY, RouteGeometry.tipY(origin, end, 1f), listOf(last)))
+        }
+    }
 }
