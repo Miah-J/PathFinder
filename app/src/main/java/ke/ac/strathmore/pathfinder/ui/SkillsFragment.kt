@@ -168,7 +168,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             swap()
             return
         }
-        scroll.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FADE_OUT)
+        scroll.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
             .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
             .withEndAction {
                 if (_b == null) return@withEndAction
@@ -361,7 +361,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             return
         }
         chip.animate().scaleX(LEAVING_SCALE).scaleY(LEAVING_SCALE).alpha(0f).translationX(0f).setStartDelay(0)
-            .setDuration(Motion.PICK_EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
             .withEndAction {
                 val picks = _b?.picks ?: return@withEndAction
                 TransitionManager.beginDelayedTransition(
@@ -387,7 +387,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             placeholder.animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT)
                 .setInterpolator(Motion.STANDARD).start()
         } else if (placeholder.visibility == View.VISIBLE) {
-            placeholder.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FADE_OUT)
+            placeholder.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
                 .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
                 .withEndAction { _b?.trayEmpty?.visibility = View.INVISIBLE }
                 .start()

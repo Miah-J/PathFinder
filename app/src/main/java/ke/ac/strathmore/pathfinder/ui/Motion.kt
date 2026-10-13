@@ -86,15 +86,14 @@ object Motion {
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
-    /** A skill chip's plus leaving as its check arrives. Quicker than [EXIT], so the swap reads as one change. */
-    const val MARK_EXIT = 100L
-    /** A pick leaving the tray. Faster than one arriving. */
-    const val PICK_EXIT = 150L
+    /**
+     * Something leaving so that its replacement can take the same place: a chip's plus before its check, a hint or a
+     * tab's chips before the new ones fade in over [EFFECT]. Quicker than [EXIT], so the swap reads as one change.
+     */
+    const val QUICK_EXIT = 100L
     /** Neighbours closing the gap a removed pick leaves. */
     const val CLOSE_GAP = 250L
-    /** Content swapped in place (a tab's chips, a hint) fades out this fast, then fades in over [EFFECT]. */
-    const val FADE_OUT = 90L
-    /** How far a control shrinks while a finger is on it ([PRESS] uses the same value for its StateListAnimator). */
+    /** Scale of a control while a finger is on it; the press_scale StateListAnimator uses the same value. */
     const val PRESSED_SCALE = 0.97f
 
     val EMPHASIZED_DECELERATE = CubicBezier(0.05f, 0.7f, 0.1f, 1f)
@@ -217,7 +216,7 @@ fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true) {
     }
     if (pending != null && pending.toString() == next.toString()) return
     setTag(R.id.pf_pending_text, next)
-    animate().alpha(0f).setStartDelay(0).setDuration(Motion.FADE_OUT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+    animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
         .withEndAction {
             text = getTag(R.id.pf_pending_text) as? CharSequence ?: next
             setTag(R.id.pf_pending_text, null)

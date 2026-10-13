@@ -68,7 +68,7 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
         val changed = pressed != isPressed
         super.setPressed(pressed)
         if (!changed) return
-        val scale = if (pressed) PRESSED_SCALE else 1f
+        val scale = if (pressed) CHIP_PRESSED_SCALE else 1f
         springTo(DynamicAnimation.SCALE_X, scale, Motion.SETTLE)
         springTo(DynamicAnimation.SCALE_Y, scale, Motion.SETTLE)
     }
@@ -96,7 +96,8 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
     }
 
     private companion object {
-        const val PRESSED_SCALE = 0.96f
+        /** A chip squeezes a little further than other controls, as the motion reference shows. */
+        const val CHIP_PRESSED_SCALE = 0.96f
     }
 }
 
@@ -146,16 +147,16 @@ internal class ChipMark(context: Context) : Drawable() {
         val checkFrom = checkAlpha to checkScale
         if (checked) {
             // The plus leaves quickly while the check fades in and pops to full size on a spring.
-            tween(Motion.MARK_EXIT, Motion.EMPHASIZED_ACCELERATE) { f ->
+            tween(Motion.QUICK_EXIT, Motion.EMPHASIZED_ACCELERATE) { f ->
                 plusAlpha = lerp(plusFrom.first, 0f, f)
                 plusScale = lerp(plusFrom.second, HIDDEN_SCALE, f)
             }
-            tween(Motion.MARK_EXIT, Motion.STANDARD) { f -> checkAlpha = lerp(checkFrom.first, 1f, f) }
+            tween(Motion.QUICK_EXIT, Motion.STANDARD) { f -> checkAlpha = lerp(checkFrom.first, 1f, f) }
             if (checkFrom.first == 0f) checkScale = HIDDEN_SCALE
             checkPop.animateToFinalPosition(1f)
         } else {
             // The check leaves quickly; the plus comes back a little slower, as anything arriving does.
-            tween(Motion.MARK_EXIT, Motion.EMPHASIZED_ACCELERATE) { f ->
+            tween(Motion.QUICK_EXIT, Motion.EMPHASIZED_ACCELERATE) { f ->
                 checkAlpha = lerp(checkFrom.first, 0f, f)
                 checkScale = lerp(checkFrom.second, HIDDEN_SCALE, f)
             }
