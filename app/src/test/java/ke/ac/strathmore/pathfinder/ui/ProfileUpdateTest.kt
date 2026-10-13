@@ -1,6 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
-import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.Profile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -17,36 +17,44 @@ class ProfileUpdateTest {
 
     @Test
     fun unchangedAnswersSayTheMatchesAreCurrent() {
-        assertEquals(R.string.profile_up_to_date, updateBlocker(complete, hasRun = true, changed = false, online = true))
+        assertEquals(UpdateBlocker.UP_TO_DATE, updateBlocker(complete, hasRun = true, changed = false, online = true))
     }
 
     @Test
     fun offlineWaitsForAConnection() {
-        assertEquals(R.string.profile_offline, updateBlocker(complete, hasRun = true, changed = true, online = false))
+        assertEquals(UpdateBlocker.OFFLINE, updateBlocker(complete, hasRun = true, changed = true, online = false))
     }
 
     @Test
     fun unchangedWinsOverOfflineBecauseThereIsNothingToSend() {
-        assertEquals(R.string.profile_up_to_date, updateBlocker(complete, hasRun = true, changed = false, online = false))
+        assertEquals(UpdateBlocker.UP_TO_DATE, updateBlocker(complete, hasRun = true, changed = false, online = false))
     }
 
     @Test
     fun tooFewSkillsComesFirst() {
         val two = complete.copy(skills = setOf("Python", "SQL"))
-        assertEquals(R.string.profile_need_skills, updateBlocker(two, hasRun = true, changed = true, online = false))
+        assertEquals(UpdateBlocker.NEED_SKILLS, updateBlocker(two, hasRun = true, changed = true, online = false))
     }
 
     @Test
     fun missingEducationOrYearsComesBeforeSkills() {
         val noYears = complete.copy(years = null, skills = emptySet())
-        assertEquals(R.string.profile_need_answers, updateBlocker(noYears, hasRun = false, changed = false, online = true))
+        assertEquals(UpdateBlocker.NEED_ANSWERS, updateBlocker(noYears, hasRun = false, changed = false, online = true))
         val noEducation = complete.copy(educationId = null)
-        assertEquals(R.string.profile_need_answers, updateBlocker(noEducation, hasRun = true, changed = true, online = true))
+        assertEquals(UpdateBlocker.NEED_ANSWERS, updateBlocker(noEducation, hasRun = true, changed = true, online = true))
     }
 
     @Test
     fun withoutAnEarlierRunCompleteAnswersCanBeMatched() {
         assertNull(updateBlocker(complete, hasRun = false, changed = false, online = true))
+    }
+
+    @Test
+    fun theSkillMinimumIsTheSharedOne() {
+        val justEnough = complete.copy(skills = (1..MIN_SKILLS).map { "S$it" }.toSet())
+        assertNull(updateBlocker(justEnough, hasRun = true, changed = true, online = true))
+        val oneShort = complete.copy(skills = (1 until MIN_SKILLS).map { "S$it" }.toSet())
+        assertEquals(UpdateBlocker.NEED_SKILLS, updateBlocker(oneShort, hasRun = true, changed = true, online = true))
     }
 
     @Test

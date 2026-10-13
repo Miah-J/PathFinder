@@ -224,13 +224,15 @@
     </plurals>
     <string name="profile_update">Update my matches</string>
     <string name="profile_need_answers">Add your education and years of coding to update your matches</string>
-    <string name="profile_need_skills">Pick at least 3 skills to update your matches</string>
+    <plurals name="profile_need_skills">
+        <item quantity="one">Pick at least %d skill to update your matches</item>
+        <item quantity="other">Pick at least %d skills to update your matches</item>
+    </plurals>
     <string name="profile_up_to_date">Your matches already use these answers</string>
-    <string name="profile_offline">Available again when you\'re online</string>
     <!-- About and Skills opened from Profile -->
     <string name="done">Done</string>
-</resources>
     <plurals name="skills_hint_editing">
         <item quantity="one">%d skill picked</item>
         <item quantity="other">%d skills picked</item>
     </plurals>
+</resources>

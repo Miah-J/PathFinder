@@ -33,3 +33,6 @@ data class Profile(
     val years: Int?,
     val skills: Set<String>
 )
+
+/** A match needs at least this many skills. Skills gates its button on it and Profile explains it. */
+const val MIN_SKILLS = 3

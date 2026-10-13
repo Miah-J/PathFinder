@@ -30,6 +30,7 @@ import androidx.transition.TransitionSet
 import com.google.android.material.chip.Chip
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.data.SkillOption
 import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
@@ -152,9 +153,9 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
         // Opened from Profile to change the picks: they are already kept, so the button just goes back.
         if (editing) {
-            b.btnFind.setText(R.string.done)
             b.header.progress.isVisible = false
             b.header.eyebrow.isVisible = false
+            b.btnFind.setText(R.string.done)
             b.btnFind.setOnClickListener { findNavController().navigateUp() }
         }
     }
@@ -308,17 +309,17 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         val picked = vm.skills.value
         syncTray(picked)
         val total = picked.size
-        val missing = MIN_PICKS - total
+        val missing = MIN_SKILLS - total
         b.hint.crossFadeText(
             when {
-                missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
                 // Opened from Profile: Profile's own line explains a short list, so this just counts.
                 editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
+                missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
                 total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
                 else -> getString(R.string.skills_hint_none)
             }
         )
-        setFindEnabled(editing || total >= MIN_PICKS)
+        setFindEnabled(editing || total >= MIN_SKILLS)
         renderTabs()
     }
 
@@ -497,8 +498,6 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private companion object {
         /** [listCopy] key for search results. */
         const val SEARCH = "search"
-        /** Picks needed before matching. */
-        const val MIN_PICKS = 3
         /** How far right of its place a new tray pick starts, in dp. */
         const val TRAY_ENTER_DISTANCE = 16f
         /** Size a removed pick shrinks to as it fades. */

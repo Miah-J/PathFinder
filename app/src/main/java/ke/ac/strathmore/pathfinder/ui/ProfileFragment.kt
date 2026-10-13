@@ -19,6 +19,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.data.StudyPrefs
@@ -112,7 +113,13 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online)
         binding.btnUpdate.isEnabled = reason == null
         binding.updateReason.isVisible = reason != null
-        val text = reason?.let { getString(it) }.orEmpty()
+        val text = when (reason) {
+            UpdateBlocker.NEED_ANSWERS -> getString(R.string.profile_need_answers)
+            UpdateBlocker.NEED_SKILLS -> resources.getQuantityString(R.plurals.profile_need_skills, MIN_SKILLS, MIN_SKILLS)
+            UpdateBlocker.UP_TO_DATE -> getString(R.string.profile_up_to_date)
+            UpdateBlocker.OFFLINE -> getString(R.string.update_offline)
+            null -> ""
+        }
         // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
         if (binding.updateReason.text.toString() != text) binding.updateReason.text = text
     }
@@ -188,17 +195,22 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     }
 }
 
-/** A match needs at least this many skills, the same as on the Skills screen. */
-private const val MIN_SKILLS = 3
+/** Why "Update my matches" can't run yet; Profile shows one line for it. */
+internal enum class UpdateBlocker { NEED_ANSWERS, NEED_SKILLS, UP_TO_DATE, OFFLINE }
 
 /**
- * Why "Update my matches" can't run yet, as the string for the line under it, or null when it can. It runs only when
- * there is something new to match and a connection to match it with; the most fixable reason comes first.
+ * Why "Update my matches" can't run yet, or null when it can. It runs only when there is something new to match and a
+ * connection to match it with; the most fixable reason comes first.
  */
-internal fun updateBlocker(draft: Profile, hasRun: Boolean, changed: Boolean, online: Boolean): Int? = when {
-    draft.educationId == null || draft.years == null -> R.string.profile_need_answers
-    draft.skills.size < MIN_SKILLS -> R.string.profile_need_skills
-    hasRun && !changed -> R.string.profile_up_to_date
-    !online -> R.string.profile_offline
+internal fun updateBlocker(
+    draft: Profile,
+    hasRun: Boolean,
+    changed: Boolean,
+    online: Boolean
+): UpdateBlocker? = when {
+    draft.educationId == null || draft.years == null -> UpdateBlocker.NEED_ANSWERS
+    draft.skills.size < MIN_SKILLS -> UpdateBlocker.NEED_SKILLS
+    hasRun && !changed -> UpdateBlocker.UP_TO_DATE
+    !online -> UpdateBlocker.OFFLINE
     else -> null
 }
