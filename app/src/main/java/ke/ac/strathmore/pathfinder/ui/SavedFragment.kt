@@ -1,5 +1,8 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -7,10 +10,12 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
+import androidx.core.animation.doOnEnd
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
@@ -20,6 +25,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
+import androidx.transition.TransitionValues
+import androidx.transition.Visibility
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
@@ -43,6 +54,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private var _b: FragmentSavedBinding? = null
     private val b get() = _b!!
     private var callback: ConnectivityManager.NetworkCallback? = null
+    /** The connection state on screen; null until this view has shown one. */
+    private var shownOnline: Boolean? = null
     private var joinDialog: AlertDialog? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
@@ -181,6 +194,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     }
 
     private fun watchConnection() {
+        shownOnline = null
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
         val cb = object : ConnectivityManager.NetworkCallback() {
@@ -193,10 +207,49 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
 
     private fun setOnline(online: Boolean) {
         val binding = _b ?: return
+        if (online == shownOnline) return
+        val firstShow = shownOnline == null
+        shownOnline = online
+        // A change while the screen is open moves: the banner drops in or slides away, and what is below follows it.
+        if (!firstShow && binding.root.isLaidOut && binding.root.context.motionEnabled()) {
+            TransitionManager.beginDelayedTransition(binding.offline.parent as ViewGroup, connectionTransition(online))
+        }
         // New matches come from the remote model, so updating waits for a connection.
         binding.offline.visibility = if (online) View.GONE else View.VISIBLE
-        binding.btnUpdate.isEnabled = online
+        binding.btnUpdate.setEnabledFading(online)
         binding.updateNote.visibility = if (online) View.GONE else View.VISIBLE
+    }
+
+    /** Going offline arrives (ENTER); coming back online leaves (EXIT), faster. */
+    private fun connectionTransition(online: Boolean) = TransitionSet()
+        .setOrdering(TransitionSet.ORDERING_TOGETHER)
+        .addTransition(ChangeBounds().excludeTarget(R.id.offline, true))
+        .addTransition(DropFromTop().addTarget(R.id.offline))
+        .addTransition(Fade().addTarget(R.id.update_note))
+        .setDuration(if (online) Motion.EXIT else Motion.ENTER)
+        .setInterpolator(if (online) Motion.EMPHASIZED_ACCELERATE else Motion.EMPHASIZED_DECELERATE)
+
+    /** The offline banner drops in from just above its own top edge, and goes back up the same way. */
+    private class DropFromTop : Visibility() {
+        override fun onAppear(
+            sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
+        ): Animator = slide(view, from = -view.height.toFloat(), to = 0f, alphaFrom = 0f, alphaTo = 1f)
+
+        override fun onDisappear(
+            sceneRoot: ViewGroup, view: View, startValues: TransitionValues?, endValues: TransitionValues?
+        ): Animator = slide(view, from = 0f, to = -view.height.toFloat(), alphaFrom = 1f, alphaTo = 0f)
+
+        private fun slide(view: View, from: Float, to: Float, alphaFrom: Float, alphaTo: Float): Animator =
+            ObjectAnimator.ofPropertyValuesHolder(
+                view,
+                PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, from, to),
+                PropertyValuesHolder.ofFloat(View.ALPHA, alphaFrom, alphaTo)
+            ).apply {
+                doOnEnd {
+                    view.translationY = 0f
+                    view.alpha = 1f
+                }
+            }
     }
 
     override fun onDestroyView() {
