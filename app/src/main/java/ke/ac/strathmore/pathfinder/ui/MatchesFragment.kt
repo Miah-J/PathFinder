@@ -13,7 +13,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
@@ -45,7 +44,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             }
         )
-        b.list.layoutManager = LinearLayoutManager(requireContext())
+        b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
         // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
         b.list.itemAnimator = null
