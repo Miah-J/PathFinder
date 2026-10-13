@@ -48,6 +48,15 @@ class TextFitTest {
     }
 
     @Test
+    fun aRowStacksWhenATextUnderTheNameWouldSplitBesideTheScore() {
+        // The name fits, but the reason's "PostgreSQL" doesn't: the score moves under them, the name keeps its size.
+        assertEquals(
+            NameFit(stacked = true, size = 52f),
+            fitName(base = 52f, longestWord = 300f, beside = 400f, full = 600f, min = 44f, restFits = false)
+        )
+    }
+
+    @Test
     fun aStackedNameStillShrinksToFitTheFullWidth() {
         // A 360dp phone at 200% text: even the card's full width needs the name 7% smaller.
         val fit = fitName(base = 52f, longestWord = 500f, beside = 300f, full = 465f, min = 44f)

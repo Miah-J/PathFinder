@@ -6,8 +6,10 @@ import android.text.TextPaint
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.children
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
@@ -15,9 +17,10 @@ import androidx.core.widget.doAfterTextChanged
 
 /**
  * A family name's column with its score beside it, as on the Matches cards. While the name's longest word fits
- * beside the score at no less than the minimum size, the row stays side by side and the name shrinks just enough.
- * When it can't (large text, a narrow phone), the row stacks: the column takes the full width and the score moves
- * under it, the gap it kept beside the name becoming the gap above it. A word never splits in the middle.
+ * beside the score at no less than the minimum size, and every word of the column's other text (a row's reason) fits
+ * there too, the row stays side by side and the name shrinks just enough. When it can't (large text, a narrow phone),
+ * the row stacks: the column takes the full width and the score moves under it, the gap it kept beside the name
+ * becoming the gap above it. A word never splits in the middle.
  *
  * The first child is the column that holds the name; every other child sits beside it. Call [fit] once.
  */
@@ -25,6 +28,8 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
     LinearLayout(context, attrs) {
 
     private var name: TextView? = null
+    /** The column's other texts, which keep their size. */
+    private var rest = emptyList<TextView>()
     private var base = 0f
     private var min = 0f
     private val measure = TextPaint()
@@ -49,8 +54,10 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             restStart += lp.marginStart
             restTop += lp.topMargin
         }
-        // A new name of the same height doesn't lay its view out again by itself.
-        name.doAfterTextChanged { requestLayout() }
+        rest = (getChildAt(0) as? ViewGroup)?.children?.filterIsInstance<TextView>()?.filter { it !== name }?.toList()
+            .orEmpty()
+        // A new text of the same height doesn't lay its view out again by itself.
+        (rest + name).forEach { it.doAfterTextChanged { requestLayout() } }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -74,20 +81,27 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
             side += child.measuredWidth + restStart[i] + child.marginEnd
         }
         val column = getChildAt(0)
-        val insets = column.marginStart + column.marginEnd + column.paddingStart + column.paddingEnd +
-            name.marginStart + name.marginEnd + name.compoundPaddingLeft + name.compoundPaddingRight
+        val columnInsets = column.marginStart + column.marginEnd + column.paddingStart + column.paddingEnd
+        val insets = columnInsets + name.horizontalInsets()
         measure.set(name.paint)
         measure.textSize = base
+        val restFits = rest.all {
+            it.visibility == View.GONE ||
+                it.paint.longestWord(it.text) <= (width - side - columnInsets - it.horizontalInsets()) * FIT_SLACK
+        }
         val fit = fitName(
             base = base,
             longestWord = measure.longestWord(name.text),
             beside = (width - side - insets) * FIT_SLACK,
             full = (width - insets) * FIT_SLACK,
-            min = min
+            min = min,
+            restFits = restFits
         )
         stack(fit.stacked)
         if (fit.size != name.textSize) name.setTextSize(TypedValue.COMPLEX_UNIT_PX, fit.size)
     }
+
+    private fun TextView.horizontalInsets() = marginStart + marginEnd + compoundPaddingLeft + compoundPaddingRight
 
     private fun stack(stack: Boolean) {
         if (stack == stacked) return

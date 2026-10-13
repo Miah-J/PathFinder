@@ -40,12 +40,19 @@ internal data class NameFit(val stacked: Boolean, val size: Float)
 /**
  * Fits a family name whose [longestWord] is that wide at its [base] size. Beside its score it has the [beside] width,
  * stacked above the score the [full] width. The name stays beside the score while shrinking to no less than [min]
- * fits that word; otherwise it stacks at its full size, shrinking to [min] only if even the full width needs it.
- * All values in pixels.
+ * fits that word, and while the rest of its column [restFits] there with every word whole too; otherwise it stacks at
+ * its full size, shrinking to [min] only if even the full width needs it. All values in pixels.
  */
-internal fun fitName(base: Float, longestWord: Float, beside: Float, full: Float, min: Float): NameFit {
+internal fun fitName(
+    base: Float,
+    longestWord: Float,
+    beside: Float,
+    full: Float,
+    min: Float,
+    restFits: Boolean = true
+): NameFit {
     val besideSize = wholeWordTextSize(base, longestWord, beside, min = 0f)
-    return if (besideSize >= min) NameFit(stacked = false, size = besideSize)
+    return if (restFits && besideSize >= min) NameFit(stacked = false, size = besideSize)
     else NameFit(stacked = true, size = wholeWordTextSize(base, longestWord, full, min))
 }
 
