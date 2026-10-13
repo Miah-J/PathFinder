@@ -8,6 +8,7 @@
 | Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
+| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1, B3 to B7 and the Saved banner part of B9 merged on `ui-world-class`; B2, B8 and the rest of B9 being finished |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -41,17 +42,25 @@ recommender is gone. Remaining:
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
    walk every screen and state on an emulator and a real phone against the Azure API (empty, loading, error, offline,
    saved, feedback, share, study card).
-2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
+2. **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
+   `ui-world-class`). Merged: the motion tokens, springs and haptics, Material transitions with predictive back, scores
+   that explain themselves, results tied to the run that made them, the large-text floor (A0 to A5); the route
+   decoration (B1), Skills chips and tray (B3), Matches rows that expand in place (B4), Career family save, hero,
+   entrance and feedback (B5), the About years odometer (B6), Welcome's six routes (B7) and the Saved offline banner
+   (part of B9). Still to do before the **1 Nov freeze**: Matching as the loading state of Matches (B2), the Profile
+   screen (B8), and B9's device matrix, motion comparison and freeze checks (version code and name). The phase C items
+   wait until after the evaluation, so every participant sees the same build.
+3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
    `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
-3. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
+4. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
    the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
    Still to do: test it from a real phone (see "Where we are").
-4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
+5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
    study sync: participants' runs and answers go to PostgreSQL under their code (README "Running a study session").
-5. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt
+6. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt
    weights on both test sets; undersampling is only in §4c), top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
 
 ## Open decisions
@@ -92,6 +101,15 @@ recommender is gone. Remaining:
 - 13 Oct 2026 – **Study codes are `P00` to `P99`** (`P00` is the test code, `P01` to `P30` the planned participants),
   because `participant_code` is a `VARCHAR(3)` column on the live database. More than 99 participants would need a
   schema change.
+- 13 Oct 2026 - **Matching becomes the loading state of Matches** (UI and motion plan, decision U7, approved by the
+  user). "Find my matches" and "Update my matches" open Matches directly, which shows the step header, the three honest
+  steps (request built, model answered, run saved; each held at least 400 ms only when it was faster) and a skeleton
+  with the result's shape, then draws the route. Cancel or back while loading shows the earlier results with "Update
+  cancelled. These are your earlier matches.", or returns to Skills on a first run. The separate Matching screen is
+  removed. Being built (B2).
+- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11, approved by the user). One line from "You" to each
+  career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
+  The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.
