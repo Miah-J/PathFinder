@@ -21,6 +21,7 @@ from sqlalchemy.dialects import postgresql, sqlite
 
 MAX_TEXT = 200                  # characters in any string the app sends
 MAX_MS = 2 ** 63 - 1            # created_at is a BIGINT of epoch milliseconds
+CONNECT_TIMEOUT = 10            # seconds; with ~30 s of imports it keeps a worker's start under gunicorn's 120 s limit
 
 # A uuid is 32 hex digits, either hyphenated 8-4-4-4-12 or not, in either case. It is stored lower case and
 # hyphenated, so the same row sent in two spellings is still one row.
@@ -64,11 +65,14 @@ def database_url():
 
 def make_engine(url):
     """An engine for url. A plain postgresql:// or postgres:// URL (what Azure's connection strings look like) is
-    read as postgresql+psycopg://, the psycopg 3 driver in requirements.txt. No connection is made until first use."""
+    read as postgresql+psycopg://, the psycopg 3 driver in requirements.txt. No connection is made until first use.
+    PostgreSQL connections give up after CONNECT_TIMEOUT seconds: Azure's firewall silently drops a blocked client, which
+    would otherwise wait for minutes, past gunicorn's limit for a worker to start (--timeout 120 on Azure)."""
     parsed = sa.engine.make_url(url)
     if parsed.drivername in ("postgresql", "postgres"):
         parsed = parsed.set(drivername="postgresql+psycopg")
-    return sa.create_engine(parsed, hide_parameters=True, pool_pre_ping=True)
+    connect_args = {"connect_timeout": CONNECT_TIMEOUT} if parsed.get_backend_name() == "postgresql" else {}
+    return sa.create_engine(parsed, hide_parameters=True, pool_pre_ping=True, connect_args=connect_args)
 
 
 def create_tables(engine):

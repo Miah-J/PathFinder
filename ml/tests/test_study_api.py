@@ -6,6 +6,7 @@ Run from ml/:  .venv/Scripts/python -m pytest tests/test_study_api.py -v
 import logging
 import os
 import sys
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -581,6 +582,43 @@ def test_plain_postgres_urls_use_the_psycopg_3_driver():
         engine = study_db.make_engine(url)                                   # lazy: no connection is made
         assert engine.dialect.name == "postgresql" and engine.dialect.driver == "psycopg"
         engine.dispose()
+
+
+class _StopBeforeConnecting(Exception):
+    pass
+
+
+def _driver_arguments(url):
+    """The keyword arguments make_engine(url) hands the database driver, caught before any connection is made."""
+    engine = study_db.make_engine(url)
+    seen = {}
+
+    @sa.event.listens_for(engine, "do_connect")
+    def capture(dialect, connection_record, cargs, cparams):
+        seen.update(cparams)
+        raise _StopBeforeConnecting
+
+    with pytest.raises(_StopBeforeConnecting):
+        engine.connect()
+    engine.dispose()
+    return seen
+
+
+def test_only_postgres_connections_get_a_connect_timeout(tmp_path):
+    # Azure's firewall drops a blocked client's packets instead of refusing it, and gunicorn kills a worker whose
+    # startup takes 30 s. Without a timeout, a blocked database stops the whole API (and /recommend) from starting.
+    assert _driver_arguments("postgresql://u:p@localhost:5432/pathfinder?sslmode=require")["connect_timeout"] == 10
+    assert "connect_timeout" not in _driver_arguments(f"sqlite:///{(tmp_path / 'study.db').as_posix()}")
+
+
+@pytest.mark.skipif(not os.environ.get("PATHFINDER_SLOW_TESTS"), reason="slow network test: set PATHFINDER_SLOW_TESTS=1")
+def test_a_postgres_server_that_never_answers_gives_up_within_15_seconds():
+    engine = study_db.make_engine("postgresql+psycopg://u:p@10.255.255.1:5432/pathfinder")   # non-routable: no reply
+    start = time.monotonic()
+    with pytest.raises(sa.exc.OperationalError):
+        engine.connect()
+    engine.dispose()
+    assert time.monotonic() - start < 15
 
 
 def test_upsert_is_on_conflict_do_update_on_both_dialects():

@@ -1,7 +1,8 @@
 """FastAPI server for the PathFinder app (API v2; contract in docs/ML_PIPELINE.md section 7).
 
 Run from ml/:   uvicorn serve:app --host 0.0.0.0 --port 8000
-Azure (from ml/): gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app
+Azure (from ml/): gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app
+  (a worker takes about 30 s to start on B1, mostly imports; gunicorn's default 30 s would kill it on a slow start)
 Emulator base URL: http://10.0.2.2:8000/     Docs: http://localhost:8000/docs
 
 The model bundle is models/pathfinder_model.joblib (next to this file) unless PATHFINDER_MODEL names another path.
