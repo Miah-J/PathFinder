@@ -91,11 +91,15 @@ data class MatchesModel(
 fun bannerBlocker(draft: Profile, online: Boolean): UpdateBlocker? =
     updateBlocker(draft, hasRun = true, changed = true, online = online)
 
-/** This model with the banner's fields set from the [draft], whether it [draftChanged] since the run, and [online]. */
-fun MatchesModel.withBanner(draft: Profile, draftChanged: Boolean, online: Boolean): MatchesModel = copy(
-    answersChanged = draftChanged,
-    updateBlock = if (draftChanged) bannerBlocker(draft, online) else null
-)
+/**
+ * This model with the banner's fields set from the [draft], whether it [draftChanged] since the run, and [online].
+ * Only shown results carry the banner: saving a run marks the draft unchanged while the screen still says "Ranking",
+ * and that flip should not make a new model to draw.
+ */
+fun MatchesModel.withBanner(draft: Profile, draftChanged: Boolean, online: Boolean): MatchesModel {
+    val banner = draftChanged && ui == MatchesUi.Shown
+    return copy(answersChanged = banner, updateBlock = if (banner) bannerBlocker(draft, online) else null)
+}
 
 /** The newest run's time for the "Results from" line, which shows only while offline. Null when it is hidden. */
 fun resultsFromFor(runs: List<RunEntity>, online: Boolean): Long? = if (online) null else runs.firstOrNull()?.createdAt

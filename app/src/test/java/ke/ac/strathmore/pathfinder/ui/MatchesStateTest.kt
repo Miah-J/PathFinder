@@ -196,6 +196,20 @@ class MatchesStateTest {
         assertEquals(model(), model().withBanner(twoSkills, draftChanged = false, online = false))
     }
 
+    @Test
+    fun onlyShownResultsCarryTheBanner() {
+        // Saving the run marks the draft unchanged while "Ranking" still shows; that flip must not make a new model.
+        val loading = model().copy(ui = MatchesUi.Loading(2))
+        val whileChanged = loading.withBanner(twoSkills, draftChanged = true, online = false)
+        assertFalse(whileChanged.answersChanged)
+        assertNull(whileChanged.updateBlock)
+        assertEquals(whileChanged, loading.withBanner(profile, draftChanged = false, online = true))
+        // The reveal of a new run draws results for the answers just saved, so it carries no banner either.
+        val revealing = model().copy(ui = MatchesUi.Revealing)
+        assertFalse(revealing.withBanner(profile, draftChanged = true, online = true).answersChanged)
+        assertTrue(model().withBanner(profile, draftChanged = true, online = true).answersChanged)
+    }
+
     // ---- A first run lost with the app ----
 
     @Test
