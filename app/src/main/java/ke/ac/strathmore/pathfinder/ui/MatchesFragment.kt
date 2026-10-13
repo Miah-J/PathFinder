@@ -62,6 +62,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var revealing = false
     /** True once the screen is going back to Skills: it draws nothing more on its way out. */
     private var leaving = false
+    /** True once Cancel came too late because the run is saving: back then does nothing until the run ends. */
+    private var cancelRefused = false
     private var familiesReached = 0
     private var trunk: ValueAnimator? = null
     private var pulse: ValueAnimator? = null
@@ -199,6 +201,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             header.btnBack.isEnabled = true
             header.btnBack.contentDescription = getString(R.string.matching_cancel)
             header.btnBack.setOnClickListener { cancel() }
+            cancelRefused = false
             b.footnote.text = getString(
                 R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
             )
@@ -244,7 +247,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /** Cancel and system back while loading. */
     private fun cancel() {
-        if (leaving) return
+        // After a refusal the message has been said once; saying it again on every back press is noise.
+        if (leaving || cancelRefused) return
         val action = onCancel(hasEarlier = vm.results.value.isNotEmpty())
         // Cancelling sets the state to Idle, which on a first run reads as "No matches yet". That run leaves for
         // Skills, so the screen stops drawing first rather than show the empty state on its way out.
@@ -252,6 +256,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         // A run that has started saving is kept: say so and let it finish into the reveal.
         if (!vm.cancelMatching()) {
             leaving = false
+            cancelRefused = true
             b.stepHeader.btnBack.isEnabled = false
             b.stepHeader.body.text = getString(R.string.matching_cancel_refused)
             return
