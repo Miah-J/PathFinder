@@ -90,6 +90,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     }
 
     private val runRequested get() = arguments?.getBoolean("run") == true
+    /** Opened to run, and rebuilt from saved state: the run may have died with the app ([lostFirstRun]). */
+    private var restoredRun = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,6 +113,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         shownStep = -1
         revealing = false
         leaving = false
+        restoredRun = runRequested && savedInstanceState != null
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
 
@@ -158,8 +161,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
-                    MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline))
-                }.distinctUntilChanged().collect(::render)
+                    MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null)
+                }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
+                    .distinctUntilChanged().collect(::render)
             }
         }
     }
@@ -178,6 +182,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         latest = model
         if (revealing) return // finishReveal draws whatever arrived meanwhile
         if (leaving) return
+        // After the app was closed mid-run, wait (under the splash screen) until the phone's runs have been read.
+        if (restoredRun && model.hasEarlierRun == null) return
+        if (lostFirstRun(restoredRun, model.ui, hasEarlierRun = model.hasEarlierRun == true)) {
+            backToSkills()
+            return
+        }
         val ui = model.ui
         val previous = shown
         shown = ui

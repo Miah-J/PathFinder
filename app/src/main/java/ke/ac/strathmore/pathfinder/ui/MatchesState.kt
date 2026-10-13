@@ -68,13 +68,15 @@ const val NAV_BAR_AFTER_STOPS = 3
 /**
  * Everything Matches draws from. Its sources re-emit for changes the screen does not show (the study sync stamps
  * each stored run), so the screen compares models and redraws only what differs ([resultsChange]).
- * [resultsFrom] is when the results on screen were made, set only while offline ([resultsFromFor]).
+ * [resultsFrom] is when the results on screen were made, set only while offline ([resultsFromFor]); [hasEarlierRun]
+ * is null until the phone's runs have been read.
  */
 data class MatchesModel(
     val ui: MatchesUi,
     val results: List<Recommendation>,
     val profile: Profile?,
-    val resultsFrom: Long?
+    val resultsFrom: Long?,
+    val hasEarlierRun: Boolean?
 )
 
 /** The newest run's time for the "Results from" line, which shows only while offline. Null when it is hidden. */
@@ -97,3 +99,11 @@ fun resultsChange(drawn: MatchesModel?, next: MatchesModel): ResultsChange = whe
     drawn.resultsFrom != next.resultsFrom -> ResultsChange.HEADER_ONLY
     else -> ResultsChange.NONE
 }
+
+/**
+ * Whether Matches came back after the app was closed in the background ([restoredRun]: restored, and opened to run)
+ * with a first run that died with it: nothing was saved, so rather than "No matches yet" it goes back to Skills with
+ * the picks intact, as a cancel does.
+ */
+fun lostFirstRun(restoredRun: Boolean, ui: MatchesUi, hasEarlierRun: Boolean): Boolean =
+    restoredRun && ui == MatchesUi.Empty && !hasEarlierRun

@@ -88,7 +88,7 @@ class MatchesStateTest {
         results: List<Recommendation> = this.results,
         profile: Profile? = this.profile,
         resultsFrom: Long? = null
-    ) = MatchesModel(MatchesUi.Shown, results, profile, resultsFrom)
+    ) = MatchesModel(MatchesUi.Shown, results, profile, resultsFrom, hasEarlierRun = true)
 
     private fun run(createdAt: Long, syncedAt: Long? = null) = RunEntity(
         uuid = "u$createdAt", createdAt = createdAt, skillCount = 3, topLabel = "Data/AI", topScore = 64,
@@ -124,5 +124,22 @@ class MatchesStateTest {
         assertEquals(ResultsChange.ALL, resultsChange(model(), model(results = results.reversed())))
         // A re-run can bring the same scores from different answers; the subtitle and chips change.
         assertEquals(ResultsChange.ALL, resultsChange(model(), model(profile = profile.copy(years = 3))))
+    }
+
+    // ---- A first run lost with the app ----
+
+    @Test
+    fun restoredFirstRunWithNothingSavedGoesBackToSkills() {
+        assertTrue(lostFirstRun(restoredRun = true, ui = MatchesUi.Empty, hasEarlierRun = false))
+    }
+
+    @Test
+    fun restoredRunWithResultsOrNotRestoredStays() {
+        // A returning user's lost re-run shows the earlier results.
+        assertFalse(lostFirstRun(restoredRun = true, ui = MatchesUi.Shown, hasEarlierRun = true))
+        // Opened from the tab bar, or rebuilt after Career family: "No matches yet" is right.
+        assertFalse(lostFirstRun(restoredRun = false, ui = MatchesUi.Empty, hasEarlierRun = false))
+        // A rotation keeps the run going.
+        assertFalse(lostFirstRun(restoredRun = true, ui = MatchesUi.Loading(1), hasEarlierRun = false))
     }
 }
