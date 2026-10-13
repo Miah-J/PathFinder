@@ -42,6 +42,11 @@ android {
     }
 }
 
+ksp {
+    // Room writes one JSON per database version here; MigrationTest reads them.
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")

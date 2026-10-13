@@ -69,7 +69,7 @@ interface PathFinderDao {
     suspend fun deleteFeedback(id: Long)
 }
 
-@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 1, exportSchema = false)
+@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 1, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PathFinderDao
 
