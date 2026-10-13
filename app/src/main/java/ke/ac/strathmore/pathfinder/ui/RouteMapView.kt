@@ -176,23 +176,25 @@ class RouteMapView @JvmOverloads constructor(
         super.onDraw(canvas)
         // The ghosts come in from under the card's 1dp outline, which stays unbroken.
         canvas.withClip(0f, OUTLINE.dpF, width.toFloat(), height - OUTLINE.dpF) {
-            ghosts.forEach { drawPath(it, ghostPaint) }
+        // Index loops: this runs every frame of the intro, and a for-each would allocate an iterator each time.
+            for (i in ghosts.indices) drawPath(ghosts[i], ghostPaint)
         }
-        routes.forEachIndexed { i, path ->
+        for (i in routes.indices) {
             val p = progress.getOrElse(i) { 1f }
-            if (p <= 0f) return@forEachIndexed
+            if (p <= 0f) continue
             if (p >= 1f) {
-                canvas.drawPath(path, routePaint)
+                canvas.drawPath(routes[i], routePaint)
             } else {
                 segment.reset()
-                measure.setPath(path, false)
+                measure.setPath(routes[i], false)
                 measure.getSegment(0f, lengths[i] * p, segment, true)
                 canvas.drawPath(segment, routePaint)
             }
         }
-        stops.forEachIndexed { i, (x, y) ->
+        for (i in stops.indices) {
             val s = stopScale.getOrElse(i) { 1f }
-            if (s <= 0f) return@forEachIndexed
+            if (s <= 0f) continue
+            val (x, y) = stops[i]
             canvas.drawCircle(x, y, STOP_R.dpF * s, stopFill)
             canvas.drawCircle(x, y, STOP_R.dpF * s, stopRing)
         }
