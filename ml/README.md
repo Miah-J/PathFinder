@@ -135,6 +135,21 @@ SELECT participant_code, run_uuid, career, fits, reason, created_at FROM study_f
 Rows are replaced when the same `uuid` is sent again, with one exception: **deletion is final**. Once a feedback row is
 stored with `deleted` true, a later copy with `deleted` false does not bring it back, and a student's changed answer is
 always a new row with a new `uuid`. So `WHERE NOT deleted` is each student's current answers.
+
+**Analysing the feedback.** "Stop sharing" in the app cancels any sync that is still waiting, so an answer a student
+changed just before stopping may stay live on the server as their earlier answer. The change itself (the earlier answer's
+deletion and the new answer) stays on the phone, unsent but still carrying the student's code, so joining again with the
+same code sends it. Without that, treat the latest feedback per participant and family (by `created_at`, the phone's
+clock) as the answer, and a deleted latest row as no answer:
+```sql
+SELECT participant_code, career, fits, reason, created_at FROM (
+  SELECT *, row_number() OVER (PARTITION BY participant_code, career ORDER BY created_at DESC) AS n FROM study_feedback
+) AS latest WHERE n = 1 AND NOT deleted ORDER BY participant_code, career;
+```
+The query is standard SQL for SQLite and PostgreSQL (tried on SQLite). The study key is compiled into the participant
+APK, so when cleaning the data also compare `received_at` with the session times (main README, "Participant builds need
+the study key").
+
 `skills` and `results` are JSON columns (text in SQLite; on PostgreSQL use `skills::jsonb` and `jsonb_array_elements`).
 `created_at` is the phone's clock in epoch milliseconds, `received_at` the server's (UTC). Neither the key nor a
 request body is ever logged.
