@@ -1,28 +1,45 @@
-"""Train the PathFinder career-family classifier on the Stack Overflow 2025 survey.
+"""Train the shipped PathFinder career-family model on the Stack Overflow surveys.
 
-Usage:
-    python train.py --csv survey_results_public.csv --out pathfinder_model.joblib
+Usage (from ml/):
+    python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \\
+        --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq
 
-Prints a full report (baselines, three models, imbalance handling, per-class F1, experience bands, Kenya slice)
-and saves the chosen model bundle for serve.py. Also writes metrics.json for the report.
+--csv is the 2025 survey. Each --extra-csv is an earlier year whose file name holds the year (survey_2024.csv).
+--questions all  learns from every technology question any year asked; a question a year did not ask is missing (NaN).
+--questions 2025 learns only from the options the 2025 survey asked (missing becomes 0).
+--older-weight   sample-weight multiplier for rows older than 2025 (1.0 = no down-weighting).
+The default flags are the winning variant of the A1 comparison (docs/ML_PIPELINE.md 4d): 2023-25, all questions, x1.0.
+
+The 2025 and 2024 surveys are each split 80/20, stratified on family (seed 42), and the model is scored on both test
+sets. Every 2023 row (and any earlier year) trains the model. The model that ships is the one that was scored.
+Prints a report (save it with `| tee train_report.txt`), writes the model bundle and metrics.json.
 """
 import argparse
 import hashlib
 import json
+import os
+import re
+from dataclasses import dataclass
 
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, top_k_accuracy_score
 from sklearn.model_selection import train_test_split
 
-from features import EDU_COL, SKILL_COLS, TARGET_COL, YEARS_COL, build_matrix, to_family
+from features import (QUESTION_COLS, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, role_mapper,
+                      years_numeric)
 
 MIN_POSITIVES = 50
 SEED = 42
+PRIMARY_YEAR = 2025              # --csv is always this year
+TEST_YEARS = (2025, 2024)        # the years that get a held-out test set; every other year only trains
+DEFAULT_OUT = os.path.join("models", "pathfinder_model.joblib")
+BANDS = [("0-2", -1, 2), ("3-5", 2, 5), ("6-10", 5, 10), ("11+", 10, 100)]
 
+
+# --- helpers (pure; tested in tests/test_train.py) -----------------------------------------------------------------
 
 def sqrt_weights(y):
     counts = pd.Series(y).value_counts()
@@ -30,144 +47,306 @@ def sqrt_weights(y):
     return pd.Series(y).map(lambda v: np.sqrt(len(y) / (k * counts[v]))).to_numpy()
 
 
-def evaluate(name, model, X_test, y_test, results):
-    proba = model.predict_proba(X_test)
+def row_weights(y, years, older_weight):
+    """Square-root class weights, times `older_weight` for every row older than the 2025 survey."""
+    return sqrt_weights(y) * np.where(np.asarray(years) == PRIMARY_YEAR, 1.0, older_weight)
+
+
+def year_from_path(path):
+    """The survey year in a file name such as survey_2024.csv."""
+    match = re.search(r"(?<!\d)(20\d\d)(?!\d)", os.path.basename(path))
+    if not match:
+        raise ValueError(f"Cannot read a survey year from {os.path.basename(path)!r}; "
+                         "name earlier years like survey_2024.csv")
+    return int(match.group(1))
+
+
+def extra_csv_years(paths):
+    """{year: path} for the --extra-csv files. The 2025 survey comes from --csv, and a year may appear only once."""
+    files = {}
+    for path in paths:
+        year = year_from_path(path)
+        if year == PRIMARY_YEAR:
+            raise ValueError(f"{path!r} is a {PRIMARY_YEAR} file; the {PRIMARY_YEAR} survey is the --csv argument")
+        if year in files:
+            raise ValueError(f"Two files for {year}: {files[year]!r} and {path!r}")
+        files[year] = path
+    return files
+
+
+def split_by_year(years, families):
+    """Row positions to train on and to test on, per survey year.
+
+    The TEST_YEARS get a stratified 80/20 split of their own rows (seed 42), so the 2025 hold-out is exactly the one the
+    2025-only model was scored on. Any other year has no test set and trains on all of its rows.
+    """
+    years, families = np.asarray(years), np.asarray(families)
+    train, test = {}, {}
+    for year in sorted({int(y) for y in years}, reverse=True):
+        rows = np.flatnonzero(years == year)
+        if year in TEST_YEARS:
+            tr, te = train_test_split(np.arange(len(rows)), test_size=0.2, stratify=families[rows], random_state=SEED)
+            train[year], test[year] = rows[tr], rows[te]
+        else:
+            train[year] = rows
+    return train, test
+
+
+def training_years_median(df, train_idx):
+    """Median years of coding over the training rows only. Fills a blank YearsCode in training and in served requests."""
+    return float(years_numeric(df[YEARS_COL].iloc[np.asarray(train_idx)]).median())
+
+
+def split_column(name):
+    """('LanguageHaveWorkedWith', 'Python') for a technology feature column, or None for education and years."""
+    for question in QUESTION_COLS:
+        if name.startswith(question + "_"):
+            return question, name[len(question) + 1:]
+    return None
+
+
+def skill_share_and_lift(X, y):
+    """Per family: the share of respondents who ticked each option, and that share minus everyone's share.
+
+    X holds technology columns only, with NaN where the respondent's year did not ask the question. NaN means "unknown",
+    not "no", so those rows are left out of both the family share and the overall share. A family with no asked row for
+    an option has no share (NaN) and a lift of 0.
+    """
+    skills = X.astype("float64")
+    share = skills.groupby(np.asarray(y)).mean()   # the mean skips NaN
+    lift = (share - skills.mean()).fillna(0.0)
+    return share, lift
+
+
+def count_options(X):
+    """{question column: {option: number of rows that ticked it}} for the technology columns of X."""
+    counts = {}
+    for column, ticks in X.eq(1).sum().items():
+        parts = split_column(column)
+        if parts:
+            counts.setdefault(parts[0], {})[parts[1]] = int(ticks)
+    return counts
+
+
+def model_input(X, questions):
+    """What the model sees. With --questions 2025 a missing answer is 0; with all questions it stays NaN."""
+    return X.fillna(0.0) if questions == "2025" else X
+
+
+def fit_model(X, y, years, older_weight):
+    """HistGradientBoosting with square-root class weights. X must already be passed through model_input."""
+    return HistGradientBoostingClassifier(random_state=SEED).fit(X, y, sample_weight=row_weights(y, years, older_weight))
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+# --- data ----------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Dataset:
+    X: pd.DataFrame          # model features, NaN = the question was not asked that year
+    y: np.ndarray            # family per row
+    year: np.ndarray         # survey year per row
+    country: np.ndarray      # Country per row, only for slicing results (never a feature)
+    asked: dict              # {year: {question column: options asked that year}}
+    train_idx: dict          # {year: row positions}
+    test_idx: dict           # {year: row positions}, TEST_YEARS only
+    years_median: float
+    questions: str
+    min_positives: int
+    files: dict              # {year: path}
+    csv_sha256: dict         # {file name: SHA-256}
+
+    @property
+    def train_rows(self):
+        return np.concatenate([self.train_idx[y] for y in sorted(self.train_idx, reverse=True)])
+
+
+def print_roles(path, year, sha256):
+    """Say what a survey file holds and which DevType answers the family mapping does not use."""
+    roles = pd.read_csv(path, usecols=[TARGET_COL], low_memory=False)[TARGET_COL]
+    n_columns = len(pd.read_csv(path, nrows=0).columns)
+    unused = roles[roles.map(role_mapper(year)).isna()].fillna("<blank>").value_counts()
+    print(f"\n{year}: {os.path.basename(path)}  {len(roles):,} rows x {n_columns} columns  sha256 {sha256}")
+    print(f"DevType answers NOT used in {year} (review this list):")
+    print(unused.head(40).to_string())
+    if len(unused) > 40:
+        print(f"... and {len(unused) - 40} rarer answers")
+
+
+def load_dataset(csv, extra_csv=(), questions="all", min_positives=MIN_POSITIVES, verbose=True):
+    """Read the surveys, split them and encode the model matrix. verbose=False skips the printed audit."""
+    log = print if verbose else (lambda *args, **kwargs: None)
+    files = {PRIMARY_YEAR: csv, **extra_csv_years(extra_csv)}
+    frames, asked, hashes = [], {}, {}
+    for year in sorted(files, reverse=True):
+        hashes[os.path.basename(files[year])] = file_sha256(files[year])
+        if verbose:
+            print_roles(files[year], year, hashes[os.path.basename(files[year])])
+        frame, asked[year] = load_survey(files[year], year)
+        frames.append(frame)
+    df = pd.concat(frames, ignore_index=True)
+    year = df["year"].to_numpy()
+    y = df["family"].to_numpy()
+    log("\nUsable rows (a role that maps to one of the six families):")
+    for yr in sorted(files, reverse=True):
+        log(f"  {yr}: {int((year == yr).sum()):>6,}  {df.loc[year == yr, 'family'].value_counts().to_dict()}")
+
+    train_idx, test_idx = split_by_year(year, y)
+    train = np.concatenate(list(train_idx.values()))
+    years_median = training_years_median(df, train)
+    log(f"\nA blank YearsCode takes the median of the training rows: {years_median:g} "
+        f"(median of all rows: {float(years_numeric(df[YEARS_COL]).median()):g})")
+
+    X = build_all_questions_matrix(df, asked, years_median=years_median)
+    # Rare options are dropped. The count uses every row, test rows included, but no label: it only decides which
+    # columns exist. NaN is skipped by sum(), so an option only counts the rows whose year asked about it.
+    X = X[[c for c in X.columns if c == YEARS_COL or X[c].sum() >= min_positives]]
+    if questions == "2025":
+        X = X[[c for c in X.columns if not X.loc[year == PRIMARY_YEAR, c].isna().all()]]
+    country = df["Country"].to_numpy() if "Country" in df.columns else np.full(len(df), "")
+    return Dataset(X=X, y=y, year=year, country=country, asked=asked, train_idx=train_idx, test_idx=test_idx,
+                   years_median=years_median, questions=questions, min_positives=min_positives, files=files,
+                   csv_sha256=hashes)
+
+
+# --- scoring -------------------------------------------------------------------------------------------------------
+
+def score(model, X, y, majority):
+    """Headline metrics on one test set, with that set's own majority-class baseline. Returns (metrics, pred, proba)."""
+    proba = model.predict_proba(X)
     pred = model.classes_[proba.argmax(axis=1)]
-    row = {
-        "model": name,
-        "accuracy": round(accuracy_score(y_test, pred), 4),
-        "macro_f1": round(f1_score(y_test, pred, average="macro"), 4),
-        "top3": round(top_k_accuracy_score(y_test, proba, k=3, labels=model.classes_), 4),
-        "top5": round(top_k_accuracy_score(y_test, proba, k=5, labels=model.classes_), 4),
+    metrics = {
+        "n": int(len(y)),
+        "accuracy": float(accuracy_score(y, pred)),
+        "macro_f1": float(f1_score(y, pred, average="macro", zero_division=0)),
+        "top3": float(top_k_accuracy_score(y, proba, k=3, labels=model.classes_)),
+        "top5": float(top_k_accuracy_score(y, proba, k=5, labels=model.classes_)),
+        "majority": str(majority),
+        "baseline": float((y == majority).mean()),
     }
-    results.append(row)
-    print(f"{name:<38} acc {row['accuracy']:.3f}  macroF1 {row['macro_f1']:.3f}  top3 {row['top3']:.3f}  top5 {row['top5']:.3f}")
-    return pred, proba
+    return metrics, pred, proba
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--csv", required=True)
-    ap.add_argument("--out", default="pathfinder_model.joblib")
-    args = ap.parse_args()
+def report_test_set(year, model, X, y, country, majority):
+    """Print and return everything we report for one test set."""
+    m, pred, proba = score(model, X, y, majority)
+    print(f"\n=== {year} test set: {m['n']:,} held-out rows ===")
+    print(f"Majority baseline ({majority}): {m['baseline']:.3f}   Random guess: {1 / len(model.classes_):.3f}")
+    print(f"HistGradientBoosting (sqrt weights)    acc {m['accuracy']:.3f}  macroF1 {m['macro_f1']:.3f}  "
+          f"top3 {m['top3']:.3f}  top5 {m['top5']:.3f}")
 
-    with open(args.csv, "rb") as f:
-        csv_sha256 = hashlib.sha256(f.read()).hexdigest()
-    df = pd.read_csv(args.csv, low_memory=False)
-    csv_rows, csv_cols = df.shape
-    print(f"Loaded {csv_rows:,} rows x {csv_cols} columns   sha256 {csv_sha256}")
-    for col in SKILL_COLS + [EDU_COL, YEARS_COL, TARGET_COL]:
-        if col not in df.columns:
-            raise SystemExit(f"Missing column {col!r}. Check the survey year's column names.")
-
-    df["family"] = df[TARGET_COL].map(to_family)
-    unmapped = df.loc[df["family"].isna(), TARGET_COL].fillna("<blank>").value_counts()
-    print("\nDevType values NOT used (review this list):")
-    print(unmapped.to_string())
-    data = df[df["family"].notna()].copy()
-    print(f"\nUsable rows: {len(data):,}")
-    print(data["family"].value_counts().to_string())
-
-    X, years_median = build_matrix(data)
-    keep = [c for c in X.columns if c == YEARS_COL or X[c].sum() >= MIN_POSITIVES]
-    X = X[keep]
-    y = data["family"].to_numpy()
-    print(f"\nFeatures: {X.shape[1]}")
-
-    idx = np.arange(len(X))
-    tr, te = train_test_split(idx, test_size=0.2, stratify=y, random_state=SEED)
-    X_train, X_test, y_train, y_test = X.iloc[tr], X.iloc[te], y[tr], y[te]
-    print(f"Train rows: {len(tr):,}   Test rows: {len(te):,}")
-
-    majority = pd.Series(y_train).value_counts().idxmax()
-    base_acc = float((y_test == majority).mean())
-    print(f"\nMajority baseline ({majority}): {base_acc:.3f}   Random guess: {1 / len(set(y)):.3f}\n")
-
-    results = []
-    lr = LogisticRegression(max_iter=2000)
-    lr.fit(X_train, y_train)
-    evaluate("Logistic Regression", lr, X_test, y_test, results)
-
-    rf = RandomForestClassifier(n_estimators=300, min_samples_leaf=2, n_jobs=-1, random_state=SEED)
-    rf.fit(X_train, y_train)
-    evaluate("Random Forest", rf, X_test, y_test, results)
-
-    hgb_plain = HistGradientBoostingClassifier(random_state=SEED)
-    hgb_plain.fit(X_train, y_train)
-    evaluate("HistGradientBoosting (no weights)", hgb_plain, X_test, y_test, results)
-
-    counts = pd.Series(y_train).value_counts()
-    inv = pd.Series(y_train).map(lambda v: len(y_train) / (len(counts) * counts[v])).to_numpy()
-    hgb_inv = HistGradientBoostingClassifier(random_state=SEED)
-    hgb_inv.fit(X_train, y_train, sample_weight=inv)
-    evaluate("HistGradientBoosting (inverse weights)", hgb_inv, X_test, y_test, results)
-
-    model = HistGradientBoostingClassifier(random_state=SEED)
-    model.fit(X_train, y_train, sample_weight=sqrt_weights(y_train))
-    pred, proba = evaluate("HistGradientBoosting (sqrt weights) *", model, X_test, y_test, results)
-
-    print("\nPer-class report (chosen model):")
-    print(classification_report(y_test, pred, digits=3))
-    per_class = {k: {m: round(v, 4) for m, v in d.items()} for k, d in
-                 classification_report(y_test, pred, output_dict=True).items() if k in model.classes_}
-    cm = pd.DataFrame(confusion_matrix(y_test, pred, labels=model.classes_),
-                      index=model.classes_, columns=model.classes_)
+    print("\nPer-class report:")
+    print(classification_report(y, pred, digits=3, zero_division=0))
+    per_class = {k: {s: round(v, 4) for s, v in d.items()} for k, d in
+                 classification_report(y, pred, output_dict=True, zero_division=0).items() if k in model.classes_}
+    cm = pd.DataFrame(confusion_matrix(y, pred, labels=model.classes_), index=model.classes_, columns=model.classes_)
     print("Confusion matrix (rows = true, cols = predicted):")
     print(cm.to_string())
 
-    # Accuracy by experience band – the key limitation for students. Each band gets its own majority
-    # baseline, since the share of web developers differs by experience.
-    years = X_test[YEARS_COL].to_numpy()
-    bands = pd.cut(years, bins=[-1, 2, 5, 10, 100], labels=["0-2", "3-5", "6-10", "11+"])
-    band_rows = []
+    # Accuracy by experience band, the key limitation for students. Each band has its own majority baseline.
+    years = X[YEARS_COL].to_numpy()
+    bands = []
     print("\nBy years coding:")
-    for band in ["0-2", "3-5", "6-10", "11+"]:
-        m = np.asarray(bands == band)
-        if m.sum() == 0:
+    for name, low, high in BANDS:
+        in_band = (years > low) & (years <= high)
+        if in_band.sum() == 0:
             continue
-        acc = accuracy_score(y_test[m], pred[m])
-        t3 = top_k_accuracy_score(y_test[m], proba[m], k=3, labels=model.classes_)
-        base = float((y_test[m] == majority).mean())
-        band_rows.append({"band": band, "n": int(m.sum()), "accuracy": round(acc, 4), "top3": round(t3, 4),
-                          "baseline": round(base, 4)})
-        print(f"  {band:>5} yrs  n={m.sum():>5}  acc {acc:.3f}  top3 {t3:.3f}  baseline {base:.3f}")
+        row = {"band": name, "n": int(in_band.sum()),
+               "accuracy": round(float(accuracy_score(y[in_band], pred[in_band])), 4),
+               "top3": round(float(top_k_accuracy_score(y[in_band], proba[in_band], k=3, labels=model.classes_)), 4),
+               "baseline": round(float((y[in_band] == majority).mean()), 4)}
+        bands.append(row)
+        print(f"  {name:>5} yrs  n={row['n']:>5}  acc {row['accuracy']:.3f}  top3 {row['top3']:.3f}  "
+              f"baseline {row['baseline']:.3f}")
 
-    # Kenya slice (evidence for the gap sentence). Small n – report with care.
+    # Kenya slice (evidence for the gap sentence). Small n: report with care.
     kenya = {}
-    if "Country" in data.columns:
-        km = (data["Country"].iloc[te] == "Kenya").to_numpy()
-        if km.sum() > 0:
-            kenya = {
-                "n": int(km.sum()),
-                "accuracy": round(accuracy_score(y_test[km], pred[km]), 4),
-                "top3": round(top_k_accuracy_score(y_test[km], proba[km], k=3, labels=model.classes_), 4),
-                "baseline": round(float((y_test[km] == majority).mean()), 4),
-            }
-            print(f"\nKenya test respondents: {kenya}")
+    in_kenya = country == "Kenya"
+    if in_kenya.sum() > 0:
+        kenya = {"n": int(in_kenya.sum()),
+                 "accuracy": round(float(accuracy_score(y[in_kenya], pred[in_kenya])), 4),
+                 "top3": round(float(top_k_accuracy_score(y[in_kenya], proba[in_kenya], k=3, labels=model.classes_)), 4),
+                 "baseline": round(float((y[in_kenya] == majority).mean()), 4)}
+        print(f"\nKenya test respondents: {kenya}")
+    return m, {"metrics": m, "per_class": per_class,
+               "confusion_matrix": {"labels": [str(c) for c in model.classes_], "rows_true": cm.values.tolist()},
+               "bands": bands, "kenya": kenya}
 
-    # Per-family skill lift, used to explain "why" in the app.
-    skill_cols = [c for c in X.columns if any(c.startswith(s + "_") for s in SKILL_COLS)]
-    lift = X_train[skill_cols].groupby(y_train).mean() - X_train[skill_cols].mean()
 
+# --- command line --------------------------------------------------------------------------------------------------
+
+def build_parser():
+    ap = argparse.ArgumentParser(description="Train the PathFinder model (see the module docstring).")
+    ap.add_argument("--csv", required=True, help="the 2025 survey, survey_results_public.csv")
+    ap.add_argument("--extra-csv", nargs="*", default=[], help="earlier years, e.g. survey_2024.csv survey_2023.csv")
+    ap.add_argument("--questions", choices=["all", "2025"], default="all",
+                    help="all = every technology question any year asked (default); 2025 = only the options 2025 asked")
+    ap.add_argument("--older-weight", type=float, default=1.0, help="sample weight for rows older than 2025 (default 1.0)")
+    ap.add_argument("--version", required=True, help="model version recorded in the bundle, e.g. 2026-10-13-hgb-sqrt-2023-25-allq")
+    ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
+    return ap
+
+
+def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES):
+    data = load_dataset(csv, extra_csv, questions, min_positives)
+    X, y = data.X, data.y
+    train = data.train_rows
+    print(f"\nFeatures: {X.shape[1]}   Train rows: {len(train):,}   "
+          f"Test rows: {', '.join(f'{len(i):,} ({yr})' for yr, i in data.test_idx.items())}")
+
+    model = fit_model(model_input(X.iloc[train], questions), y[train], data.year[train], older_weight)
+    print(f"Trained HistGradientBoosting: {model.n_iter_} boosting rounds x {len(model.classes_)} classes")
+
+    metrics, detail = {}, {}
+    for year in TEST_YEARS:
+        if year not in data.test_idx:
+            continue
+        rows = data.test_idx[year]
+        majority = pd.Series(y[data.train_idx[year]]).value_counts().idxmax()   # that year's own training rows
+        metrics[year], detail[year] = report_test_set(year, model, model_input(X.iloc[rows], questions), y[rows],
+                                                      data.country[rows], majority)
+
+    share, lift = skill_share_and_lift(X.iloc[train][[c for c in X.columns if split_column(c)]], y[train])
+    meta = {
+        "model_version": version, "train_rows": int(len(train)), "rows": int(len(X)), "features": int(X.shape[1]),
+        "seed": SEED, "questions": questions, "older_weight": older_weight, "min_positives": min_positives,
+        "data_files": {yr: os.path.basename(p) for yr, p in data.files.items()},
+        "csv_sha256": data.csv_sha256,
+        "rows_by_year": {yr: int((data.year == yr).sum()) for yr in data.files},
+        "train_rows_by_year": {yr: int(len(i)) for yr, i in data.train_idx.items()},
+        "test_rows_by_year": {yr: int(len(i)) for yr, i in data.test_idx.items()},
+        "metrics": metrics,
+    }
     bundle = {
         "model": model,
         "columns": list(X.columns),
-        "classes": list(model.classes_),
-        "years_median": years_median,
-        "lift": lift,
-        "skill_cols": SKILL_COLS,
-        "meta": {"rows": int(len(X)), "train_rows": int(len(tr)), "features": int(X.shape[1]), "seed": SEED,
-                 "baseline": base_acc, "csv_sha256": csv_sha256},
+        "classes": [str(c) for c in model.classes_],
+        "years_median": data.years_median,
+        "lift": lift,                  # family x option: share of the family minus everyone's share, over asked rows
+        "family_share": share,         # family x option: share of the family that ticked it, over asked rows
+        "asked": data.asked,           # {year: {question column: options that year asked}}
+        "option_counts": count_options(X.iloc[train]),   # {question column: {option: ticks in the training rows}}
+        "meta": meta,
     }
-    joblib.dump(bundle, args.out)
-    data_info = {"csv_rows": int(csv_rows), "csv_columns": int(csv_cols), "csv_sha256": csv_sha256,
-                 "usable_rows": int(len(X)), "train_rows": int(len(tr)), "test_rows": int(len(te)),
-                 "features": int(X.shape[1]), "families": data["family"].value_counts().to_dict()}
-    with open("metrics.json", "w") as f:
-        json.dump({"data": data_info, "baseline": base_acc, "models": results, "per_class": per_class,
-                   "confusion_matrix": {"labels": list(model.classes_), "rows_true": cm.values.tolist()},
-                   "bands": band_rows, "kenya": kenya}, f, indent=2)
-    print(f"\nSaved {args.out} and metrics.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    joblib.dump(bundle, out)
+    with open(metrics_path, "w") as f:
+        json.dump({"meta": {k: v for k, v in meta.items() if k != "metrics"}, "test_sets": detail}, f, indent=2)
+    print(f"\nSaved {out} and {metrics_path}")
+    return bundle
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics)
 
 
 if __name__ == "__main__":

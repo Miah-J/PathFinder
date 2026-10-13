@@ -23,11 +23,12 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 ## Next tasks (suggested order)
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
    run on an emulator and walk every screen and state (empty, loading, error, offline, saved, feedback, share).
-2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official file (ML_PIPELINE §4a: 73.0% acc,
-   0.496 macro F1, 93.7% top-3 vs 68.9% baseline). Still to do: Suraj mirrors the steps in his own Colab notebook in
-   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same file SHA-256, seed 42).
-3. **Serve the model** – `serve.py` checked over HTTP, labels match `careers.json`, every app option string maps to a
-   model column. Still to do: run it on the laptop, set `USE_DEMO_MODEL=false`, test from the emulator / a phone.
+2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
+   2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
+   78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
+   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
+3. **Serve the model** – the model bundle changed (ML_PIPELINE §7), so `serve.py` is rewritten for it in plan Task B2;
+   labels still have to match `careers.json`. Then run it on the laptop and test from the emulator / a phone.
 4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork, feedback export from Room.
 5. **Deliverable 3 deck:** model comparison table, imbalance experiments (inverse vs sqrt weights vs undersampling),
@@ -36,8 +37,6 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 ## Open decisions
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.
 - Mixed-methods label vs Likert-only Phase 2 (see PROJECT_CONTEXT §4).
-- Extra skill columns (tools, misc tech, OS, embedded) gave +1 pt accuracy / +2 pts macro F1 in exploration, but the app
-  would need to ask them. Decide: keep app simple (4 skill groups) or add a 5th tab.
 - Add optional free-text "Tell us more" to the feedback flow (supports the qualitative phase).
 - Citation style APA vs IEEE.
 
@@ -47,11 +46,23 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 - 13 Oct 2026 – **Family mapping final** (ML_PIPELINE §5): cybersecurity, database administrators, "Developer, AI apps or
   physical AI" and applied scientists excluded, on tested evidence. Usable rows 30,159.
 - 13 Oct 2026 – Deployed model = the evaluated HGB + sqrt-weights model (80% split), not refitted on all rows.
+- 13 Oct 2026 – **Train on the 2025, 2024 and 2023 surveys with every technology question** (a question a year did not
+  ask is missing, not "no"); older years keep weight ×1.0. Gate in ML_PIPELINE §4d: on the 2024 test rows macro F1
+  +0.059 over the 2025-only model, on the 2025 test rows accuracy −0.40 pt. Widens non-negotiable 1; approved with the
+  accuracy plan. 2021–22 tested and not adopted.
+- 13 Oct 2026 – **Extra skill columns:** tools (game engines, Docker) and libraries go in, because 2023–24 asked them
+  and the all-questions model gains most there (Game/Graphics F1 0.32 to 0.52 on 2024 rows). Operating systems and
+  "which describes you" stay out (ML_PIPELINE §4f). The app asks for every option the model knows (plan Task B1).
+- 13 Oct 2026 – **Shipped artefact** `ml/models/pathfinder_model.joblib`, version `2026-10-13-hgb-sqrt-2023-25-allq`,
+  committed (1.8 MB). Report both test sets, 2025 and 2024, each with its own majority baseline (ML_PIPELINE §4e).
+- 13 Oct 2026 – **2026 survey is never trained on.** Its raw data is not in the archive yet (index entry `data` is null
+  on 13 Oct), so the planned external later-year test is skipped for now. Re-check the archive before 6 Nov.
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.
 - Collect a Kenyan dataset with the same survey questions; retrain and compare global vs local.
-- Merge 2023–2025 surveys to strengthen rare families (watch for schema drift and year artefacts).
+- ~~Merge 2023–2025 surveys to strengthen rare families~~ – done 13 Oct (ML_PIPELINE §4d–4e). Left: the 2021–22 surveys
+  did not help (§4d); the 2026 survey as an external test once its data is published.
 - Try `LanguageWantToWorkWith` as an aspiration signal for students.
 
 ## Other artefacts from earlier work (outside this repo)

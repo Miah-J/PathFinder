@@ -1,0 +1,43 @@
+1. WHAT IS SAVED
+   HistGradientBoostingClassifier, 78 boosting rounds x 6 classes, 266 input features
+   version 2026-10-13-hgb-sqrt-2023-25-allq: trained on 120,450 rows (2025: 24,127, 2024: 35,008, 2023: 61,315); questions=all, older weight 1
+   survey files match the saved SHA-256: survey_results_public.csv 2d1f65308877…, survey_2024.csv 7f2c2dbf6989…, survey_2023.csv 828874a3cf0f…
+   blank YearsCode filled with 12 (median of the training rows)
+
+2. SAVED MODEL RE-SCORED on its unseen test rows (must equal the train report)
+   2025 test, n=6,032: acc 0.726  macro F1 0.499  top-3 0.937  -> equals the train report
+   2024 test, n=8,752: acc 0.783  macro F1 0.615  top-3 0.974  -> equals the train report
+   features derived from the answer / Country / Age: none
+
+3. FAIR BASELINES (same test rows; the biggest families are read from that year's training rows)
+   2025: always say 'Web Developer': acc 0.689  macro F1 0.136;  always list the 3 biggest families: top-3 0.874 (Web Developer, Systems/Embedded, Data/AI)
+   2024: always say 'Web Developer': acc 0.721  macro F1 0.140;  always list the 3 biggest families: top-3 0.880 (Web Developer, Systems/Embedded, Data/AI)
+
+4. SHUFFLED-LABEL CONTROL (same pipeline, answers scrambled: any real model must beat this; it should sit at the baselines)
+   2025: acc 0.689  macro F1 0.136  top-3 0.875   (majority baseline acc 0.689)
+   2024: acc 0.721  macro F1 0.140  top-3 0.878   (majority baseline acc 0.721)
+
+5. HOW SURE ARE THE NUMBERS
+   2025: 95% bootstrap interval, accuracy: 0.714 - 0.737
+   2025: 95% bootstrap interval, macro F1: 0.478 - 0.521
+   2025: 95% bootstrap interval, top-3   : 0.931 - 0.943
+   2024: 95% bootstrap interval, accuracy: 0.774 - 0.792
+   2024: 95% bootstrap interval, macro F1: 0.598 - 0.631
+   2024: 95% bootstrap interval, top-3   : 0.971 - 0.977
+   5-fold cross-validation (fold k of the 2025 and 2024 rows held out, everything else trains):
+   2025: accuracy 0.733 ± 0.004  macro F1 0.514 ± 0.005  top-3 0.941 ± 0.003
+   2024: accuracy 0.788 ± 0.005  macro F1 0.625 ± 0.008  top-3 0.975 ± 0.001
+
+6. CAN THE APP'S 'MATCH %' BE READ LITERALLY? (top family's score vs how often it is right)
+   2025 test:
+     app shows  0-40%: n= 1148  right 59%  (avg score 37%)
+     app shows 40-60%: n= 1954  right 60%  (avg score 47%)
+     app shows 60-80%: n= 1478  right 79%  (avg score 70%)
+     app shows 80-90%: n=  901  right 93%  (avg score 85%)
+     app shows 90-100%: n=  551  right 95%  (avg score 93%)
+   2024 test:
+     app shows  0-40%: n=  539  right 48%  (avg score 36%)
+     app shows 40-60%: n= 1810  right 57%  (avg score 51%)
+     app shows 60-80%: n= 2437  right 77%  (avg score 71%)
+     app shows 80-90%: n= 1970  right 89%  (avg score 85%)
+     app shows 90-100%: n= 1996  right 96%  (avg score 94%)

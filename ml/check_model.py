@@ -1,69 +1,170 @@
-"""Independent checks on pathfinder_model.joblib: re-score, fair baselines, shuffled-label control, bootstrap CI,
-5-fold CV, and whether the app's match % can be read literally. Run after train.py:  python check_model.py
-(Loads the joblib bundle that train.py wrote locally – only load bundles you trained yourself.)"""
-import os, sys, hashlib
-sys.path.insert(0, os.getcwd())
-import joblib, numpy as np, pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import accuracy_score, f1_score, top_k_accuracy_score
-from sklearn.model_selection import StratifiedKFold, train_test_split
-from features import build_matrix, to_family, YEARS_COL
-from train import sqrt_weights, MIN_POSITIVES, SEED
+"""Independent checks on the shipped model bundle: re-score both test sets, fair baselines, shuffled-label control,
+bootstrap intervals, 5-fold cross-validation, and whether the app's match % can be read literally.
 
-b = joblib.load("pathfinder_model.joblib")
-m = b["model"]
-print("1. WHAT IS SAVED")
-print(f"   {type(m).__name__}, {m.n_iter_} boosting rounds x {len(m.classes_)} classes, {m.n_features_in_} input features")
-print(f"   trained on {b['meta']['train_rows']:,} rows of a CSV with sha256 {b['meta']['csv_sha256'][:12]}…")
+Run from ml/ after train.py (several minutes: it trains the control and the five cross-validation models):
+    python check_model.py [--model models/pathfinder_model.joblib] [--data-dir .]
 
-df = pd.read_csv("survey_results_public.csv", low_memory=False)
-df["family"] = df["DevType"].map(to_family)
-data = df[df["family"].notna()]
-X, _ = build_matrix(data)
-X = X[[c for c in X.columns if c == YEARS_COL or X[c].sum() >= MIN_POSITIVES]]
-assert list(X.columns) == b["columns"], "feature columns differ from the saved model"
-y = data["family"].to_numpy()
-tr, te = train_test_split(np.arange(len(X)), test_size=0.2, stratify=y, random_state=SEED)
-Xte, yte = X.iloc[te], y[te]
-p = m.predict_proba(Xte); pred = m.classes_[p.argmax(1)]
-acc, f1, t3 = accuracy_score(yte, pred), f1_score(yte, pred, average="macro"), top_k_accuracy_score(yte, p, k=3, labels=m.classes_)
-print(f"\n2. SAVED MODEL RE-SCORED on its 6,032 unseen test rows: acc {acc:.3f}  macro F1 {f1:.3f}  top-3 {t3:.3f}")
-leak = [c for c in X.columns if c.lower().startswith(("devtype", "family", "country", "age"))]
-print(f"   features derived from the answer / Country / Age: {leak or 'none'}")
+It rebuilds the data from the survey files named in the bundle and refuses to go on if their SHA-256 differs.
+Exits with status 1 if the re-score does not equal the numbers train.py saved.
+joblib is pickle: only load a bundle your own team trained.
+"""
+import argparse
+import os
+import sys
 
-print("\n3. FAIR BASELINES (same test rows)")
-order = pd.Series(y[tr]).value_counts().index.tolist()
-maj = np.full(len(yte), order[0])
-print(f"   always say '{order[0]}':        acc {accuracy_score(yte, maj):.3f}  macro F1 {f1_score(yte, maj, average='macro'):.3f}")
-print(f"   always list 3 biggest families: top-3 {np.isin(yte, order[:3]).mean():.3f}  ({', '.join(order[:3])})")
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import StratifiedKFold
 
-print("\n4. SHUFFLED-LABEL CONTROL (same pipeline, answers scrambled -> any real model must beat this)")
-rng = np.random.default_rng(0)
-ys = rng.permutation(y[tr])
-c = HistGradientBoostingClassifier(random_state=SEED).fit(X.iloc[tr], ys, sample_weight=sqrt_weights(ys))
-pc = c.predict_proba(Xte); pcd = c.classes_[pc.argmax(1)]
-print(f"   acc {accuracy_score(yte, pcd):.3f}  macro F1 {f1_score(yte, pcd, average='macro'):.3f}  top-3 {top_k_accuracy_score(yte, pc, k=3, labels=c.classes_):.3f}")
+from train import DEFAULT_OUT, PRIMARY_YEAR, SEED, TEST_YEARS, fit_model, load_dataset, model_input, score
 
-print("\n5. HOW SURE ARE THE NUMBERS")
-boot = {"acc": [], "f1": [], "t3": []}
-hit3 = (np.argsort(-p, axis=1)[:, :3] == np.searchsorted(m.classes_, yte)[:, None]).any(1)
-for _ in range(1000):
-    i = rng.integers(0, len(yte), len(yte))
-    boot["acc"].append((pred[i] == yte[i]).mean()); boot["t3"].append(hit3[i].mean())
-    boot["f1"].append(f1_score(yte[i], pred[i], average="macro"))
-for k, name in [("acc", "accuracy"), ("f1", "macro F1"), ("t3", "top-3")]:
-    lo, hi = np.percentile(boot[k], [2.5, 97.5]); print(f"   95% bootstrap interval, {name:<8}: {lo:.3f} – {hi:.3f}")
-cv = {"acc": [], "f1": [], "t3": []}
-for ftr, fte in StratifiedKFold(5, shuffle=True, random_state=SEED).split(X, y):
-    f = HistGradientBoostingClassifier(random_state=SEED).fit(X.iloc[ftr], y[ftr], sample_weight=sqrt_weights(y[ftr]))
-    fp = f.predict_proba(X.iloc[fte]); fpd = f.classes_[fp.argmax(1)]
-    cv["acc"].append(accuracy_score(y[fte], fpd)); cv["f1"].append(f1_score(y[fte], fpd, average="macro"))
-    cv["t3"].append(top_k_accuracy_score(y[fte], fp, k=3, labels=f.classes_))
-print("   5-fold cross-validation: " + "  ".join(f"{n} {np.mean(v):.3f} ± {np.std(v):.3f}" for n, v in
-                                                 [("acc", cv["acc"]), ("macro F1", cv["f1"]), ("top-3", cv["t3"])]))
+TOLERANCE = 1e-9   # the re-score uses the same model and rows, so it must reproduce train.py's numbers
+METRICS = [("accuracy", "accuracy"), ("macro_f1", "macro F1"), ("top3", "top-3")]
 
-print("\n6. CAN THE APP'S 'MATCH %' BE READ LITERALLY? (top family's score vs how often it is right)")
-top = p.max(1); right = pred == yte
-for lo, hi in [(0, .4), (.4, .6), (.6, .8), (.8, .9), (.9, 1.01)]:
-    s = (top >= lo) & (top < hi)
-    if s.sum(): print(f"   app shows {int(lo*100):>2}–{min(int(hi*100),100)}%: n={s.sum():>5}  right {right[s].mean():.0%}  (avg score {top[s].mean():.0%})")
+
+def macro_f1_from_codes(true, pred, k):
+    """Macro F1 from integer class codes 0..k-1, fast enough for 1,000 bootstrap resamples. A class with no true and no
+    predicted rows scores 0, as scikit-learn does."""
+    cm = np.bincount(np.asarray(true) * k + np.asarray(pred), minlength=k * k).reshape(k, k)
+    tp = np.diag(cm)
+    denominator = 2 * tp + (cm.sum(axis=0) - tp) + (cm.sum(axis=1) - tp)
+    return float(np.divide(2 * tp, denominator, out=np.zeros(k), where=denominator > 0).mean())
+
+
+def bootstrap_intervals(true_codes, proba, rng, resamples=1000):
+    """95% bootstrap intervals for accuracy, macro F1 and top-3 on one test set."""
+    k = proba.shape[1]
+    pred = proba.argmax(axis=1)
+    hit3 = (np.argsort(-proba, axis=1)[:, :3] == true_codes[:, None]).any(axis=1)
+    draws = {"accuracy": [], "macro_f1": [], "top3": []}
+    for _ in range(resamples):
+        i = rng.integers(0, len(true_codes), len(true_codes))
+        draws["accuracy"].append((pred[i] == true_codes[i]).mean())
+        draws["top3"].append(hit3[i].mean())
+        draws["macro_f1"].append(macro_f1_from_codes(true_codes[i], pred[i], k))
+    return {name: tuple(np.percentile(values, [2.5, 97.5])) for name, values in draws.items()}
+
+
+def cross_validate(data, older_weight, folds=5):
+    """5-fold cross-validation that mirrors the final model: the 2025 and 2024 rows are each cut into 5 stratified folds,
+    and fold k of both years is held out while every other 2025 and 2024 row and all older rows train."""
+    years = [y for y in TEST_YEARS if y in data.test_idx]
+    held = {y: [] for y in years}
+    for y in years:
+        rows = np.flatnonzero(data.year == y)
+        for _, test in StratifiedKFold(folds, shuffle=True, random_state=SEED).split(rows, data.y[rows]):
+            held[y].append(rows[test])
+    older = [data.train_idx[y] for y in data.train_idx if y not in years]
+    results = {y: [] for y in years}
+    for k in range(folds):
+        train = np.concatenate([np.setdiff1d(np.flatnonzero(data.year == y), held[y][k]) for y in years] + older)
+        model = fit_model(model_input(data.X.iloc[train], data.questions), data.y[train], data.year[train], older_weight)
+        majority = pd.Series(data.y[train]).value_counts().idxmax()
+        for y in years:
+            rows = held[y][k]
+            results[y].append(score(model, model_input(data.X.iloc[rows], data.questions), data.y[rows], majority)[0])
+        print(f"   fold {k + 1}/{folds} done", file=sys.stderr, flush=True)
+    return results
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--model", default=DEFAULT_OUT)
+    ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
+    args = ap.parse_args(argv)
+
+    bundle = joblib.load(args.model)   # a bundle this team trained
+    model, meta = bundle["model"], bundle["meta"]
+    paths = {year: os.path.join(args.data_dir, name) for year, name in meta["data_files"].items()}
+    data = load_dataset(paths[PRIMARY_YEAR], [p for y, p in paths.items() if y != PRIMARY_YEAR], meta["questions"],
+                        meta.get("min_positives", 50), verbose=False)
+    if data.csv_sha256 != meta["csv_sha256"]:
+        sys.exit(f"The survey files differ from the ones the model was trained on:\n  saved {meta['csv_sha256']}\n"
+                 f"  found {data.csv_sha256}")
+    if list(data.X.columns) != bundle["columns"]:
+        sys.exit("The rebuilt feature columns differ from the saved model's columns.")
+    X, y, older_weight, questions = data.X, data.y, meta["older_weight"], data.questions
+    train = data.train_rows
+    years = [yr for yr in TEST_YEARS if yr in data.test_idx]
+    test_X = {yr: model_input(X.iloc[data.test_idx[yr]], questions) for yr in years}
+    test_y = {yr: y[data.test_idx[yr]] for yr in years}
+    problems = []
+
+    print("1. WHAT IS SAVED")
+    print(f"   {type(model).__name__}, {model.n_iter_} boosting rounds x {len(model.classes_)} classes, "
+          f"{model.n_features_in_} input features")
+    by_year = ", ".join(f"{yr}: {n:,}" for yr, n in meta["train_rows_by_year"].items())
+    print(f"   version {meta['model_version']}: trained on {meta['train_rows']:,} rows ({by_year}); "
+          f"questions={questions}, older weight {older_weight:g}")
+    print(f"   survey files match the saved SHA-256: "
+          + ", ".join(f"{name} {digest[:12]}…" for name, digest in data.csv_sha256.items()))
+    print(f"   blank YearsCode filled with {bundle['years_median']:g} (median of the training rows)")
+
+    print("\n2. SAVED MODEL RE-SCORED on its unseen test rows (must equal the train report)")
+    scored = {}
+    for yr in years:
+        majority = meta["metrics"][yr]["majority"]
+        m, pred, proba = score(model, test_X[yr], test_y[yr], majority)
+        scored[yr] = (m, pred, proba, majority)
+        same = all(abs(m[k] - meta["metrics"][yr][k]) <= TOLERANCE for k in ("accuracy", "macro_f1", "top3", "top5"))
+        if not same:
+            problems.append(f"{yr} re-score differs from the train report")
+        print(f"   {yr} test, n={m['n']:,}: acc {m['accuracy']:.3f}  macro F1 {m['macro_f1']:.3f}  "
+              f"top-3 {m['top3']:.3f}  -> {'equals the train report' if same else 'DIFFERS from the train report'}")
+    leak = [c for c in X.columns if c.lower().startswith(("devtype", "family", "country", "age"))]
+    print(f"   features derived from the answer / Country / Age: {leak or 'none'}")
+    if leak:
+        problems.append("a feature is derived from the answer, Country or Age")
+
+    print("\n3. FAIR BASELINES (same test rows; the biggest families are read from that year's training rows)")
+    for yr in years:
+        order = pd.Series(y[data.train_idx[yr]]).value_counts().index.tolist()
+        always = np.full(len(test_y[yr]), order[0])
+        print(f"   {yr}: always say '{order[0]}': acc {accuracy_score(test_y[yr], always):.3f}  "
+              f"macro F1 {f1_score(test_y[yr], always, average='macro', zero_division=0):.3f};  "
+              f"always list the 3 biggest families: top-3 {np.isin(test_y[yr], order[:3]).mean():.3f} "
+              f"({', '.join(order[:3])})")
+
+    print("\n4. SHUFFLED-LABEL CONTROL (same pipeline, answers scrambled: any real model must beat this; "
+          "it should sit at the baselines)")
+    rng = np.random.default_rng(0)
+    shuffled = rng.permutation(y[train])
+    control = fit_model(model_input(X.iloc[train], questions), shuffled, data.year[train], older_weight)
+    for yr in years:
+        m, _, _ = score(control, test_X[yr], test_y[yr], scored[yr][3])
+        print(f"   {yr}: acc {m['accuracy']:.3f}  macro F1 {m['macro_f1']:.3f}  top-3 {m['top3']:.3f}   "
+              f"(majority baseline acc {m['baseline']:.3f})")
+
+    print("\n5. HOW SURE ARE THE NUMBERS")
+    for yr in years:
+        codes = np.searchsorted(model.classes_, test_y[yr])
+        intervals = bootstrap_intervals(codes, scored[yr][2], rng)
+        for key, name in METRICS:
+            lo, hi = intervals[key]
+            print(f"   {yr}: 95% bootstrap interval, {name:<8}: {lo:.3f} - {hi:.3f}")
+    print("   5-fold cross-validation (fold k of the 2025 and 2024 rows held out, everything else trains):")
+    folds = cross_validate(data, older_weight)
+    for yr in years:
+        print(f"   {yr}: " + "  ".join(f"{name} {np.mean([f[key] for f in folds[yr]]):.3f} ± "
+                                       f"{np.std([f[key] for f in folds[yr]]):.3f}" for key, name in METRICS))
+
+    print("\n6. CAN THE APP'S 'MATCH %' BE READ LITERALLY? (top family's score vs how often it is right)")
+    for yr in years:
+        _, pred, proba, _ = scored[yr]
+        top, right = proba.max(axis=1), pred == test_y[yr]
+        print(f"   {yr} test:")
+        for lo, hi in [(0, .4), (.4, .6), (.6, .8), (.8, .9), (.9, 1.01)]:
+            band = (top >= lo) & (top < hi)
+            if band.sum():
+                print(f"     app shows {int(lo * 100):>2}-{min(int(hi * 100), 100)}%: n={band.sum():>5}  "
+                      f"right {right[band].mean():.0%}  (avg score {top[band].mean():.0%})")
+
+    if problems:
+        print("\nPROBLEMS: " + "; ".join(problems))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

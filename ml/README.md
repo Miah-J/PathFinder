@@ -27,14 +27,27 @@
    The 2021 and 2022 files (same URL pattern, `2022` and `2021` in place of `2024`) are only read by variant D of
    `experiments/all_questions.py --with-2021-2022`. Each size and hash is the one in the archive's Git LFS pointer file
    (`https://raw.githubusercontent.com/StackExchange/Survey/main/packages/archive/<year>/results.csv`).
-3. `python train.py --csv survey_results_public.csv --out pathfinder_model.joblib`
-   Prints the full report (also worth saving: `... | tee train_report.txt`) and writes `metrics.json`.
-   Read the "DevType values NOT used" list – the family mapping lives in `features.py`.
+3. Train the shipped model (about a minute). `--csv` is the 2025 file, `--extra-csv` the earlier years from the table above:
+   ```bash
+   python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \
+       --questions all --older-weight 1.0 --version 2026-10-13-hgb-sqrt-2023-25-allq | tee train_report.txt
+   ```
+   It writes `models/pathfinder_model.joblib` (committed: the API serves this file, so a retrain is a new version string and
+   a new commit) and `metrics.json` (gitignored). `--questions 2025 --older-weight 0.5` trains variant B of
+   `experiments/all_questions.py` (the fallback); `--questions 2025` without `--extra-csv` trains the 2025-only model of
+   ML_PIPELINE 4a.
+   Read the "DevType answers NOT used" lists – the family mapping lives in `features.py`.
+   Then audit the saved model (a few minutes, it trains six more models): `python check_model.py | tee check_report.txt`.
+   It rebuilds the data from the files named in the bundle, refuses to run if their SHA-256 differs, and exits with
+   status 1 if the re-score does not equal the train report. Run the unit tests with `python -m pytest`.
+   Only load a joblib bundle your own team trained (joblib is pickle).
 4. `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try `/recommend`.
 5. In the app set `USE_DEMO_MODEL` to `false` (app/build.gradle.kts).
 
 `features.py` is shared by both scripts – change features in one place only.
 
-Result of the reference run (13 Oct 2026, seed 42): 30,159 usable rows, 152 features, chosen model
-HistGradientBoosting + sqrt weights: accuracy 73.0%, macro F1 0.496, top-3 93.7% vs a 68.9% majority baseline.
-Full numbers and decisions: `docs/ML_PIPELINE.md` §4–5, raw output `train_report.txt`.
+Result of the reference run (13 Oct 2026, seed 42): trained on 120,450 rows (2025, 2024 and 2023, every technology
+question), 266 features, HistGradientBoosting + sqrt weights, version `2026-10-13-hgb-sqrt-2023-25-allq`. Two held-out sets,
+each against its own majority baseline: 2025 rows (6,032) accuracy 72.6%, macro F1 0.499, top-3 93.7% vs 68.9%;
+2024 rows (8,752) 78.3%, 0.615, 97.4% vs 72.1%. Full numbers and decisions: `docs/ML_PIPELINE.md` §4–5, raw output
+`train_report.txt` and `check_report.txt`.

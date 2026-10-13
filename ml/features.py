@@ -121,6 +121,11 @@ ROLE_MULTISELECT_THROUGH = 2022  # the role question allowed several answers up 
 _READ_COLS = {"ResponseId", "Country", TARGET_COL, EDU_COL, YEARS_COL, TOOLS_COL, *QUESTION_COLS}
 
 
+def role_mapper(year):
+    """The function that turns one respondent's DevType answer into a family, for that survey year."""
+    return to_family_multiselect if year <= ROLE_MULTISELECT_THROUGH else to_family
+
+
 def _option_key(option):
     """Case-insensitive identity of an option, so 'Node.JS' (2024) and 'Node.js' (2025) are the same option."""
     key = option.strip().lower()
@@ -152,8 +157,7 @@ def load_survey(path, year):
     # "Asked" is read from every respondent, including those dropped below: they saw the same question.
     asked = {col: {o for answer in df[col] for o in _split_options(answer)} for col in QUESTION_COLS}
 
-    role_to_family = to_family_multiselect if year <= ROLE_MULTISELECT_THROUGH else to_family
-    df["family"] = df[TARGET_COL].map(role_to_family)
+    df["family"] = df[TARGET_COL].map(role_mapper(year))
     df = df[df["family"].notna()].reset_index(drop=True)
     df["year"] = year
     return df, asked

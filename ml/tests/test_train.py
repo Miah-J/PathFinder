@@ -1,0 +1,220 @@
+"""Tests for the pure helpers and the end-to-end flow of train.py.
+
+The end-to-end test trains on three tiny synthetic survey files, so it needs none of the real (gitignored) CSVs.
+Run from ml/:  .venv/Scripts/python -m pytest tests/test_train.py -v
+"""
+import os
+import sys
+
+import joblib  # a pickle format: these tests only load bundles they trained themselves
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.model_selection import train_test_split
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from features import EDU_COL, FAMILIES, QUESTION_COLS, YEARS_COL, build_all_questions_matrix, load_survey
+from train import (SEED, build_parser, count_options, extra_csv_years, row_weights, run, skill_share_and_lift,
+                   split_by_year, sqrt_weights, training_years_median, year_from_path)
+
+
+def test_year_from_path_reads_the_year_in_the_file_name():
+    assert year_from_path("survey_2024.csv") == 2024
+    assert year_from_path(os.path.join("some", "folder", "survey_2023.csv")) == 2023
+    with pytest.raises(ValueError, match="survey_results_public.csv"):
+        year_from_path("survey_results_public.csv")
+
+
+def test_extra_csv_years_rejects_a_repeated_year_and_the_primary_year():
+    assert extra_csv_years(["survey_2024.csv", "survey_2023.csv"]) == {2024: "survey_2024.csv",
+                                                                       2023: "survey_2023.csv"}
+    with pytest.raises(ValueError, match="2024"):
+        extra_csv_years(["survey_2024.csv", "copy_of_survey_2024.csv"])
+    with pytest.raises(ValueError, match="2025"):
+        extra_csv_years(["survey_2025.csv"])  # 2025 comes from --csv
+
+
+def test_split_holds_out_2025_and_2024_and_trains_on_all_of_2023():
+    years = np.array([2025] * 50 + [2024] * 50 + [2023] * 20)
+    families = np.array(["W", "D", "O", "S", "M"] * 10 + ["W", "D", "O", "S", "M"] * 10 + ["W"] * 20)
+    train, test = split_by_year(years, families)
+
+    assert set(test) == {2025, 2024}                              # 2023 has no test set
+    assert len(test[2025]) == 10 and len(test[2024]) == 10        # 20% of each
+    assert train[2023].tolist() == np.flatnonzero(years == 2023).tolist()
+    everyone = np.concatenate([*train.values(), *test.values()])
+    assert sorted(everyone.tolist()) == list(range(len(years)))   # disjoint and complete
+
+    # The 2025 hold-out is a plain stratified 80/20 split of the 2025 rows, seed 42. That is what keeps the test rows
+    # equal to the ones the 2025-only model was scored on.
+    rows = np.flatnonzero(years == 2025)
+    _, expected = train_test_split(np.arange(len(rows)), test_size=0.2, stratify=families[rows], random_state=SEED)
+    assert test[2025].tolist() == rows[expected].tolist()
+
+
+def test_row_weights_are_sqrt_class_weights_times_the_older_year_weight():
+    y = np.array(["W"] * 6 + ["G"] * 2)
+    years = np.array([2025, 2025, 2025, 2024, 2024, 2023, 2025, 2023])
+    np.testing.assert_allclose(row_weights(y, years, 1.0), sqrt_weights(y))
+    np.testing.assert_allclose(row_weights(y, years, 0.5), sqrt_weights(y) * np.where(years == 2025, 1.0, 0.5))
+
+
+def test_training_median_ignores_the_test_rows():
+    df = pd.DataFrame({YEARS_COL: ["1", "2", "Less than 1 year", "50", "More than 50 years", None]})
+    assert training_years_median(df, np.array([0, 1, 2])) == 1.0          # median of 1, 2, 0
+    assert training_years_median(df, np.array([0, 1, 2, 3, 4])) == 2.0   # 51 for "More than 50 years", as in features
+
+
+def test_lift_ignores_rows_where_the_question_was_not_asked():
+    nan = np.nan
+    X = pd.DataFrame({
+        "LanguageHaveWorkedWith_Python": [1, 0, nan, nan, 1, 1],       # asked on rows 0, 1, 4, 5
+        "MiscTechHaveWorkedWith_Pandas": [nan, nan, 1, 0, 0, 0],       # asked on rows 2, 3, 4, 5
+        "LanguageHaveWorkedWith_Kotlin": [nan, nan, nan, nan, 1, 0],   # family A never saw it
+    })
+    y = np.array(["A", "A", "A", "A", "B", "B"])
+    share, lift = skill_share_and_lift(X, y)
+
+    # Python: A ticked it on 1 of its 2 asked rows, B on 2 of 2, everyone on 3 of 4 asked rows.
+    assert share.loc["A", "LanguageHaveWorkedWith_Python"] == pytest.approx(0.5)
+    assert share.loc["B", "LanguageHaveWorkedWith_Python"] == pytest.approx(1.0)
+    assert lift.loc["A", "LanguageHaveWorkedWith_Python"] == pytest.approx(0.5 - 0.75)
+    assert lift.loc["B", "LanguageHaveWorkedWith_Python"] == pytest.approx(1.0 - 0.75)
+    # Pandas: A 1 of 2, B 0 of 2, everyone 1 of 4.
+    assert lift.loc["A", "MiscTechHaveWorkedWith_Pandas"] == pytest.approx(0.5 - 0.25)
+    assert lift.loc["B", "MiscTechHaveWorkedWith_Pandas"] == pytest.approx(0.0 - 0.25)
+    # A family with no asked rows has no evidence: no share, and a lift of 0 rather than a missing value.
+    assert np.isnan(share.loc["A", "LanguageHaveWorkedWith_Kotlin"])
+    assert lift.loc["A", "LanguageHaveWorkedWith_Kotlin"] == 0.0
+    assert lift.notna().all().all()
+
+
+def test_option_counts_count_ticks_per_question_and_skip_other_columns():
+    nan = np.nan
+    X = pd.DataFrame({
+        "LanguageHaveWorkedWith_Python": [1, 0, nan, 1],
+        "LanguageHaveWorkedWith_C#": [0, 0, 0, 1],
+        "LanguageHaveWorkedWith_Never": [0, 0, 0, 0],
+        "MiscTechHaveWorkedWith_Pandas": [nan, nan, 1, 0],
+        f"{EDU_COL}_Other (please specify):": [1, 0, 0, 1],
+        YEARS_COL: [3.0, 4.0, 5.0, 6.0],
+    })
+    assert count_options(X) == {
+        "LanguageHaveWorkedWith": {"Python": 2, "C#": 1, "Never": 0},   # an unticked option still appears, with 0
+        "MiscTechHaveWorkedWith": {"Pandas": 1},
+    }
+
+
+def test_parser_defaults_and_choices():
+    parser = build_parser()
+    args = parser.parse_args(["--csv", "a.csv", "--version", "v1"])
+    assert (args.questions, args.older_weight, args.extra_csv) == ("all", 1.0, [])
+    assert args.out == os.path.join("models", "pathfinder_model.joblib")
+
+    args = parser.parse_args(["--csv", "a.csv", "--extra-csv", "survey_2024.csv", "survey_2023.csv",
+                              "--questions", "2025", "--older-weight", "0.5", "--version", "v1"])
+    assert (args.questions, args.older_weight, args.extra_csv) == ("2025", 0.5, ["survey_2024.csv", "survey_2023.csv"])
+
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--csv", "a.csv", "--version", "v1", "--questions", "everything"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--csv", "a.csv"])   # a model is never shipped without a version
+
+
+# --- end to end ---------------------------------------------------------------------------------------------------
+
+PROFILES = {   # family -> (DevType, languages, platform answers, web frameworks, libraries asked in 2023-24 only)
+    "Web Developer": ("Developer, back-end", "JavaScript;TypeScript", "Vercel", "React", "jQuery"),
+    "Data/AI": ("Data scientist or machine learning specialist", "Python;R", "Databricks", "", "Pandas;NumPy"),
+    "DevOps/Cloud": ("DevOps specialist", "Bash/Shell (all shells)", "Docker;Kubernetes", "", "Ansible"),
+    "Systems/Embedded": ("Developer, embedded applications or devices", "C;C++", "Arduino", "", "Qt"),
+    "Mobile Developer": ("Developer, mobile", "Kotlin;Swift", "Firebase", "", "Flutter"),
+    "Game/Graphics": ("Developer, game or graphics", "C#", "Unity 3D", "", "Unity"),
+}
+
+
+def write_synthetic_survey(path, year, per_family):
+    rows = []
+    for i in range(per_family):
+        for family, (devtype, langs, platform, web, misc) in PROFILES.items():
+            row = {"ResponseId": len(rows) + 1, "DevType": devtype,
+                   EDU_COL: ["Bachelor’s degree (B.A., B.S., B.Eng., etc.)", "Something else"][i % 2],
+                   YEARS_COL: [1, 3, 5, 8, 12, 20][i % 6], "Country": "Kenya" if i == 0 else "Elsewhere",
+                   "LanguageHaveWorkedWith": langs + (";Python" if i % 3 == 0 else ""),
+                   "DatabaseHaveWorkedWith": "PostgreSQL" if i % 2 else "SQLite",
+                   "PlatformHaveWorkedWith": platform, "WebframeHaveWorkedWith": web}
+            if year < 2025:   # the older surveys also asked about libraries, and about tools separately from platforms
+                row["MiscTechHaveWorkedWith"] = misc
+                row["ToolsTechHaveWorkedWith"] = "npm" if family == "Web Developer" else ""
+            rows.append(row)
+    pd.DataFrame(rows).to_csv(path, index=False)
+
+
+@pytest.fixture(scope="module")
+def trained(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("synthetic")
+    write_synthetic_survey(folder / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(folder / "survey_2024.csv", 2024, per_family=12)
+    write_synthetic_survey(folder / "survey_2023.csv", 2023, per_family=6)
+    out = folder / "models" / "pathfinder_model.joblib"
+    run(csv=str(folder / "survey_results_public.csv"),
+        extra_csv=[str(folder / "survey_2024.csv"), str(folder / "survey_2023.csv")],
+        questions="all", older_weight=1.0, version="test-version", out=str(out),
+        metrics_path=str(folder / "metrics.json"), min_positives=1)
+    return joblib.load(out), folder
+
+
+def test_bundle_has_the_agreed_keys(trained):
+    bundle, _ = trained
+    assert {"model", "columns", "classes", "years_median", "lift", "family_share", "asked",
+            "option_counts", "meta"} <= set(bundle)
+    assert bundle["classes"] == sorted(FAMILIES)
+    assert set(bundle["asked"]) == {2025, 2024, 2023}
+    assert set(bundle["asked"][2024]) == set(QUESTION_COLS)
+    assert bundle["asked"][2025]["MiscTechHaveWorkedWith"] == set()
+    assert list(bundle["lift"].index) == bundle["classes"]
+    assert bundle["lift"].notna().all().all()
+    assert "MiscTechHaveWorkedWith" in bundle["option_counts"]
+
+
+def test_meta_records_version_rows_hashes_and_both_test_sets(trained):
+    bundle, folder = trained
+    meta = bundle["meta"]
+    assert meta["model_version"] == "test-version"
+    # 72 usable rows in each of 2025 and 2024 (scikit-learn rounds the test share up: 15 test, 57 train) and 36 in 2023,
+    # all of which train.
+    assert meta["train_rows"] == 57 + 57 + 36
+    assert set(meta["csv_sha256"]) == {"survey_results_public.csv", "survey_2024.csv", "survey_2023.csv"}
+    assert all(len(h) == 64 for h in meta["csv_sha256"].values())
+    assert meta["data_files"] == {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
+    assert (meta["questions"], meta["older_weight"]) == ("all", 1.0)
+    for year, n_test in ((2025, 15), (2024, 15)):
+        m = meta["metrics"][year]
+        assert m["n"] == n_test
+        assert {"accuracy", "macro_f1", "top3", "top5", "baseline", "majority"} <= set(m)
+    assert meta["metrics"][2025]["majority"] in FAMILIES
+
+
+def test_the_saved_model_scores_requests_encoded_with_the_saved_columns(trained):
+    bundle, folder = trained
+    df, asked = load_survey(str(folder / "survey_2024.csv"), 2024)
+    X = build_all_questions_matrix(df.head(5), bundle["asked"], columns=bundle["columns"],
+                                   years_median=bundle["years_median"])
+    proba = bundle["model"].predict_proba(X)
+    assert proba.shape == (5, 6)
+    np.testing.assert_allclose(proba.sum(axis=1), 1.0)
+    assert list(bundle["model"].classes_) == bundle["classes"]
+
+
+def test_2025_questions_mode_drops_options_2025_did_not_ask(tmp_path):
+    write_synthetic_survey(tmp_path / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2024.csv", 2024, per_family=12)
+    out = tmp_path / "m.joblib"
+    run(csv=str(tmp_path / "survey_results_public.csv"), extra_csv=[str(tmp_path / "survey_2024.csv")],
+        questions="2025", older_weight=0.5, version="v", out=str(out), metrics_path=str(tmp_path / "metrics.json"),
+        min_positives=1)
+    bundle = joblib.load(out)
+    assert not [c for c in bundle["columns"] if c.startswith("MiscTechHaveWorkedWith_")]
+    assert bundle["meta"]["questions"] == "2025"
+    assert bundle["meta"]["older_weight"] == 0.5

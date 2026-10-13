@@ -12,6 +12,7 @@
 # ML artefacts
 ml/.venv/
 ml/*.joblib
+!ml/models/*.joblib
 ml/*.csv
 ml/metrics.json
 ml/__pycache__/
