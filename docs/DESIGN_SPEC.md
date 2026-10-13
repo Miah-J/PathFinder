@@ -80,7 +80,8 @@ Logo + "PathFinder". Hero card: white with faint 24px grid, three routes from "Y
 **Web development** (mid), **DevOps & cloud** (light). Headline "Where could your skills take you?"; body "Tell PathFinder
 what you've worked with. It compares you with working developers and maps the tech careers you're closest to."
 "How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line).
-CTA "Build my profile"; note "Takes about a minute. Your answers stay on this phone."
+CTA "Build my profile"; note "Takes about a minute. Your answers are sent securely to work out your matches and aren't
+stored." (the profile goes to the model API over HTTPS, is used for the match and is discarded).
 
 ### 2. About you (Step 1 of 3)
 Header: back button, route-style progress (3 stops), "Step 1 of 3", title "Start with where you are now".
@@ -92,33 +93,45 @@ until chosen; "Continue" disabled until then.
 
 ### 3. Skills (Step 2 of 3)
 Title "What have you worked with?", body "Pick anything you've actually used, even in a class project."
-Search field (searches all categories). Segmented tabs Languages · Databases · Platforms · Frameworks with "n picked".
-Pill chips toggle (selected = primary fill + check, pop on tap). No results: "No match for “x”" + advice + "Clear search".
-Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" / "5 skills picked. Add more
-for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Option names = survey wording exactly.
+Search field (searches all categories by name, short label or alias, e.g. "js", "postgres", "k8s"). Segmented tabs
+Languages · Databases · Tools · Frameworks with "n picked". Tools holds platforms, build and package tools and game engines;
+Frameworks holds web frameworks and libraries (e.g. Pandas, React Native). Options come from the generated
+`assets/skill_catalog.json`, most used first. Each tab opens at its 20 most used options plus anything already picked, then
+a text button "Show all 55 languages" (databases, tools, frameworks) reveals the rest in place and becomes "Show fewer
+languages"; above it a status line "Showing all 55 languages" appears (polite live region, so TalkBack hears the change
+while its focus stays on the toggle). A search shows its first 20 matches with "Show all N matches" / "Show fewer
+matches" the same way. Expanding only adds chips and collapsing only removes the ones past the cut. Pill chips toggle (selected = primary fill + check, pop on tap).
+No results: "No match for “x”" + advice + "Clear search". Footer: horizontal "Your picks" tray of removable chips, live hint ("Pick 2 more to continue" /
+"5 skills picked. Add more for a sharper match."), "Find my matches" enabled at ≥ 3 skills. Chips, the picks tray and
+every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
+the profile, Room and the API keep the exact survey wording ("Bash/Shell (all shells)").
 
 ### 4. Matching (Step 3 of 3)
 Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
-(Reading your profile / Comparing with developers / Ranking career families) – done = green check, current = ringed dot,
-waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 24,127 developer profiles" (the training set)
-(or "Demo model running on this phone"). Done → "See my matches".
+(Reading your profile / Comparing with developers – "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking
+career families) – done = green check, current = ringed dot,
+waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 120,450 developer profiles"
+(the training set; the number comes from the catalog's `train_rows`). Done → "See my matches".
 Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
 saved, so you won't need to fill it in again. Results from earlier runs still open offline." Buttons "Try again",
 "Open earlier results".
 
 ### 5. Matches
-"Your matches" + "Based on N skills, <education> and Y years of coding." (+ demo notice when demo model is on).
+"Your matches" + "Based on N skills, <education> and Y years of coding."
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
 "Python, SQL and PostgreSQL carry most of this match.", white "Explore this route" button) → other five families as stops
 (stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
 (green), "Worth adding" (primary) and "Open details". One open at a time; state announced (expanded/collapsed).
-Note box: "These scores compare your skills with developers in the Stack Overflow 2025 survey. Use them to start a
+Note box: "These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a
 conversation with the Careers Office, not to close one." Empty state: "No matches yet" + "Build my profile".
 
 ### 6. Career family
 Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, one-line
 description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
-line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why),
+line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why; a
+row whose skill is in the family's `in_demand` list adds a third line "In demand in US job ads" in caption size, accent
+colour, and TalkBack reads each row as one item including it; under the rows, only when a label shows, a muted caption
+credits O\*NET 31.0 data from USDOL/ETA under CC BY 4.0, adapted and not endorsed),
 **Does this match feel right?** → Yes, it fits / Not really → *What feels off?* (I would not enjoy this work · I am missing
 too many of the skills · These jobs seem hard to find in Kenya · Something else) → thanks + "Change my answer".
 **Talk it through**: "Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why." +
@@ -129,6 +142,28 @@ Offline banner (ink bg, wifi-off icon, "You're offline. Everything on this scree
 you reconnect."). Saved families (icon tile, name, "64% when you saved it"). "How your matches moved" timeline: date,
 skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
 (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
+
+**Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on the screen, in
+both the empty and the filled state: `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
+- Not joined: `PF.Title` heading "Taking part in the PathFinder study?" + "Enter study code".
+- Joined: "Study code P07. Your answers are shared with the PathFinder team." (body size, ink, polite live region so
+  TalkBack reads it once on joining) + "Stop sharing". Stopping takes effect at once with no confirmation: nothing more is
+  sent, and the student can join again with the same code.
+- Only runs and answers created after joining carry the code and are synced; earlier ones stay on the phone. So a
+  participant joins first, then runs "Update my skills".
+
+**Join dialog** (`MaterialAlertDialogBuilder`, theme `ThemeOverlay.PF.AlertDialog`, set as `materialAlertDialogTheme`):
+title "Join the study" (Space Grotesk Bold 20, ink); body "Your skills, matches and feedback answers will be stored by
+the PathFinder team under this code. Your name and contact details are never sent." (DM Sans 16, muted); one field
+with the hint "Study code, for example P07" (capitals keyboard, lower case accepted and upper-cased); actions "Cancel"
+and "Join study". A code that doesn't match `P` + two digits (P00 to P99) shows "Use the code the PathFinder team gave you, like P07"
+under the field and the dialog stays open; typing clears it.
+- Surface is `pf_surface` with Material's elevation tint off (Material's own dialog container is a lavender grey).
+- Actions use `Widget.PF.Button.Text` (`pf_accent`). Material's default `colorPrimary` text is 2.7:1 on the dark
+  surface. Inside the overlay `colorPrimary` is `pf_accent`, because a dialog only draws text and lines with it (cursor,
+  handles), never a fill.
+- Measured on the emulator (text on surface). Light: title 9.5:1, body 7.6:1, actions 5.9:1, error 6.5:1. Dark: title
+  12.6:1, body 7.0:1, actions 7.6:1, error 8.5:1.
 
 ## Accessibility checklist (ui-ux-pro-max pre-delivery, applied)
 Contrast ≥ 4.5:1 for text; icon-only buttons labelled; decorative images hidden from TalkBack; live regions for hints,

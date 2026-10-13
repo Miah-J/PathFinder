@@ -26,7 +26,7 @@ base, _ = build_matrix(data)
 def prune(X): return X[[c for c in X.columns if c == YEARS_COL or X[c].sum() >= 50]]
 X0 = prune(base)
 
-from catalog import app_catalog  # the app's 45-option catalog at commit 0fadf12
+from catalog import app_catalog  # the app's 45-option catalog at commit 206852e
 _cats, _ = app_catalog()
 app_opts = {f"{c}_{i}" for c, items in _cats.items() for i in items}
 def restrict(X):  # what the app can actually send: catalog skills only, other skill columns forced to 0

@@ -1,0 +1,78 @@
+# Deploys the model API (ml/) to Azure App Service. Setup, resource names and the manual deploy: ml/README.md › Azure deploy.
+#
+# Not active until this file is on main: GitHub only runs push and workflow_dispatch triggers from workflows on the
+# default branch. Before the first run, create the federated credential and the three repository secrets described in
+# the README. The workflow signs in with OpenID Connect (no stored password or publish profile), because new App Services
+# have SCM basic authentication turned off and publish profiles need it.
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    # Files the server does not use must not restart it: a deploy takes new matches down for a minute or two.
+    paths:
+      - "ml/**"
+      - "!ml/README.md"
+      - "!ml/tests/**"
+      - "!ml/experiments/**"
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for azure/login
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: pathfinder-rg
+  WEBAPP_NAME: pathfinder-api-ke
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/requirements.txt
+
+      - name: Run the API tests
+        working-directory: ml
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest tests -q
+
+      # Tracked files only: no survey CSVs, .venv, study.db or __pycache__ can reach the server.
+      - name: Package ml/
+        run: git archive --format=zip -o api.zip HEAD:ml
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Same command as a manual deploy. App Service installs requirements.txt (SCM_DO_BUILD_DURING_DEPLOYMENT=true),
+      # which takes about 4 minutes. --async true returns at once and polls the build and startup instead: a synchronous
+      # deploy holds one request open for the whole build and the front end ends it with a 504 at about 230 s.
+      - name: Deploy
+        run: |
+          az webapp deploy --resource-group "$RESOURCE_GROUP" --name "$WEBAPP_NAME" \
+            --src-path api.zip --type zip --async true --track-status true --timeout 900000
+
+      - name: Check /health
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl -fsS "https://$WEBAPP_NAME.azurewebsites.net/health"; then exit 0; fi
+            sleep 15
+          done
+          echo "The API did not answer /health within 5 minutes" >&2
+          exit 1

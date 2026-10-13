@@ -20,24 +20,50 @@ Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-ann
 Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/Survey archive) – the Kaggle copy is
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
+## Where we are (13 Oct 2026)
+The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
+has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`, and
+the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
+recommender is gone. Remaining:
+- Redeploy the API at the merged commit. The server code on this branch, including the `P00` to `P99` study-code
+  pattern, only reaches Azure with a deploy (`ml/README.md`, "Azure deploy"), and it has to be done before the first
+  participant build.
+- End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
+  changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off).
+- The pull request into `ui-polish`.
+- The first run of the deploy workflow (`.github/workflows/deploy-api.yml`) after the merge to `main`; it only works
+  once the file is on `main`.
+- Confirm in Azure Cost analysis, after a day, that the free B1ms offer covers the PostgreSQL server.
+- Ethics clearance and the consent form for student participants (Khillon).
+- Suraj's Deliverable 2 notebook, mirroring ML_PIPELINE §4 and `ml/README.md`.
+
 ## Next tasks (suggested order)
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
-   run on an emulator and walk every screen and state (empty, loading, error, offline, saved, feedback, share).
-2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official file (ML_PIPELINE §4a: 73.0% acc,
-   0.496 macro F1, 93.7% top-3 vs 68.9% baseline). Still to do: Suraj mirrors the steps in his own Colab notebook in
-   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same file SHA-256, seed 42).
-3. **Serve the model** – `serve.py` checked over HTTP, labels match `careers.json`, every app option string maps to a
-   model column. Still to do: run it on the laptop, set `USE_DEMO_MODEL=false`, test from the emulator / a phone.
+   walk every screen and state on an emulator and a real phone against the Azure API (empty, loading, error, offline,
+   saved, feedback, share, study card).
+2. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
+   2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
+   78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
+   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
+3. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
+   the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
+   Still to do: test it from a real phone (see "Where we are").
 4. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
-   yes/no/not sure" and a free-text box), consent form, ethics paperwork, feedback export from Room.
-5. **Deliverable 3 deck:** model comparison table, imbalance experiments (inverse vs sqrt weights vs undersampling),
-   top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
+   yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
+   study sync: participants' runs and answers go to PostgreSQL under their code (README "Running a study session").
+5. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt
+   weights on both test sets; undersampling is only in §4c), top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
 
 ## Open decisions
+- **Research question, gap and problem statement still say "offline" (raised 13 Oct 2026).** The model now runs on
+  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README,
+  CLAUDE.md). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
+  phone that works offline" or "through an offline Android app", that the study develops "an offline Android
+  application", and that the gap includes "no reviewed system reports offline mobile delivery". Revise the research
+  question, the gap sentence and the problem statement to match, or defend the wording, before Deliverable 3; Phase 2
+  judgements will also be made on an app that needs a connection. The team writes the new wording.
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.
 - Mixed-methods label vs Likert-only Phase 2 (see PROJECT_CONTEXT §4).
-- Extra skill columns (tools, misc tech, OS, embedded) gave +1 pt accuracy / +2 pts macro F1 in exploration, but the app
-  would need to ask them. Decide: keep app simple (4 skill groups) or add a 5th tab.
 - Add optional free-text "Tell us more" to the feedback flow (supports the qualitative phase).
 - Citation style APA vs IEEE.
 
@@ -47,11 +73,31 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 - 13 Oct 2026 – **Family mapping final** (ML_PIPELINE §5): cybersecurity, database administrators, "Developer, AI apps or
   physical AI" and applied scientists excluded, on tested evidence. Usable rows 30,159.
 - 13 Oct 2026 – Deployed model = the evaluated HGB + sqrt-weights model (80% split), not refitted on all rows.
+- 13 Oct 2026 – **Train on the 2025, 2024 and 2023 surveys with every technology question** (a question a year did not
+  ask is missing, not "no"); older years keep weight ×1.0. Gate in ML_PIPELINE §4d: on the 2024 test rows macro F1
+  +0.059 over the 2025-only model, on the 2025 test rows accuracy −0.40 pt. Widens non-negotiable 1; approved with the
+  accuracy plan. 2021–22 tested and not adopted.
+- 13 Oct 2026 – **Extra skill columns:** tools (game engines, Docker) and libraries go in, because 2023–24 asked them
+  and the all-questions model gains most there (Game/Graphics F1 0.32 to 0.52 on 2024 rows). Operating systems and
+  "which describes you" stay out (ML_PIPELINE §4f). The app asks for every option the model knows (plan Task B1).
+- 13 Oct 2026 – **Shipped artefact** `ml/models/pathfinder_model.joblib`, version `2026-10-13-hgb-sqrt-2023-25-allq`,
+  committed (1.8 MB). Report both test sets, 2025 and 2024, each with its own majority baseline (ML_PIPELINE §4e).
+- 13 Oct 2026 – **2026 survey is never trained on.** Its raw data is not in the archive yet (index entry `data` is null
+  on 13 Oct), so the planned external later-year test is skipped for now. Re-check the archive before 6 Nov.
+- 13 Oct 2026 – **The model runs remotely, on Azure App Service B1** (Linux, South Africa North, about $17.74 a month
+  from the student credit, budget alert at $20): https://pathfinder-api-ke.azurewebsites.net/. The app calls it by
+  default and the demo recommender is removed, so new matches need a connection and earlier results open offline.
+- 13 Oct 2026 – **Study data goes to Azure Database for PostgreSQL Flexible Server B1ms** (same resource group, written
+  by `POST /study/sync` for participants only). The free B1ms offer should cover it; confirm in Cost analysis.
+- 13 Oct 2026 – **Study codes are `P00` to `P99`** (`P00` is the test code, `P01` to `P30` the planned participants),
+  because `participant_code` is a `VARCHAR(3)` column on the live database. More than 99 participants would need a
+  schema change.
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.
 - Collect a Kenyan dataset with the same survey questions; retrain and compare global vs local.
-- Merge 2023–2025 surveys to strengthen rare families (watch for schema drift and year artefacts).
+- ~~Merge 2023–2025 surveys to strengthen rare families~~ – done 13 Oct (ML_PIPELINE §4d–4e). Left: the 2021–22 surveys
+  did not help (§4d); the 2026 survey as an external test once its data is published.
 - Try `LanguageWantToWorkWith` as an aspiration signal for students.
 
 ## Other artefacts from earlier work (outside this repo)
