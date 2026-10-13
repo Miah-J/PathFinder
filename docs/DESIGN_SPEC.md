@@ -66,8 +66,11 @@ both modes; the Android 12+ splash disc follows the theme.
 Motion explains what changed and where things went; it never decorates. One moment per app is the focal one, "the route
 draws itself" when matches arrive (see 5. Matches). Everything else is quiet feedback: one spring per moving property,
 exits faster than entrances, reserved space and snackbars instead of layouts that grow, and only transform, alpha,
-colour and canvas drawing on hot paths. Every value below is read from `ui/Motion.kt`, the only place a duration,
-curve or spring is defined (the two XML press animators and two XML fades are noted where they differ).
+colour and canvas drawing on hot paths. Every value below is read from `ui/Motion.kt`, where durations, curves and
+springs are defined. The exceptions are in XML. The three selector fades (`bg_option`, `bg_segment_item`, `radio_pf`,
+150 ms) mirror `EFFECT` and are set from it in code, and switched off when animations are removed
+(`Context.gateSelectorFades`). The two press animators follow the system animator scale. The Matching skeleton's
+900 ms pulse is a literal that goes with B2.
 
 ### Tokens (`ui/Motion.kt`, `object Motion`)
 | Token | Value | Use |
@@ -88,11 +91,7 @@ curve or spring is defined (the two XML press animators and two XML fades are no
 | `STAGGER_DETAIL` | 30 ms | Gap between small details arriving inside an opening row or card |
 | `QUICK_EXIT` | 100 ms | Something leaving so its replacement can take the same place (a chip's plus before its check, a hint, a tab's chips) |
 | `CLOSE_GAP` | 250 ms | Neighbours closing the gap a removed pick leaves |
-| `PRESSED_SCALE` | 0.97 | Scale of a control while a finger is on it (skill chips use 0.96) |
-| `VALUE_IN` | 200 ms | Years stepper: a new value rolling in |
-| `VALUE_COUNT` | 250 ms | Years stepper: a quick pick counting to its value |
-| `HOLD_DELAY` | 400 ms | Years stepper: how long +/- is held before it repeats |
-| `HOLD_REPEAT` | 100 ms | Years stepper: gap between repeats while +/- is held |
+| `PRESSED_SCALE` | 0.97 | Scale of a control while a finger is on it (skill chips and Save use 0.96) |
 
 Curves (cubic Bezier, the same maths as CSS `cubic-bezier()`): `EMPHASIZED_DECELERATE` (0.05, 0.7, 0.1, 1) for
 arrivals, `EMPHASIZED_ACCELERATE` (0.3, 0, 0.8, 0.15) for exits, `STANDARD` (0.2, 0, 0, 1) for fades and colour,
@@ -107,18 +106,27 @@ a second call mid-flight redirects it and keeps its speed):
 | `SLIDE` | 1400 / 0.9 | The segment indicator |
 | `EXPAND` | 380 / 0.8 | An expanded row's stop growing |
 
-Press feedback: buttons outside lists spring to `PRESSED_SCALE` on `SETTLE` while a finger is down
-(`View.springOnPress`). Skill chips follow their pressed state on the same spring to 0.96, so a scroll that starts on a
-chip never squeezes it. Other buttons keep the XML `press_scale` animator (0.97 over 100 ms, back over 180 ms) or
-`press_scale_soft` (0.985). A view's scale is only ever driven by one of these.
+Value stepper (years), the last block in `object Motion`:
+| Token | Value | Use |
+|---|---|---|
+| `VALUE_IN` | 200 ms | A new value rolling in |
+| `VALUE_COUNT` | 250 ms | A quick pick counting to its value |
+| `HOLD_DELAY` | 400 ms | How long +/- is held before it repeats |
+| `HOLD_REPEAT` | 100 ms | Gap between repeats while +/- is held |
+
+Press feedback: "Find my matches" springs to `PRESSED_SCALE` on `SETTLE` while a finger is down
+(`View.springOnPress`). Save on Career family has its own `SETTLE` spring to 0.96, and skill chips follow their pressed
+state on the same spring to 0.96, so a scroll that starts on a chip never squeezes it. Other buttons keep the XML
+`press_scale` animator (0.97 over 100 ms, back over 180 ms) or `press_scale_soft` (0.985). A view's scale is only ever
+driven by one of these.
 
 ### Remove animations
 `Context.motionEnabled()` (`ui/Motion.kt`) is false when the system "Remove animations" setting is on or the phone is
 saving battery (`ValueAnimator.areAnimatorsEnabled()` on API 26 and later, the animator duration scale below that).
 Every motion in the app checks it. When it is false, screens cut without transitions, springs set their target at once,
-counts and cross-fades show the final text, Welcome and Matches appear finished, and the education rows' fill changes
-without a fade. Haptics and live-region announcements stay. The XML press animators and the segment tabs' pressed fade
-follow the system animator scale instead.
+counts and cross-fades show the final text, Welcome and Matches appear finished, and the XML selector fades (education
+rows, their radio check, the segment tabs' pressed tint) switch at once. Haptics and live-region announcements stay.
+The XML press animators follow the system animator scale instead.
 
 ### Haptics (`ui/Haptics.kt`)
 Call sites say what happened (`View.feel(Feel)`), not which vibration to play. AndroidX picks the closest effect on
@@ -128,9 +136,9 @@ depend on `motionEnabled()`. There is no haptic on navigation, the bottom bar, C
 |---|---|---|
 | `TOGGLE_ON` | `TOGGLE_ON` | A skill chip picked; a family saved; Undo putting a saved family back |
 | `TOGGLE_OFF` | `TOGGLE_OFF` | A skill chip unpicked or removed from the tray; a family unsaved or removed from Saved; Undo of a save |
-| `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; a feedback answer on Career family |
+| `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; "Not really" on Career family |
 | `SEGMENT_REPEAT` | `SEGMENT_FREQUENT_TICK` | Each repeat while years +/- is held |
-| `CONFIRM` | `CONFIRM` | Results ready; feedback recorded |
+| `CONFIRM` | `CONFIRM` | Results ready; feedback recorded ("Yes, it fits" or a reason on Career family) |
 | `REJECT` | `REJECT` (silent below API 30, where the stand-in is a long buzz) | Defined for a failed match; no screen plays it yet |
 
 ### Screen by screen (what shipped)
@@ -163,8 +171,8 @@ pace with whichever number is wider. A quick pick counts from the number on scre
 `HOLD_REPEAT` after `HOLD_DELAY` (`SEGMENT_REPEAT` each time). It stops at 0 and 50 (the button disables, with no
 buzz), when the finger slides off, or when the screen goes, and the release that ends a hold adds no step. While a
 roll, count or hold runs the readout's live region is off; once nothing moves it reads the final value once. Choosing
-an education level fills the row over `EFFECT` and pops the check from 0.6 on `POP` around its own centre, so the row's
-text never moves.
+an education level fills the row and fades the radio check over `EFFECT` (selector fades, off with animations) and
+pops the check from 0.6 on `POP` around its own centre, so the row's text never moves.
 
 **Skills.** Every chip keeps one width: a 16 dp slot holds a plus or a check. Picking shrinks the plus to 0.6 and fades
 it over `QUICK_EXIT`, pops the check in from 0.6 on `POP`, and blends the fill and text colour over `EFFECT`.
