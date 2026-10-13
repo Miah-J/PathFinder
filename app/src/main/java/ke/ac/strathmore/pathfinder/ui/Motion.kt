@@ -80,6 +80,14 @@ object Motion {
     const val SCREEN = 300L
     /** The route line growing. */
     const val TRUNK = 900L
+    /** One Welcome route drawing out from "You". */
+    const val ROUTE_DRAW = 600L
+    /** Gap between Welcome routes setting off. */
+    const val ROUTE_STAGGER = 120L
+    /** The system splash fading out. Welcome's intro starts once it has gone. */
+    const val SPLASH_FADE = 200L
+    /** Welcome's button and note are fully in by this long after the splash. */
+    const val WELCOME_CTA_BY = 900L
     /** A percentage counting up. */
     const val COUNT = 600L
     /** Gap between neighbours arriving one after another. */

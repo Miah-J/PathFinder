@@ -44,7 +44,7 @@ dark mode can change one without the other. In light mode each role equals the c
 | accent | #0369A1 | #6CC6F2 | text, icons, route lines and stop rings on screen or cards |
 | on-primary / -muted / -soft | #FFFFFF / #F0F9FF / #E0F2FE | same | text and icons on primary fills |
 | banner | #0C4A6E | #15405E | offline banner |
-| route-light / grid | #BAE6FD / #EEF6FC | #2E5D7C / #1A3447 | lightest Welcome route, map grid |
+| route-light / grid | #BAE6FD / #EEF6FC | #2E5D7C / #1A3447 | empty-state dotted route, Welcome ghost lines |
 | green / green-bg / green-ink / green-icon | as above, icon #15803D | #1C8A47 / #103224 / #9BEDBB / #5ADB8E | skill chips, done steps |
 Dark mode follows the system setting (`values-night`). Every text pair meets WCAG AA (body text 7:1 or better).
 Cards separate by a lighter surface plus a 1dp line instead of shadow. The launcher icon keeps its light tile in
@@ -63,7 +63,9 @@ both modes; the Android 12+ splash disc follows the theme.
 - Touch targets ≥ 48dp (44px on web canvas). Icon buttons always have content descriptions.
 
 ## Motion
-- Welcome: routes draw in from "You" (staggered stroke draw, ~0.9s), stops pop, labels fade, steps and CTA rise. Once.
+- Welcome: once the splash has gone, the six routes draw out from "You" one after another (600 ms each, 120 ms apart),
+  each stop pops and its label fades in as its line arrives; the steps rise, and the button and note are in by 900 ms.
+  Plays once per launch; any touch finishes it at once.
 - Matches: route trunk grows top→bottom, stops pop in sequence, rows slide in. Once per visit.
 - Feedback motion: chip/save pop (overshoot, ~0.25s), years number ticks up/down, expanding rows reveal contents.
 - Screen transitions: forward = slide in from right; back = reverse; top-level tabs = fade.
@@ -76,10 +78,15 @@ Returning users (a run exists in Room) skip Welcome and land on Matches.
 
 ## Screens
 ### 1. Welcome
-Logo + "PathFinder". Hero card: white with faint 24px grid, three routes from "You" to **Data & AI** (thick, primary),
-**Web development** (mid), **DevOps & cloud** (light). Headline "Where could your skills take you?"; body "Tell PathFinder
-what you've worked with. It compares you with working developers and maps the tech careers you're closest to."
-"How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line).
+Logo + "PathFinder". Map card (surface, radius 28, 1dp line): six equal routes from "You", one to each career family,
+none emphasised because nothing is known about the user yet. The family names are a text column on the right
+(alphabetical: Data & AI, DevOps & cloud, Game & graphics, Mobile development, Systems & embedded, Web development);
+each route leaves a shared trunk, bends 45 degrees and ends at a stop beside its label's centre, so the lines follow
+the text at any size and never cross a label. Two faint ghost lines (grid colour) run in from the card's top and
+bottom edges, clear of the routes. TalkBack reads the card once ("Six routes leading from you, one to each tech career
+family: ..."). Headline "Where could your skills take you?"; body "Tell PathFinder what you've worked with. It compares
+you with working developers and maps the tech careers you're closest to."
+"How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line; stacked at 150% text).
 CTA "Build my profile"; note "Takes about a minute. Your answers are sent securely to work out your matches and aren't
 stored." (the profile goes to the model API over HTTPS, is used for the match and is discarded).
 
