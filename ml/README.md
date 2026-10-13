@@ -183,9 +183,12 @@ environment (`No module named 'uvicorn'`) until the build finishes. A new model 
 `models/pathfinder_model.joblib` and a redeploy – no new APK as long as the catalog is unchanged (see "After a retrain"
 under step 3: a new version string changes the catalog's version and row count).
 
-**Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**`, or by hand from the
-Actions tab ("Run workflow"). It runs the tests, packs `ml/` the same way and deploys. It only works once the workflow file
-is on `main` – GitHub runs push and manual triggers from the default branch. It signs in with OpenID Connect as the
+**Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**` (except
+`ml/README.md`, `ml/tests/**` and `ml/experiments/**`, which the server does not use), or by hand from the Actions tab
+("Run workflow"). Editing the workflow file itself does not deploy. It runs the tests, packs `ml/` the same way and
+deploys. It only works once the workflow file is on `main` – GitHub runs push and manual triggers from the default
+branch. **Don't push `ml/` changes to `main` during a study session**: every deploy restarts the site, and new matches
+fail for a minute or two while it comes back. The workflow signs in with OpenID Connect as the
 managed identity `pathfinder-deploy`, whose federated credential trusts only `repo:Miah-J/PathFinder:ref:refs/heads/main`.
 Repo secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (IDs, no password) are set with `gh secret set`.
 Why not the usual alternatives: a publish profile needs SCM basic authentication, which new App Services have off (and

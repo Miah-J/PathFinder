@@ -9,9 +9,12 @@ name: Deploy API
 on:
   push:
     branches: [main]
+    # Files the server does not use must not restart it: a deploy takes new matches down for a minute or two.
     paths:
       - "ml/**"
-      - ".github/workflows/deploy-api.yml"
+      - "!ml/README.md"
+      - "!ml/tests/**"
+      - "!ml/experiments/**"
   workflow_dispatch:
 
 permissions:
