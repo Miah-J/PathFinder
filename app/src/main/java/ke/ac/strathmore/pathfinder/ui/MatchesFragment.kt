@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class MatchesFragment : Fragment(R.layout.fragment_matches) {
@@ -49,7 +50,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                vm.results.collect { results ->
+                // A re-run can bring the same scores from different answers, so the run's profile triggers a redraw too.
+                combine(vm.results, vm.runProfile) { results, run -> results to run }.collect { (results, run) ->
                     // The subtitle and "you already have" describe the run these results came from, not the draft.
                     val header = vm.header()
                     val subtitle = header?.let {
@@ -60,7 +62,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                             resources.getQuantityString(R.plurals.years_count, it.years, it.years)
                         )
                     }.orEmpty()
-                    adapter.submit(results, vm.runProfile.value?.skills.orEmpty(), subtitle)
+                    adapter.submit(results, run?.skills.orEmpty(), subtitle)
                     b.empty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                     b.list.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
 
