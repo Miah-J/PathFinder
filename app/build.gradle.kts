@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 10.0.2.2 is your computer when running in the Android emulator.
         // On a real phone, use your laptop's Wi-Fi IP, e.g. "http://192.168.1.20:8000/".
@@ -39,6 +40,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    sourceSets {
+        // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
+        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
     }
 }
 
@@ -69,4 +74,9 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.google.code.gson:gson:2.11.0")
+
+    // Instrumented tests (Room migrations)
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

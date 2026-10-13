@@ -6,6 +6,7 @@ import ke.ac.strathmore.pathfinder.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import kotlin.math.roundToInt
 
 class Repository(context: Context) {
@@ -29,18 +30,19 @@ class Repository(context: Context) {
         }
     }
 
-    suspend fun saveRun(profile: Profile, results: List<Recommendation>): Long {
+    /** Stores a finished run and returns it as saved, with the row id Room assigned. */
+    suspend fun saveRun(profile: Profile, results: List<Recommendation>): RunEntity {
         val top = results.first()
-        return dao.insertRun(
-            RunEntity(
-                createdAt = System.currentTimeMillis(),
-                skillCount = profile.skills.size,
-                topLabel = top.label,
-                topScore = top.score,
-                resultsJson = gson.toJson(results),
-                profileJson = gson.toJson(ProfileSnapshot(profile.educationId, profile.years, profile.skills.toList()))
-            )
+        val run = RunEntity(
+            uuid = UUID.randomUUID().toString(),
+            createdAt = System.currentTimeMillis(),
+            skillCount = profile.skills.size,
+            topLabel = top.label,
+            topScore = top.score,
+            resultsJson = gson.toJson(results),
+            profileJson = gson.toJson(ProfileSnapshot(profile.educationId, profile.years, profile.skills.toList()))
         )
+        return run.copy(id = dao.insertRun(run))
     }
 
     fun decodeResults(json: String): List<Recommendation> =

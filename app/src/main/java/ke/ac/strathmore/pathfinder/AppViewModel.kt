@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /** Shared by every screen (activityViewModels), so the profile survives moving between steps. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -38,6 +39,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
     private var matchJob: Job? = null
     private var lastRunId: Long? = null
+    private var lastRunUuid: String? = null
 
     val runs: StateFlow<List<RunEntity>> =
         repo.dao.runs().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -56,10 +58,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 educationId.value = p.educationId
                 years.value = p.years
                 skills.value = p.skills
-                lastRunId = last.id
+                rememberRun(last)
             }
             hasEarlierRun.value = last != null
         }
+    }
+
+    /** Feedback given from now on belongs to this run. */
+    private fun rememberRun(run: RunEntity) {
+        lastRunId = run.id
+        lastRunUuid = run.uuid
     }
 
     fun profile() = Profile(educationId.value, years.value, skills.value)
@@ -79,7 +87,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 matchState.value = MatchState.Running(2)
                 delay(500)
                 results.value = recs
-                lastRunId = repo.saveRun(profile(), recs)
+                rememberRun(repo.saveRun(profile(), recs))
                 matchState.value = MatchState.Done
             } catch (e: CancellationException) {
                 throw e
@@ -117,13 +125,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun recordFeedback(label: String, fits: Boolean, reason: String?, onSaved: (Long) -> Unit) {
         viewModelScope.launch {
             val id = repo.dao.insertFeedback(
-                FeedbackEntity(runId = lastRunId, label = label, fits = fits, reason = reason, createdAt = System.currentTimeMillis())
+                FeedbackEntity(
+                    uuid = UUID.randomUUID().toString(),
+                    runId = lastRunId,
+                    runUuid = lastRunUuid,
+                    label = label,
+                    fits = fits,
+                    reason = reason,
+                    createdAt = System.currentTimeMillis()
+                )
             )
             onSaved(id)
         }
     }
 
     fun deleteFeedback(id: Long) {
-        viewModelScope.launch { repo.dao.deleteFeedback(id) }
+        viewModelScope.launch { repo.dao.softDeleteFeedback(id, System.currentTimeMillis()) }
     }
 }

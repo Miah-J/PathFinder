@@ -4,24 +4,37 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-/** One completed set of recommendations. Results are stored as JSON so the screen works offline. */
-@Entity(tableName = "runs")
+/**
+ * One completed set of recommendations. Results are stored as JSON so the screen works offline.
+ *
+ * [uuid] identifies the run to the study server (the local [id] means nothing off this phone).
+ * [modelVersion] is the model that produced it, [participantCode] the study code it belongs to, and
+ * [syncedAt] when the study server last accepted it (null while it is waiting to be sent).
+ */
+@Entity(tableName = "runs", indices = [Index(value = ["uuid"], unique = true)])
 data class RunEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uuid: String,
     val createdAt: Long,
     val skillCount: Int,
     val topLabel: String,
     val topScore: Int,
     val resultsJson: String,
-    val profileJson: String
+    val profileJson: String,
+    val modelVersion: String? = null,
+    val participantCode: String? = null,
+    val syncedAt: Long? = null
 )
 
 @Entity(tableName = "saved_families")
@@ -31,15 +44,25 @@ data class SavedFamilyEntity(
     val savedAt: Long
 )
 
-/** "Does this match feel right?" answers. Export these for the Phase 2 evaluation. */
-@Entity(tableName = "feedback")
+/**
+ * "Does this match feel right?" answers. Export these for the Phase 2 evaluation.
+ *
+ * A changed answer is a new row, never an edit. Undoing an answer sets [deletedAt] instead of removing the row,
+ * so the study server can be told it was withdrawn. [runUuid] is the [RunEntity.uuid] of the run it was given on.
+ */
+@Entity(tableName = "feedback", indices = [Index(value = ["uuid"], unique = true)])
 data class FeedbackEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val uuid: String,
     val runId: Long?,
+    val runUuid: String?,
     val label: String,
     val fits: Boolean,
     val reason: String?,
-    val createdAt: Long
+    val createdAt: Long,
+    val participantCode: String? = null,
+    val deletedAt: Long? = null,
+    val syncedAt: Long? = null
 )
 
 @Dao
@@ -65,19 +88,76 @@ interface PathFinderDao {
     @Insert
     suspend fun insertFeedback(feedback: FeedbackEntity): Long
 
-    @Query("DELETE FROM feedback WHERE id = :id")
-    suspend fun deleteFeedback(id: Long)
+    /** Marks an answer as withdrawn and queues that for the study server. A second call changes nothing. */
+    @Query("UPDATE feedback SET deletedAt = :at, syncedAt = NULL WHERE id = :id AND deletedAt IS NULL")
+    suspend fun softDeleteFeedback(id: Long, at: Long)
+
+    /** Runs under this study code that the server has not accepted yet. */
+    @Query("SELECT * FROM runs WHERE participantCode = :code AND syncedAt IS NULL ORDER BY createdAt")
+    suspend fun unsyncedRuns(code: String): List<RunEntity>
+
+    /** Feedback under this study code that the server has not accepted yet, including answers withdrawn since. */
+    @Query("SELECT * FROM feedback WHERE participantCode = :code AND syncedAt IS NULL ORDER BY createdAt")
+    suspend fun unsyncedFeedback(code: String): List<FeedbackEntity>
+
+    @Query("UPDATE runs SET syncedAt = :at WHERE uuid IN (:uuids)")
+    suspend fun markRunsSynced(uuids: List<String>, at: Long)
+
+    @Query("UPDATE feedback SET syncedAt = :at WHERE uuid IN (:uuids)")
+    suspend fun markFeedbackSynced(uuids: List<String>, at: Long)
 }
 
-@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 1, exportSchema = true)
+@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PathFinderDao
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
 
+        /**
+         * Version 1 to 2 gives runs and feedback a uuid. SQLite cannot add a NOT NULL column to a table that has
+         * rows, so each table is rebuilt: copy every row across (ids included) with a fresh random uuid, then swap
+         * it in. Feedback is rebuilt after runs so it can look up the uuid of the run it belongs to.
+         */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `runs_v2` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`uuid` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `skillCount` INTEGER NOT NULL, " +
+                        "`topLabel` TEXT NOT NULL, `topScore` INTEGER NOT NULL, `resultsJson` TEXT NOT NULL, " +
+                        "`profileJson` TEXT NOT NULL, `modelVersion` TEXT, `participantCode` TEXT, `syncedAt` INTEGER)"
+                )
+                db.execSQL(
+                    "INSERT INTO `runs_v2` (`id`, `uuid`, `createdAt`, `skillCount`, `topLabel`, `topScore`, " +
+                        "`resultsJson`, `profileJson`) " +
+                        "SELECT `id`, lower(hex(randomblob(16))), `createdAt`, `skillCount`, `topLabel`, `topScore`, " +
+                        "`resultsJson`, `profileJson` FROM `runs`"
+                )
+                db.execSQL("DROP TABLE `runs`")
+                db.execSQL("ALTER TABLE `runs_v2` RENAME TO `runs`")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_runs_uuid` ON `runs` (`uuid`)")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `feedback_v2` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`uuid` TEXT NOT NULL, `runId` INTEGER, `runUuid` TEXT, `label` TEXT NOT NULL, " +
+                        "`fits` INTEGER NOT NULL, `reason` TEXT, `createdAt` INTEGER NOT NULL, " +
+                        "`participantCode` TEXT, `deletedAt` INTEGER, `syncedAt` INTEGER)"
+                )
+                db.execSQL(
+                    "INSERT INTO `feedback_v2` (`id`, `uuid`, `runId`, `runUuid`, `label`, `fits`, `reason`, `createdAt`) " +
+                        "SELECT f.`id`, lower(hex(randomblob(16))), f.`runId`, " +
+                        "(SELECT r.`uuid` FROM `runs` r WHERE r.`id` = f.`runId`), " +
+                        "f.`label`, f.`fits`, f.`reason`, f.`createdAt` FROM `feedback` f"
+                )
+                db.execSQL("DROP TABLE `feedback`")
+                db.execSQL("ALTER TABLE `feedback_v2` RENAME TO `feedback`")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_feedback_uuid` ON `feedback` (`uuid`)")
+            }
+        }
+
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "pathfinder.db")
+                .addMigrations(MIGRATION_1_2)
                 .build().also { instance = it }
         }
     }
