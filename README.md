@@ -120,7 +120,7 @@ DELETE FROM study_feedback WHERE participant_code = 'P00';
 DELETE FROM study_runs WHERE participant_code = 'P00';
 ```
 
-1. The participant joins first: **Saved, Enter study code**, type the code, **Join study**. Runs and answers created
+1. The participant joins first: **Profile, Enter study code**, type the code, **Join study**. Runs and answers created
    before joining are never shared, so a returning user must join before they update their profile.
 2. Then they build their profile (or choose **Update my skills**), see their matches, open the families and answer
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.
