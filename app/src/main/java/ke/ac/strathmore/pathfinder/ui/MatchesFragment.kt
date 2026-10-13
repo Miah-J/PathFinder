@@ -19,6 +19,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
@@ -71,6 +72,15 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private val online = MutableStateFlow(true)
 
+    /**
+     * The bottom bar this view last asked for, or null before it has asked. It is shown or hidden only while Matches is
+     * the current screen ([setNavBarShown]), and applied when Matches becomes current again.
+     */
+    private var navBarWanted: Boolean? = null
+    private val becameCurrent = NavController.OnDestinationChangedListener { _, destination, _ ->
+        if (destination.id == R.id.matchesFragment) navBarWanted?.let { (activity as? MainActivity)?.setNavBarShown(it) }
+    }
+
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -107,6 +117,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         revealing = false
         leaving = false
         restoredRun = runRequested && savedInstanceState != null
+        navBarWanted = null
+        findNavController().addOnDestinationChangedListener(becameCurrent)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
 
@@ -583,7 +595,16 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private fun isStarted() = viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
+    /**
+     * Shows or hides the bottom bar, but only while Matches is the current screen. This view can outlive that: a reveal
+     * still drawing while Career family opens over it, or a back swipe from Career family that builds this view for
+     * its preview and is then let go. Either would otherwise bring the bar back over Career family. The request is
+     * kept and applied if Matches becomes the current screen ([becameCurrent]).
+     */
     private fun setNavBarShown(shown: Boolean) {
+        if (_b == null) return
+        navBarWanted = shown
+        if (findNavController().currentDestination?.id != R.id.matchesFragment) return
         (activity as? MainActivity)?.setNavBarShown(shown)
     }
 
@@ -612,6 +633,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route?.cancel()
         route = null
         adapter = null
+        findNavController().removeOnDestinationChangedListener(becameCurrent)
         _b = null
         super.onDestroyView()
     }
