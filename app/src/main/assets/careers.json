@@ -12,6 +12,7 @@
         { "name": "Machine learning engineer", "desc": "Trains models and puts them inside products." }
       ],
       "common_skills": ["Pandas", "NumPy", "Python", "Scikit-Learn", "Torch/PyTorch", "Pip", "Apache Spark", "TensorFlow", "R", "Keras"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Snowflake", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Oracle Cloud Infrastructure (OCI)", "Splunk", "jQuery", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Pandas", "NumPy", "Django", "Apache Kafka", "TensorFlow", "Scikit-Learn", "Torch/PyTorch", "Apache Spark", "Hadoop"],
       "gap_notes": {
         "R": "Often used alongside Python for statistics",
         "Google Cloud": "Common home for data and machine learning work",
@@ -29,6 +30,7 @@
         { "name": "Full-stack developer", "desc": "Works on both the front end and the back end." }
       ],
       "common_skills": ["JavaScript", "TypeScript", "npm", "HTML/CSS", "React", "Node.js", "Webpack", "Yarn", "PostgreSQL", "Vite"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Cassandra", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Ansible", "OpenShift", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", "Vue.js", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "WordPress", "Django", "Spring Framework", "Apache Kafka", "Apache Spark", "Hadoop"],
       "gap_notes": {
         "TypeScript": "Most new web projects use it",
         "React": "The most common front-end library",
@@ -46,6 +48,7 @@
         { "name": "System administrator", "desc": "Looks after servers, networks and accounts." }
       ],
       "common_skills": ["Bash/Shell (all shells)", "Terraform", "Ansible", "Kubernetes", "Python", "Go", "Prometheus", "Docker", "Pip", "Make"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Terraform", "Ansible", "OpenShift", "Prometheus", "Oracle Cloud Infrastructure (OCI)", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "Django", "Spring Framework", "Apache Kafka", "Apache Spark", "Hadoop"],
       "gap_notes": {
         "Bash/Shell (all shells)": "Everyday tool for automating servers",
         "Go": "Used for many infrastructure tools",
@@ -62,6 +65,7 @@
         { "name": "Hardware engineer", "desc": "Designs and tests physical computing parts." }
       ],
       "common_skills": ["C++", "C", "CMake", "GNU GCC", "Visual Studio Solution", "Qt", "Make", "LLVM's Clang", ".NET Framework (1.0 - 4.8)", "MSBuild"],
+      "in_demand": ["SQL", "Python", "Bash/Shell (all shells)", "Java", "C++", "C", "MATLAB", "Perl", "SAS", "Microsoft Access"],
       "gap_notes": {
         "C": "The base language for most embedded work",
         "C++": "Used for performance-heavy software",
@@ -78,6 +82,7 @@
         { "name": "Cross-platform developer", "desc": "Builds one app for both, with Flutter or React Native." }
       ],
       "common_skills": ["Kotlin", "Swift", "Firebase", "Gradle", "SwiftUI", "Flutter", "Dart", "Objective-C", "SQLite", "Java"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Snowflake", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Terraform", "Ansible", "OpenShift", "Prometheus", "Oracle Cloud Infrastructure (OCI)", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", "Vue.js", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "WordPress", "Django", "Spring Framework", "Apache Kafka", "TensorFlow", "Torch/PyTorch", "Apache Spark", "Hadoop"],
       "gap_notes": {
         "Kotlin": "The main language for Android",
         "Dart": "Used with Flutter for cross-platform apps",
@@ -93,6 +98,7 @@
         { "name": "Graphics programmer", "desc": "Works on rendering, shaders and visual effects." }
       ],
       "common_skills": ["C++", "Unity 3D", "MSVC", "CMake", "OpenGL", "C#", "Unreal Engine", "Visual Studio Solution", "LLVM's Clang", "C"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Java", "C#", "PHP", "C++", "C", "Perl", "MySQL", "Microsoft SQL Server", "Unity 3D", "Unreal Engine"],
       "gap_notes": {
         "C#": "Used with the Unity game engine",
         "C++": "Used with Unreal Engine and most game engines"

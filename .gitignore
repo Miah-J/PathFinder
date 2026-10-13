@@ -18,3 +18,5 @@ ml/metrics.json
 ml/__pycache__/
 # Phase 2 study data (local SQLite; production uses DATABASE_URL)
 ml/study.db*
+# O*NET 31.0 download for onet_demand.py (CC BY 4.0, not redistributed here)
+ml/onet/
