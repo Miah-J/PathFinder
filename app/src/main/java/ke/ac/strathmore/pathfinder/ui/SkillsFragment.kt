@@ -1,17 +1,12 @@
 package ke.ac.strathmore.pathfinder.ui
 
-import android.animation.ValueAnimator
-import android.content.res.ColorStateList
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
-import androidx.core.animation.doOnEnd
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -73,7 +68,6 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private var footerShown = true
     /** Whether "Your picks will appear here" is shown or on its way in. The layout starts with it shown. */
     private var trayPlaceholderShown = true
-    private var findFade: ValueAnimator? = null
 
     /** Copy for the "Show all" / "Show fewer" toggle and its status line, per tab and for search results. */
     private class ListCopy(val showAll: Int, val showFewer: Int, val showingAll: Int)
@@ -412,44 +406,18 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     }
 
     /**
-     * "Find my matches" wakes at three picks: its colours cross-fade and it settles from slightly small. Dropping
-     * back to two cross-fades the colours back. The colour lists take over again when the fade ends.
+     * "Find my matches" wakes at three picks: its colours cross-fade ([setEnabledFading]) and it settles from slightly
+     * small. Dropping back to two cross-fades the colours back.
      */
     private fun setFindEnabled(enabled: Boolean) {
         val button = b.btnFind
         if (button.isEnabled == enabled) return
-        button.isEnabled = enabled
-        findFade?.cancel()
-        if (!button.isLaidOut || !requireContext().motionEnabled()) return
-        val context = requireContext()
-        val background = ContextCompat.getColorStateList(context, R.color.btn_primary_bg) ?: return
-        val text = ContextCompat.getColorStateList(context, R.color.btn_primary_text) ?: return
-        val from = if (enabled) DISABLED else ENABLED
-        val to = if (enabled) ENABLED else DISABLED
-        findFade = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = Motion.EFFECT
-            interpolator = Motion.STANDARD
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                button.backgroundTintList = ColorStateList.valueOf(blend(background, from, to, f))
-                button.setTextColor(blend(text, from, to, f))
-            }
-            doOnEnd {
-                button.backgroundTintList = background
-                button.setTextColor(text)
-            }
-            start()
-        }
+        button.setEnabledFading(enabled)
         if (enabled) {
             button.springTo(DynamicAnimation.SCALE_X, 1f, Motion.SETTLE, from = WAKE_SCALE)
             button.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.SETTLE, from = WAKE_SCALE)
         }
     }
-
-    private fun blend(colors: ColorStateList, from: IntArray, to: IntArray, f: Float): Int =
-        ColorUtils.blendARGB(
-            colors.getColorForState(from, colors.defaultColor), colors.getColorForState(to, colors.defaultColor), f
-        )
 
     /** Fades the footer in or out. It goes only once the keyboard is fully open, and comes back as it starts to close. */
     private fun showFooter(show: Boolean) {
@@ -476,7 +444,6 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        findFade?.cancel()
         // The keyboard callback holds the footer and the root; drop it with the view.
         _b?.footer?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
         _b = null
@@ -493,7 +460,5 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         const val LEAVING_SCALE = 0.92f
         /** Size "Find my matches" settles from when it wakes. */
         const val WAKE_SCALE = 0.98f
-        val ENABLED = intArrayOf(android.R.attr.state_enabled)
-        val DISABLED = intArrayOf(-android.R.attr.state_enabled)
     }
 }
