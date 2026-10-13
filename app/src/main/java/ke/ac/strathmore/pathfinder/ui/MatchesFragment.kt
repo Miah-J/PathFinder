@@ -33,9 +33,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Matches, including matching itself. Opened with `run = true` (Find my matches) it starts the run and shows it
@@ -72,7 +69,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var listTop = 0
 
     private val online = MutableStateFlow(true)
-    private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
     private val back = object : OnBackPressedCallback(false) {
@@ -342,7 +338,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     }
 
     private fun resultsFromText(model: MatchesModel): String? =
-        model.resultsFrom?.let { getString(R.string.matches_results_from, dateFormat.format(Date(it))) }
+        model.resultsFrom?.let { getString(R.string.matches_results_from, runDate(it)) }
 
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.

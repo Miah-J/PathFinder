@@ -34,9 +34,6 @@ import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** Everything here comes from Room, so it opens with no connection. */
 class SavedFragment : Fragment(R.layout.fragment_saved) {
@@ -47,7 +44,6 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     /** The connection state on screen; null until this view has shown one. */
     private var shownOnline: Boolean? = null
     private var snackbar: Snackbar? = null
-    private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,7 +102,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             val older = runs.getOrNull(i + 1)
             val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
             row.meta.visibility = View.VISIBLE
-            row.metaLeft.text = dateFormat.format(Date(run.createdAt))
+            row.metaLeft.text = runDate(run.createdAt)
             row.metaRight.text = "${run.skillCount} skills"
             row.name.text = catalog.displayName(run.topLabel)
             row.name.typeface = heading
