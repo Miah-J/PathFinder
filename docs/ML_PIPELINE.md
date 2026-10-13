@@ -468,6 +468,9 @@ Response:
   "ignored": ["Bash/Shell"] }
 ```
 `GET /health` returns `{ "ok": true, "model_version": "2026-10-13-hgb-sqrt-2023-25-allq", "classes": [ …six labels ], "train_rows": 120450 }`.
+The API is live at https://pathfinder-api-ke.azurewebsites.net/ (Azure App Service B1, South Africa North), started from
+`ml/` with `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app` (`ml/README.md`, "Azure
+deploy"). The app calls it by default; a local server is `uvicorn serve:app` and `pathfinder.apiBaseUrl` in `local.properties`.
 - All six families are returned, sorted by `match_score`. `reasons` = the user's options with the highest lift for that
   family (max 3).
 - The app asks about every option, so a request is encoded with every option "asked": 1 if sent, 0 if not, never missing.
