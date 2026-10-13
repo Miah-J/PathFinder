@@ -81,6 +81,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
         save = { profile, result -> saveRun(profile, result) },
+        online = { getApplication<Application>().isOnline() },
         now = SystemClock::elapsedRealtime
     )
     private val warmUpGate = WarmUpGate(now = SystemClock::elapsedRealtime)

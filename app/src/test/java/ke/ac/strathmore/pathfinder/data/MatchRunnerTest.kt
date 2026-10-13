@@ -38,8 +38,11 @@ class MatchRunnerTest {
 
     private fun TestScope.runner(
         recommend: suspend (Profile) -> RecommendResult,
-        save: suspend (Profile, RecommendResult) -> RunEntity = { _, _ -> savedRun }
-    ) = MatchRunner(recommend, save, minStepMs = 400, retryDelayMs = 2_000, now = { testScheduler.currentTime })
+        save: suspend (Profile, RecommendResult) -> RunEntity = { _, _ -> savedRun },
+        online: () -> Boolean = { true }
+    ) = MatchRunner(
+        recommend, save, online = online, minStepMs = 400, retryDelayMs = 2_000, now = { testScheduler.currentTime }
+    )
 
     private fun List<Pair<MatchState, Long>>.timeOf(state: MatchState) = first { it.first == state }.second
 
@@ -230,6 +233,20 @@ class MatchRunnerTest {
             seen.map { it.first }
         )
         assertEquals(2_000L, seen.timeOf(MatchState.Running(2)) - seen.timeOf(MatchState.Running(1)))
+    }
+
+    @Test
+    fun aFailureWhileOfflineIsNotRetried() = runTest {
+        var tries = 0
+        val (seen, _) = timeline(
+            runner(recommend = { tries++; throw UnknownHostException("Unable to resolve host") }, online = { false })
+        )
+
+        assertEquals(1, tries)
+        val failed = seen.last().first
+        assertTrue(failed is MatchState.Failed)
+        // No 2 s wait for a retry that cannot work: the error follows the failed try at once.
+        assertEquals(0L, seen.timeOf(failed) - seen.timeOf(MatchState.Running(1)))
     }
 
     @Test
