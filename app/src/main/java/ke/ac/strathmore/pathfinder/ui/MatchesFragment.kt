@@ -13,7 +13,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
@@ -45,10 +44,16 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             }
         )
-        b.list.layoutManager = LinearLayoutManager(requireContext())
+        b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
+        // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
+        b.list.itemAnimator = null
         val route = RouteDecoration(requireContext(), adapter::strengthAt).also { this.route = it }
         b.list.addItemDecoration(route)
+        adapter.onExpandedChanged = { label, position ->
+            vm.setExpandedFamily(label)
+            route.setExpanded(position)
+        }
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -65,7 +70,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                             resources.getQuantityString(R.plurals.years_count, it.years, it.years)
                         )
                     }.orEmpty()
+                    adapter.restoreExpanded(vm.expandedFamily.value)
                     adapter.submit(results, run?.skills.orEmpty(), subtitle)
+                    route.setExpanded(adapter.expandedPosition(), animate = false)
                     b.empty.visibility = if (results.isEmpty()) View.VISIBLE else View.GONE
                     b.list.visibility = if (results.isEmpty()) View.GONE else View.VISIBLE
 

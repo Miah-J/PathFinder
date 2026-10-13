@@ -36,46 +36,121 @@
                 android:text="@string/app_name" />
         </LinearLayout>
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/hero"
+        <!-- Six equal routes from "You", one per career family (alphabetical, none emphasised). RouteMapView lays
+             out the label column and bends each line to its label, so the map follows the text at any font size.
+             The map always reads left to right, like its English labels. -->
+        <ke.ac.strathmore.pathfinder.ui.RouteMapView
+            android:id="@+id/route_map"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:background="@drawable/bg_route_card"
             android:contentDescription="@string/welcome_map_desc"
-            android:importantForAccessibility="yes">
+            android:importantForAccessibility="yes"
+            android:layoutDirection="ltr"
+            android:screenReaderFocusable="true"
+            android:paddingStart="18dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="20dp">
 
-            <ImageView
-                android:id="@+id/route_map"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:background="@drawable/bg_map_grid"
+            <LinearLayout
+                android:id="@+id/route_labels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="noHideDescendants"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_data_ai"
+                    android:textColor="@color/pf_ink" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_devops"
+                    android:textColor="@color/pf_ink" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_game"
+                    android:textColor="@color/pf_ink" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_mobile"
+                    android:textColor="@color/pf_ink" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_systems"
+                    android:textColor="@color/pf_ink" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_medium"
+                    android:gravity="center_vertical"
+                    android:minHeight="32dp"
+                    android:paddingStart="22dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:lineSpacingMultiplier="1.1"
+                    android:text="@string/route_web"
+                    android:textColor="@color/pf_ink" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/route_you"
+                style="@style/PF.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/dm_sans_semibold"
                 android:importantForAccessibility="no"
-                android:scaleType="fitXY"
-                app:layout_constraintDimensionRatio="H,342:268"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_end" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" app:layout_constraintGuide_percent="0.924" />
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_you_x" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" app:layout_constraintGuide_percent="0.064" />
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_y1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" app:layout_constraintGuide_percent="0.142" />
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_y2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" app:layout_constraintGuide_percent="0.672" />
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_y3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" app:layout_constraintGuide_percent="0.888" />
-            <androidx.constraintlayout.widget.Guideline android:id="@+id/g_you_y" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" app:layout_constraintGuide_percent="0.9" />
-
-            <TextView android:id="@+id/label_top" style="@style/PF.Label" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="@font/space_grotesk_bold" android:text="Data &amp; AI" android:importantForAccessibility="no"
-                app:layout_constraintEnd_toStartOf="@id/g_end" app:layout_constraintTop_toTopOf="@id/g_y1" />
-            <TextView android:id="@+id/label_mid" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_medium" android:text="Web development" android:importantForAccessibility="no"
-                app:layout_constraintEnd_toStartOf="@id/g_end" app:layout_constraintTop_toTopOf="@id/g_y2" />
-            <TextView android:id="@+id/label_low" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_medium" android:text="DevOps &amp; cloud" android:importantForAccessibility="no"
-                app:layout_constraintEnd_toStartOf="@id/g_end" app:layout_constraintTop_toTopOf="@id/g_y3" />
-            <TextView style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_semibold" android:textColor="@color/pf_ink" android:text="You" android:importantForAccessibility="no"
-                app:layout_constraintStart_toStartOf="@id/g_you_x" app:layout_constraintTop_toTopOf="@id/g_you_y" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:text="@string/route_you"
+                android:textColor="@color/pf_ink" />
+        </ke.ac.strathmore.pathfinder.ui.RouteMapView>
 
         <TextView
             style="@style/PF.Hero"

@@ -80,12 +80,22 @@ object Motion {
     const val SCREEN = 300L
     /** The route line growing. */
     const val TRUNK = 900L
+    /** One Welcome route drawing out from "You". */
+    const val ROUTE_DRAW = 600L
+    /** Gap between Welcome routes setting off. */
+    const val ROUTE_STAGGER = 120L
+    /** The system splash fading out. Welcome's intro starts once it has gone. */
+    const val SPLASH_FADE = 200L
+    /** Welcome's button and note are fully in by this long after the splash. */
+    const val WELCOME_CTA_BY = 900L
     /** A percentage counting up. */
     const val COUNT = 600L
     /** Gap between neighbours arriving one after another. */
     const val STAGGER = 50L
     /** Only this many neighbours are staggered; later ones arrive with the last. */
     const val MAX_STAGGERED = 8
+    /** Gap between small details arriving inside an opening row or card. */
+    const val STAGGER_DETAIL = 30L
     /**
      * Something leaving so that its replacement can take the same place: a chip's plus before its check, a hint or a
      * tab's chips before the new ones fade in over [EFFECT]. Quicker than [EXIT], so the swap reads as one change.
