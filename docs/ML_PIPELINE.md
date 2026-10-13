@@ -505,13 +505,16 @@ POST /study/sync        header  X-PathFinder-Key: <STUDY_API_KEY>
   stores nothing. The 422 body lists only `loc`, `msg` and `type`, never the values sent. Bodies and keys are never logged.
 - **Idempotent upserts.** `runs` and `feedback` are keyed by `uuid`: sending a row again replaces it, so a retry after a
   timeout is harmless. A change of answer is the old feedback row sent again with `"deleted": true` (a soft delete: the
-  row and its answer stay for the record) plus the new answer as a new row with a new `uuid`. The server stamps every
-  stored row with `received_at` (UTC) on each upsert. The response lists the `uuid` of every run and feedback row in the
-  request, each spelled as the app sent it; rows are never skipped.
+  row and its answer stay for the record) plus the new answer as a new row with a new `uuid`. **Deletion is final:** once
+  a feedback row is stored as deleted, a later copy with `"deleted": false` (for example a timed-out request that is
+  processed late) leaves it deleted, so a changed answer is always a new `uuid`, never the old row switched back. The
+  server stamps every stored row with `received_at` (UTC) on each upsert. The response lists the `uuid` of every run and
+  feedback row in the request, each spelled as the app sent it; rows are never skipped.
 - **`participant_code`** matches `^P[0-9]{2,3}$` and applies to every row of the request. If a row is sent again under a
   different code, the last code wins. **`uuid` / `run_uuid`** are 32 hex digits, hyphenated 8-4-4-4-12 or not, in either
   case (send `UUID.randomUUID().toString()`); the server stores them lower case and hyphenated, so one row sent in two
-  spellings is still one row. If a `uuid` appears twice in one request the last one is stored.
+  spellings is still one row. If a `uuid` appears twice in one request (in any spelling) the server merges the copies
+  before writing: the last copy is stored, except that a feedback row marked `deleted` in any copy stays deleted.
 - **Limits (422 beyond them).** At most 500 runs and 500 feedback items per request; at most 300 skills per run and 6
   entries in `results`; every string at most 200 characters, with no NUL character; `career` (in `feedback` and in each
   result) must be one of the six family labels exactly; `score` a number from 0 to 100; `years` a whole number 0–60;

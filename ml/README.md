@@ -77,6 +77,9 @@ SELECT participant_code, count(*) AS runs, max(received_at) AS last_sync FROM st
 -- current feedback only: an answer the student later changed is kept but marked deleted
 SELECT participant_code, run_uuid, career, fits, reason, created_at FROM study_feedback WHERE NOT deleted ORDER BY participant_code, created_at;
 ```
+Rows are replaced when the same `uuid` is sent again, with one exception: **deletion is final**. Once a feedback row is
+stored with `deleted` true, a later copy with `deleted` false does not bring it back, and a student's changed answer is
+always a new row with a new `uuid`. So `WHERE NOT deleted` is each student's current answers.
 `skills` and `results` are JSON columns (text in SQLite; on PostgreSQL use `skills::jsonb` and `jsonb_array_elements`).
 `created_at` is the phone's clock in epoch milliseconds, `received_at` the server's (UTC). Neither the key nor a
 request body is ever logged.

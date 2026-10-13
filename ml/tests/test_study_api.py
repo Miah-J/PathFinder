@@ -222,6 +222,35 @@ def test_soft_delete_updates_existing_feedback(study):
     assert len(study.runs()) == 1                                            # the run was not touched
 
 
+def test_a_late_older_copy_does_not_undelete_feedback(study):
+    """A timed-out request can be processed after a later one: false, then true, then false again must end deleted."""
+    run = make_run()
+    feedback = make_feedback(run["uuid"], fits=True)
+    deleted_so_far = False
+    for deleted in (False, True, False, False):
+        deleted_so_far = deleted_so_far or deleted
+        assert study.sync(body(runs=[run], feedback=[{**feedback, "deleted": deleted}])).status_code == 200
+        assert study.feedback()[0]["deleted"] is deleted_so_far              # once true, never back to false
+    (stored,) = study.feedback()
+    assert stored["deleted"] is True
+    assert stored["fits"] is True                                            # the answer itself is untouched
+
+    first_seen_deleted = make_feedback(run["uuid"], deleted=True)            # a row whose first copy is the deleted one
+    study.sync(body(feedback=[first_seen_deleted]))
+    study.sync(body(feedback=[{**first_seen_deleted, "deleted": False}]))
+    assert {row["uuid"]: row["deleted"] for row in study.feedback()}[first_seen_deleted["uuid"]] is True
+
+
+def test_deleting_one_answer_leaves_the_others_alone(study):
+    run = make_run()
+    old, new = make_feedback(run["uuid"], fits=True), make_feedback(run["uuid"], fits=False)
+    study.sync(body(runs=[run], feedback=[old, new]))
+    study.sync(body(feedback=[{**old, "deleted": True}, new]))
+    study.sync(body(feedback=[old, new]))                                    # both again, as a retried first request
+    stored = {row["uuid"]: row["deleted"] for row in study.feedback()}
+    assert stored == {old["uuid"]: True, new["uuid"]: False}
+
+
 def test_feedback_may_have_no_run_and_no_reason(study):
     item = make_feedback(None, reason=None)
     del item["deleted"]                                                      # deleted defaults to false
@@ -274,6 +303,60 @@ def test_duplicate_uuids_in_one_request_keep_the_last(study):
     assert response.json()["accepted_runs"] == [run["uuid"], run["uuid"]]    # every row sent is accepted
     (stored,) = study.runs()
     assert stored["years"] == 9
+
+
+def test_duplicate_feedback_in_one_request_keeps_the_last_and_stays_deleted(study):
+    base = make_feedback(None, reason="first")
+    later = {**base, "reason": "last", "fits": True}
+    for copies in ([base, later], [{**base, "deleted": True}, later], [base, {**later, "deleted": True}],
+                   [{**base, "deleted": True}, {**later, "deleted": True}, later]):
+        row_uuid = new_uuid()                                                # a fresh row each time round
+        copies = [{**c, "uuid": row_uuid} for c in copies]
+        response = study.sync(body(feedback=copies))
+        assert response.status_code == 200
+        assert response.json()["accepted_feedback"] == [row_uuid] * len(copies)    # every copy is acknowledged
+        (stored,) = study.feedback(uuid=row_uuid)
+        assert stored["reason"] == "last" and stored["fits"] is True         # the last copy's answer
+        assert stored["deleted"] is any(c["deleted"] for c in copies)        # deleted anywhere in the request: deleted
+
+
+class RecordingConnection:
+    """Stands in for a connection and keeps the rows each INSERT was given."""
+    dialect = sqlite.dialect()
+
+    def __init__(self):
+        self.sent = []
+
+    def execute(self, statement, rows):
+        self.sent.append(rows)
+
+
+def test_duplicates_are_merged_before_the_insert():
+    """One row per uuid reaches the database, so PostgreSQL never has to touch a row twice in one statement
+    (it refuses: "ON CONFLICT DO UPDATE command cannot affect row a second time")."""
+    canonical = new_uuid()
+    spellings = [canonical, canonical.upper(), canonical.replace("-", "")]
+    now = datetime(2026, 10, 13, tzinfo=timezone.utc)
+    other = new_uuid()
+
+    conn = RecordingConnection()
+    runs = [make_run(uuid=spellings[0], years=1), make_run(uuid=other), make_run(uuid=spellings[1], years=2),
+            make_run(uuid=spellings[2], years=3)]
+    study_db.upsert_runs(conn, "P07", runs, now)
+    (rows,) = conn.sent
+    assert [(row["uuid"], row["years"]) for row in rows] == [(canonical, 3), (other, runs[1]["years"])]
+
+    conn = RecordingConnection()
+    items = [make_feedback(uuid=spellings[0], deleted=True, reason="a"), make_feedback(uuid=other),
+             make_feedback(uuid=spellings[1], deleted=False, reason="b"), make_feedback(uuid=spellings[2], reason="c")]
+    study_db.upsert_feedback(conn, "P07", items, now)
+    (rows,) = conn.sent
+    assert [(row["uuid"], row["deleted"], row["reason"]) for row in rows] == [(canonical, True, "c"), (other, False, items[1]["reason"])]
+
+    conn = RecordingConnection()
+    study_db.upsert_runs(conn, "P07", [], now)
+    study_db.upsert_feedback(conn, "P07", [], now)
+    assert conn.sent == []                                                   # nothing to write: no statement at all
 
 
 # --- uuid forms ------------------------------------------------------------------------------------------------------
@@ -507,6 +590,12 @@ def test_upsert_is_on_conflict_do_update_on_both_dialects():
             assert "ON CONFLICT (uuid) DO UPDATE SET" in sql
             assert "received_at = excluded.received_at" in sql
             assert "uuid = excluded.uuid" not in sql                         # the key itself is not rewritten
+            if table is study_db.study_feedback:                             # deletion is final: never back to false
+                either = {"postgresql": "study_feedback.deleted OR excluded.deleted",
+                          "sqlite": "study_feedback.deleted = 1 OR excluded.deleted = 1"}[dialect.name]
+                assert f"deleted = ({either})" in sql
+            else:
+                assert "deleted" not in sql
     with pytest.raises(RuntimeError):
         study_db.upsert_statement(study_db.study_runs, "mysql")
 

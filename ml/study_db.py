@@ -6,8 +6,10 @@ The URL holds the password: it is never logged or printed, and engines are built
 neither engine logging nor a database error ever carries a row's values.
 
 Both tables are keyed by the uuid the app generated, so a row sent twice is one row. Each upsert replaces every other
-column (the participant code too: the last send wins) and sets received_at to the server's clock. There are no foreign
-keys: feedback names its run by run_uuid, but the run may have been synced in an earlier request or not at all.
+column (the participant code too: the last send wins) and sets received_at to the server's clock. The one exception is
+feedback's deleted flag: deletion is final, so a copy sent later with deleted = false cannot undo it, and a changed answer
+is always a new row with a new uuid. There are no foreign keys: feedback names its run by run_uuid, but the run may have
+been synced in an earlier request or not at all.
 """
 import os
 import re
@@ -82,7 +84,9 @@ def canonical_uuid(value):
 
 def upsert_statement(table, dialect_name):
     """INSERT ... ON CONFLICT (uuid) DO UPDATE SET <every other column> = excluded.<column>, for 'postgresql' or
-    'sqlite'. Run it with a list of row dicts."""
+    'sqlite'. Run it with a list of row dicts. The exception is study_feedback.deleted, which is final:
+    deleted = deleted OR excluded.deleted, so a late, older copy of a row (sent while the app still thought the answer
+    stood) can never bring a deleted answer back."""
     if dialect_name == "postgresql":
         insert = postgresql.insert
     elif dialect_name == "sqlite":
@@ -90,14 +94,28 @@ def upsert_statement(table, dialect_name):
     else:
         raise RuntimeError(f"Study data needs PostgreSQL or SQLite, not {dialect_name}")
     statement = insert(table)
-    return statement.on_conflict_do_update(
-        index_elements=[table.c.uuid],
-        set_={column.name: statement.excluded[column.name] for column in table.columns if column.name != "uuid"})
+    changes = {column.name: statement.excluded[column.name] for column in table.columns if column.name != "uuid"}
+    if table is study_feedback:
+        changes["deleted"] = sa.or_(table.c.deleted, statement.excluded.deleted)
+    return statement.on_conflict_do_update(index_elements=[table.c.uuid], set_=changes)
 
 
-def _upsert(conn, table, rows):
-    """Apply rows (dicts of column values, each with a canonical uuid) in the connection's transaction, one INSERT per
-    row, in order: a uuid that appears twice ends with its last row."""
+def _one_row_per_uuid(rows, final=()):
+    """rows with canonical uuids, reduced to one per uuid: the last one sent, in the position of the first. A column
+    named in final is true if it is true in any copy, so a row deleted anywhere in a request stays deleted. PostgreSQL
+    refuses an INSERT ... ON CONFLICT DO UPDATE that would touch one row twice, and whether the driver sends the rows
+    as one statement or many is its business, so duplicates are merged here, whatever the driver does."""
+    merged = {}
+    for row in rows:
+        earlier = merged.get(row["uuid"])
+        merged[row["uuid"]] = row if earlier is None else {**row, **{c: earlier[c] or row[c] for c in final}}
+    return list(merged.values())
+
+
+def _upsert(conn, table, rows, final=()):
+    """Apply rows (dicts of column values, each with a canonical uuid) in the connection's transaction, one row per
+    uuid (see _one_row_per_uuid)."""
+    rows = _one_row_per_uuid(rows, final)
     if rows:
         conn.execute(upsert_statement(table, conn.dialect.name), rows)
 
@@ -119,4 +137,4 @@ def upsert_feedback(conn, participant_code, feedback, received_at):
          "run_uuid": canonical_uuid(item["run_uuid"]) if item.get("run_uuid") else None,
          "career": item["career"], "fits": item["fits"], "reason": item.get("reason"),
          "created_at": item["created_at"], "deleted": item.get("deleted", False), "received_at": received_at}
-        for item in feedback])
+        for item in feedback], final=("deleted",))
