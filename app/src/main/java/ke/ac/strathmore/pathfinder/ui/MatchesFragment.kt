@@ -246,6 +246,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             Triple(b.step2, b.s2Icon, b.s2Label),
             Triple(b.step3, b.s3Icon, b.s3Label)
         )
+        // The row's description replaces its children for TalkBack, so it carries the caption too.
+        val details = listOf(b.s1Detail, b.s2Detail, b.s3Detail)
         rows.forEachIndexed { i, (row, icon, label) ->
             val (iconRes, colour, state) = when {
                 i < step -> Triple(R.drawable.dot_done, R.color.pf_ink, R.string.matching_step_done)
@@ -254,7 +256,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             }
             icon.setImageResource(iconRes)
             label.setTextColor(ContextCompat.getColor(context, colour))
-            row.contentDescription = getString(state, label.text)
+            row.contentDescription = getString(state, label.text, details[i].text)
             if (i < step && i >= shownStep && shownStep >= 0) popIcon(icon)
         }
         b.stepProgress.setProgressCompat(step.coerceAtMost(STEPS), context.motionEnabled() && shownStep >= 0)

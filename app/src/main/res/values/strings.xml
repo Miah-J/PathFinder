@@ -220,10 +220,10 @@
     <string name="matching_step2">Comparing with developers</string>
     <string name="matching_step3">Ranking career families</string>
     <string name="matching_step3_detail">Six families, scored by how closely you match</string>
-    <!-- Screen-reader state of each matching step, after its name -->
-    <string name="matching_step_done">%1$s, done</string>
-    <string name="matching_step_current">%1$s, in progress</string>
-    <string name="matching_step_waiting">%1$s, waiting</string>
+    <!-- Screen-reader description of each matching step: %1$s is its name, %2$s the caption under it -->
+    <string name="matching_step_done">%1$s, done. %2$s</string>
+    <string name="matching_step_current">%1$s, in progress. %2$s</string>
+    <string name="matching_step_waiting">%1$s, waiting. %2$s</string>
     <string name="matches_update_cancelled">Update cancelled. These are your earlier matches.</string>
     <!-- The step header's back button while matching: it cancels the run -->
     <string name="matching_cancel">Cancel matching</string>
