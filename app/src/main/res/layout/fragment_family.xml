@@ -42,22 +42,33 @@
                     app:rippleColor="@color/pf_ripple_on_primary"
                     app:strokeWidth="0dp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-                <com.google.android.material.button.MaterialButton
+                <!-- Save toggle. Both icons and both labels are always laid out (one of each hidden), so the button
+                     keeps one width and the swap can cross-fade. TalkBack reads the button's description instead. -->
+                <FrameLayout
                     android:id="@+id/btn_save"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minHeight="48dp"
+                    android:background="@drawable/bg_save"
+                    android:backgroundTint="@color/pf_primary_deep"
+                    android:clickable="true"
+                    android:contentDescription="@string/save"
+                    android:focusable="true"
+                    android:foreground="@drawable/ripple_save"
                     android:paddingStart="16dp"
-                    android:paddingEnd="18dp"
-                    android:text="@string/save"
-                    android:textSize="15sp"
-                    app:backgroundTint="@color/pf_primary_deep"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_bookmark"
-                    app:iconPadding="8dp"
-                    app:iconSize="18dp"
-                    app:iconTint="@color/pf_on_primary"
-                    app:rippleColor="@color/pf_ripple_on_primary" />
+                    android:paddingEnd="18dp">
+
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:gravity="center_vertical" android:importantForAccessibility="noHideDescendants" android:orientation="horizontal">
+                        <FrameLayout android:layout_width="18dp" android:layout_height="18dp">
+                            <ImageView android:id="@+id/save_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/ic_bookmark" app:tint="@color/pf_on_primary" />
+                            <ImageView android:id="@+id/saved_icon" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0" android:src="@drawable/ic_bookmark_filled" app:tint="@color/pf_primary" />
+                        </FrameLayout>
+                        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp">
+                            <TextView android:id="@+id/save_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/save" android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/pf_on_primary" />
+                            <TextView android:id="@+id/saved_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:alpha="0" android:maxLines="1" android:text="@string/saved" android:textAppearance="?attr/textAppearanceLabelLarge" android:textColor="@color/pf_primary" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </FrameLayout>
             </LinearLayout>
 
             <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:fontFamily="@font/dm_sans_semibold" android:text="@string/your_closest" android:textColor="@color/pf_on_primary_soft" />
@@ -68,7 +79,6 @@
             <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:breakStrategy="balanced" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
 
             <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
-            <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout

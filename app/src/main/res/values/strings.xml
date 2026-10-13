@@ -76,7 +76,6 @@
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
-    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
     <string name="roles_title">Common roles in this family</string>
     <string name="fits_title">Why it fits you</string>
     <string name="fits_body">These skills from your profile are common in this family.</string>
@@ -174,4 +173,9 @@
     <string name="share_my_skills">My skills: %1$s</string>
     <string name="share_gaps">Skills to build next: %1$s</string>
     <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
+
+    <!-- ui-world-class B5 -->
+    <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
+    <string name="removed_snack">Removed from Saved.</string>
+    <string name="undo">Undo</string>
 </resources>

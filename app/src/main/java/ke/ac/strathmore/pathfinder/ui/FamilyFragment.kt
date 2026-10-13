@@ -9,10 +9,14 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -30,6 +34,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
@@ -50,6 +55,12 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private var iconTimer: ValueAnimator? = null
     /** True from a fresh entry until the enter transition starts and takes over the status icons. */
     private var heroIconsWaiting = false
+    /** Whether the Save button shows saved; null until it is first drawn for this view. */
+    private var shownSaved: Boolean? = null
+    /** Set by a tap on Save or Undo, so only a change the person made animates (never the first draw). */
+    private var saveChangePending = false
+    private var saveFill: ValueAnimator? = null
+    private var snackbar: Snackbar? = null
 
     private val reasons = listOf(
         "I would not enjoy this work",
@@ -124,6 +135,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         bindFeedback(label)
 
         bindSaveButton(label)
+        renderSave(vm.isSaved(label))
         b.btnShare.setOnClickListener { share(family, score) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -134,28 +146,57 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     }
 
     /**
-     * The Save button's scale has one driver, a spring. The press squeeze (springs down on touch, back on release) and
-     * the pop on click use the same spring, so they hand over smoothly. The style's press StateListAnimator would
-     * animate the same property and fight the pop, so it is removed here.
+     * The Save button's scale has one driver, a spring: it squeezes while a finger is on the button and springs back
+     * when the finger lifts, slides off or the gesture is cancelled. The new state shows in the icon and label
+     * ([renderSave]), so the tap itself needs no second squeeze.
      */
     @SuppressLint("ClickableViewAccessibility")
     private fun bindSaveButton(label: String) {
         val button = b.btnSave
-        button.stateListAnimator = null
+        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
         button.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> v.springScale(PRESSED_SCALE)
+                // Sliding off lets go, as the platform does with the pressed state; sliding back does not press again.
+                MotionEvent.ACTION_MOVE -> if (touchLeftView(event.x, event.y, v.width, v.height, slop)) v.springScale(1f)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.springScale(1f)
             }
             false // the click still goes through
         }
-        button.setOnClickListener {
-            val wasSaved = vm.isSaved(label)
+        // The button is a layout, so TalkBack is told it is a button. Its description says Save or Saved.
+        ViewCompat.setAccessibilityDelegate(button, object : AccessibilityDelegateCompat() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = Button::class.java.name
+            }
+        })
+        button.setOnClickListener { toggleSave(label) }
+    }
+
+    /**
+     * Saves or removes the family, plays the matching haptic and confirms in a snackbar with Undo. The snackbar floats
+     * over the screen, so the hero keeps its height. Undo after a removal puts back the score and date first saved.
+     */
+    private fun toggleSave(label: String) {
+        val wasSaved = vm.saved.value.firstOrNull { it.label == label }
+        saveChangePending = true
+        snackbar?.dismiss()
+        if (wasSaved == null) {
             vm.toggleSave(label)
-            // A small squeeze that springs back, then the haptic that says whether it was switched on or off.
-            it.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = POP_FROM_SCALE)
-            it.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP, from = POP_FROM_SCALE)
-            it.feel(if (wasSaved) Feel.TOGGLE_OFF else Feel.TOGGLE_ON)
+            b.btnSave.feel(Feel.TOGGLE_ON)
+            snackbar = undoSnackbar(R.string.saved_snack) { undo ->
+                saveChangePending = true
+                undo.feel(Feel.TOGGLE_OFF)
+                vm.unsave(label)
+            }
+        } else {
+            vm.unsave(label)
+            b.btnSave.feel(Feel.TOGGLE_OFF)
+            snackbar = undoSnackbar(R.string.removed_snack) { undo ->
+                saveChangePending = true
+                undo.feel(Feel.TOGGLE_ON)
+                vm.restoreSaved(wasSaved)
+            }
         }
     }
 
@@ -198,17 +239,45 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         (activity as? MainActivity)?.setStatusIconsLight(overHero)
     }
 
+    /**
+     * Shows Save or Saved. After a tap or Undo the change animates: the fill changes colour and the labels cross-fade
+     * over [Motion.EFFECT], and the filled bookmark pops in from small on [Motion.POP] (removing is a plain cross-fade).
+     * The first draw, and any change with motion off, shows the state at once.
+     */
     private fun renderSave(saved: Boolean) {
-        val ctx = requireContext()
-        val primary = ContextCompat.getColor(ctx, R.color.pf_primary)
-        val white = ContextCompat.getColor(ctx, R.color.pf_on_primary)
-        val deep = ContextCompat.getColor(ctx, R.color.pf_primary_deep)
-        b.btnSave.text = getString(if (saved) R.string.saved else R.string.save)
-        b.btnSave.setIconResource(if (saved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark)
-        b.btnSave.backgroundTintList = ColorStateList.valueOf(if (saved) white else deep)
-        b.btnSave.setTextColor(if (saved) primary else white)
-        b.btnSave.iconTint = ColorStateList.valueOf(if (saved) primary else white)
-        b.savedStatus.visibility = if (saved) View.VISIBLE else View.GONE
+        val binding = _b ?: return
+        if (saved == shownSaved) return
+        val animate = shownSaved != null && saveChangePending && requireContext().motionEnabled()
+        shownSaved = saved
+        saveChangePending = false
+        val button = binding.btnSave
+        button.contentDescription = getString(if (saved) R.string.saved else R.string.save)
+        button.isActivated = saved // the ripple colour follows the fill
+        val fill = ContextCompat.getColor(requireContext(), if (saved) R.color.pf_on_primary else R.color.pf_primary_deep)
+        val arriving = if (saved) listOf(binding.savedIcon, binding.savedLabel) else listOf(binding.saveIcon, binding.saveLabel)
+        val leaving = if (saved) listOf(binding.saveIcon, binding.saveLabel) else listOf(binding.savedIcon, binding.savedLabel)
+        saveFill?.cancel()
+        if (!animate) {
+            (arriving + leaving).forEach { it.animate().cancel() }
+            arriving.forEach { it.alpha = 1f }
+            leaving.forEach { it.alpha = 0f }
+            button.backgroundTintList = ColorStateList.valueOf(fill)
+            return
+        }
+        leaving.forEach { it.animate().alpha(0f).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start() }
+        arriving.forEach { it.animate().alpha(1f).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start() }
+        if (saved) {
+            binding.savedIcon.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = ICON_POP_FROM)
+            binding.savedIcon.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP, from = ICON_POP_FROM)
+        }
+        // From the colour on screen, so a second tap mid-change turns back smoothly.
+        val from = button.backgroundTintList?.defaultColor ?: fill
+        saveFill = ValueAnimator.ofArgb(from, fill).apply {
+            duration = Motion.EFFECT
+            interpolator = Motion.STANDARD
+            addUpdateListener { button.backgroundTintList = ColorStateList.valueOf(it.animatedValue as Int) }
+            start()
+        }
     }
 
     private fun bindRoles(family: CareerFamily) {
@@ -350,6 +419,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     override fun onDestroyView() {
         iconTimer?.cancel()
         iconTimer = null
+        saveFill?.cancel()
+        saveFill = null
+        // Undo belongs to this screen, so it goes with it.
+        snackbar?.dismiss()
+        snackbar = null
+        shownSaved = null
+        saveChangePending = false
         heroIconsWaiting = false
         (activity as? MainActivity)?.setStatusIconsLight(false)
         darkIcons = null
@@ -362,7 +438,14 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         const val ROLE_STOP_CENTER = 25
         /** Save button scale while a finger is down. */
         const val PRESSED_SCALE = 0.96f
-        /** Save button scale the pop starts from. */
-        const val POP_FROM_SCALE = 0.92f
+        /** The filled bookmark's scale as it starts to pop in. */
+        const val ICON_POP_FROM = 0.6f
     }
 }
+
+/**
+ * True when a finger at ([x], [y]) inside a view's own coordinates has moved more than [slop] past the view's edges,
+ * the same test the platform uses to drop the pressed state.
+ */
+internal fun touchLeftView(x: Float, y: Float, width: Int, height: Int, slop: Float): Boolean =
+    x < -slop || y < -slop || x >= width + slop || y >= height + slop
