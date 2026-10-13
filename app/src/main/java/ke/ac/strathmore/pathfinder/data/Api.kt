@@ -2,9 +2,11 @@ package ke.ac.strathmore.pathfinder.data
 
 import com.google.gson.annotations.SerializedName
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -33,6 +35,10 @@ data class RecommendResult(val modelVersion: String, val recommendations: List<R
 interface PathFinderApi {
     @POST("recommend")
     suspend fun recommend(@Body body: RecommendRequest): RecommendResponse
+
+    /** Answers once the model is loaded. Carries nothing about the student. */
+    @GET("health")
+    suspend fun health(): ResponseBody
 }
 
 /**
@@ -64,6 +70,14 @@ class RecommendClient(
             .map { Recommendation(it.career, it.matchScore.roundToInt(), it.reasons.orEmpty()) }
         if (recommendations.isEmpty()) throw IOException("The API returned no recommendations")
         return RecommendResult(response.modelVersion.orEmpty(), recommendations)
+    }
+
+    /**
+     * Opens a connection to the API ahead of a match and checks it answers, so the match reuses the connection
+     * instead of looking the server up and setting up TLS first. Sends nothing about the student. Throws on failure.
+     */
+    suspend fun warmUp() {
+        api.health().close()
     }
 
     companion object {

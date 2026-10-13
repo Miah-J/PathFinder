@@ -94,6 +94,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
+        vm.warmUp() // "Find my matches" is on this screen; see AppViewModel.warmUp
         footerShown = true
         trayPlaceholderShown = true
         // The bottom pads for the keyboard too, so the chips end above it. While typing, the keyboard owns the bottom

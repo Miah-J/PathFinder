@@ -12,7 +12,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import retrofit2.HttpException
+import retrofit2.Response
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 @OptIn(ExperimentalCoroutinesApi::class) // virtual time: testScheduler, advanceTimeBy
 class MatchRunnerTest {
@@ -34,7 +39,7 @@ class MatchRunnerTest {
     private fun TestScope.runner(
         recommend: suspend (Profile) -> RecommendResult,
         save: suspend (Profile, RecommendResult) -> RunEntity = { _, _ -> savedRun }
-    ) = MatchRunner(recommend, save, minStepMs = 400, now = { testScheduler.currentTime })
+    ) = MatchRunner(recommend, save, minStepMs = 400, retryDelayMs = 2_000, now = { testScheduler.currentTime })
 
     private fun List<Pair<MatchState, Long>>.timeOf(state: MatchState) = first { it.first == state }.second
 
@@ -82,9 +87,10 @@ class MatchRunnerTest {
             listOf(MatchState.Running(0), MatchState.Running(1), MatchState.Failed("No connection")),
             seen.map { it.first }
         )
-        // Nothing is stored for a failed run, and the profile that was sent is the one the user entered.
+        // Nothing is stored for a failed run, and the profile that was sent (twice: one quiet retry) is the one the
+        // user entered.
         assertFalse(saved)
-        assertEquals(listOf(profile), sent)
+        assertEquals(listOf(profile, profile), sent)
     }
 
     @Test
@@ -185,5 +191,83 @@ class MatchRunnerTest {
         assertEquals(MatchState.Done, firstSeen.last().first)
         assertTrue(secondSeen.first().second >= firstSeen.last().second)
         assertEquals(MatchState.Done, secondSeen.last().first)
+    }
+
+    // ---- One quiet retry ----
+
+    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, okhttp3.ResponseBody.create(null, "")))
+
+    @Test
+    fun connectionTroubleAndServerErrorsAreWorthOneMoreTry() {
+        assertTrue(retriable(UnknownHostException("Unable to resolve host")))
+        assertTrue(retriable(ConnectException("Connection refused")))
+        assertTrue(retriable(SocketTimeoutException("timeout")))
+        assertTrue(retriable(IOException("unexpected end of stream")))
+        assertTrue(retriable(httpError(502)))
+        assertTrue(retriable(httpError(503)))
+    }
+
+    @Test
+    fun aRejectedRequestOrABugIsNotRetried() {
+        // A 4xx answer would come back the same, and a programming error is not the network's fault.
+        assertFalse(retriable(httpError(400)))
+        assertFalse(retriable(httpError(422)))
+        assertFalse(retriable(IllegalStateException("years not chosen")))
+    }
+
+    @Test
+    fun aDroppedFirstTryIsRetriedQuietly() = runTest {
+        var tries = 0
+        val (seen, _) = timeline(runner(recommend = {
+            tries++
+            if (tries == 1) throw UnknownHostException("Unable to resolve host") else result
+        }))
+
+        assertEquals(2, tries)
+        // No error state in between: the card stays on "Comparing with developers" through the retry.
+        assertEquals(
+            listOf(MatchState.Running(0), MatchState.Running(1), MatchState.Running(2), MatchState.Done),
+            seen.map { it.first }
+        )
+        assertEquals(2_000L, seen.timeOf(MatchState.Running(2)) - seen.timeOf(MatchState.Running(1)))
+    }
+
+    @Test
+    fun aRejectedRequestFailsAtOnce() = runTest {
+        var tries = 0
+        val (seen, _) = timeline(runner(recommend = { tries++; throw httpError(422) }))
+
+        assertEquals(1, tries)
+        assertTrue(seen.last().first is MatchState.Failed)
+    }
+
+    @Test
+    fun aServerErrorIsRetriedOnce() = runTest {
+        var tries = 0
+        val (seen, _) = timeline(runner(recommend = { tries++; if (tries == 1) throw httpError(503) else result }))
+
+        assertEquals(2, tries)
+        assertEquals(MatchState.Done, seen.last().first)
+    }
+
+    @Test
+    fun cancelDuringTheRetryStopsWithoutFailedOrSave() = runTest {
+        var saved = false
+        var tries = 0
+        val runner = runner(
+            recommend = { tries++; throw ConnectException("Connection refused") },
+            save = { _, _ -> saved = true; savedRun }
+        )
+        val seen = mutableListOf<MatchState>()
+        val job = launch { runner.run(profile).collect { seen += it } }
+
+        advanceTimeBy(1_400) // the first try failed at 400; the retry waits until 2,400
+        assertTrue(runner.cancel(job))
+        advanceUntilIdle()
+
+        assertEquals(1, tries)
+        assertEquals(listOf(MatchState.Running(0), MatchState.Running(1)), seen)
+        assertFalse(saved)
+        assertTrue(job.isCancelled)
     }
 }

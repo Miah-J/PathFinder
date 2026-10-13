@@ -17,6 +17,9 @@ import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
 import ke.ac.strathmore.pathfinder.data.StudyPrefs
 import ke.ac.strathmore.pathfinder.data.SyncWorker
+import ke.ac.strathmore.pathfinder.data.WarmUpGate
+import ke.ac.strathmore.pathfinder.ui.isOnline
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -67,12 +70,20 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
      * and not again when the screen is rebuilt (a rotation).
      */
     var rejectDue = false
+    /**
+     * Whether the phone had a connection when the last run failed. The error copy explains that attempt
+     * ([ke.ac.strathmore.pathfinder.ui.failureCopy]), so it is fixed when the run fails instead of following the
+     * connection afterwards.
+     */
+    var failedOnline = false
+        private set
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
         save = { profile, result -> saveRun(profile, result) },
         now = SystemClock::elapsedRealtime
     )
+    private val warmUpGate = WarmUpGate(now = SystemClock::elapsedRealtime)
     private var lastRunId: Long? = null
     private var lastRunUuid: String? = null
     /** The model that scored the results on screen (the latest run), or null when the run did not record one. */
@@ -145,7 +156,28 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         rejectDue = true
         matchJob = viewModelScope.launch {
             runner.replace(previous)
-            runner.run(profile).collect { matchState.value = it }
+            runner.run(profile).collect {
+                if (it is MatchState.Failed) failedOnline = getApplication<Application>().isOnline()
+                matchState.value = it
+            }
+        }
+    }
+
+    /**
+     * Wakes the model API in the background so the next match reuses an open connection ([WarmUpGate]). Screens that
+     * lead to a match call it as they open. It sends nothing about the student, never shows an error, and does nothing
+     * offline or when one ran in the last few minutes.
+     */
+    fun warmUp() {
+        if (!warmUpGate.tryStart(getApplication<Application>().isOnline())) return
+        viewModelScope.launch {
+            try {
+                repo.warmUp()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                warmUpGate.failed() // the next screen may try again
+            }
         }
     }
 

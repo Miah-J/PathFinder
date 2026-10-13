@@ -295,10 +295,17 @@ Cancel: with earlier results, they show again with the snackbar "Update cancelle
 on a first run, back to Skills. Once the run is saving it can no longer be cancelled: the header says "Almost done.
 Saving your matches." and the results follow. Done: the header says "Your map is ready" (announced) and hands over to
 the results (see Motion).
-Error state: broken-route icon, "PathFinder couldn’t connect", "New matches need an internet connection. Your profile is
-saved, so you won’t need to fill it in again. Results from earlier runs still open offline." Buttons "Try again" and,
-only when an earlier run exists, "Open earlier results". Back (button or system) goes to the earlier results, or to
-Skills on a first run.
+Before a run fails, the app tries once more after 2 s if the model call dropped (a failed lookup, a refused or timed-out
+connection, a 5xx), with the step unchanged; a 4xx fails at once. The worst case is a server that accepts the call
+and never answers: 30 s read timeout, 2 s, 30 s again, so about 62 s before the error, with Cancel working throughout. Screens that lead to a match (Welcome, About, Skills,
+Profile) wake the API in the background (`GET /health`, at most every 3 minutes, never offline, nothing about the
+student), so the match reuses an open connection.
+Error state: broken-route icon and copy that blames the connection only when the phone has none. Offline:
+"PathFinder couldn’t connect", "New matches need an internet connection. Your profile is saved, so you won’t need to
+fill it in again. Results from earlier runs still open offline." Online (the server could not be reached): "PathFinder
+couldn’t reach its server", "This is usually brief, so try again in a moment. Your profile is saved, so you won’t need
+to fill it in again." The copy is chosen as the run fails and stays until the next try. Buttons "Try again" and, only
+when an earlier run exists, "Open earlier results". Back (button or system) goes to the earlier results, or to Skills on a first run.
 
 ### 5. Matches
 "Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
