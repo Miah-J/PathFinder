@@ -179,14 +179,26 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         return true
     }
 
-    /** The old value rolls out one way while the new one rolls in from the direction of change. */
+    /**
+     * The old value rolls out one way while the new one rolls in from the direction of change. When the number gets
+     * wider or narrower (9 to 10), the unit glides to its new place instead of jumping under the outgoing digits.
+     */
     private fun roll(old: String, direction: Int) {
         if (!requireContext().motionEnabled()) return
         counter?.cancel()
         val value = b.yearsValue
         val out = b.yearsValueOut
+        val unit = b.yearsUnit
         value.animate().cancel()
         out.animate().cancel()
+        unit.animate().cancel()
+
+        // The unit is laid out after the new value on the next pass; start it where it is now and let it settle.
+        val shift = value.paint.measureText(old) - value.paint.measureText(value.text.toString())
+        unit.translationX += if (unit.layoutDirection == View.LAYOUT_DIRECTION_RTL) -shift else shift
+        unit.animate().translationX(0f)
+            .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
+            .start()
 
         out.text = old
         out.visibility = View.VISIBLE
@@ -211,6 +223,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         b.yearsValue.translationY = 0f
         b.yearsValue.alpha = 1f
         b.yearsValueOut.visibility = View.INVISIBLE
+        b.yearsUnit.animate().cancel()
+        b.yearsUnit.translationX = 0f
         counter = ValueAnimator.ofInt(from, to).apply {
             duration = Motion.VALUE_COUNT
             interpolator = Motion.STANDARD_DECELERATE
