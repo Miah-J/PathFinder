@@ -272,6 +272,8 @@
         <item quantity="other">Pick at least %d skills to update your matches</item>
     </plurals>
     <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Matches header, after answers were changed on Profile -->
+    <string name="matches_answers_changed">Your answers changed since these matches.</string>
     <!-- About and Skills opened from Profile -->
     <string name="done">Done</string>
     <plurals name="skills_hint_editing">

@@ -115,7 +115,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
-            }
+            },
+            onUpdateAnswers = ::updateMatches
         ).also { this.adapter = it }
         b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
@@ -155,6 +156,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
                     MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null)
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
+                    .combine(vm.draftChanged) { model, changed -> model.copy(answersChanged = changed) }
                     .distinctUntilChanged().collect(::render)
             }
         }
@@ -330,7 +332,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         when (resultsChange(drawn, model)) {
             ResultsChange.NONE -> Unit
             ResultsChange.HEADER_ONLY -> {
-                adapter?.updateResultsFrom(resultsFromText(model))
+                adapter?.updateHeader(resultsFromText(model), model.answersChanged)
                 drawn = model
             }
             ResultsChange.ALL -> showResults(model)
@@ -339,6 +341,15 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private fun resultsFromText(model: MatchesModel): String? =
         model.resultsFrom?.let { getString(R.string.matches_results_from, runDate(it)) }
+
+    /**
+     * "Update my matches" from the answers-changed banner: a new run on the changed answers, the same way Skills and
+     * Profile start one. Only from shown results, never while a run or its reveal is under way.
+     */
+    private fun updateMatches() {
+        if (shown != MatchesUi.Shown || revealing) return
+        findNavController().navigate(R.id.runMatching, bundleOf("run" to true))
+    }
 
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
@@ -353,7 +364,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         // A plain show brings back the row that was open (B4). A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
-        adapter?.submit(model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal)
+        adapter?.submit(
+            model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal,
+            answersChanged = model.answersChanged
+        )
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
         drawn = model
     }

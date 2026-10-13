@@ -119,6 +119,15 @@ class MatchesStateTest {
     }
 
     @Test
+    fun answersChangingSinceTheRunUpdatesTheHeaderOnly() {
+        // Editing answers on Profile shows or hides the banner; open rows keep their state.
+        val changed = model().copy(answersChanged = true)
+        assertEquals(ResultsChange.HEADER_ONLY, resultsChange(model(), changed))
+        assertEquals(ResultsChange.HEADER_ONLY, resultsChange(changed, model()))
+        assertEquals(ResultsChange.NONE, resultsChange(changed, changed.copy()))
+    }
+
+    @Test
     fun newResultsOrAnswersRedrawEverything() {
         assertEquals(ResultsChange.ALL, resultsChange(null, model()))
         assertEquals(ResultsChange.ALL, resultsChange(model(), model(results = results.reversed())))

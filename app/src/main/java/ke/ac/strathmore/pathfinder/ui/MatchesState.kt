@@ -76,7 +76,9 @@ data class MatchesModel(
     val results: List<Recommendation>,
     val profile: Profile?,
     val resultsFrom: Long?,
-    val hasEarlierRun: Boolean?
+    val hasEarlierRun: Boolean?,
+    /** The answers were changed (on Profile) since the run on screen: the header offers "Update my matches". */
+    val answersChanged: Boolean = false
 )
 
 /** The newest run's time for the "Results from" line, which shows only while offline. Null when it is hidden. */
@@ -86,7 +88,7 @@ fun resultsFromFor(runs: List<RunEntity>, online: Boolean): Long? = if (online) 
 enum class ResultsChange {
     NONE,
 
-    /** Only the "Results from" line under the subtitle: open rows keep their state. */
+    /** Only the header's "Results from" line or answers-changed banner: open rows keep their state. */
     HEADER_ONLY,
 
     /** The results or the answers behind them: the whole route is drawn again. */
@@ -96,7 +98,7 @@ enum class ResultsChange {
 /** What going from [drawn], the model whose results are on screen (null when none are), to [next] changes. */
 fun resultsChange(drawn: MatchesModel?, next: MatchesModel): ResultsChange = when {
     drawn == null || drawn.results != next.results || drawn.profile != next.profile -> ResultsChange.ALL
-    drawn.resultsFrom != next.resultsFrom -> ResultsChange.HEADER_ONLY
+    drawn.resultsFrom != next.resultsFrom || drawn.answersChanged != next.answersChanged -> ResultsChange.HEADER_ONLY
     else -> ResultsChange.NONE
 }
 
