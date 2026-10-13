@@ -255,17 +255,18 @@ on float holders. The decoration fires `onStopReached(position)` once per stop a
 
 ### U9. Skills: nothing moves under the thumb
 - **Constant-width chips.** Every chip reserves a 16 dp icon slot: "+" (accent) when not picked, a check when picked.
-  - The + fades out (`EXIT` 100 ms) and the check pops in (`POP`).
+  - The + fades out (`QUICK_EXIT`, 100 ms) and the check pops in (`POP`).
   - The text weight no longer changes.
   - One `SETTLE` spring drives press and release; `pop()` and the `press_scale` animator are both removed from chips.
 - **Tray.**
   - Picks appear in pick order (not sorted).
   - The new chip enters at the end (`ENTER` from 16 dp right) and the tray smooth-scrolls to it.
-  - A removed chip shrinks to 0.92 and fades (`EXIT` 150 ms) while neighbours close the gap (`ChangeBounds` 250 ms).
+  - A removed chip shrinks to 0.92 and fades (`EFFECT`, 150 ms), then neighbours close the gap (`ChangeBounds` over
+    `CLOSE_GAP`, 250 ms).
   - The tray's height is always reserved; when empty it shows "Your picks will appear here" in `pf_muted`.
 - **Tabs.**
   - The segment indicator slides on `SLIDE`.
-  - The chip grid fades through on a tab change (out 90 ms, in 150 ms).
+  - The chip grid fades through on a tab change (out over `QUICK_EXIT`, 100 ms; in over `EFFECT`, 150 ms).
   - Tabs get tab semantics ("Languages, tab 1 of 4, 3 picked").
 - **Keyboard.** The footer follows the keyboard frame by frame (`WindowInsetsAnimationCompat`) instead of vanishing.
 - **Large text.** At font scale 1.3 or more, the step header scrolls away with the chips. Only search and tabs stay
