@@ -55,6 +55,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private var iconTimer: ValueAnimator? = null
     /** True from a fresh entry until the enter transition starts and takes over the status icons. */
     private var heroIconsWaiting = false
+    /** True once the sections have risen in. Coming back to this screen shows them at once. */
+    private var entered = false
     /** Whether the Save button shows saved; null until it is first drawn for this view. */
     private var shownSaved: Boolean? = null
     /** Set by a tap on Save or Undo, so only a change the person made animates (never the first draw). */
@@ -143,6 +145,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
                 vm.saved.collect { list -> renderSave(list.any { it.label == label }) }
             }
         }
+
+        // The sections rise in one after another as the hero lands, once. A screen rebuilt later shows them at once.
+        if (savedInstanceState == null && !entered) {
+            val sections = listOf(b.sectionRoles, b.sectionFits, b.sectionGaps, b.feedback, b.sectionTalk)
+            rise(sections, startDelay = Motion.SCREEN / 2, distance = 16f.dpF)
+        }
+        entered = true
     }
 
     /**
