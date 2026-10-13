@@ -172,7 +172,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
         button.setOnTouchListener { v, event ->
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.springScale(PRESSED_SCALE)
+                MotionEvent.ACTION_DOWN -> v.springScale(SAVE_PRESSED_SCALE)
                 // Sliding off lets go, as the platform does with the pressed state; sliding back does not press again.
                 MotionEvent.ACTION_MOVE -> if (touchLeftView(event.x, event.y, v.width, v.height, slop)) v.springScale(1f)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.springScale(1f)
@@ -545,7 +545,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
         const val ROLE_STOP_CENTER = 25
         /** Save button scale while a finger is down. */
-        const val PRESSED_SCALE = 0.96f
+        const val SAVE_PRESSED_SCALE = 0.96f
         /** The filled bookmark's scale as it starts to pop in. */
         const val ICON_POP_FROM = 0.6f
     }
