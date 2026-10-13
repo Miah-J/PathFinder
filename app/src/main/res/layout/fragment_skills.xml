@@ -183,16 +183,16 @@
                 android:maxLines="1"
                 android:text="@string/skills_tray_empty" />
 
+            <!-- No fading edge: it starts at the padding line, so it faded chips mid-way across the gutter. The
+                 screen edge already shows there is more to scroll. -->
             <HorizontalScrollView
                 android:id="@+id/picks_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
                 android:clipToPadding="false"
-                android:fadingEdgeLength="24dp"
                 android:paddingStart="@dimen/pf_gutter"
                 android:paddingEnd="@dimen/pf_gutter"
-                android:requiresFadingEdge="horizontal"
                 android:scrollbars="none">
 
                 <com.google.android.material.chip.ChipGroup
