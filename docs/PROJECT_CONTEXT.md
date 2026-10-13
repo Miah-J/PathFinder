@@ -18,6 +18,8 @@ Findings:
 - Q19: the office will **review sample recommendations and help identify evaluators** via proper channels.
 
 ## 2. Problem statement (provisional, narrowed to what the dataset supports)
+*Note (13 Oct 2026), for §2–4: the wording below still says "offline", but the app now needs a connection for new matches. See the first open decision in `ROADMAP.md` before reusing it.*
+
 > Computing students at Strathmore choose their technology specialisation without any structured assessment of their
 > technical skills, because the Careers Office advises through unstructured conversation and collects only a student's
 > name, year of study and course, with no instrument for relating a student's skills to the technology roles available

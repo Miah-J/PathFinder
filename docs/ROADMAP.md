@@ -51,6 +51,13 @@ has its tasks A1 to C4 built and reviewed on branch `model-integration`, and the
    weights on both test sets; undersampling is only in §4c), top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
 
 ## Open decisions
+- **Research question, gap and problem statement still say "offline" (raised 13 Oct 2026).** The model now runs on
+  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README,
+  CLAUDE.md). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
+  phone that works offline" or "through an offline Android app", that the study develops "an offline Android
+  application", and that the gap includes "no reviewed system reports offline mobile delivery". Revise the research
+  question, the gap sentence and the problem statement to match, or defend the wording, before Deliverable 3; Phase 2
+  judgements will also be made on an app that needs a connection. The team writes the new wording.
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.
 - Mixed-methods label vs Likert-only Phase 2 (see PROJECT_CONTEXT §4).
 - Add optional free-text "Tell us more" to the feedback flow (supports the qualitative phase).
