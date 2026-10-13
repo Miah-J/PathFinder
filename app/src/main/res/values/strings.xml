@@ -52,8 +52,6 @@
     <string name="matching_title">Mapping your routes</string>
     <string name="matching_title_done">Your map is ready</string>
     <string name="matching_sub">This usually takes a few seconds.</string>
-    <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
-    <string name="matching_see">See my matches</string>
     <string name="matching_footnote">Compared against %1$s developer profiles</string>
     <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
@@ -229,4 +227,8 @@
     <string name="matches_update_cancelled">Update cancelled. These are your earlier matches.</string>
     <!-- The step header's back button while matching: it cancels the run -->
     <string name="matching_cancel">Cancel matching</string>
+    <!-- Announced when Cancel comes too late: the run is already being saved, so it finishes -->
+    <string name="matching_cancel_refused">Almost done. Saving your matches.</string>
+    <!-- Under the Matches subtitle while offline: the date of the stored run on screen, as Saved writes dates -->
+    <string name="matches_results_from">Results from %1$s</string>
 </resources>

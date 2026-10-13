@@ -46,3 +46,18 @@ fun reduce(state: MatchState, hasEarlier: Boolean, revealed: Boolean): MatchesUi
 /** Cancel while loading: back to the earlier results if there are any, otherwise back to Skills. */
 fun onCancel(hasEarlier: Boolean): CancelAction =
     if (hasEarlier) CancelAction.SHOW_EARLIER else CancelAction.BACK_TO_SKILLS
+
+/**
+ * Whether the bottom navigation shows in [ui]. It stays away while matching runs and on the error, where there is
+ * nowhere useful to go; during the reveal the route brings it in after its third family ([NAV_BAR_AFTER_STOPS]).
+ */
+fun navBarShownFor(ui: MatchesUi): Boolean = ui is MatchesUi.Shown || ui is MatchesUi.Empty
+
+/**
+ * Whether the screen handles system back itself in [ui]: while loading it cancels, and on the error it leaves the
+ * error (to earlier results, or to Skills on a first run) instead of closing the app from an empty Matches.
+ */
+fun handlesBack(ui: MatchesUi): Boolean = ui is MatchesUi.Loading || ui is MatchesUi.Failed
+
+/** Family stops the route reaches before the bottom navigation arrives, so it comes after the route, not before. */
+const val NAV_BAR_AFTER_STOPS = 3

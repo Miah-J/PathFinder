@@ -66,13 +66,19 @@ both modes; the Android 12+ splash disc follows the theme.
 - Welcome: once the splash has gone, the six routes draw out from "You" one after another (600 ms each, 120 ms apart),
   each stop pops and its label fades in as its line arrives; the steps rise, and the button and note are in by 900 ms.
   Plays once per launch; any touch finishes it at once.
-- Matches: route trunk grows top→bottom, stops pop in sequence, rows slide in. Once per visit.
+- Matches: once per run, matching hands over to the results (motion reference, scene 1): a confirm haptic, the loading
+  header leaves (200 ms, up 16dp) while the skeleton route slides up into place (500 ms, FLIP), "Your matches" arrives
+  150 ms later, then the trunk grows from "You" (900 ms). Each stop pops as the line reaches it, its skeleton fades
+  (100 ms) and its row arrives (300 ms, 8dp from the right) as its % counts up. The bottom navigation arrives after the
+  third family, the note last. Coming back to Matches shows the route drawn.
 - Feedback motion: chip/save pop (overshoot, ~0.25s), years number ticks up/down, expanding rows reveal contents.
 - Screen transitions: forward = slide in from right; back = reverse; top-level tabs = fade.
 - **All of it disabled when the system "remove animations" setting is on.**
 
 ## Navigation
-Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matching (3/3) → Matches (stack cleared).
+Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matches, whose first state is matching (3/3).
+"Find my matches" opens Matches with `run = true` and clears the stack, so Matches is never on it twice. Cancelling or
+backing out of a first run that fails returns to Skills with the picks intact and About underneath.
 Bottom navigation (only on Matches and Saved): **Matches · Saved · Profile** (Profile opens About you to edit).
 Returning users (a run exists in Room) skip Welcome and land on Matches.
 
@@ -113,18 +119,28 @@ No results: "No match for “x”" + advice + "Clear search". Footer: horizontal
 every other place a skill is shown use the catalog's short label when it has one ("Bash/Shell", "AWS", "SQL Server");
 the profile, Room and the API keep the exact survey wording ("Bash/Shell (all shells)").
 
-### 4. Matching (Step 3 of 3)
-Cancel button + "Step 3 of 3". Title "Mapping your routes" → "Your map is ready". Card with progress bar and three steps
-(Reading your profile / Comparing with developers – "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking
-career families) – done = green check, current = ringed dot,
-waiting = grey outline. Skeleton preview of the route list (pulsing). Footnote "Compared against 120,450 developer profiles"
-(the training set; the number comes from the catalog's `train_rows`). Done → "See my matches".
-Error state: broken-route icon, "PathFinder couldn't connect", "New matches need an internet connection. Your profile is
-saved, so you won't need to fill it in again. Results from earlier runs still open offline." Buttons "Try again",
-"Open earlier results".
+### 4. Matching (the loading state of Matches, step 3 of 3)
+Not a screen of its own: Matches shows it while a run is in progress. The shared step header (route dots with step 3
+current, "Step 3 of 3", "Mapping your routes", "This usually takes a few seconds."); its back button is labelled "Cancel
+matching" and cancels, as system back does. Card with progress bar and three steps (Reading your profile / Comparing
+with developers – "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking career families) – done = green
+check that pops, current = ringed dot, waiting = grey outline; TalkBack reads "Reading your profile, done" / "…, in
+progress" / "…, waiting". Steps advance on real events (request built, model answered, run saved); a step faster than
+400 ms stays on screen that long. Footnote "Compared against 120,450 developer profiles" (the training set; the number
+comes from the catalog's `train_rows`). Below the header the route list shows as a skeleton with the real rows' shape
+(stops in `pf_soft`, grey bars pulsing every 1.2 s). The bottom navigation stays away.
+Cancel: with earlier results, they show again with the snackbar "Update cancelled. These are your earlier matches.";
+on a first run, back to Skills. Once the run is saving it can no longer be cancelled: the header says "Almost done.
+Saving your matches." and the results follow. Done: the header says "Your map is ready" (announced) and hands over to
+the results (see Motion).
+Error state: broken-route icon, "PathFinder couldn’t connect", "New matches need an internet connection. Your profile is
+saved, so you won’t need to fill it in again. Results from earlier runs still open offline." Buttons "Try again" and,
+only when an earlier run exists, "Open earlier results". Back (button or system) goes to the earlier results, or to
+Skills on a first run.
 
 ### 5. Matches
-"Your matches" + "Based on N skills, <education> and Y years of coding."
+"Your matches" + "Based on N skills, <education> and Y years of coding." While offline, a caption under it says when
+the stored results were made: "Results from 13 Oct 2026".
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
 a **lead line** under them (PF.Small, `pf_on_primary_soft`): "12 points ahead of Data & AI" when the gap to the next
 family is 10 points or more, "Close call: Data & AI is 3 points behind" under 10, "Close call: tied with Data & AI" at 0,

@@ -56,6 +56,11 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     }
 
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
+    /**
+     * True from the start of a run until Matches begins drawing its results, so the route draws itself once per run
+     * and coming back to Matches later shows it straight away.
+     */
+    var revealDue = false
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
@@ -123,6 +128,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     fun runMatching() {
         val previous = matchJob
         val profile = draft.value
+        revealDue = true
         matchJob = viewModelScope.launch {
             runner.replace(previous)
             runner.run(profile).collect { matchState.value = it }
