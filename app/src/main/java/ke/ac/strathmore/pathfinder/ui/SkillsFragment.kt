@@ -71,6 +71,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private var shownNames: List<String> = emptyList()
     /** Whether the footer is shown or on its way in; it hides while the keyboard is open. */
     private var footerShown = true
+    /** Whether "Your picks will appear here" is shown or on its way in. The layout starts with it shown. */
+    private var trayPlaceholderShown = true
     private var findFade: ValueAnimator? = null
 
     /** Copy for the "Show all" / "Show fewer" toggle and its status line, per tab and for search results. */
@@ -97,6 +99,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
         footerShown = true
+        trayPlaceholderShown = true
         // The bottom pads for the keyboard too, so the chips end above it. While typing, the keyboard owns the bottom
         // of the screen: the footer fades away so results stay visible. While the keyboard is still sliding,
         // followKeyboard carries the footer on top of it instead, and this runs again once it stops.
@@ -284,7 +287,9 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
                     .setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD)
             )
         }
-        count.crossFadeText(text, animate = false)
+        // A line that appears gets its text first. A line that goes keeps its old text as it fades, rather than
+        // flashing "0 picked".
+        if (show) count.crossFadeText(text, animate = false)
         count.isVisible = show
     }
 
@@ -310,12 +315,17 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         val shown = b.picks.children.mapNotNull { it.tag as? String }.toList()
         val changes = trayChanges(shown, picked)
         changes.removed.forEach { name -> b.picks.findViewWithTag<View>(name)?.let { leaveTray(it) } }
-        changes.added.forEach { joinTray(it) }
-        showTrayPlaceholder(picked.isEmpty())
+        // The placeholder fades out before the first pick slides in, and comes back only once the last pick has
+        // gone (see leaveTray), so the two are never on screen together.
+        val entranceDelay = if (picked.isNotEmpty() && setTrayPlaceholder(false)) Motion.QUICK_EXIT else 0L
+        changes.added.forEach { joinTray(it, entranceDelay) }
+        if (picked.isEmpty() && b.picks.childCount == 0) setTrayPlaceholder(true)
     }
 
-    /** A new pick slides in from the right at the end of the tray, and the tray scrolls to show it. */
-    private fun joinTray(name: String) {
+    /**
+     * A new pick slides in from the right at the end of the tray after [delay], and the tray scrolls to show it.
+     */
+    private fun joinTray(name: String, delay: Long) {
         val label = catalog.label(name)
         val chip = layoutInflater.inflate(R.layout.chip_pick, b.picks, false) as Chip
         chip.text = label
@@ -333,7 +343,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         if (motion) {
             chip.alpha = 0f
             chip.translationX = TRAY_ENTER_DISTANCE.dpF
-            chip.animate().alpha(1f).translationX(0f).setStartDelay(0).setDuration(Motion.ENTER)
+            chip.animate().alpha(1f).translationX(0f).setStartDelay(delay).setDuration(Motion.ENTER)
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         }
         b.picks.doOnNextLayout {
@@ -368,30 +378,37 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
                     picks, ChangeBounds().setDuration(Motion.CLOSE_GAP).setInterpolator(Motion.STANDARD)
                 )
                 picks.removeView(chip)
+                if (picks.childCount == 0 && vm.skills.value.isEmpty()) setTrayPlaceholder(true)
             }
             .start()
     }
 
-    /** "Your picks will appear here" holds the tray's place while nothing is picked. */
-    private fun showTrayPlaceholder(show: Boolean) {
-        val placeholder = b.trayEmpty
-        if (!requireContext().motionEnabled() || !placeholder.isLaidOut) {
+    /**
+     * Shows or hides "Your picks will appear here", which holds the tray's place while nothing is picked. Returns
+     * true when it starts fading out, so the first pick can wait for it.
+     */
+    private fun setTrayPlaceholder(show: Boolean): Boolean {
+        val placeholder = _b?.trayEmpty ?: return false
+        if (show == trayPlaceholderShown) return false
+        trayPlaceholderShown = show
+        if (!placeholder.context.motionEnabled() || !placeholder.isLaidOut) {
             placeholder.animate().cancel()
             placeholder.alpha = 1f
             placeholder.visibility = if (show) View.VISIBLE else View.INVISIBLE
-            return
+            return false
         }
         if (show) {
             if (placeholder.visibility != View.VISIBLE) placeholder.alpha = 0f
             placeholder.visibility = View.VISIBLE
             placeholder.animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT)
                 .setInterpolator(Motion.STANDARD).start()
-        } else if (placeholder.visibility == View.VISIBLE) {
-            placeholder.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
-                .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-                .withEndAction { _b?.trayEmpty?.visibility = View.INVISIBLE }
-                .start()
+            return false
         }
+        placeholder.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
+            .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction { if (!trayPlaceholderShown) _b?.trayEmpty?.visibility = View.INVISIBLE }
+            .start()
+        return true
     }
 
     /**
