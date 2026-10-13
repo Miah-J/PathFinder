@@ -199,7 +199,7 @@ environment (`No module named 'uvicorn'`) until the build finishes. A new model 
 under step 3: a new version string changes the catalog's version and row count).
 
 **Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**` (except
-`ml/README.md`, `ml/tests/**` and `ml/experiments/**`, which the server does not use), or by hand from the Actions tab
+`ml/README.md`, `ml/tests/**`, `ml/experiments/**` and `ml/figures/**`, which the server does not use), or by hand from the Actions tab
 ("Run workflow"). Editing the workflow file itself does not deploy. It runs the tests, packs `ml/` the same way and
 deploys. It only works once the workflow file is on `main` – GitHub runs push and manual triggers from the default
 branch. **Don't push `ml/` changes to `main` during a study session**: every deploy restarts the site, and new matches
