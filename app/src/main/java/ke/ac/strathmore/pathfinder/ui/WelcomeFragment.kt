@@ -12,8 +12,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentWelcomeBinding
 import kotlinx.coroutines.Job
@@ -34,6 +36,7 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
     }
 
     /** The intro plays once per launch, not again when the user comes back from About. */
+    private val vm: AppViewModel by activityViewModels()
     private var played = false
     private var focusListener: ViewTreeObserver.OnWindowFocusChangeListener? = null
     private var focusTimeout: Job? = null
@@ -135,6 +138,8 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
         val b = FragmentWelcomeBinding.bind(view)
         view.padForSystemBars(top = true, bottom = true)
         b.btnStart.setOnClickListener { findNavController().navigate(R.id.toAbout) }
+        // Wakes the model API while the student fills in the profile, so their first match answers sooner.
+        vm.warmUp()
         if (requireContext().fontScale >= VERY_LARGE_TEXT) stackSteps(b)
 
         // The one orchestrated moment on this screen, played once: the routes draw out from "You" one by one, each

@@ -94,6 +94,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentAboutBinding.bind(view)
         view.padForSystemBars(top = true, bottom = true)
+        vm.warmUp() // a match follows these answers; see AppViewModel.warmUp
         setupStepHeader(b.header, 0, getString(R.string.about_title))
         b.header.root.scrollAwayWithLargeText()
         regular = ResourcesCompat.getFont(requireContext(), R.font.dm_sans_regular)

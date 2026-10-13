@@ -54,6 +54,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentProfileBinding.bind(view)
         view.padForSystemBars(top = true, bottom = false)
+        vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
 
         val editing = bundleOf(ARG_EDITING to true)

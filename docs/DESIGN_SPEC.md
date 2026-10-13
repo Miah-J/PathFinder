@@ -293,7 +293,9 @@ on a first run, back to Skills. Once the run is saving it can no longer be cance
 Saving your matches." and the results follow. Done: the header says "Your map is ready" (announced) and hands over to
 the results (see Motion).
 Before a run fails, the app tries once more after 2 s if the model call dropped (a failed lookup, a refused or timed-out
-connection, a 5xx), with the step unchanged; a 4xx fails at once.
+connection, a 5xx), with the step unchanged; a 4xx fails at once. Screens that lead to a match (Welcome, About, Skills,
+Profile) wake the API in the background (`GET /health`, at most every 3 minutes, never offline, nothing about the
+student), so the match reuses an open connection.
 Error state: broken-route icon and copy that blames the connection only when the phone has none. Offline:
 "PathFinder couldn’t connect", "New matches need an internet connection. Your profile is saved, so you won’t need to
 fill it in again. Results from earlier runs still open offline." Online (the server could not be reached): "PathFinder
