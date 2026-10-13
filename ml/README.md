@@ -89,3 +89,65 @@ question), 266 features, HistGradientBoosting + sqrt weights, version `2026-10-1
 each against its own majority baseline: 2025 rows (6,032) accuracy 72.6%, macro F1 0.499, top-3 93.7% vs 68.9%;
 2024 rows (8,752) 78.3%, 0.615, 97.4% vs 72.1%. Full numbers and decisions: `docs/ML_PIPELINE.md` §4–5, raw output
 `train_report.txt` and `check_report.txt`.
+
+## Azure deploy
+The API and the study database run on Nehemiah's Azure for Students subscription (set up 13 Oct 2026), all in resource
+group `pathfinder-rg`, region South Africa North (the closest of the five regions the subscription allows):
+
+| Resource | Name | Size | Cost |
+|---|---|---|---|
+| App Service plan | `pathfinder-plan` | B1 Linux | about $17.74 a month from the $100 credit |
+| Web app | `pathfinder-api-ke` → https://pathfinder-api-ke.azurewebsites.net/ | Python 3.12, Always On, HTTPS only, TLS 1.2+, FTP off, HTTP logging off | in the plan |
+| PostgreSQL flexible server | `pathfinder-db-ke`, database `pathfinder` | Burstable B1ms, 32 GB, PostgreSQL 17, no HA, 7-day local backups, firewall: Azure services only | Azure for Students free offer: 750 h a month of B1ms and 32 GB for 12 months |
+| Managed identity | `pathfinder-deploy` | Website Contributor on the web app only | free |
+| Budget (subscription) | `pathfinder-monthly` | emails the account owner at $20 actual or forecast in a month | free |
+
+Start command (App Service setting, not a file):
+`gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app`. A worker needs about 30 s to
+start on B1 (mostly importing pandas and scikit-learn), and gunicorn kills one that hasn't started within `--timeout`,
+so the default 30 s left no margin. `--timeout 120` covers that plus the 10 s database connect timeout.
+App settings: `SCM_DO_BUILD_DURING_DEPLOYMENT=true` (App Service installs `requirements.txt`),
+`PATHFINDER_MODEL=models/pathfinder_model.joblib`, `DATABASE_URL` and `STUDY_API_KEY`. The last two are secrets: they
+live only in App Service settings. Read one back when you need it (for the app's `local.properties`
+`pathfinder.studyKey`, or to query the database) with
+`az webapp config appsettings list -g pathfinder-rg -n pathfinder-api-ke --query "[?name=='STUDY_API_KEY'].value" -o tsv`.
+Never paste them into the repo, a chat or an issue.
+
+**Redeploy by hand** (Azure CLI, signed in with `az login`), from the repository root. `git archive` packs committed
+files only, so survey CSVs, `.venv`, `study.db` and caches can never be uploaded – commit first:
+```bash
+git archive --format=zip -o api.zip HEAD:ml
+az webapp deploy -g pathfinder-rg -n pathfinder-api-ke --src-path api.zip --type zip --async true --track-status true
+curl https://pathfinder-api-ke.azurewebsites.net/health
+```
+App Service builds the environment on each deploy (about 3 minutes), then restarts the site (about 2 more). Keep
+`--async true`: without it the command holds one request open for the whole build, and Azure's front end ends it with
+a 504 after about 230 s even though the deploy carries on and succeeds. A new model is a new
+`models/pathfinder_model.joblib` and a redeploy – no new APK.
+
+**Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**`, or by hand from the
+Actions tab ("Run workflow"). It runs the tests, packs `ml/` the same way and deploys. It only works once the workflow file
+is on `main` – GitHub runs push and manual triggers from the default branch. It signs in with OpenID Connect as the
+managed identity `pathfinder-deploy`, whose federated credential trusts only `repo:Miah-J/PathFinder:ref:refs/heads/main`.
+Repo secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (IDs, no password) are set with `gh secret set`.
+Why not the usual alternatives: a publish profile needs SCM basic authentication, which new App Services have off (and
+it stays off); an Entra app registration is blocked because the Strathmore tenant does not let users register apps.
+
+**Read the study data.** The database only accepts connections from Azure. Open it to your own IP for the session and
+close it again:
+```bash
+az postgres flexible-server firewall-rule create -g pathfinder-rg -s pathfinder-db-ke -n me-temporary --start-ip-address <your IP> --end-ip-address <your IP>
+psql "<DATABASE_URL without +psycopg>"          # the queries in "Study sync" above
+az postgres flexible-server firewall-rule delete -g pathfinder-rg -s pathfinder-db-ke -n me-temporary --yes
+```
+Without the rule a connection from your machine is not refused, it just hangs until it times out: the firewall drops
+it silently. The server gives up on such a connection after 10 s (`study_db.CONNECT_TIMEOUT`), which keeps a worker's
+start well inside the 120 s boot limit, so a blocked database never stops `/recommend` from starting.
+The admin password is inside `DATABASE_URL`; reset it with `az postgres flexible-server update -g pathfinder-rg
+-n pathfinder-db-ke --admin-password ...` and then update the `DATABASE_URL` setting to match.
+
+**Logs:** `az webapp log tail -g pathfinder-rg -n pathfinder-api-ke` shows the server's output. Request logging is off on
+purpose (D4 privacy): the API never stores what a student sends.
+
+**After the study:** export the study tables, then `az group delete -n pathfinder-rg` removes everything at once
+(irreversible) and `az consumption budget delete --budget-name pathfinder-monthly` removes the alert.
