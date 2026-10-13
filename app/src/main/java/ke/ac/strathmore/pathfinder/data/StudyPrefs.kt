@@ -4,7 +4,7 @@ import android.content.Context
 import java.util.Locale
 
 /**
- * The Phase 2 study code (P01–P999) this phone's student entered, or null when they are not taking part. Runs and
+ * The Phase 2 study code (P00–P99) this phone's student entered, or null when they are not taking part. Runs and
  * answers created while a code is set are stamped with it and synced; nothing else is.
  */
 class StudyPrefs(context: Context) {
@@ -20,7 +20,7 @@ class StudyPrefs(context: Context) {
 
     companion object {
         /** Same rule as the server. Kotlin's \d is ASCII 0–9 only. */
-        val CODE_PATTERN = Regex("^P\\d{2,3}$")
+        val CODE_PATTERN = Regex("^P\\d{2}$")
 
         private const val FILE = "study"
         private const val KEY_CODE = "participant_code"

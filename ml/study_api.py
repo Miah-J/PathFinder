@@ -1,6 +1,6 @@
 """POST /study/sync: Phase 2 study participants' runs and feedback, stored in the study database (study_db.py).
 
-Only people who entered a study code (P01-P999) in the app are synced; everyone else's data stays on their phone.
+Only people who entered a study code (P00-P99) in the app are synced; everyone else's data stays on their phone.
 Contract: docs/ML_PIPELINE.md section 7 ("Study sync"). Mounted on the app in serve.py.
 
   header X-PathFinder-Key must equal $STUDY_API_KEY (compared in constant time). Missing or wrong: 401. If
@@ -57,7 +57,7 @@ def _uuid_form(text):
 Text = Annotated[str, StringConstraints(max_length=study_db.MAX_TEXT), AfterValidator(_storable)]
 Uuid = Annotated[str, AfterValidator(_uuid_form)]
 # [0-9] and not \d: the pattern engine's \d also matches other scripts' digits.
-ParticipantCode = Annotated[str, Field(pattern=r"^P[0-9]{2,3}$")]
+ParticipantCode = Annotated[str, Field(pattern=r"^P[0-9]{2}$")]
 EpochMillis = Annotated[int, Field(strict=True, ge=0, le=study_db.MAX_MS)]
 
 

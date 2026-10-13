@@ -280,11 +280,11 @@ def test_runs_and_feedback_are_stored_under_the_right_participant(study):
     a_run, b_run = make_run(), make_run(skills=["Kotlin"])
     a_feedback, b_feedback = make_feedback(a_run["uuid"]), make_feedback(b_run["uuid"], fits=True)
     assert study.sync(body([a_run], [a_feedback], code="P07")).status_code == 200
-    assert study.sync(body([b_run], [b_feedback], code="P123")).status_code == 200
+    assert study.sync(body([b_run], [b_feedback], code="P12")).status_code == 200
     assert [r["uuid"] for r in study.runs(participant_code="P07")] == [a_run["uuid"]]
-    assert [r["uuid"] for r in study.runs(participant_code="P123")] == [b_run["uuid"]]
+    assert [r["uuid"] for r in study.runs(participant_code="P12")] == [b_run["uuid"]]
     assert [r["uuid"] for r in study.feedback(participant_code="P07")] == [a_feedback["uuid"]]
-    assert [r["uuid"] for r in study.feedback(participant_code="P123")] == [b_feedback["uuid"]]
+    assert [r["uuid"] for r in study.feedback(participant_code="P12")] == [b_feedback["uuid"]]
     assert study.runs(participant_code="P99") == []
 
 
@@ -396,6 +396,7 @@ def bad_bodies():
     long = "x" * 201
     cases = {
         "code too short": body(code="P1"),
+        "code of three digits": body(code="P100"),
         "code too long": body(code="P1234"),
         "code lower case": body(code="p07"),
         "code without P": body(code="07"),
@@ -485,8 +486,8 @@ def test_requests_at_the_limits_are_accepted(study):
     biggest = make_run(skills=["s" * 200] * 300, years=60, model_version="v" * 200, education="e" * 200,
                        results=[{"career": family, "score": score} for family, score in zip(FAMILIES, (0, 100, 50, 1, 99, 0.5))])
     feedback = make_feedback(None, reason="r" * 200)
-    assert study.sync(body(runs=[biggest], feedback=[feedback], code="P999")).status_code == 200
-    assert study.sync(body(code="P01")).status_code == 200
+    assert study.sync(body(runs=[biggest], feedback=[feedback], code="P99")).status_code == 200
+    assert study.sync(body(code="P00")).status_code == 200
     zero = make_run(years=0, skills=[], results=[], created_at=0)
     assert study.sync(body(runs=[zero])).status_code == 200
     many = study.sync(body(runs=[make_run() for _ in range(500)], feedback=[make_feedback() for _ in range(500)]))
