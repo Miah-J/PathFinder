@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
@@ -148,12 +149,23 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
 
     private fun bindGaps(family: CareerFamily) {
         b.gaps.removeAllViews()
+        val inDemand = family.inDemand.orEmpty()
+        var anyInDemand = false
         family.commonSkills.filterNot { it in vm.skills.value }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
             row.name.text = vm.repo.skillCatalog.label(skill)
             row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
+            val demanded = skill in inDemand
+            row.demand.isVisible = demanded
+            anyInDemand = anyInDemand || demanded
+            // One TalkBack stop per row, so the demand label is read with the skill it belongs to.
+            ViewCompat.setScreenReaderFocusable(row.root, true)
+            row.root.contentDescription = listOfNotNull(row.name.text, row.desc.text, row.demand.text.takeIf { demanded })
+                .joinToString(". ")
             b.gaps.addView(row.root)
         }
+        // O*NET's licence asks for attribution wherever its data is shown.
+        b.onetNote.isVisible = anyInDemand
     }
 
     /** "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. */
