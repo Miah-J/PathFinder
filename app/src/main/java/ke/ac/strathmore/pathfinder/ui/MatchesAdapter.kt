@@ -157,15 +157,20 @@ class MatchesAdapter(
             b.lead.text = lead
             b.lead.isVisible = lead != null
             b.reason.text = whyText(context, rec, top = true)
-            b.card.contentDescription =
-                "Closest match: $name, ${rec.score} percent. ${listOfNotNull(lead, b.reason.text).joinToString(". ")}"
+            b.card.contentDescription = context.getString(
+                R.string.match_top_desc, name, rec.score, listOfNotNull(lead, b.reason.text).joinToString(". ")
+            )
             b.btnExplain.setOnClickListener { onExplain(rec.score) }
-            ViewCompat.replaceAccessibilityAction(b.card, AccessibilityActionCompat.ACTION_CLICK, "Explore this route", null)
+            ViewCompat.replaceAccessibilityAction(
+                b.card, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.explore_route), null
+            )
             b.card.setOnClickListener { onOpen(rec.label) }
         }
     }
 
     private inner class OtherVH(val b: ItemMatchOtherBinding) : RecyclerView.ViewHolder(b.root) {
+        private var score = 0
+
         init { b.card.softPress() }
 
         fun bind(item: Item.Other) {
@@ -175,6 +180,7 @@ class MatchesAdapter(
 
             b.name.text = catalog.displayName(rec.label)
             b.reason.text = whyText(b.root.context, rec, top = false)
+            score = rec.score
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
@@ -215,7 +221,7 @@ class MatchesAdapter(
             }
             val context = b.root.context
             val name = b.name.text
-            b.rowHeader.contentDescription = "$name, ${b.score.text.toString().removeSuffix("%")} percent. ${b.reason.text}"
+            b.rowHeader.contentDescription = context.getString(R.string.match_row_desc, name, score, b.reason.text)
             ViewCompat.setStateDescription(
                 b.rowHeader, context.getString(if (open) R.string.row_expanded else R.string.row_collapsed)
             )

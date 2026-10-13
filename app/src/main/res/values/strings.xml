@@ -201,4 +201,6 @@
     <string name="row_collapsed">Collapsed</string>
     <string name="row_collapse">Collapse</string>
     <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
 </resources>
