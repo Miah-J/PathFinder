@@ -42,35 +42,45 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="12dp">
 
-                <LinearLayout
+                <!-- Name beside the score; NameRow stacks them when the name's longest word can't fit beside it -->
+                <ke.ac.strathmore.pathfinder.ui.NameRow
+                    android:id="@+id/name_row"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/name"
+                            style="@style/PF.Label"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_semibold" />
+
+                        <TextView
+                            android:id="@+id/reason"
+                            style="@style/PF.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:lineSpacingMultiplier="1.25" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/name"
-                        style="@style/PF.Label"
-                        android:layout_width="match_parent"
+                        android:id="@+id/score"
+                        style="@style/PF.Number"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/dm_sans_semibold" />
-
-                    <TextView
-                        android:id="@+id/reason"
-                        style="@style/PF.Caption"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.25" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/score"
-                    style="@style/PF.Number"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:gravity="end" />
+                        android:layout_marginStart="12dp"
+                        android:gravity="end" />
+                </ke.ac.strathmore.pathfinder.ui.NameRow>
 
                 <ImageView
                     android:id="@+id/chevron"

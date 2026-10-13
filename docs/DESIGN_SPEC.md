@@ -56,6 +56,9 @@ both modes; the Android 12+ splash disc follows the theme.
 - Scale: hero 36 / display 30 / title 20 / number 18–40 / body 16 / small 14 / caption 13. Min 13sp.
 - Tight tracking on big headings (−0.03em), normal on body. Tabular figures for all percentages.
 - Headings balanced (no orphan last word), sentence case everywhere.
+- A family name never splits inside a word (no hyphenation). It may shrink to fit its longest word, never below
+  22sp (13sp in a Matches row). On Matches, if that still won't fit beside the score (large text, a narrow phone),
+  the score moves under the name, as on the Career family hero.
 
 ## Shape, spacing, touch
 - Radii: buttons 16, panels 20, rows 16, segmented 14/11, chips pill, hero card 28.

@@ -1,6 +1,8 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TextFitTest {
@@ -19,6 +21,38 @@ class TextFitTest {
     @Test
     fun theTextNeverShrinksBelowTheReadableMinimum() {
         assertEquals(44f, wholeWordTextSize(current = 52f, longestWord = 800f, available = 400f, min = 44f))
+    }
+
+    @Test
+    fun aNameThatFitsBesideItsScoreStaysThereAtFullSize() {
+        assertEquals(
+            NameFit(stacked = false, size = 52f),
+            fitName(base = 52f, longestWord = 300f, beside = 400f, full = 600f, min = 44f)
+        )
+    }
+
+    @Test
+    fun aNameShrinksALittleToStayBesideItsScore() {
+        // 52 * 450 / 500 = 46.8 px, above the 44 px floor.
+        val fit = fitName(base = 52f, longestWord = 500f, beside = 450f, full = 600f, min = 44f)
+        assertFalse(fit.stacked)
+        assertEquals(46.8f, fit.size, 0.001f)
+    }
+
+    @Test
+    fun aNameThatWouldShrinkPastTheFloorStacksAtItsFullSize() {
+        assertEquals(
+            NameFit(stacked = true, size = 52f),
+            fitName(base = 52f, longestWord = 500f, beside = 300f, full = 600f, min = 44f)
+        )
+    }
+
+    @Test
+    fun aStackedNameStillShrinksToFitTheFullWidth() {
+        // A 360dp phone at 200% text: even the card's full width needs the name 7% smaller.
+        val fit = fitName(base = 52f, longestWord = 500f, beside = 300f, full = 465f, min = 44f)
+        assertTrue(fit.stacked)
+        assertEquals(48.36f, fit.size, 0.001f)
     }
 
     @Test
