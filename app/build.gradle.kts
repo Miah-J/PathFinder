@@ -11,7 +11,7 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 // Retrofit needs the base URL to end with "/".
-val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "http://10.0.2.2:8000/").trim().trimEnd('/') + "/"
+val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "https://pathfinder-api-ke.azurewebsites.net/").trim().trimEnd('/') + "/"
 // The key the study server expects in X-PathFinder-Key. Only participant builds set it; it is never committed.
 val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").trim()
     .replace("\\", "\\\\").replace("\"", "\\\"")
@@ -28,9 +28,9 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Where the model API runs. Set `pathfinder.apiBaseUrl=...` in local.properties (not committed) to point at
-        // another server, e.g. a laptop's Wi-Fi IP for a real phone. Without it the app calls 10.0.2.2, which is
-        // your computer when running in the Android emulator.
+        // Where the model API runs. Without `pathfinder.apiBaseUrl` in local.properties (not committed) the app calls
+        // the API on Azure. For local development set it to http://10.0.2.2:8000/ (your computer, seen from the
+        // Android emulator) or to a laptop's Wi-Fi IP for a real phone, and run `uvicorn serve:app` from ml/.
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
         // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it the
         // Saved screen has no study section and nothing is ever synced.
