@@ -482,6 +482,14 @@ def test_a_database_failure_rolls_back_the_whole_request(study, monkeypatch):
     assert study.runs() == []                                                # the runs written first were rolled back
 
 
+def test_an_empty_model_version_and_education_mean_unknown(study):
+    """The app sends "" for a run whose model version or education it does not know; that is stored, not refused."""
+    run = make_run(model_version="", education="")
+    assert study.sync(body(runs=[run])).status_code == 200
+    (stored,) = study.runs()
+    assert stored["model_version"] == "" and stored["education"] == ""
+
+
 def test_requests_at_the_limits_are_accepted(study):
     biggest = make_run(skills=["s" * 200] * 300, years=60, model_version="v" * 200, education="e" * 200,
                        results=[{"career": family, "score": score} for family, score in zip(FAMILIES, (0, 100, 50, 1, 99, 0.5))])

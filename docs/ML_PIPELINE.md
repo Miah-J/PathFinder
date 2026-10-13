@@ -521,6 +521,8 @@ POST /study/sync        header  X-PathFinder-Key: <STUDY_API_KEY>
   result) must be one of the six family labels exactly; `score` a number from 0 to 100; `years` a whole number 0–60;
   `created_at` a whole number of epoch milliseconds (0 to 2^63 − 1); `fits` and `deleted` real JSON booleans. `run_uuid`,
   `reason` and `deleted` may be left out (`null`, `null`, `false`). Fields the server does not know are ignored.
+  `model_version` and `education` are required strings; **an empty string means unknown** (the app sends `""` for a run
+  whose API response named no model version, or whose education option is no longer in its catalog) and is stored as is.
 - **Storage.** Tables `study_runs` (`uuid` PK, `participant_code`, `created_at` BIGINT, `model_version`, `education`,
   `years`, `skills` JSON, `results` JSON, `received_at`) and `study_feedback` (`uuid` PK, `participant_code`, `run_uuid`
   nullable, `career`, `fits`, `reason` nullable, `created_at` BIGINT, `deleted`, `received_at`), created at startup. There
