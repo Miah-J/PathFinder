@@ -48,8 +48,6 @@ fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String,
     }
 }
 
-fun yearsLabel(n: Int) = if (n == 1) "year" else "years"
-
 /** "A", "A and B", "A, B and C" */
 fun joinNatural(list: List<String>): String = when (list.size) {
     0 -> ""

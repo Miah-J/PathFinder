@@ -15,7 +15,6 @@
     <string name="about_edu_label">Highest education completed</string>
     <string name="about_years_label">Years spent coding</string>
     <string name="about_years_help">Include school, bootcamps and teaching yourself. Starting out? Zero is fine.</string>
-    <string name="about_need_edu">Choose your education level to continue</string>
     <string name="cont">Continue</string>
     <string name="back">Back</string>
     <string name="years_fewer">One year fewer</string>
@@ -223,4 +222,12 @@
     <string name="row_show_details">Show details</string>
     <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
     <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
+
+    <!-- ui-world-class B6 -->
+    <string name="years_ten_plus">10+</string>
+    <string name="years_ten_plus_desc">10 or more years</string>
+    <plurals name="years_unit">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
 </resources>
