@@ -1,14 +1,20 @@
 package ke.ac.strathmore.pathfinder.data
 
 import ke.ac.strathmore.pathfinder.AppViewModel.MatchState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class) // virtual time: testScheduler, advanceTimeBy
 class MatchRunnerTest {
 
     private val profile = Profile("bach", 3, linkedSetOf("Python", "SQL", "Django"))
@@ -87,5 +93,41 @@ class MatchRunnerTest {
         timeline(runner(recommend = { result }, save = { p, r -> savedWith = p to r; savedRun }))
 
         assertEquals(profile to result, savedWith)
+    }
+
+    @Test
+    fun cancelDuringRecommendStopsWithoutFailedOrSave() = runTest {
+        var saved = false
+        val runner = runner(recommend = { delay(1_000); result }, save = { _, _ -> saved = true; savedRun })
+        val seen = mutableListOf<MatchState>()
+        val job = launch { runner.run(profile).collect { seen += it } }
+
+        advanceTimeBy(600) // Running(1) began at 400; the API call is still waiting
+        assertTrue(runner.cancel(job))
+        advanceUntilIdle()
+
+        // A cancel is not a failure: no error state, nothing stored.
+        assertEquals(listOf(MatchState.Running(0), MatchState.Running(1)), seen)
+        assertFalse(saved)
+        assertTrue(job.isCancelled)
+    }
+
+    @Test
+    fun cancelAfterSaveIsRefusedAndRunEndsWithDone() = runTest {
+        var saves = 0
+        val runner = runner(recommend = { result }, save = { _, _ -> saves++; savedRun })
+        val seen = mutableListOf<MatchState>()
+        val job = launch { runner.run(profile).collect { seen += it } }
+
+        advanceTimeBy(900) // Running(2) and the save happened at 800; its 400 ms hold is still on screen
+        assertEquals(MatchState.Running(2), seen.last())
+        assertEquals(1, saves)
+        assertFalse(runner.cancel(job))
+        advanceUntilIdle()
+
+        // The stored run is the one shown: the flow still finishes, and the next run starts uncommitted.
+        assertEquals(MatchState.Done, seen.last())
+        assertFalse(job.isCancelled)
+        assertFalse(runner.committed)
     }
 }

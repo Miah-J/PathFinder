@@ -137,9 +137,14 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         return run
     }
 
-    fun cancelMatching() {
-        matchJob?.cancel()
+    /**
+     * Stops the run in progress and returns true. A run that has started saving is kept instead: this returns false
+     * and the run still ends with Done, so the screen can wait for it rather than claim it was cancelled.
+     */
+    fun cancelMatching(): Boolean {
+        if (!runner.cancel(matchJob)) return false
         matchState.value = MatchState.Idle
+        return true
     }
 
     fun resetMatchState() {

@@ -43,7 +43,8 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
             R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
         )
 
-        b.btnCancel.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }
+        // A run that is already saving can't be cancelled; it reaches Done a moment later and shows "See my matches".
+        b.btnCancel.setOnClickListener { if (vm.cancelMatching()) findNavController().navigateUp() }
         b.btnErrorBack.setOnClickListener { vm.cancelMatching(); findNavController().navigateUp() }
         b.btnSee.setOnClickListener { findNavController().navigate(R.id.toMatches) }
         b.btnRetry.setOnClickListener { vm.runMatching() }
