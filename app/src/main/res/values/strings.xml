@@ -227,4 +227,6 @@
     <string name="matching_step_current">%1$s, in progress</string>
     <string name="matching_step_waiting">%1$s, waiting</string>
     <string name="matches_update_cancelled">Update cancelled. These are your earlier matches.</string>
+    <!-- The step header's back button while matching: it cancels the run -->
+    <string name="matching_cancel">Cancel matching</string>
 </resources>
