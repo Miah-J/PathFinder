@@ -96,10 +96,29 @@ Run it once; if `local.properties` already has a `pathfinder.studyKey` line, rem
 sync against a local server instead, run the API with `STUDY_API_KEY=local-test-key` (see `ml/README.md`) and set
 `pathfinder.apiBaseUrl` and `pathfinder.studyKey=local-test-key`; remove both lines again when you are done.
 
+**How far the key protects.** It is compiled into the participant APK, so anyone who has the file can read it and write
+rows under any code from `P00` to `P99`; it only keeps out people who never had the APK.
+- Don't share the participant APK beyond the sessions.
+- Rotate the key after the pilot and again after the study: change `STUDY_API_KEY` in the Azure web app settings (the
+  site restarts, so not during a session), then rebuild the APK with the new value. An APK with the old key gets HTTP 401
+  and stops syncing.
+- When cleaning the data, compare each row's `received_at` with the session times and set aside rows from outside them.
+
 ### Running a study session
 
 Before the session, build the participant APK with the key in `local.properties` (above) and keep one code per
 participant: `P01` to `P30`. `P00` is the test code.
+
+**Check the APK you will hand out.** Install that exact APK on a team phone, join with `P00`, build a profile, open a
+family and answer "Does this match feel right?". Then check that the rows arrived: open the database to your own IP (see
+step 5) and run the "who has synced" query from `ml/README.md`, "Study sync". A wrong or missing key gives HTTP 401,
+which the phone retries quietly for hours, so without this check it would go unnoticed during the session. Then delete
+the test rows, one statement per table (a delete is permanent, so read the code in each `WHERE` first):
+
+```sql
+DELETE FROM study_feedback WHERE participant_code = 'P00';
+DELETE FROM study_runs WHERE participant_code = 'P00';
+```
 
 1. The participant joins first: **Saved, Enter study code**, type the code, **Join study**. Runs and answers created
    before joining are never shared, so a returning user must join before they update their profile.
@@ -107,10 +126,18 @@ participant: `P01` to `P30`. `P00` is the test code.
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.
 3. With no connection the answers wait on the phone and sync as soon as it is back online. If connected attempts keep
    failing (a server outage, or a Wi-Fi sign-in page), WorkManager waits longer before each retry, up to 5 hours.
-   Reopening the app does not shorten that wait, so keep the phone online and check the rows later.
-4. Afterwards the team checks the rows in the Azure PostgreSQL database. It only accepts connections from Azure, so open
+   Reopening the app does not shorten that wait (step 4 does), so keep the phone online.
+4. Before the participant leaves, check that their rows arrived: with the phone online, give it a minute, then look for
+   their code in the "who has synced" query, and for their answers in the feedback query (`ml/README.md`, "Study sync").
+   The app shows no "synced" status, so the database is the only check. If rows are missing, on the phone tap **Stop
+   sharing**, then **Enter study code** and join again with the same code. Stopping cancels the waiting retry, and joining
+   queues a new sync with no wait. The runs and answers made under that code stay on the phone until they are accepted,
+   so they go out then. Only rows made while joined are ever sent (step 1).
+5. Afterwards the team checks the rows in the Azure PostgreSQL database. It only accepts connections from Azure, so open
    it to your own IP for the check and close it again (steps and queries: `ml/README.md`, "Azure deploy", "Read the
-   study data", and "Study sync"). Delete any `P00` test rows once you have looked at them.
+   study data", and "Study sync"). Delete any `P00` rows left over with the statements above once you have looked at
+   them. To analyse the answers, see "Analysing the feedback" in `ml/README.md`: a student who stopped sharing right
+   after changing an answer can leave the earlier one on the server.
 
 ## Where things live
 
