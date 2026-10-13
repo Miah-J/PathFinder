@@ -115,6 +115,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.name.text = family.name
         b.score.text = score?.let { "$it%" } ?: ""
         b.score.contentDescription = score?.let { "$it percent match" }
+        b.scoreCaption.isVisible = score != null
         b.description.text = family.description
 
         bindRoles(family)

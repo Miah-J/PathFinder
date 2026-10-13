@@ -119,15 +119,29 @@ saved, so you won't need to fill it in again. Results from earlier runs still op
 ### 5. Matches
 "Your matches" + "Based on N skills, <education> and Y years of coding."
 Route list: "You are here" origin node → **closest match card** (primary bg, "Closest match", family name, big %,
-"Python, SQL and PostgreSQL carry most of this match.", white "Explore this route" button) → other five families as stops
-(stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
+a **lead line** under them (PF.Small, `pf_on_primary_soft`): "12 points ahead of Data & AI" when the gap to the next
+family is 10 points or more, "Close call: Data & AI is 3 points behind" under 10, "Close call: tied with Data & AI" at 0,
+nothing when there is one result; "Python, SQL and PostgreSQL carry most of this match.", a text button "What does this
+score mean?" with an info icon (`pf_on_primary` on the fill, 48dp), white "Explore this route" button) → other five
+families as stops (stop size by strength), each a row with name, short reason and %, **expanding in place** to show roles, "You already have"
 (green), "Worth adding" (primary) and "Open details". One open at a time; state announced (expanded/collapsed).
 Note box: "These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a
 conversation with the Careers Office, not to close one." Empty state: "No matches yet" + "Build my profile".
+A row under 10% shows "Little overlap with your skills yet" in place of its reason.
+**How to read your scores** (bottom sheet from the text button, opens fully, scrolls at large type, Close button;
+the handle is decorative and hidden from TalkBack; no slide when animations are removed). Headings (title, "How
+PathFinder works") are marked as headings. Lines in order: what a score is and is not; "When PathFinder's top score is
+between 0% and 40%, the top family matched the developer's actual job family about 6 times in 10." (only when
+`calibration.json` has a band for the top score; never says "10 times in 10" unless every test row was right);
+the early-career caveat (only for 2 years of coding or fewer); the Careers Office line; then "Compared with
+120,450 developers in the Stack Overflow developer surveys" (the model's training rows), "Age, gender and country are not
+used" and "Scores can change when you add skills". `calibration.json` comes from `ml/check_model.py --export-calibration`
+(five bands, 2025 test rows, plus the 0-2 years figure); if it is missing the calibration line is left out.
 
 ### 6. Career family
-Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, one-line
-description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
+Primary hero (bottom corners 28): back, Save/Saved toggle (pop), "Your closest match" or "Career family", name, %, a caption
+under the score ("Resemblance to developers in this family", caption size, `pf_on_primary_soft`, right-aligned, balanced
+wrap), one-line description, "Saved. It will be in Saved, even offline." Sections: **Common roles in this family** (roles as stops on a light
 line), **Why it fits you** (green chips with check), **Skills to build next** (dashed rows with + and a short why; a
 row whose skill is in the family's `in_demand` list adds a third line "In demand in US job ads" in caption size, accent
 colour, and TalkBack reads each row as one item including it; under the rows, only when a label shows, a muted caption

@@ -36,9 +36,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val b = FragmentMatchesBinding.bind(view)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
-        val adapter = MatchesAdapter(vm.repo.catalog, vm.repo.skillCatalog) { label ->
-            findNavController().navigate(R.id.toFamily, bundleOf("family" to label))
-        }
+        val adapter = MatchesAdapter(
+            vm.repo.catalog,
+            vm.repo.skillCatalog,
+            onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
+            onExplain = { topScore -> ScoreSheet.show(childFragmentManager, topScore, vm.years.value) }
+        )
         b.list.layoutManager = LinearLayoutManager(requireContext())
         b.list.adapter = adapter
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }

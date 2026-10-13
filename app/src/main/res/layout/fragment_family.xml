@@ -68,7 +68,9 @@
                 <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
             </LinearLayout>
 
-            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
+            <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:breakStrategy="balanced" android:gravity="end" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
+
+            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
             <TextView android:id="@+id/saved_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" android:text="@string/saved_status" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
         </LinearLayout>
 

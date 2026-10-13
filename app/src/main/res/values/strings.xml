@@ -121,4 +121,26 @@
     <!-- Screen-reader text for a category tab: label, position, then the picked count when there is one -->
     <string name="segment_tab">%1$s, tab %2$d of %3$d</string>
     <string name="segment_tab_count">%1$s, tab %2$d of %3$d, %4$s</string>
+
+    <!-- ui-world-class -->
+    <!-- Reading the scores. The family in the lead lines is the name shown on screen, for example Data & AI. -->
+    <string name="lead_clear">%1$d points ahead of %2$s</string>
+    <plurals name="lead_close">
+        <item quantity="one">Close call: %2$s is %1$d point behind</item>
+        <item quantity="other">Close call: %2$s is %1$d points behind</item>
+    </plurals>
+    <string name="lead_tied">Close call: tied with %1$s</string>
+    <string name="score_explain">What does this score mean?</string>
+    <string name="little_overlap">Little overlap with your skills yet</string>
+    <string name="score_caption">Resemblance to developers in this family</string>
+    <string name="score_sheet_title">How to read your scores</string>
+    <string name="score_sheet_meaning">Each score shows how closely your skills resemble developers who work in that family. It is not your chance of getting a job or of doing well.</string>
+    <string name="score_sheet_calibration">When PathFinder\'s top score is between %1$d%% and %2$d%%, the top family matched the developer\'s actual job family about %3$d times in 10.</string>
+    <string name="score_sheet_early_career">PathFinder is least sure for people in their first two years of coding. Treat these as early signals.</string>
+    <string name="score_sheet_conversation">Use your top two or three families to start a conversation with the Careers Office, not to close one.</string>
+    <string name="score_sheet_works_title">How PathFinder works</string>
+    <string name="score_sheet_compared">Compared with %1$s developers in the Stack Overflow developer surveys.</string>
+    <string name="score_sheet_not_used">Age, gender and country are not used.</string>
+    <string name="score_sheet_changes">Scores can change when you add skills, because the comparison changes.</string>
+    <string name="score_sheet_close">Close</string>
 </resources>

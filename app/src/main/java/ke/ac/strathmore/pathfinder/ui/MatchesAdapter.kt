@@ -1,5 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -7,10 +8,13 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerCatalog
+import ke.ac.strathmore.pathfinder.data.Lead
 import ke.ac.strathmore.pathfinder.data.Recommendation
+import ke.ac.strathmore.pathfinder.data.ScoreReading
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchHeaderBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemMatchOtherBinding
@@ -23,13 +27,15 @@ import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
 class MatchesAdapter(
     private val catalog: CareerCatalog,
     private val skillCatalog: SkillCatalog,
-    private val onOpen: (String) -> Unit
+    private val onOpen: (String) -> Unit,
+    /** Opens "How to read your scores" for the closest match's score. */
+    private val onExplain: (topScore: Int) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
         data class Header(val subtitle: String) : Item
         data object Origin : Item
-        data class Top(val rec: Recommendation) : Item
+        data class Top(val rec: Recommendation, val lead: Lead) : Item
         data class Other(val rec: Recommendation, val isLast: Boolean) : Item
         data object Note : Item
     }
@@ -45,7 +51,7 @@ class MatchesAdapter(
             add(Item.Header(subtitle))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
-                add(Item.Top(results.first()))
+                add(Item.Top(results.first(), ScoreReading.lead(results)))
                 others.forEachIndexed { i, r -> add(Item.Other(r, i == others.lastIndex)) }
                 add(Item.Note)
             }
@@ -77,7 +83,7 @@ class MatchesAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = items[position]) {
             is Item.Header -> (holder as HeaderVH).bind(item)
-            is Item.Top -> (holder as TopVH).bind(item.rec)
+            is Item.Top -> (holder as TopVH).bind(item)
             is Item.Other -> (holder as OtherVH).bind(item)
             else -> Unit
         }
@@ -104,12 +110,19 @@ class MatchesAdapter(
     private inner class TopVH(val b: ItemMatchTopBinding) : RecyclerView.ViewHolder(b.root) {
         init { b.card.softPress() }
 
-        fun bind(rec: Recommendation) {
+        fun bind(item: Item.Top) {
+            val rec = item.rec
+            val context = b.root.context
             val name = catalog.displayName(rec.label)
+            val lead = leadText(context, item.lead)
             b.name.text = name
             b.score.text = "${rec.score}%"
-            b.reason.text = whyText(rec, top = true)
-            b.card.contentDescription = "Closest match: $name, ${rec.score} percent. ${b.reason.text}"
+            b.lead.text = lead
+            b.lead.isVisible = lead != null
+            b.reason.text = whyText(context, rec, top = true)
+            b.card.contentDescription =
+                "Closest match: $name, ${rec.score} percent. ${listOfNotNull(lead, b.reason.text).joinToString(". ")}"
+            b.btnExplain.setOnClickListener { onExplain(rec.score) }
             ViewCompat.replaceAccessibilityAction(b.card, AccessibilityActionCompat.ACTION_CLICK, "Explore this route", null)
             b.card.setOnClickListener { onOpen(rec.label) }
         }
@@ -124,7 +137,7 @@ class MatchesAdapter(
             val strong = rec.score >= 15
 
             b.name.text = catalog.displayName(rec.label)
-            b.reason.text = whyText(rec, top = false)
+            b.reason.text = whyText(b.root.context, rec, top = false)
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
@@ -197,12 +210,24 @@ class MatchesAdapter(
         }
     }
 
-    private fun whyText(rec: Recommendation, top: Boolean): String {
+    /** "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or null when there is no runner-up. */
+    private fun leadText(context: Context, lead: Lead): String? = when (lead) {
+        is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, catalog.displayName(lead.runnerUp))
+        is Lead.Close ->
+            if (lead.points == 0) context.getString(R.string.lead_tied, catalog.displayName(lead.runnerUp))
+            else context.resources.getQuantityString(
+                R.plurals.lead_close, lead.points, lead.points, catalog.displayName(lead.runnerUp)
+            )
+        Lead.Alone -> null
+    }
+
+    private fun whyText(context: Context, rec: Recommendation, top: Boolean): String {
         val reasons = rec.reasons.ifEmpty {
             catalog.find(rec.label)?.commonSkills?.filter { it in skills }?.take(3).orEmpty()
         }.map { skillCatalog.label(it) }
         return when {
-            reasons.isEmpty() -> "Little overlap with your skills yet"
+            // Under 10% the skills barely overlap, so a "leads here" reason would overstate it.
+            !ScoreReading.showsReason(rec.score) || reasons.isEmpty() -> context.getString(R.string.little_overlap)
             top -> "${joinNatural(reasons)} ${if (reasons.size == 1) "carries" else "carry"} most of this match."
             else -> "${joinNatural(reasons)} ${if (reasons.size == 1) "leads" else "lead"} here"
         }

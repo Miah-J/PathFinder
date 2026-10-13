@@ -12,6 +12,7 @@ class Repository(context: Context) {
     val dao: PathFinderDao = AppDatabase.get(context).dao()
     val catalog: CareerCatalog = CareerCatalog.load(context)
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
+    val calibration: Calibration = Calibration.load(context)
 
     private val client: RecommendClient by lazy { RecommendClient(BuildConfig.API_BASE_URL, skillCatalog) }
     private val gson = Gson()

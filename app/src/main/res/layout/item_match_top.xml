@@ -73,21 +73,47 @@
                     android:textSize="34sp" />
             </LinearLayout>
 
+            <!-- How far ahead the closest match is, or that it is a close call -->
+            <TextView
+                android:id="@+id/lead"
+                style="@style/PF.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/dm_sans_semibold"
+                android:textColor="@color/pf_on_primary_soft" />
+
             <TextView
                 android:id="@+id/reason"
                 style="@style/PF.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingMultiplier="1.35"
                 android:textColor="@color/pf_on_primary_muted" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_explain"
+                style="@style/Widget.PF.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/score_explain"
+                android:textAlignment="viewStart"
+                android:textColor="@color/pf_on_primary"
+                app:icon="@drawable/ic_info"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/pf_on_primary"
+                app:rippleColor="@color/pf_ripple_on_primary" />
 
             <!-- Visual affordance only: the card itself is the button -->
             <LinearLayout
                 android:id="@+id/explore"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="6dp"
                 android:background="@drawable/bg_explore"
                 android:gravity="center_vertical"
                 android:importantForAccessibility="noHideDescendants"
