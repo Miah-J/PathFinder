@@ -22,8 +22,12 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 
 ## Where we are (13 Oct 2026)
 The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
-has its tasks A1 to C4 built and reviewed on branch `model-integration`, and the API is live on Azure
-(https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo recommender is gone. Remaining:
+has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`, and
+the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
+recommender is gone. Remaining:
+- Redeploy the API at the merged commit. The server code on this branch, including the `P00` to `P99` study-code
+  pattern, only reaches Azure with a deploy (`ml/README.md`, "Azure deploy"), and it has to be done before the first
+  participant build.
 - End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
   changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off).
 - The pull request into `ui-polish`.
