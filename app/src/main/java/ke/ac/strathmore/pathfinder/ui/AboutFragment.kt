@@ -14,6 +14,7 @@ import android.widget.RadioGroup
 import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatValueHolder
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
@@ -299,6 +300,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         fun pop() {
             popping?.cancel()
             popping = SpringAnimation(FloatValueHolder(POP_FROM)).apply {
+                // A bare value holder counts in pixels, so 0.6 to 1 would already look "settled" and end at once.
+                setMinimumVisibleChange(DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE)
                 spring = SpringForce(1f).setStiffness(Motion.POP.stiffness).setDampingRatio(Motion.POP.damping)
                 addUpdateListener { _, value, _ -> scale = value; invalidateSelf() }
                 start()
