@@ -5,7 +5,7 @@ Contract: docs/ML_PIPELINE.md section 7 ("Study sync"). Mounted on the app in se
 
   header X-PathFinder-Key must equal $STUDY_API_KEY (compared in constant time). Missing or wrong: 401. If
   STUDY_API_KEY is not set on the server (or empty), every request is 503: writes are never accepted without a key.
-  The key is checked before the body, so a caller without the key learns nothing about what a valid body looks like.
+  The key is checked before the body is read, so a caller without it learns nothing about what a valid body looks like.
 
 A request is validated whole and written in one transaction: either every run and feedback item is stored or none is.
 Neither the key nor a request body is ever logged (this module logs only that the database was not ready at startup,
@@ -18,7 +18,8 @@ import threading
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.routing import APIRoute
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 from sqlalchemy.engine import Engine
 
@@ -28,6 +29,7 @@ from features import FAMILIES
 MAX_ITEMS = 500         # runs, and separately feedback items, in one request
 MAX_SKILLS = 300        # skills in one run
 MAX_YEARS = 60
+KEY_HEADER = "X-PathFinder-Key"
 
 logger = logging.getLogger(__name__)
 
@@ -95,15 +97,29 @@ class SyncResponse(BaseModel):
     accepted_feedback: list[str]
 
 
-def require_key(x_pathfinder_key: Annotated[str | None, Header()] = None):
-    """401 unless X-PathFinder-Key equals $STUDY_API_KEY; 503 if no key is configured. Read per request, so the
-    key can be set (or changed) in the environment without touching the code."""
+def require_key(provided):
+    """401 unless provided (the X-PathFinder-Key header, or None) equals $STUDY_API_KEY; 503 if no key is configured.
+    The environment is read per request, so the key can be set or changed without touching the code."""
     expected = os.environ.get("STUDY_API_KEY", "")
     if not expected:
         raise HTTPException(status_code=503, detail="study sync not configured")
     # Bytes, because compare_digest on a str refuses non-ASCII text: a header such as "é" must be a 401, not a crash.
-    if x_pathfinder_key is None or not hmac.compare_digest(x_pathfinder_key.encode("utf-8"), expected.encode("utf-8")):
+    if provided is None or not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="invalid key")
+
+
+class KeyedRoute(APIRoute):
+    """A route that checks the key before FastAPI reads the body. (A dependency would run after the body is parsed, so
+    a body that is not even JSON would get 422 from a caller with no key, or while the server has none.)"""
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def guarded(request: Request):
+            require_key(request.headers.get(KEY_HEADER))
+            return await handler(request)
+
+        return guarded
 
 
 _engines = {}                   # database URL -> engine whose tables exist
@@ -149,7 +165,7 @@ def startup():
                        type(exc).__name__)
 
 
-router = APIRouter(prefix="/study", tags=["study"], dependencies=[Depends(require_key)])
+router = APIRouter(prefix="/study", tags=["study"], route_class=KeyedRoute)
 
 
 @router.post("/sync", response_model=SyncResponse)

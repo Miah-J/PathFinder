@@ -105,9 +105,16 @@ def test_sync_requires_key(study):
     assert study.sync(payload).status_code == 200                            # the right key works
 
 
-def test_a_bad_key_gets_401_before_the_body_is_looked_at(study):
+def test_a_bad_key_gets_401_before_the_body_is_looked_at(study, monkeypatch):
     assert study.sync({"participant_code": "nope", "runs": "x"}, key="wrong-key").status_code == 401
     assert study.sync({"participant_code": "nope", "runs": "x"}, key=None).status_code == 401
+    for content in ("{not json", "", "[1,"):                                 # not even JSON: still the key first
+        sent = study.client.post("/study/sync", content=content, headers={"Content-Type": "application/json"})
+        assert sent.status_code == 401, content
+    monkeypatch.delenv("STUDY_API_KEY")
+    sent = study.client.post("/study/sync", content="{not json", headers={"Content-Type": "application/json"})
+    assert sent.status_code == 503                                           # and with no key set, 503 for anything
+    assert not study.db_path.exists()
 
 
 def test_sync_is_503_when_no_key_is_configured(study, monkeypatch):
@@ -224,6 +231,12 @@ def test_feedback_may_have_no_run_and_no_reason(study):
     bare = {key: item[key] for key in ("uuid", "career", "fits", "created_at")}
     bare["uuid"] = new_uuid()
     assert study.sync(body(feedback=[bare])).status_code == 200              # run_uuid and reason may be left out
+
+
+def test_the_route_is_in_the_api_docs(study):
+    paths = study.client.get("/openapi.json").json()["paths"]
+    assert "post" in paths["/study/sync"]
+    assert {"/recommend", "/health"} <= set(paths)                           # mounting it left the other routes alone
 
 
 def test_an_empty_sync_is_accepted(study):

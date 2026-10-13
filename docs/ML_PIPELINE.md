@@ -498,7 +498,7 @@ POST /study/sync        header  X-PathFinder-Key: <STUDY_API_KEY>
                   "created_at": 1760000100000, "deleted": false } ] }
 200 → { "accepted_runs": ["3f2b8c1e-…"], "accepted_feedback": ["9c1d7a52-…"] }
 ```
-- **Key.** A missing or wrong `X-PathFinder-Key` is 401 (checked before the body, in constant time). If the server has no
+- **Key.** A missing or wrong `X-PathFinder-Key` is 401 (checked first, before the body is read, in constant time). If the server has no
   `STUDY_API_KEY` (unset or empty) every request is 503 `{"detail": "study sync not configured"}`: nothing is ever
   accepted without a key. The key and the database URL (`DATABASE_URL`) are App Service settings, never in the repo.
 - **Whole request or nothing.** All rows are validated first and written in one transaction; any problem is a 422 and
