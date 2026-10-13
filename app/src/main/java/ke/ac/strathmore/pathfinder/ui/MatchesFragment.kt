@@ -23,7 +23,6 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
@@ -619,10 +618,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val root = _b?.root ?: return
         root.postDelayed({
             if (_b == null) return@postDelayed
-            Snackbar.make(root, text, Snackbar.LENGTH_LONG)
-                .setAnchorView(requireActivity().findViewById<View>(R.id.nav_bar))
-                .aboveSystemBars() // once, after the anchor: it is not idempotent
-                .show()
+            pfSnackbar(text, anchor = requireActivity().findViewById(R.id.nav_bar)).show()
         }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
 
