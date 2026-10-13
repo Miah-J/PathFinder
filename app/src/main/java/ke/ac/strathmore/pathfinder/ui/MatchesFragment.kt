@@ -3,10 +3,10 @@ package ke.ac.strathmore.pathfinder.ui
 import android.animation.ValueAnimator
 import android.os.Bundle
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import androidx.core.os.bundleOf
 import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -82,8 +82,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val spanBottom = trunks.maxOf { it.second + it.third }.toFloat()
         trunks.forEach { (v, _, _) -> v.pivotY = 0f; v.scaleY = 0f }
         trunkAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 1100
-            interpolator = EaseInOut
+            duration = Motion.TRUNK
+            interpolator = Motion.EMPHASIZED_DECELERATE
             addUpdateListener { a ->
                 val y = spanTop + (a.animatedValue as Float) * (spanBottom - spanTop)
                 trunks.forEach { (v, top, h) ->
@@ -93,20 +93,25 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             start()
         }
 
-        val pop = OvershootInterpolator(2.2f)
         stops.forEachIndexed { i, s ->
+            val delay = 150L + i * 120
             s.alpha = 0f; s.scaleX = 0.4f; s.scaleY = 0.4f
-            s.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                .setStartDelay(150L + i * 120).setDuration(300).setInterpolator(pop).start()
+            s.animate().alpha(1f).setStartDelay(delay).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start()
+            s.postDelayed({
+                s.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP)
+                s.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP)
+            }, delay)
         }
         rows.forEachIndexed { i, r ->
             r.alpha = 0f; r.translationX = 12f.dpF
             r.animate().alpha(1f).translationX(0f)
-                .setStartDelay(200L + i * 120).setDuration(350).setInterpolator(EaseOut).start()
+                .setStartDelay(200L + i * 120)
+                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         }
         note?.let { n ->
             n.alpha = 0f
-            n.animate().alpha(1f).setStartDelay(200L + rows.size * 120).setDuration(300).start()
+            n.animate().alpha(1f).setStartDelay(200L + rows.size * 120)
+                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         }
     }
 

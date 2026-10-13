@@ -1,14 +1,8 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.AnimatorInflater
-import android.content.Context
 import android.content.res.Resources
-import android.os.Build
-import android.provider.Settings
-import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.animation.OvershootInterpolator
-import android.view.animation.PathInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
@@ -20,49 +14,9 @@ import kotlin.math.roundToInt
 val Int.dp: Int get() = (this * Resources.getSystem().displayMetrics.density).roundToInt()
 val Float.dpF: Float get() = this * Resources.getSystem().displayMetrics.density
 
-/** Strong ease-out for things entering the screen: fast start, gentle landing. */
-val EaseOut = PathInterpolator(0.23f, 1f, 0.32f, 1f)
-/** Ease-in-out for things moving or growing on screen (the route trunk). */
-val EaseInOut = PathInterpolator(0.65f, 0f, 0.35f, 1f)
-
-/** False when the user has turned animations off (Settings > Accessibility > Remove animations). */
-fun Context.motionEnabled(): Boolean =
-    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-
-/** Small press-confirmation pop for chips and toggles. Starts from 0.92, never from nothing. */
-fun View.pop() {
-    if (!context.motionEnabled()) return
-    scaleX = 0.92f; scaleY = 0.92f
-    animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(OvershootInterpolator(2.4f)).start()
-}
-
-/** A light tick for selections (chips, stepper, segments). */
-fun View.tick() {
-    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-}
-
-/** A firmer confirmation for commits (save, feedback recorded). */
-fun View.confirm() {
-    val c = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
-    performHapticFeedback(c)
-}
-
 /** Gives a large tappable surface (card, row) the soft press squeeze. */
 fun View.softPress() {
     stateListAnimator = AnimatorInflater.loadStateListAnimator(context, R.animator.press_scale_soft)
-}
-
-/** Fades and lifts views in one after another. Decorative: never blocks interaction. */
-fun rise(views: List<View>, startDelay: Long = 0, stagger: Long = 60, distance: Float = 12f.dpF, duration: Long = 420) {
-    views.forEachIndexed { i, v ->
-        v.alpha = 0f
-        v.translationY = distance
-        v.animate().alpha(1f).translationY(0f)
-            .setStartDelay(startDelay + i * stagger)
-            .setDuration(duration)
-            .setInterpolator(EaseOut)
-            .start()
-    }
 }
 
 /** Fills the shared step header: route-style progress, eyebrow, title, optional body. */

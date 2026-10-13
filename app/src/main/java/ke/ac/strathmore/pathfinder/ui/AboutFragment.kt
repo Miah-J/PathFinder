@@ -35,8 +35,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         buildEducationOptions()
         buildPresets()
 
-        b.btnMinus.setOnClickListener { it.tick(); setYears(vm.years.value - 1, -1) }
-        b.btnPlus.setOnClickListener { it.tick(); setYears(vm.years.value + 1, 1) }
+        b.btnMinus.setOnClickListener { it.feel(Feel.SEGMENT); setYears(vm.years.value - 1, -1) }
+        b.btnPlus.setOnClickListener { it.feel(Feel.SEGMENT); setYears(vm.years.value + 1, 1) }
         b.btnContinue.setOnClickListener { findNavController().navigate(R.id.toSkills) }
 
         renderYears()
@@ -69,7 +69,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
                 val rb = group.getChildAt(i) as MaterialRadioButton
                 rb.typeface = if (rb.id == checkedId) strong else regular
             }
-            group.findViewById<View>(checkedId)?.tick()
+            group.findViewById<View>(checkedId)?.feel(Feel.SEGMENT)
             vm.educationId.value = group.findViewById<View>(checkedId)?.tag as String?
             renderContinue()
         }
@@ -84,7 +84,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             chip.contentDescription = if (n == 10) "10 or more years" else "$n ${yearsLabel(n)}"
             chip.isCheckedIconVisible = false
             chip.setOnClickListener {
-                it.tick()
+                it.feel(Feel.SEGMENT)
                 setYears(n, if (n > vm.years.value) 1 else -1)
             }
             b.yearPresets.addView(chip)
@@ -101,7 +101,8 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             b.yearsValue.animate().cancel()
             b.yearsValue.translationY = direction * 12f.dpF
             b.yearsValue.alpha = 0f
-            b.yearsValue.animate().translationY(0f).alpha(1f).setDuration(240).setInterpolator(EaseOut).start()
+            b.yearsValue.animate().translationY(0f).alpha(1f)
+                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         }
     }
 

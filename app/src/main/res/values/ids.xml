@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tag keys used by ui/Motion.kt -->
+    <item name="pf_springs" type="id" />
+    <item name="pf_count_animator" type="id" />
+</resources>

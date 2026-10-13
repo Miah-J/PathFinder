@@ -70,7 +70,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             seg.segLabel.text = cat.label
             seg.root.setOnClickListener {
                 if (tab == cat.key && query.isEmpty()) return@setOnClickListener
-                it.tick()
+                it.feel(Feel.SEGMENT)
                 tab = cat.key
                 if (query.isNotEmpty()) b.search.setText("") else renderChips()
                 b.chipsScroll.scrollTo(0, 0)
@@ -92,7 +92,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
         b.btnClear.setOnClickListener { b.search.setText("") }
         b.btnShowAll.setOnClickListener {
-            it.tick()
+            it.feel(Feel.SEGMENT)
             toggleList()
         }
         b.btnFind.setOnClickListener {
@@ -176,8 +176,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         chip.setOnCheckedChangeListener { v, isChecked ->
             vm.setSkill(name, isChecked)
             styleChip(v as Chip)
-            v.pop()
-            v.tick()
+            v.feel(if (isChecked) Feel.TOGGLE_ON else Feel.TOGGLE_OFF)
             renderFooter()
         }
         return chip
@@ -221,7 +220,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             chip.contentDescription = "Remove $label"
             chip.closeIconContentDescription = "Remove $label"
             val remove = View.OnClickListener {
-                it.tick()
+                it.feel(Feel.TOGGLE_OFF)
                 vm.setSkill(name, false)
                 renderChips()
                 renderFooter()

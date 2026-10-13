@@ -11,6 +11,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
 import androidx.core.content.ContextCompat
@@ -81,9 +82,16 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         bindFeedback(label)
 
         b.btnSave.setOnClickListener {
+            val wasSaved = vm.isSaved(label)
             vm.toggleSave(label)
-            b.btnSave.pop()
-            b.btnSave.confirm()
+            // The button squeezes in a little and springs back; the haptic says whether it was switched on or off.
+            if (b.btnSave.context.motionEnabled()) {
+                b.btnSave.scaleX = 0.92f
+                b.btnSave.scaleY = 0.92f
+            }
+            b.btnSave.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP)
+            b.btnSave.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.POP)
+            b.btnSave.feel(if (wasSaved) Feel.TOGGLE_OFF else Feel.TOGGLE_ON)
         }
         b.btnShare.setOnClickListener { share(family, score) }
 
@@ -171,11 +179,11 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     /** "Does this match feel right?" -> optional reason -> thanks. Stored in Room for the evaluation. */
     private fun bindFeedback(label: String) {
         b.btnYes.setOnClickListener {
-            it.confirm()
+            it.feel(Feel.CONFIRM)
             vm.recordFeedback(label, fits = true, reason = null) { feedbackId = it }
             showThanks("Your answer helps us measure how well PathFinder works for students here.")
         }
-        b.btnNo.setOnClickListener { it.tick(); showReasons(label) }
+        b.btnNo.setOnClickListener { it.feel(Feel.SEGMENT); showReasons(label) }
         b.btnChange.setOnClickListener {
             animateFeedback()
             feedbackId?.let { vm.deleteFeedback(it) }
@@ -190,7 +198,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     /** Feedback steps swap in place; a short cross-fade keeps the card from jumping. */
     private fun animateFeedback() {
         val content = b.scroll.getChildAt(0) as ViewGroup
-        TransitionManager.beginDelayedTransition(content, AutoTransition().setDuration(200).setInterpolator(EaseOut))
+        TransitionManager.beginDelayedTransition(content, AutoTransition().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
     }
 
     private fun showReasons(label: String) {
@@ -204,7 +212,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             btn.text = text
             (btn.layoutParams as LinearLayout.LayoutParams).topMargin = if (i == 0) 0 else 8.dp
             btn.setOnClickListener {
-                it.confirm()
+                it.feel(Feel.CONFIRM)
                 vm.recordFeedback(label, fits = false, reason = text) { feedbackId = it }
                 showThanks("Noted: “$text”. Answers like this show us where the model misses for Kenyan students.")
             }

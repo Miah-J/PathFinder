@@ -91,11 +91,11 @@ class MatchingFragment : Fragment(R.layout.fragment_matching) {
         if (done && !shownDone) {
             shownDone = true
             pulse?.cancel()
-            b.root.confirm()
+            b.root.feel(Feel.CONFIRM)
             if (requireContext().motionEnabled()) {
                 b.title.alpha = 0f
-                b.title.animate().alpha(1f).setDuration(220).setInterpolator(EaseOut).start()
-                rise(listOf(b.btnSee), distance = 16f.dpF, duration = 360)
+                b.title.animate().alpha(1f).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start()
+                rise(listOf(b.btnSee), distance = 16f.dpF)
             }
         }
     }

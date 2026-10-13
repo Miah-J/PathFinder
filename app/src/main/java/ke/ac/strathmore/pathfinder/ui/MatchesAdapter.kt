@@ -155,7 +155,7 @@ class MatchesAdapter(
             b.rowHeader.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
-                it.tick()
+                it.feel(Feel.SEGMENT)
                 val previous = expanded
                 val opening = previous != rec.label
                 expanded = if (opening) rec.label else null
@@ -173,7 +173,8 @@ class MatchesAdapter(
             val motion = animate && b.root.context.motionEnabled()
             b.details.visibility = if (open) View.VISIBLE else View.GONE
             if (motion) {
-                b.chevron.animate().rotation(if (open) 180f else 0f).setDuration(200).setInterpolator(EaseOut).start()
+                b.chevron.animate().rotation(if (open) 180f else 0f)
+                    .setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start()
             } else {
                 b.chevron.rotation = if (open) 180f else 0f
             }
@@ -183,7 +184,8 @@ class MatchesAdapter(
                     child.alpha = 0f
                     child.translationY = (-6f).dpF
                     child.animate().alpha(1f).translationY(0f)
-                        .setStartDelay(60L + i * 40).setDuration(250).setInterpolator(EaseOut).start()
+                        .setStartDelay(i * Motion.STAGGER)
+                        .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
                 }
             }
             val name = b.name.text

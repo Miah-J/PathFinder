@@ -30,9 +30,10 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
             label.alpha = 0f
             label.translationX = 8f.dpF
             label.animate().alpha(1f).translationX(0f)
-                .setStartDelay(800L + i * 60).setDuration(300).setInterpolator(EaseOut).start()
+                .setStartDelay(800L + i * Motion.STAGGER)
+                .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         }
-        rise(b.steps.children.toList(), startDelay = 1060, stagger = 80, distance = 8f.dpF, duration = 320)
-        rise(listOf(b.btnStart, b.note), startDelay = 1400, stagger = 40, distance = 10f.dpF, duration = 380)
+        rise(b.steps.children.toList(), startDelay = 1060, distance = 8f.dpF)
+        rise(listOf(b.btnStart, b.note), startDelay = 1400, distance = 10f.dpF)
     }
 }
