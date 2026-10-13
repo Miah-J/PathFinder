@@ -3,10 +3,6 @@ package ke.ac.strathmore.pathfinder.ui
 import android.animation.Animator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -48,7 +44,6 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private val vm: AppViewModel by activityViewModels()
     private var _b: FragmentSavedBinding? = null
     private val b get() = _b!!
-    private var callback: ConnectivityManager.NetworkCallback? = null
     /** The connection state on screen; null until this view has shown one. */
     private var shownOnline: Boolean? = null
     private var snackbar: Snackbar? = null
@@ -66,7 +61,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         b.btnUpdate.setOnClickListener { vm.resetMatchState(); findNavController().navigate(R.id.toSkillsFromSaved) }
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
 
-        watchConnection()
+        shownOnline = null
+        watchConnection(::setOnline)
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -158,18 +154,6 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
     }
 
-    private fun watchConnection() {
-        shownOnline = null
-        val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        setOnline(cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true)
-        val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { view?.post { setOnline(true) } }
-            override fun onLost(network: Network) { view?.post { setOnline(false) } }
-        }
-        cm.registerDefaultNetworkCallback(cb)
-        callback = cb
-    }
-
     private fun setOnline(online: Boolean) {
         val binding = _b ?: return
         if (online == shownOnline) return
@@ -247,11 +231,6 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         super.onDestroyView()
         snackbar?.dismiss()
         snackbar = null
-        callback?.let {
-            val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            cm.unregisterNetworkCallback(it)
-        }
-        callback = null
         _b = null
     }
 }

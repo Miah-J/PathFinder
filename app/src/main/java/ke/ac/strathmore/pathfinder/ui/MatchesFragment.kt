@@ -1,10 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.ValueAnimator
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
@@ -76,7 +72,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var listTop = 0
 
     private val online = MutableStateFlow(true)
-    private var network: ConnectivityManager.NetworkCallback? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
@@ -152,7 +147,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.btnRetry.setOnClickListener { vm.runMatching() }
         b.btnOpenEarlier.setOnClickListener { vm.resetMatchState() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
-        watchConnection()
+        watchConnection { online.value = it }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -571,19 +566,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
 
-    /** "Results from" shows while offline, so the header follows the connection. */
-    private fun watchConnection() {
-        val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        online.value = cm.getNetworkCapabilities(cm.activeNetwork)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { online.value = true }
-            override fun onLost(network: Network) { online.value = false }
-        }
-        cm.registerDefaultNetworkCallback(callback)
-        network = callback
-    }
-
     override fun onDestroyView() {
         // Listeners first: cancelling would otherwise run the end action on a view that is going away.
         trunk?.removeAllListeners()
@@ -594,11 +576,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route?.cancel()
         route = null
         adapter = null
-        network?.let {
-            (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-                .unregisterNetworkCallback(it)
-        }
-        network = null
         _b = null
         super.onDestroyView()
     }
