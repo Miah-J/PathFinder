@@ -309,11 +309,13 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         if (have.isEmpty()) b.fitsBody.setText(R.string.fits_none)
     }
 
+    /** Common skills in this family that the run on screen did not have (not the answers being edited). */
     private fun bindGaps(family: CareerFamily) {
         b.gaps.removeAllViews()
         val inDemand = family.inDemand.orEmpty()
         var anyInDemand = false
-        family.commonSkills.filterNot { it in vm.skills.value }.take(3).forEach { skill ->
+        val ranWith = vm.runProfile.value?.skills ?: vm.skills.value
+        family.commonSkills.filterNot { it in ranWith }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
             row.name.text = vm.repo.skillCatalog.label(skill)
             row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
