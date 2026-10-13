@@ -2,10 +2,13 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.AnimatorInflater
 import android.content.res.Resources
+import android.os.Bundle
 import android.view.View
+import androidx.annotation.IdRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.ViewStepHeaderBinding
@@ -50,6 +53,20 @@ fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String,
         if (!findNavController().navigateUp()) requireActivity().onBackPressedDispatcher.onBackPressed()
     }
 }
+
+/**
+ * Runs [action] only while [sourceId] is still the current screen, and says whether it did. A screen stays touchable
+ * during its exit transition, so a second quick tap would otherwise run an action the next screen does not have and
+ * crash the app.
+ */
+fun NavController.navigateFrom(@IdRes sourceId: Int, @IdRes action: Int, args: Bundle? = null): Boolean {
+    if (!shouldNavigate(currentDestination?.id, sourceId)) return false
+    navigate(action, args)
+    return true
+}
+
+/** Whether a tap on screen [sourceId] may navigate: only while that screen is the current one ([currentId]). */
+internal fun shouldNavigate(currentId: Int?, sourceId: Int): Boolean = currentId == sourceId
 
 /** "A", "A and B", "A, B and C" */
 fun joinNatural(list: List<String>): String = when (list.size) {

@@ -54,8 +54,10 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         _b = FragmentSavedBinding.bind(view)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
-        b.btnUpdate.setOnClickListener { vm.resetMatchState(); findNavController().navigate(R.id.toSkillsFromSaved) }
-        b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
+        b.btnUpdate.setOnClickListener {
+            if (findNavController().navigateFrom(R.id.savedFragment, R.id.toSkillsFromSaved)) vm.resetMatchState()
+        }
+        b.btnBuild.setOnClickListener { findNavController().navigateFrom(R.id.savedFragment, R.id.toAboutFromSaved) }
 
         shownOnline = null
         watchConnection(::setOnline)
@@ -84,7 +86,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.root.softPress()
             row.root.contentDescription = "${catalog.displayName(s.label)}, ${s.score} percent when you saved it"
             row.root.setOnClickListener {
-                findNavController().navigate(R.id.toFamilyFromSaved, bundleOf("family" to s.label))
+                findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
             row.btnMore.contentDescription = getString(R.string.saved_more, catalog.displayName(s.label))
             row.btnMore.setOnClickListener { showRowMenu(it, s) }

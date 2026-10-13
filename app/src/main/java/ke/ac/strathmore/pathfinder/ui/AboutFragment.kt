@@ -104,7 +104,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
         buildPresets()
         holdToRepeat(b.btnMinus, -1)
         holdToRepeat(b.btnPlus, 1)
-        b.btnContinue.setOnClickListener { findNavController().navigate(R.id.toSkills) }
+        b.btnContinue.setOnClickListener { findNavController().navigateFrom(R.id.aboutFragment, R.id.toSkills) }
 
         renderYears()
         renderContinue()
@@ -114,7 +114,11 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             b.header.progress.isVisible = false
             b.header.eyebrow.isVisible = false
             b.btnContinue.setText(R.string.done)
-            b.btnContinue.setOnClickListener { findNavController().navigateUp() }
+            b.btnContinue.setOnClickListener {
+                // A second quick tap would go back one screen further.
+                val nav = findNavController()
+                if (shouldNavigate(nav.currentDestination?.id, R.id.aboutFragment)) nav.navigateUp()
+            }
         }
     }
 

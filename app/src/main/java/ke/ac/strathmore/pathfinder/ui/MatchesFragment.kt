@@ -113,7 +113,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val adapter = MatchesAdapter(
             vm.repo.catalog,
             vm.repo.skillCatalog,
-            onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
+            onOpen = { label ->
+                findNavController().navigateFrom(R.id.matchesFragment, R.id.toFamily, bundleOf("family" to label))
+            },
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             },
@@ -141,7 +143,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             list.scrollToPosition(0)
         }
 
-        b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }
+        b.btnBuild.setOnClickListener { findNavController().navigateFrom(R.id.matchesFragment, R.id.toStart) }
         b.btnRetry.setOnClickListener { vm.runMatching() }
         b.btnOpenEarlier.setOnClickListener { vm.resetMatchState() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)

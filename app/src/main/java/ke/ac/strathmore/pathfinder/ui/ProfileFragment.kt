@@ -58,9 +58,9 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         padForBottomNav()
 
         val editing = bundleOf(ARG_EDITING to true)
-        b.btnChangeEducation.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
-        b.btnChangeYears.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
-        b.btnChangeSkills.setOnClickListener { findNavController().navigate(R.id.toSkillsFromProfile, editing) }
+        b.btnChangeEducation.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
+        b.btnChangeYears.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
+        b.btnChangeSkills.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toSkillsFromProfile, editing) }
         // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
