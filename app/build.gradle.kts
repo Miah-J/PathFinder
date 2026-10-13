@@ -12,6 +12,9 @@ val localProperties = Properties().apply {
 }
 // Retrofit needs the base URL to end with "/".
 val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "http://10.0.2.2:8000/").trim().trimEnd('/') + "/"
+// The key the study server expects in X-PathFinder-Key. Only participant builds set it; it is never committed.
+val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").trim()
+    .replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
@@ -29,6 +32,9 @@ android {
         // another server, e.g. a laptop's Wi-Fi IP for a real phone. Without it the app calls 10.0.2.2, which is
         // your computer when running in the Android emulator.
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it the
+        // Saved screen has no study section and nothing is ever synced.
+        buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
     }
 
     buildTypes {
@@ -76,6 +82,9 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+
+    // WorkManager (sends study participants' runs and feedback once the phone is online)
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

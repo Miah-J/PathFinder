@@ -44,11 +44,30 @@ class PathFinderDaoTest {
     }
 
     @Test
-    fun markFeedbackSyncedOnlyTouchesTheListedUuids() = runBlocking {
+    fun markLiveFeedbackSyncedOnlyTouchesTheListedUuids() = runBlocking {
         dao.insertFeedback(feedback("fb-a", code = "P07"))
         dao.insertFeedback(feedback("fb-b", code = "P07"))
 
-        dao.markFeedbackSynced(listOf("fb-a"), at = 300)
+        dao.markLiveFeedbackSynced(listOf("fb-a"), at = 300)
+
+        assertEquals(listOf("fb-b"), dao.unsyncedFeedback("P07").map { it.uuid })
+    }
+
+    @Test
+    fun answerWithdrawnDuringASendStaysQueuedAsDeleted() = runBlocking {
+        val id = dao.insertFeedback(feedback("fb-a", code = "P07"))
+        // Sent live; withdrawn before the server's answer arrives.
+        dao.softDeleteFeedback(id, at = 400)
+
+        dao.markLiveFeedbackSynced(listOf("fb-a"), at = 500)
+
+        val queued = dao.unsyncedFeedback("P07").single()
+        assertEquals(400L, queued.deletedAt)
+        assertNull(queued.syncedAt)
+
+        // A live answer is not marked by the update meant for withdrawn ones either.
+        dao.insertFeedback(feedback("fb-b", code = "P07"))
+        dao.markDeletedFeedbackSynced(listOf("fb-a", "fb-b"), at = 600)
 
         assertEquals(listOf("fb-b"), dao.unsyncedFeedback("P07").map { it.uuid })
     }
@@ -66,7 +85,7 @@ class PathFinderDaoTest {
         assertNull(queued.syncedAt)
 
         // Once the server has the deletion, deleting again must not queue it a second time.
-        dao.markFeedbackSynced(listOf("fb-a"), at = 500)
+        dao.markDeletedFeedbackSynced(listOf("fb-a"), at = 500)
         dao.softDeleteFeedback(id, at = 600)
 
         assertEquals(emptyList<FeedbackEntity>(), dao.unsyncedFeedback("P07"))

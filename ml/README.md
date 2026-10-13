@@ -63,6 +63,9 @@ in the repo, the chat or code):
 | `STUDY_API_KEY` | The value the app sends in the `X-PathFinder-Key` header. Unset or empty: every `/study/sync` request is 503 and the study database is not touched (a plain `/recommend` run makes no `study.db`). Wrong or missing header: 401. |
 | `DATABASE_URL` | SQLAlchemy URL of the study database. Default `sqlite:///` + `study.db` beside `serve.py` (gitignored). Production: `postgresql+psycopg://user:pass@host:5432/pathfinder?sslmode=require` (a plain `postgresql://` URL is read as the same). |
 
+The app sends the key only if it was built with `pathfinder.studyKey` in `local.properties` (see the main README); other
+builds never sync.
+
 The tables `study_runs` and `study_feedback` are created when the server starts (and on the first sync if the database was
 not reachable then); there are no migrations. Try it locally, then read the rows back:
 ```bash

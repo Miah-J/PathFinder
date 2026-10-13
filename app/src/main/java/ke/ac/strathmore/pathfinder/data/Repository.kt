@@ -21,8 +21,11 @@ class Repository(context: Context) {
         client.recommend(profile)
     }
 
-    /** Stores a finished run and returns it as saved, with the row id Room assigned. */
-    suspend fun saveRun(profile: Profile, result: RecommendResult): RunEntity {
+    /**
+     * Stores a finished run and returns it as saved, with the row id Room assigned. [participantCode] is the study code
+     * in force now (null when the student is not taking part); only runs that carry one are ever synced.
+     */
+    suspend fun saveRun(profile: Profile, result: RecommendResult, participantCode: String?): RunEntity {
         val top = result.recommendations.first()
         val run = RunEntity(
             uuid = UUID.randomUUID().toString(),
@@ -32,7 +35,8 @@ class Repository(context: Context) {
             topScore = top.score,
             resultsJson = gson.toJson(result.recommendations),
             profileJson = encodeProfile(profile),
-            modelVersion = result.modelVersion.ifEmpty { null }
+            modelVersion = result.modelVersion.ifEmpty { null },
+            participantCode = participantCode
         )
         return run.copy(id = dao.insertRun(run))
     }
@@ -43,7 +47,8 @@ class Repository(context: Context) {
     fun decodeProfile(json: String): Profile = decodeProfile(json, skillCatalog)
 }
 
-private data class ProfileSnapshot(val educationId: String?, val years: Int, val skills: List<String>)
+/** Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. */
+internal data class ProfileSnapshot(val educationId: String?, val years: Int, val skills: List<String>)
 
 /** The profile as stored with each run. */
 fun encodeProfile(profile: Profile): String =

@@ -1,0 +1,32 @@
+package ke.ac.strathmore.pathfinder.data
+
+import android.content.Context
+import java.util.Locale
+
+/**
+ * The Phase 2 study code (P01–P999) this phone's student entered, or null when they are not taking part. Runs and
+ * answers created while a code is set are stamped with it and synced; nothing else is.
+ */
+class StudyPrefs(context: Context) {
+
+    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    var participantCode: String?
+        get() = prefs.getString(KEY_CODE, null)
+        set(value) {
+            require(value == null || CODE_PATTERN.matches(value)) { "Not a study code" }
+            prefs.edit().apply { if (value == null) remove(KEY_CODE) else putString(KEY_CODE, value) }.apply()
+        }
+
+    companion object {
+        /** Same rule as the server. Kotlin's \d is ASCII 0–9 only. */
+        val CODE_PATTERN = Regex("^P\\d{2,3}$")
+
+        private const val FILE = "study"
+        private const val KEY_CODE = "participant_code"
+
+        /** What the student typed as a study code ("p07" is read as P07), or null if it is not one. */
+        fun parseCode(input: String): String? =
+            input.trim().uppercase(Locale.ROOT).takeIf { CODE_PATTERN.matches(it) }
+    }
+}

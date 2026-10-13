@@ -9,12 +9,15 @@ import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.Repository
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
+import ke.ac.strathmore.pathfinder.data.StudyPrefs
+import ke.ac.strathmore.pathfinder.data.SyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -49,7 +52,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** null until the database has been checked; true when an earlier run exists on this phone. */
     val hasEarlierRun = MutableStateFlow<Boolean?>(null)
 
+    private val studyPrefs = StudyPrefs(app)
+    /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
+    val studyAvailable = BuildConfig.STUDY_API_KEY.isNotEmpty()
+    private val _studyCode = MutableStateFlow(studyPrefs.participantCode)
+    /** The study code this student joined with, or null when they are not taking part. */
+    val studyCode: StateFlow<String?> = _studyCode.asStateFlow()
+
     init {
+        // App start: send anything a participant saved while offline or before the app was closed.
+        SyncWorker.enqueue(app)
         viewModelScope.launch {
             val last = repo.dao.latestRun()
             if (last != null) {
@@ -88,7 +100,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 matchState.value = MatchState.Running(2)
                 delay(500)
                 results.value = result.recommendations
-                rememberRun(repo.saveRun(profile(), result))
+                rememberRun(repo.saveRun(profile(), result, studyPrefs.participantCode))
+                SyncWorker.enqueue(getApplication())
                 matchState.value = MatchState.Done
             } catch (e: CancellationException) {
                 throw e
@@ -133,14 +146,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     label = label,
                     fits = fits,
                     reason = reason,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    participantCode = studyPrefs.participantCode
                 )
             )
+            SyncWorker.enqueue(getApplication())
             onSaved(id)
         }
     }
 
     fun deleteFeedback(id: Long) {
-        viewModelScope.launch { repo.dao.softDeleteFeedback(id, System.currentTimeMillis()) }
+        viewModelScope.launch {
+            repo.dao.softDeleteFeedback(id, System.currentTimeMillis())
+            SyncWorker.enqueue(getApplication())
+        }
+    }
+
+    /**
+     * Joins the Phase 2 study under [code] (already checked with [StudyPrefs.parseCode]). Only runs and answers
+     * created from now on are shared; earlier ones stay on this phone.
+     */
+    fun joinStudy(code: String) {
+        studyPrefs.participantCode = code
+        _studyCode.value = code
+        SyncWorker.enqueue(getApplication())
+    }
+
+    /** Stops sharing: nothing more is sent, and new runs and answers stay on this phone. */
+    fun stopSharing() {
+        studyPrefs.participantCode = null
+        _studyCode.value = null
+        SyncWorker.cancel(getApplication())
     }
 }

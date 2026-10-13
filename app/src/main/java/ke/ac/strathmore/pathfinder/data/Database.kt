@@ -100,11 +100,20 @@ interface PathFinderDao {
     @Query("SELECT * FROM feedback WHERE participantCode = :code AND syncedAt IS NULL ORDER BY createdAt")
     suspend fun unsyncedFeedback(code: String): List<FeedbackEntity>
 
+    /** Runs never change after they are saved, so an accepted run is simply done. At most 500 uuids per call. */
     @Query("UPDATE runs SET syncedAt = :at WHERE uuid IN (:uuids)")
     suspend fun markRunsSynced(uuids: List<String>, at: Long)
 
-    @Query("UPDATE feedback SET syncedAt = :at WHERE uuid IN (:uuids)")
-    suspend fun markFeedbackSynced(uuids: List<String>, at: Long)
+    /**
+     * Marks answers the server accepted as live. One withdrawn while the request was on its way stays queued, so the
+     * deletion is sent next time instead of being lost. At most 500 uuids per call.
+     */
+    @Query("UPDATE feedback SET syncedAt = :at WHERE uuid IN (:uuids) AND deletedAt IS NULL")
+    suspend fun markLiveFeedbackSynced(uuids: List<String>, at: Long)
+
+    /** Marks answers the server accepted as withdrawn. At most 500 uuids per call. */
+    @Query("UPDATE feedback SET syncedAt = :at WHERE uuid IN (:uuids) AND deletedAt IS NOT NULL")
+    suspend fun markDeletedFeedbackSynced(uuids: List<String>, at: Long)
 }
 
 @Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 2, exportSchema = true)

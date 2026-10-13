@@ -62,6 +62,21 @@ Every "Does this match feel right?" answer is stored in the Room table `feedback
 (family, fits yes/no, reason, time, run id). Open **App Inspection › Database Inspector**
 in Android Studio while the app runs to view or export it.
 
+Students taking part enter a study code (P01–P999) on the Saved screen. Runs and answers they create after that are
+sent in the background (WorkManager, once the phone is online) to the API's `POST /study/sync`; nothing created before
+joining, and nothing from anyone without a code, ever leaves the phone. Contract: `docs/ML_PIPELINE.md` §7 ("Study sync").
+
+**Participant builds need the study key.** Add it to `local.properties` (gitignored; never commit it or paste it
+anywhere else) before building the APK you hand out:
+
+```properties
+pathfinder.studyKey=<the server's STUDY_API_KEY>
+```
+
+Without it the build has no study card on Saved and never syncs. To try it locally, run the API with
+`STUDY_API_KEY=local-test-key` (see `ml/README.md`) and set `pathfinder.studyKey=local-test-key`; remove the line again
+when you are done.
+
 ## Where things live
 
 - Design tokens: `res/values/colors.xml`, `styles.xml`, `themes.xml`
