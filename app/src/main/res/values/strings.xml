@@ -231,4 +231,13 @@
     <string name="matching_cancel_refused">Almost done. Saving your matches.</string>
     <!-- Under the Matches subtitle while offline: the date of the stored run on screen, as Saved writes dates -->
     <string name="matches_results_from">Results from %1$s</string>
+
+    <!-- ui-world-class B4 -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
 </resources>

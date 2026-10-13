@@ -119,12 +119,21 @@
                         android:textColor="@color/pf_ink" />
 
                     <TextView
-                        android:id="@+id/have"
+                        android:id="@+id/have_none"
                         style="@style/PF.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/pf_green_ink" />
+                        android:text="@string/have_none"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/have"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -142,13 +151,13 @@
                         android:text="@string/worth_adding"
                         android:textColor="@color/pf_ink" />
 
-                    <TextView
+                    <com.google.android.material.chip.ChipGroup
                         android:id="@+id/add"
-                        style="@style/PF.Small"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="@color/pf_accent" />
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton

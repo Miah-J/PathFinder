@@ -24,7 +24,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.transition.MaterialSharedAxis
@@ -112,9 +111,16 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             }
         ).also { this.adapter = it }
-        b.list.layoutManager = LinearLayoutManager(requireContext())
+        b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
-        route = RouteDecoration(requireContext(), adapter::strengthAt).also { b.list.addItemDecoration(it) }
+        // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
+        b.list.itemAnimator = null
+        val route = RouteDecoration(requireContext(), adapter::strengthAt).also { this.route = it }
+        b.list.addItemDecoration(route)
+        adapter.onExpandedChanged = { label, position ->
+            vm.setExpandedFamily(label)
+            route.setExpanded(position)
+        }
         listTop = b.list.paddingTop
         // While loading, the list starts below the header floating over it, whatever height the header has.
         b.loadingHeader.addOnLayoutChangeListener { header, _, _, _, _, _, _, _, _ ->
@@ -194,6 +200,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             )
             shownStep = -1
             adapter?.showSkeleton()
+            route?.setExpanded(null, animate = false)
             b.list.scrollToPosition(0)
             route?.skeleton = true
             route?.progress = 1f
@@ -297,7 +304,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         }.orEmpty()
         val resultsFrom = vm.runs.value.firstOrNull()?.takeIf { !isOnline }
             ?.let { getString(R.string.matches_results_from, dateFormat.format(Date(it.createdAt))) }
+        // A plain show brings back the row that was open (B4); a reveal starts with every row closed, since the line
+        // draws past them, and the open row returns when it ends (finishReveal).
+        adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
         adapter?.submit(results, vm.runProfile.value?.skills.orEmpty(), subtitle, resultsFrom, reveal)
+        route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
     }
 
     /**
@@ -382,6 +393,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         revealing = false
         route?.onStopReached = null
         adapter?.endReveal(binding.list)
+        vm.expandedFamily.value?.let { label ->
+            adapter?.restoreExpanded(label)
+            adapter?.notifyDataSetChanged()
+            route?.setExpanded(adapter?.expandedPosition(), animate = false)
+        }
         shown = MatchesUi.Shown
         setNavBarShown(true)
     }
