@@ -105,8 +105,9 @@ participant: `P01` to `P30`. `P00` is the test code.
    before joining are never shared, so a returning user must join before they update their profile.
 2. Then they build their profile (or choose **Update my skills**), see their matches, open the families and answer
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.
-3. With no connection the answers wait on the phone and sync once it returns. After a long outage WorkManager's
-   backoff can delay the next attempt by hours; reopening the app queues a fresh attempt.
+3. With no connection the answers wait on the phone and sync as soon as it is back online. If connected attempts keep
+   failing (a server outage, or a Wi-Fi sign-in page), WorkManager waits longer before each retry, up to 5 hours.
+   Reopening the app does not shorten that wait, so keep the phone online and check the rows later.
 4. Afterwards the team checks the rows in the Azure PostgreSQL database. It only accepts connections from Azure, so open
    it to your own IP for the check and close it again (steps and queries: `ml/README.md`, "Azure deploy", "Read the
    study data", and "Study sync"). Delete any `P00` test rows once you have looked at them.
