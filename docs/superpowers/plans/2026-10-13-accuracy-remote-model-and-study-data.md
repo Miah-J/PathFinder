@@ -162,7 +162,7 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ### D5. Repository and the other Claude session (done 13 Oct)
 - **Repository:** private `https://github.com/Miah-J/PathFinder`.
   - `main` is the handoff as received.
-  - `ui-polish` holds the other session's UI work plus this session's ML commit `0fadf12`.
+  - `ui-polish` holds the other session's UI work plus this session's ML commit `206852e`.
   - Both are pushed with upstream tracking.
 - **Rules agreed with the other session:**
   - Nobody switches branches in `D:\Projects\PathFinder`.
@@ -247,7 +247,7 @@ Room stays the source of truth on the phone (non-negotiable 5).
 ---
 
 ### Task 0: Repository and worktree
-- [x] **Done 13 Oct:** this session's ML work was committed as `0fadf12`. The private repo `Miah-J/PathFinder` was
+- [x] **Done 13 Oct:** this session's ML work was committed as `206852e`. The private repo `Miah-J/PathFinder` was
   created and `main` and `ui-polish` were pushed. The other session confirmed the rules in D5.
 - [ ] **Step 1:** Create the worktree `D:\Projects\PathFinder-worktrees\model-integration` on new branch
   `model-integration` from `origin/ui-polish` (superpowers:using-git-worktrees). Copy `local.properties` into it, then
@@ -495,7 +495,7 @@ database comes from `DATABASE_URL` (default `sqlite:///study.db`) and the key fr
   Prefer **South Africa North**, then the closest allowed region.
 - [ ] **Step 2:** Provision with the Azure CLI, all in one resource group `pathfinder-rg`:
   - App Service plan B1 Linux and a Python 3.12 web app, with Always On, HTTPS only and HTTP logging off.
-  - Startup command: `gunicorn -w 2 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000 serve:app`.
+  - Startup command: `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app`.
   - App settings: `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, `PATHFINDER_MODEL=models/pathfinder_model.joblib`,
     `DATABASE_URL` and `STUDY_API_KEY`.
   - PostgreSQL Flexible Server B1MS with the free offer applied, 32 GB, firewall "allow Azure services", database
