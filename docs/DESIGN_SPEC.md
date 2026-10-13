@@ -140,6 +140,28 @@ you reconnect."). Saved families (icon tile, name, "64% when you saved it"). "Ho
 skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
 (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
 
+**Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on the screen, in
+both the empty and the filled state: `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
+- Not joined: `PF.Title` heading "Taking part in the PathFinder study?" + "Enter study code".
+- Joined: "Study code P07. Your answers are shared with the PathFinder team." (body size, ink, polite live region so
+  TalkBack reads it once on joining) + "Stop sharing". Stopping takes effect at once with no confirmation: nothing more is
+  sent, and the student can join again with the same code.
+- Only runs and answers created after joining carry the code and are synced; earlier ones stay on the phone. So a
+  participant joins first, then runs "Update my skills".
+
+**Join dialog** (`MaterialAlertDialogBuilder`, theme `ThemeOverlay.PF.AlertDialog`, set as `materialAlertDialogTheme`):
+title "Join the study" (Space Grotesk Bold 20, ink); body "Your skills, matches and feedback answers will be stored by
+the PathFinder team under this code. Your name and contact details are never sent." (DM Sans 16, muted); one field
+with the hint "Study code, for example P07" (capitals keyboard, lower case accepted and upper-cased); actions "Cancel"
+and "Join study". A code that doesn't match `P` + 2–3 digits shows "Use the code the PathFinder team gave you, like P07"
+under the field and the dialog stays open; typing clears it.
+- Surface is `pf_surface` with Material's elevation tint off (Material's own dialog container is a lavender grey).
+- Actions use `Widget.PF.Button.Text` (`pf_accent`). Material's default `colorPrimary` text is 2.7:1 on the dark
+  surface. Inside the overlay `colorPrimary` is `pf_accent`, because a dialog only draws text and lines with it (cursor,
+  handles), never a fill.
+- Measured on the emulator (text on surface). Light: title 9.5:1, body 7.6:1, actions 5.9:1, error 6.5:1. Dark: title
+  12.6:1, body 7.0:1, actions 7.6:1, error 8.5:1.
+
 ## Accessibility checklist (ui-ux-pro-max pre-delivery, applied)
 Contrast ≥ 4.5:1 for text; icon-only buttons labelled; decorative images hidden from TalkBack; live regions for hints,
 progress and feedback; headings marked; selection state not by colour alone (check icons, text); 48dp targets; reduced

@@ -100,6 +100,15 @@
     <string name="update_offline">Available again when you\'re online</string>
     <string name="empty_title">No routes saved yet</string>
     <string name="empty_body">Run your first match and the results land here, ready to open without a connection.</string>
+    <string name="study_title">Taking part in the PathFinder study?</string>
+    <string name="study_enter_code">Enter study code</string>
+    <string name="study_joined">Study code %1$s. Your answers are shared with the PathFinder team.</string>
+    <string name="study_stop">Stop sharing</string>
+    <string name="study_dialog_title">Join the study</string>
+    <string name="study_dialog_body">Your skills, matches and feedback answers will be stored by the PathFinder team under this code. Your name and contact details are never sent.</string>
+    <string name="study_code_hint">Study code, for example P07</string>
+    <string name="study_join">Join study</string>
+    <string name="study_code_error">Use the code the PathFinder team gave you, like P07</string>
 
     <string name="nav_matches">Matches</string>
     <string name="nav_saved">Saved</string>

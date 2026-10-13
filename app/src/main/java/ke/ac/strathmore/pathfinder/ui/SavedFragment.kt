@@ -5,20 +5,28 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
+import ke.ac.strathmore.pathfinder.data.StudyPrefs
+import ke.ac.strathmore.pathfinder.databinding.DialogStudyCodeBinding
 import ke.ac.strathmore.pathfinder.databinding.FragmentSavedBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
@@ -35,6 +43,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     private var _b: FragmentSavedBinding? = null
     private val b get() = _b!!
     private var callback: ConnectivityManager.NetworkCallback? = null
+    private var joinDialog: AlertDialog? = null
     private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -43,13 +52,75 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toAboutFromSaved) }
 
         watchConnection()
+        setUpStudy()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(vm.saved, vm.runs) { saved, runs -> saved to runs }
-                    .collect { (saved, runs) -> render(saved, runs) }
+                launch {
+                    combine(vm.saved, vm.runs) { saved, runs -> saved to runs }
+                        .collect { (saved, runs) -> render(saved, runs) }
+                }
+                launch { vm.studyCode.collect { renderStudy(it) } }
             }
         }
+    }
+
+    /** The Phase 2 study card. Builds without a study key never show it. */
+    private fun setUpStudy() {
+        if (!vm.studyAvailable) return
+        b.study.visibility = View.VISIBLE
+        // Drawn now, before the view is attached, so opening Saved doesn't announce the card.
+        renderStudy(vm.studyCode.value)
+        b.btnStudy.setOnClickListener {
+            if (vm.studyCode.value == null) showJoinDialog() else vm.stopSharing()
+        }
+    }
+
+    private fun renderStudy(code: String?) {
+        if (!vm.studyAvailable) return
+        val joined = code != null
+        b.studyTitle.visibility = if (joined) View.GONE else View.VISIBLE
+        b.studyStatus.visibility = if (joined) View.VISIBLE else View.GONE
+        val status = if (joined) getString(R.string.study_joined, code) else ""
+        // Only on a real change: the status is a live region, and TalkBack reads it each time its text is set.
+        if (b.studyStatus.text.toString() != status) b.studyStatus.text = status
+        b.btnStudy.setText(if (joined) R.string.study_stop else R.string.study_enter_code)
+    }
+
+    /** "Join the study". The dialog stays open, with the error under the field, until the code is a real one. */
+    private fun showJoinDialog() {
+        val builder = MaterialAlertDialogBuilder(requireContext())
+        val field = DialogStudyCodeBinding.inflate(LayoutInflater.from(builder.context))
+        val dialog = builder
+            .setTitle(R.string.study_dialog_title)
+            .setMessage(R.string.study_dialog_body)
+            .setView(field.root)
+            .setPositiveButton(R.string.study_join, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+
+        fun join() {
+            val code = StudyPrefs.parseCode(field.code.text?.toString().orEmpty())
+            if (code == null) {
+                field.codeLayout.error = getString(R.string.study_code_error)
+                return
+            }
+            vm.joinStudy(code)
+            dialog.dismiss()
+        }
+
+        field.code.doAfterTextChanged { field.codeLayout.error = null }
+        field.code.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { join(); true } else false
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { join() }
+            field.code.requestFocus()
+        }
+        dialog.setOnDismissListener { if (joinDialog === dialog) joinDialog = null }
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        joinDialog = dialog
+        dialog.show()
     }
 
     private fun render(saved: List<SavedFamilyEntity>, runs: List<RunEntity>) {
@@ -123,6 +194,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        joinDialog?.dismiss()
+        joinDialog = null
         callback?.let {
             val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.unregisterNetworkCallback(it)
