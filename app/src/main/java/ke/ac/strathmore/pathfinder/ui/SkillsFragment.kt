@@ -477,6 +477,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     override fun onDestroyView() {
         super.onDestroyView()
         findFade?.cancel()
+        // The keyboard callback holds the footer and the root; drop it with the view.
+        _b?.footer?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
         _b = null
     }
 
