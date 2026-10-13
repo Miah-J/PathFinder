@@ -78,7 +78,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
      */
     private var navBarWanted: Boolean? = null
     private val becameCurrent = NavController.OnDestinationChangedListener { _, destination, _ ->
-        if (destination.id == R.id.matchesFragment) navBarWanted?.let { (activity as? MainActivity)?.setNavBarShown(it) }
+        if (matchesOwnsNavBar(destination.id)) navBarWanted?.let { (activity as? MainActivity)?.setNavBarShown(it) }
     }
 
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
@@ -604,7 +604,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private fun setNavBarShown(shown: Boolean) {
         if (_b == null) return
         navBarWanted = shown
-        if (findNavController().currentDestination?.id != R.id.matchesFragment) return
+        if (!matchesOwnsNavBar(findNavController().currentDestination?.id)) return
         (activity as? MainActivity)?.setNavBarShown(shown)
     }
 
