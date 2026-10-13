@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Matches, including matching itself. While the model works, the loading header floats over the top of the route
+     list, which shows as a skeleton below it (MatchesFragment pads the list by the header's height). When the results
+     arrive the header fades out while the route slides up into its place and draws itself. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:transitionGroup="true">
@@ -14,6 +18,102 @@
         android:paddingEnd="@dimen/pf_gutter"
         android:paddingBottom="24dp" />
 
+    <!-- Loading: the same step header as About and Skills (step 3 current, its back button cancels), then the
+         three-step card -->
+    <LinearLayout
+        android:id="@+id/loading_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/pf_bg"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <include
+            android:id="@+id/step_header"
+            layout="@layout/view_step_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Each step's icon says done, in progress or waiting; its row's description says the same in words -->
+        <LinearLayout
+            android:id="@+id/progress_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/pf_gutter"
+            android:layout_marginTop="24dp"
+            android:layout_marginEnd="@dimen/pf_gutter"
+            android:background="@drawable/bg_card_outline"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="20dp">
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/step_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:max="3"
+                app:indicatorColor="@color/pf_accent"
+                app:trackColor="@color/pf_soft"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="4dp" />
+
+            <LinearLayout
+                android:id="@+id/step1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:focusable="true"
+                android:orientation="horizontal">
+
+                <ImageView android:id="@+id/s1_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/dot_wait" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/s1_label" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/matching_step1" />
+                    <TextView android:id="@+id/s1_detail" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/matching_step1_detail" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/step2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:focusable="true"
+                android:orientation="horizontal">
+
+                <ImageView android:id="@+id/s2_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/dot_wait" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/s2_label" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/matching_step2" />
+                    <TextView android:id="@+id/s2_detail" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/matching_step2_detail" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/step3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:focusable="true"
+                android:orientation="horizontal">
+
+                <ImageView android:id="@+id/s3_icon" android:layout_width="24dp" android:layout_height="24dp" android:importantForAccessibility="no" android:src="@drawable/dot_wait" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/s3_label" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/matching_step3" />
+                    <TextView android:id="@+id/s3_detail" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/matching_step3_detail" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/footnote"
+                style="@style/PF.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" />
+        </LinearLayout>
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/empty"
         android:layout_width="match_parent"
@@ -27,5 +127,28 @@
         <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:accessibilityHeading="true" android:letterSpacing="-0.023" android:textSize="26sp" android:text="@string/matches_empty_title" />
         <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/matches_empty_body" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btn_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/welcome_cta" />
+    </LinearLayout>
+
+    <!-- Failed: the matching error, moved here from the old Matching screen. "Open earlier results" shows only when
+         an earlier run exists. -->
+    <LinearLayout
+        android:id="@+id/error_group"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/pf_gutter"
+        android:paddingTop="16dp"
+        android:paddingEnd="@dimen/pf_gutter"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_error_back" style="@style/Widget.PF.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/back" app:icon="@drawable/ic_back" />
+        <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <ImageView android:layout_width="64dp" android:layout_height="64dp" android:importantForAccessibility="no" android:src="@drawable/ic_broken_route" />
+        <TextView android:id="@+id/error_title" style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:accessibilityLiveRegion="polite" android:text="@string/error_title" />
+        <TextView android:id="@+id/error_body" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/error_body" />
+        <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_retry" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/try_again" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_open_earlier" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/open_earlier" />
     </LinearLayout>
 </FrameLayout>
