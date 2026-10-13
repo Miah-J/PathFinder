@@ -255,21 +255,18 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     }
 
     /**
-     * Going offline the banner arrives (ENTER, decelerating); coming back online it leaves (EXIT, accelerating), faster.
-     * Only the banner accelerates away: the content that stays moves on the standard curve, and the reason line fades
-     * on the same curve and timing as the button's colours, so the two change together.
+     * Going offline the banner arrives (ENTER, decelerating); coming back online it leaves (EXIT, standard), faster.
+     * The banner and the content it pushes are one motion, so they share a curve and a duration: on different curves
+     * the content would overtake the leaving banner and draw over it. The reason line fades on the same curve and timing
+     * as the button's colours, so the two change together.
      */
     private fun connectionTransition(online: Boolean): TransitionSet {
-        val bannerTime = if (online) Motion.EXIT else Motion.ENTER
+        val time = if (online) Motion.EXIT else Motion.ENTER
+        val curve = if (online) Motion.STANDARD else Motion.EMPHASIZED_DECELERATE
         return TransitionSet()
             .setOrdering(TransitionSet.ORDERING_TOGETHER)
-            .addTransition(
-                DropFromTop().addTarget(R.id.offline).setDuration(bannerTime)
-                    .setInterpolator(if (online) Motion.EMPHASIZED_ACCELERATE else Motion.EMPHASIZED_DECELERATE)
-            )
-            .addTransition(
-                ChangeBounds().excludeTarget(R.id.offline, true).setDuration(bannerTime).setInterpolator(Motion.STANDARD)
-            )
+            .addTransition(DropFromTop().addTarget(R.id.offline).setDuration(time).setInterpolator(curve))
+            .addTransition(ChangeBounds().excludeTarget(R.id.offline, true).setDuration(time).setInterpolator(curve))
             .addTransition(Fade().addTarget(R.id.update_note).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
     }
 
