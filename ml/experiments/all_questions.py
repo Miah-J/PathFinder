@@ -16,7 +16,8 @@ with the median of all their training years (the model learns from pooled data, 
 Every year is split 80/20, stratified on family, seed 42. Test sets are the 2025 and 2024 test rows. 2023 (and 2021-22) have no
 test set, so all their rows are training rows. The 2025 split reproduces train.py's test rows exactly (checked below).
 The gate, set in the plan (D1): on the 2024 test rows macro F1 must be >= 0.02 above A, and on the 2025 test rows accuracy
-must be at most 0.5 pt below A. Of the variants that pass, the one with the higher 2024 macro F1 wins; if none passes, B ships.
+must be at most 0.5 pt below A; if none passes, B ships. The plan does not say what to do when more than one passes: this
+script's rule is that the one with the higher 2024 macro F1 wins.
 """
 import argparse
 import os
