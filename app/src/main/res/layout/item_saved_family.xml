@@ -20,5 +20,5 @@
         <TextView android:id="@+id/desc" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" />
     </LinearLayout>
     <!-- Overflow with "Remove from Saved". The row itself still opens the family. -->
-    <ImageButton android:id="@+id/btn_more" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="4dp" android:layout_marginEnd="-12dp" android:background="?attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more_vert" app:tint="@color/pf_muted" />
+    <ImageButton android:id="@+id/btn_more" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="4dp" android:layout_marginEnd="-12dp" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/more_options" android:src="@drawable/ic_more_vert" app:tint="@color/pf_muted" />
 </LinearLayout>
