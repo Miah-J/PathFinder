@@ -115,4 +115,10 @@
     <string name="nav_matches">Matches</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_profile">Profile</string>
+
+    <!-- Large text -->
+    <string name="skills_search_hint_short">Try Python or SQL</string>
+    <!-- Screen-reader text for a category tab: label, position, then the picked count when there is one -->
+    <string name="segment_tab">%1$s, tab %2$d of %3$d</string>
+    <string name="segment_tab_count">%1$s, tab %2$d of %3$d, %4$s</string>
 </resources>

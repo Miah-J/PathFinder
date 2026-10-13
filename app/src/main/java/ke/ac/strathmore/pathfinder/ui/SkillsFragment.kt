@@ -64,6 +64,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
+        b.header.root.scrollAwayWithLargeText()
+        compactSkillsForLargeText(b)
 
         catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
@@ -193,10 +195,6 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             seg.segLabel.typeface = if (active) strong else medium
             seg.segCount.text = "$n picked"
             seg.segCount.visibility = if (n > 0) View.VISIBLE else View.GONE
-            seg.root.contentDescription = buildString {
-                append(cat.label)
-                if (n > 0) append(", $n picked")
-            }
             ViewCompat.setStateDescription(seg.root, if (active) "Selected" else null)
         }
     }
