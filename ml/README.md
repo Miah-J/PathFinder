@@ -120,9 +120,11 @@ git archive --format=zip -o api.zip HEAD:ml
 az webapp deploy -g pathfinder-rg -n pathfinder-api-ke --src-path api.zip --type zip --async true --track-status true
 curl https://pathfinder-api-ke.azurewebsites.net/health
 ```
-App Service builds the environment on each deploy (about 3 minutes), then restarts the site (about 2 more). Keep
+App Service builds the environment on each deploy (3 to 5 minutes), then restarts the site (1 to 2 more). Keep
 `--async true`: without it the command holds one request open for the whole build, and Azure's front end ends it with
-a 504 after about 230 s even though the deploy carries on and succeeds. A new model is a new
+a 504 after about 230 s even though the deploy carries on and succeeds. Don't change app settings or the start command
+while a deploy is building: every change restarts the site, and a restart mid-build starts it on a half-replaced
+environment (`No module named 'uvicorn'`) until the build finishes. A new model is a new
 `models/pathfinder_model.joblib` and a redeploy – no new APK.
 
 **Automatic deploys** (`.github/workflows/deploy-api.yml`): on a push to `main` that touches `ml/**`, or by hand from the
