@@ -293,7 +293,8 @@ on a first run, back to Skills. Once the run is saving it can no longer be cance
 Saving your matches." and the results follow. Done: the header says "Your map is ready" (announced) and hands over to
 the results (see Motion).
 Before a run fails, the app tries once more after 2 s if the model call dropped (a failed lookup, a refused or timed-out
-connection, a 5xx), with the step unchanged; a 4xx fails at once. Screens that lead to a match (Welcome, About, Skills,
+connection, a 5xx), with the step unchanged; a 4xx fails at once. The worst case is a server that accepts the call
+and never answers: 30 s read timeout, 2 s, 30 s again, so about 62 s before the error, with Cancel working throughout. Screens that lead to a match (Welcome, About, Skills,
 Profile) wake the API in the background (`GET /health`, at most every 3 minutes, never offline, nothing about the
 student), so the match reuses an open connection.
 Error state: broken-route icon and copy that blames the connection only when the phone has none. Offline:
