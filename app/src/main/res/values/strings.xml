@@ -185,7 +185,7 @@
     <string name="skills_tray_empty">Your picks will appear here</string>
     <string name="skills_tray_description">Your picks. Tap one to remove it.</string>
     <string name="skills_remove_pick">Remove %1$s</string>
-    <string name="skills_hint_none">Pick at least 3 so there is enough to match on</string>
+    <string name="skills_hint_none">Pick at least %1$d so there is enough to match on</string>
     <plurals name="skills_hint_more">
         <item quantity="one">Pick %d more to continue</item>
         <item quantity="other">Pick %d more to continue</item>

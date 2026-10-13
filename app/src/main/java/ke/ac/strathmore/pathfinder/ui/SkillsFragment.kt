@@ -316,7 +316,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
                 editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
                 missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
                 total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
-                else -> getString(R.string.skills_hint_none)
+                else -> getString(R.string.skills_hint_none, MIN_SKILLS)
             }
         )
         setFindEnabled(editing || total >= MIN_SKILLS)
