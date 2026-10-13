@@ -42,6 +42,31 @@ internal fun steppedYears(current: Int?, step: Int): Int? {
     return next.takeIf { it in 0..MAX_YEARS }
 }
 
+/**
+ * Tells a real click on +/- from the release that ends a hold, which has already stepped. Only the click straight after
+ * a hold is skipped; a hold that ends some other way (cancelled, slid off, stopped at 0 or 50) gets no click, so it
+ * must not swallow the next keyboard, Switch Access or TalkBack click.
+ */
+internal class HoldClicks {
+    private var skipNext = false
+
+    /** A finger went down: nothing has repeated yet. */
+    fun pressed() { skipNext = false }
+
+    /** The hold stepped at least once, so the release that ends it is not one more step. */
+    fun repeated() { skipNext = true }
+
+    /** The hold ended without a click to come. */
+    fun ended() { skipNext = false }
+
+    /** True when this click should step. */
+    fun click(): Boolean {
+        val step = !skipNext
+        skipNext = false
+        return step
+    }
+}
+
 class AboutFragment : Fragment(R.layout.fragment_about) {
 
     private val vm: AppViewModel by activityViewModels()
@@ -145,35 +170,40 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
      */
     @SuppressLint("ClickableViewAccessibility") // the touch listener only times the hold; taps still go to performClick
     private fun holdToRepeat(button: View, step: Int) {
-        var repeated = false
-        val repeat = object : Runnable {
-            override fun run() {
-                if (!stepYears(step)) return
-                button.feel(Feel.SEGMENT_REPEAT)
-                repeated = true
-                button.postDelayed(this, Motion.HOLD_REPEAT)
-            }
+        val clicks = HoldClicks()
+        lateinit var repeat: Runnable
+        fun stop(clickToCome: Boolean) {
+            button.removeCallbacks(repeat)
+            if (!clickToCome) clicks.ended()
+        }
+        repeat = Runnable {
+            if (!stepYears(step)) return@Runnable stop(clickToCome = false)
+            button.feel(Feel.SEGMENT_REPEAT)
+            clicks.repeated()
+            // At 0 or 50 the button is now disabled, so no click will end this hold.
+            if (!button.isEnabled) stop(clickToCome = false)
+            else button.postDelayed(repeat, Motion.HOLD_REPEAT)
         }
         val slop = ViewConfiguration.get(button.context).scaledTouchSlop
         button.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    repeated = false
+                    clicks.pressed()
                     v.postDelayed(repeat, Motion.HOLD_DELAY)
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.removeCallbacks(repeat)
+                // A release on the button is followed by its click; the click decides whether it steps.
+                MotionEvent.ACTION_UP -> stop(clickToCome = v.isEnabled && v.isPressed)
+                MotionEvent.ACTION_CANCEL -> stop(clickToCome = false)
                 // Sliding off the button stops the hold, the same point at which it stops counting as a press.
                 MotionEvent.ACTION_MOVE ->
                     if (event.x < -slop || event.y < -slop || event.x > v.width + slop || event.y > v.height + slop) {
-                        v.removeCallbacks(repeat)
+                        stop(clickToCome = false)
                     }
             }
             false
         }
         button.setOnClickListener { v ->
-            // A hold already stepped; the release that ends it is not one more step.
-            if (repeated) repeated = false
-            else if (stepYears(step)) v.feel(Feel.SEGMENT)
+            if (clicks.click() && stepYears(step)) v.feel(Feel.SEGMENT)
         }
     }
 
