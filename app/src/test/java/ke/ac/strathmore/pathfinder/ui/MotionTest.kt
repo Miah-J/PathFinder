@@ -51,6 +51,13 @@ class MotionTest {
     }
 
     @Test
+    fun selectorFadesFollowEffectOrStopWithMotionOff() {
+        // XML selector fades run on the clock, not the animator scale, so the code sets them: EFFECT, or none at all.
+        assertEquals(Motion.EFFECT.toInt(), selectorFadeDuration(enabled = true))
+        assertEquals(0, selectorFadeDuration(enabled = false))
+    }
+
+    @Test
     fun staggerIsCappedAtEightItems() {
         assertEquals(0L, staggerDelay(index = 0, startDelay = 0, stagger = Motion.STAGGER))
         assertEquals(350L, staggerDelay(index = 7, startDelay = 0, stagger = Motion.STAGGER))

@@ -4,11 +4,16 @@ import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -141,6 +146,33 @@ fun Context.motionEnabled(): Boolean =
 
 /** Kept as a plain function so a JVM test can check that no spring runs when motion is off. */
 internal fun shouldAnimate(enabled: Boolean): Boolean = enabled
+
+/** How long an XML selector fades between states: [Motion.EFFECT], or not at all with motion off. */
+internal fun selectorFadeDuration(enabled: Boolean): Int = if (enabled) Motion.EFFECT.toInt() else 0
+
+/**
+ * Sets every selector inside [drawable] (through ripples, layers, insets and wrappers) to fade over [Motion.EFFECT], or
+ * to switch at once with motion off. A selector's `enterFadeDuration` / `exitFadeDuration` run on the clock, not the
+ * animator scale, so without this they would still play with animations removed. Pass a mutated drawable, so the copy
+ * other views share from the resource cache is left alone. With [fadeIn] false the new state appears at once and only
+ * the old one fades (a pressed tint should show the moment a finger lands). Returns [drawable] for chaining.
+ */
+fun <D : Drawable> Context.gateSelectorFades(drawable: D, fadeIn: Boolean = true): D {
+    val fade = selectorFadeDuration(motionEnabled())
+    fun gate(d: Drawable?) {
+        when (d) {
+            is StateListDrawable -> {
+                d.setEnterFadeDuration(if (fadeIn) fade else 0)
+                d.setExitFadeDuration(fade)
+            }
+            is LayerDrawable -> for (i in 0 until d.numberOfLayers) gate(d.getDrawable(i)) // RippleDrawable too
+            is InsetDrawable -> gate(d.drawable)
+            is DrawableWrapperCompat -> gate(d.drawable)
+        }
+    }
+    gate(drawable)
+    return drawable
+}
 
 /** The springs running on one view, one per animated property. */
 private class SpringSet {
