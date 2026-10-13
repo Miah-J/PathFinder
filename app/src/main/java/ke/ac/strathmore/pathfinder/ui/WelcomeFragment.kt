@@ -21,13 +21,9 @@ import kotlinx.coroutines.launch
 class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
 
     private companion object {
-        /** The system splash fades out over about this long; the intro starts once it has gone. */
-        const val SPLASH_FADE = 200L
-        /** The button and the note are fully in by this long after the splash. */
-        const val CTA_BY = 900L
-        /** Steps rise once the first routes are out; the button and then the note finish by [CTA_BY]. */
-        const val STEPS_AT = SPLASH_FADE + Motion.ENTER
-        const val CTA_AT = SPLASH_FADE + CTA_BY - Motion.ENTER - Motion.STAGGER
+        /** Steps rise once the first routes are out; the button and then the note finish by WELCOME_CTA_BY. */
+        const val STEPS_AT = Motion.SPLASH_FADE + Motion.ENTER
+        const val CTA_AT = Motion.SPLASH_FADE + Motion.WELCOME_CTA_BY - Motion.ENTER - Motion.STAGGER
         /**
          * If another window still holds focus by now, the finished screen shows instead of waiting for a touch. A slow
          * emulator's cold start reached focus within 3 s of the screen being created, so this leaves room for slow phones.
@@ -149,7 +145,7 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
                 if (!view.context.motionEnabled()) {
                     showAll(b)
                 } else {
-                    b.routeMap.play(startDelay = SPLASH_FADE)
+                    b.routeMap.play(startDelay = Motion.SPLASH_FADE)
                     rise(b.steps.children.toList(), startDelay = STEPS_AT, distance = 8f.dpF)
                     rise(listOf(b.btnStart, b.note), startDelay = CTA_AT, distance = 10f.dpF)
                 }
