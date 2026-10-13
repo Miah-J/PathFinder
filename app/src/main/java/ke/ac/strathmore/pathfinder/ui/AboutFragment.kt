@@ -15,6 +15,7 @@ import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.isVisible
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatValueHolder
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -106,6 +107,14 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         renderYears()
         renderContinue()
+
+        // Opened from Profile to change an answer: the change is already kept, so the button just goes back.
+        if (arguments?.getBoolean(ARG_EDITING) == true) {
+            b.header.progress.isVisible = false
+            b.header.eyebrow.isVisible = false
+            b.btnContinue.setText(R.string.done)
+            b.btnContinue.setOnClickListener { findNavController().navigateUp() }
+        }
     }
 
     private fun buildEducationOptions() {

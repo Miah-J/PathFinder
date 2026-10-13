@@ -11,9 +11,12 @@
 
     <fragment android:id="@+id/aboutFragment" android:name="ke.ac.strathmore.pathfinder.ui.AboutFragment">
         <action android:id="@+id/toSkills" app:destination="@id/skillsFragment" />
+        <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
-    <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment" />
+    <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment">
+        <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
+    </fragment>
 
     <!-- Matching is the first state of Matches. A run clears the whole stack, so Matches is never there twice; a
          cancelled first run rebuilds About and Skills (MatchesFragment.backToSkills). -->
@@ -35,5 +38,11 @@
         <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment" />
         <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment" />
         <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
+    </fragment>
+
+    <!-- Change buttons open About or Skills with editing = true; Update my matches uses the global runMatching. -->
+    <fragment android:id="@+id/profileFragment" android:name="ke.ac.strathmore.pathfinder.ui.ProfileFragment">
+        <action android:id="@+id/toAboutFromProfile" app:destination="@id/aboutFragment" />
+        <action android:id="@+id/toSkillsFromProfile" app:destination="@id/skillsFragment" />
     </fragment>
 </navigation>

@@ -2,5 +2,5 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@+id/matchesFragment" android:icon="@drawable/ic_route" android:title="@string/nav_matches" />
     <item android:id="@+id/savedFragment" android:icon="@drawable/ic_bookmark" android:title="@string/nav_saved" />
-    <item android:id="@+id/aboutFragment" android:icon="@drawable/ic_person" android:title="@string/nav_profile" />
+    <item android:id="@+id/profileFragment" android:icon="@drawable/ic_person" android:title="@string/nav_profile" />
 </menu>

@@ -9,4 +9,18 @@
     <TextView android:id="@+id/subtitle" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="15sp" />
     <!-- Offline only: when these stored results were made -->
     <TextView android:id="@+id/results_from" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:visibility="gone" />
+    <!-- After the answers changed: these results describe the earlier answers -->
+    <LinearLayout
+        android:id="@+id/answers_changed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_soft"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:visibility="gone">
+        <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/matches_answers_changed" android:textColor="@color/pf_ink" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btn_update_answers" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/profile_update" />
+        <TextView android:id="@+id/update_answers_reason" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:visibility="gone" />
+    </LinearLayout>
 </LinearLayout>

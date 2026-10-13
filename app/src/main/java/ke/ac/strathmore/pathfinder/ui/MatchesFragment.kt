@@ -1,10 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.ValueAnimator
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
@@ -31,15 +27,13 @@ import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Matches, including matching itself. Opened with `run = true` (Find my matches) it starts the run and shows it
@@ -76,8 +70,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var listTop = 0
 
     private val online = MutableStateFlow(true)
-    private var network: ConnectivityManager.NetworkCallback? = null
-    private val dateFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
 
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
     private val back = object : OnBackPressedCallback(false) {
@@ -124,7 +116,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
-            }
+            },
+            onUpdateAnswers = ::updateMatches
         ).also { this.adapter = it }
         b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
@@ -152,18 +145,21 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.btnRetry.setOnClickListener { vm.runMatching() }
         b.btnOpenEarlier.setOnClickListener { vm.resetMatchState() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
-        watchConnection()
+        watchConnection { online.value = it }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // A re-run can bring the same scores from different answers, so the run's profile is part of the
                 // model too; the runs list gives the date shown while offline. Emissions that change nothing on
                 // screen (the study sync stamping a stored run) stop here.
+                // The banner's button follows the draft and the connection too (updateBlock).
+                val banner = combine(vm.draft, vm.draftChanged, online, ::DraftState)
                 combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
                     MatchesModel(ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null)
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
+                    .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
                     .distinctUntilChanged().collect(::render)
             }
         }
@@ -339,7 +335,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         when (resultsChange(drawn, model)) {
             ResultsChange.NONE -> Unit
             ResultsChange.HEADER_ONLY -> {
-                adapter?.updateResultsFrom(resultsFromText(model))
+                adapter?.updateHeader(resultsFromText(model), model.answersChanged, updateReasonText(model))
                 drawn = model
             }
             ResultsChange.ALL -> showResults(model)
@@ -347,7 +343,21 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     }
 
     private fun resultsFromText(model: MatchesModel): String? =
-        model.resultsFrom?.let { getString(R.string.matches_results_from, dateFormat.format(Date(it))) }
+        model.resultsFrom?.let { getString(R.string.matches_results_from, runDate(it)) }
+
+    private fun updateReasonText(model: MatchesModel): String? =
+        model.updateBlock?.let { resources.updateBlockerText(it) }
+
+    /**
+     * "Update my matches" from the answers-changed banner: a new run on the changed answers, the same way Skills and
+     * Profile start one. Only from shown results, never while a run or its reveal is under way, and only when the
+     * answers can be matched ([bannerBlocker], checked here against the draft as it is now).
+     */
+    private fun updateMatches() {
+        if (shown != MatchesUi.Shown || revealing) return
+        if (bannerBlocker(vm.draft.value, online.value) != null) return
+        findNavController().navigate(R.id.runMatching, bundleOf("run" to true))
+    }
 
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
@@ -362,7 +372,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         // A plain show brings back the row that was open (B4). A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
-        adapter?.submit(model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal)
+        adapter?.submit(
+            model.results, model.profile?.skills.orEmpty(), subtitle, resultsFromText(model), reveal,
+            answersChanged = model.answersChanged, updateReason = updateReasonText(model)
+        )
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
         drawn = model
     }
@@ -571,19 +584,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
 
-    /** "Results from" shows while offline, so the header follows the connection. */
-    private fun watchConnection() {
-        val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        online.value = cm.getNetworkCapabilities(cm.activeNetwork)
-            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { online.value = true }
-            override fun onLost(network: Network) { online.value = false }
-        }
-        cm.registerDefaultNetworkCallback(callback)
-        network = callback
-    }
-
     override fun onDestroyView() {
         // Listeners first: cancelling would otherwise run the end action on a view that is going away.
         trunk?.removeAllListeners()
@@ -594,14 +594,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route?.cancel()
         route = null
         adapter = null
-        network?.let {
-            (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-                .unregisterNetworkCallback(it)
-        }
-        network = null
         _b = null
         super.onDestroyView()
     }
+
+    /** The draft, whether it changed since the run on screen, and the connection: what the banner's button follows. */
+    private data class DraftState(val draft: Profile, val changed: Boolean, val online: Boolean)
 
     private companion object {
         /** Steps in the progress card. */

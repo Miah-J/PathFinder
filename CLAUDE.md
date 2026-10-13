@@ -74,7 +74,7 @@ PathFinder/                 <- Android Studio project root (open this folder)
   North) by default. `pathfinder.apiBaseUrl` in `local.properties` points a build at a local server instead. The demo
   recommender is removed: new matches need a connection, earlier results open offline from Room. Hosting, redeploys and
   costs: `ml/README.md` ("Azure deploy").
-- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Saved has later
+- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Profile has later
   runs and "does this match feel right?" answers queued in Room and sent in the background (WorkManager) to
   `POST /study/sync`, stored in Azure PostgreSQL. Only builds made with `pathfinder.studyKey` in `local.properties` show
   it. Contract: ML_PIPELINE §7. Session checklist: README ("Running a study session").
