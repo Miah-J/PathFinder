@@ -31,6 +31,7 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
             label.gravity = Gravity.START
             label.layoutParams = (label.layoutParams as LinearLayout.LayoutParams).apply { topMargin = 0; marginStart = 14.dp }
         }
+        // Vertical connector through the 32dp number circles: centred at 16dp, from the first centre to the last.
         b.stepsLine.layoutParams = FrameLayout.LayoutParams(2.dp, FrameLayout.LayoutParams.MATCH_PARENT).apply {
             marginStart = 15.dp; topMargin = 16.dp; bottomMargin = 16.dp
         }

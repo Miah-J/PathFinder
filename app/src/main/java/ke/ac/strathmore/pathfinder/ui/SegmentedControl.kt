@@ -36,10 +36,11 @@ class SegmentedControl @JvmOverloads constructor(
                 super.onInitializeAccessibilityNodeInfo(host, info)
                 val label = host.findViewById<TextView>(R.id.seg_label)?.text ?: return
                 val count = host.findViewById<TextView>(R.id.seg_count)?.takeIf { it.isVisible }?.text
-                info.contentDescription = buildString {
-                    append(label)
-                    append(", tab ${indexOfChild(host) + 1} of $childCount")
-                    if (!count.isNullOrEmpty()) append(", ").append(count)
+                val position = indexOfChild(host) + 1
+                info.contentDescription = if (count.isNullOrEmpty()) {
+                    context.getString(R.string.segment_tab, label, position, childCount)
+                } else {
+                    context.getString(R.string.segment_tab_count, label, position, childCount, count)
                 }
             }
         })

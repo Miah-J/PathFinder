@@ -2,7 +2,10 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.content.Context
 import android.view.View
+import androidx.core.view.isVisible
 import com.google.android.material.appbar.AppBarLayout
+import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
 
 /** Font scale from which pinned headers give their room back to the content. */
 const val LARGE_TEXT = 1.3f
@@ -10,6 +13,16 @@ const val LARGE_TEXT = 1.3f
 const val VERY_LARGE_TEXT = 1.5f
 
 val Context.fontScale: Float get() = resources.configuration.fontScale
+
+/**
+ * At very large text, Skills drops the body paragraph under the title and uses a shorter search hint, so the
+ * first chip rows show on a fresh entry instead of only after a drag.
+ */
+fun compactSkillsForLargeText(b: FragmentSkillsBinding) {
+    if (b.root.context.fontScale < VERY_LARGE_TEXT) return
+    b.header.body.isVisible = false
+    b.search.setHint(R.string.skills_search_hint_short)
+}
 
 /**
  * At large font sizes a pinned step header can leave room for only a few rows of content. Inside an AppBarLayout,

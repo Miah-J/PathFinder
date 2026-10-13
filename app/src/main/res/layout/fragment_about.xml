@@ -27,138 +27,138 @@
                 android:layout_height="wrap_content" />
         </com.google.android.material.appbar.AppBarLayout>
 
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <LinearLayout
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/pf_gutter">
-
-            <TextView
-                android:id="@+id/edu_label"
-                style="@style/PF.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/dm_sans_semibold"
-                android:textSize="15sp"
-                android:text="@string/about_edu_label" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:cardBackgroundColor="@color/pf_surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/pf_line"
-                app:strokeWidth="1dp">
-
-                <RadioGroup
-                    android:id="@+id/edu_group"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:divider="@drawable/divider_soft"
-                    android:orientation="vertical"
-                    android:showDividers="middle" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                style="@style/PF.Label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:fontFamily="@font/dm_sans_semibold"
-                android:textSize="15sp"
-                android:text="@string/about_years_label" />
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
             <LinearLayout
-                android:id="@+id/stepper"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card_outline"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingTop="12dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="12dp">
+                android:orientation="vertical"
+                android:padding="@dimen/pf_gutter">
 
-                <!-- Number and unit share a baseline, like "3 years" set in type -->
-                <LinearLayout
-                    android:id="@+id/years_readout"
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/edu_label"
+                    style="@style/PF.Label"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:accessibilityLiveRegion="polite"
-                    android:baselineAligned="true"
-                    android:focusable="true"
-                    android:orientation="horizontal">
+                    android:fontFamily="@font/dm_sans_semibold"
+                    android:textSize="15sp"
+                    android:text="@string/about_edu_label" />
 
-                    <TextView
-                        android:id="@+id/years_value"
-                        style="@style/PF.Display"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:includeFontPadding="false"
-                        android:letterSpacing="-0.025"
-                        android:lineSpacingMultiplier="1"
-                        android:textSize="40sp" />
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    app:cardBackgroundColor="@color/pf_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pf_line"
+                    app:strokeWidth="1dp">
 
-                    <TextView
-                        android:id="@+id/years_unit"
-                        style="@style/PF.Body"
-                        android:layout_width="wrap_content"
+                    <RadioGroup
+                        android:id="@+id/edu_group"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:textSize="15sp" />
+                        android:divider="@drawable/divider_soft"
+                        android:orientation="vertical"
+                        android:showDividers="middle" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    style="@style/PF.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:fontFamily="@font/dm_sans_semibold"
+                    android:textSize="15sp"
+                    android:text="@string/about_years_label" />
+
+                <LinearLayout
+                    android:id="@+id/stepper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_outline"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="20dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="12dp">
+
+                    <!-- Number and unit share a baseline, like "3 years" set in type -->
+                    <LinearLayout
+                        android:id="@+id/years_readout"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityLiveRegion="polite"
+                        android:baselineAligned="true"
+                        android:focusable="true"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/years_value"
+                            style="@style/PF.Display"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="-0.025"
+                            android:lineSpacingMultiplier="1"
+                            android:textSize="40sp" />
+
+                        <TextView
+                            android:id="@+id/years_unit"
+                            style="@style/PF.Body"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:textSize="15sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_minus"
+                        style="@style/Widget.PF.IconButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/years_fewer"
+                        app:backgroundTint="@color/pf_bg"
+                        app:icon="@drawable/ic_minus" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_plus"
+                        style="@style/Widget.PF.IconButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:contentDescription="@string/years_more"
+                        app:backgroundTint="@color/pf_primary"
+                        app:icon="@drawable/ic_plus"
+                        app:iconTint="@color/pf_on_primary"
+                        app:strokeWidth="0dp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_minus"
-                    style="@style/Widget.PF.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:contentDescription="@string/years_fewer"
-                    app:backgroundTint="@color/pf_bg"
-                    app:icon="@drawable/ic_minus" />
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/year_presets"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:chipSpacingHorizontal="8dp"
+                    app:chipSpacingVertical="0dp"
+                    app:selectionRequired="false"
+                    app:singleSelection="true" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_plus"
-                    style="@style/Widget.PF.IconButton"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="@string/years_more"
-                    app:backgroundTint="@color/pf_primary"
-                    app:icon="@drawable/ic_plus"
-                    app:iconTint="@color/pf_on_primary"
-                    app:strokeWidth="0dp" />
+                <TextView
+                    style="@style/PF.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/about_years_help" />
             </LinearLayout>
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/year_presets"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:chipSpacingHorizontal="8dp"
-                app:chipSpacingVertical="0dp"
-                app:selectionRequired="false"
-                app:singleSelection="true" />
-
-            <TextView
-                style="@style/PF.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="@string/about_years_help" />
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+        </androidx.core.widget.NestedScrollView>
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <LinearLayout style="@style/PF.Footer">
