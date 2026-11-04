@@ -235,3 +235,35 @@ internal fun updateBlocker(
     !online -> UpdateBlocker.OFFLINE
     else -> null
 }
+
+/** What the status row under Profile's card says about the matches on screen. */
+enum class ProfileStatus { CURRENT, CHANGED, STUDY_OWED }
+
+/**
+ * What Profile shows under its card: a status row ([status], none before the first run) and "Update my matches"
+ * ([showButton]), disabled with [reason] under it while there is something to fix first.
+ */
+internal data class ProfileUpdateUi(val status: ProfileStatus?, val showButton: Boolean, val reason: UpdateBlocker?) {
+    val buttonEnabled: Boolean get() = showButton && reason == null
+}
+
+/**
+ * Profile's update area for [blocker] (from [updateBlocker]). Matches that already use the answers get a quiet status
+ * and no button; otherwise the button shows, with its reason when it can't run yet, and the row says why a new run is
+ * due: the answers changed, or the study code was entered after the run on screen ([runBeforeStudy]).
+ */
+internal fun profileUpdateUi(
+    blocker: UpdateBlocker?,
+    hasRun: Boolean,
+    changed: Boolean,
+    runBeforeStudy: Boolean
+): ProfileUpdateUi {
+    if (blocker == UpdateBlocker.UP_TO_DATE) return ProfileUpdateUi(ProfileStatus.CURRENT, showButton = false, reason = null)
+    val status = when {
+        !hasRun -> null
+        changed -> ProfileStatus.CHANGED
+        runBeforeStudy -> ProfileStatus.STUDY_OWED
+        else -> null
+    }
+    return ProfileUpdateUi(status, showButton = true, reason = blocker)
+}
