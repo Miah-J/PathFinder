@@ -68,7 +68,7 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
         val changed = pressed != isPressed
         super.setPressed(pressed)
         if (!changed) return
-        val scale = if (pressed) CHIP_PRESSED_SCALE else 1f
+        val scale = if (pressed) Motion.SMALL_PRESSED_SCALE else 1f
         springTo(DynamicAnimation.SCALE_X, scale, Motion.SETTLE)
         springTo(DynamicAnimation.SCALE_Y, scale, Motion.SETTLE)
     }
@@ -93,11 +93,6 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
         chipBackgroundColor = ColorStateList.valueOf(ColorUtils.blendARGB(surface, primary, value))
         chipStrokeColor = ColorStateList.valueOf(ColorUtils.blendARGB(line, primary, value))
         setTextColor(ColorUtils.blendARGB(ink, onPrimary, value))
-    }
-
-    private companion object {
-        /** A chip squeezes a little further than other controls, as the motion reference shows. */
-        const val CHIP_PRESSED_SCALE = 0.96f
     }
 }
 
