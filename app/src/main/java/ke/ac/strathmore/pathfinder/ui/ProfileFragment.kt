@@ -388,3 +388,23 @@ internal fun profileUpdateUi(
  */
 internal fun profileRowDescription(label: String, value: String?, action: String): String =
     listOfNotNull(label, value?.takeIf { it.isNotBlank() }, action).joinToString(", ")
+
+/**
+ * How many of [picks] sit in each Skills tab, as (catalog key, count) in tab order. Tabs with no picks are left out,
+ * and so are names the catalog no longer knows. The tabs are the catalog's own [categories].
+ */
+internal fun picksByTab(picks: Collection<String>, categories: List<SkillCatalog.Category>): List<Pair<String, Int>> {
+    val picked = picks.toHashSet()
+    return categories
+        .map { cat -> cat.key to cat.options.count { it.name in picked } }
+        .filter { it.second > 0 }
+}
+
+/** The skill chips Profile shows: [shown] in pick order, [hidden] folded into "+N more", and whether a toggle shows. */
+internal data class ProfileChips(val shown: List<String>, val hidden: Int, val expandable: Boolean)
+
+/** Every pick when [expanded], else the first [max]; the toggle shows whenever there are more picks than [max]. */
+internal fun profileChips(labels: List<String>, expanded: Boolean, max: Int): ProfileChips {
+    val shown = if (expanded) labels else labels.take(max)
+    return ProfileChips(shown, hidden = labels.size - shown.size, expandable = labels.size > max)
+}
