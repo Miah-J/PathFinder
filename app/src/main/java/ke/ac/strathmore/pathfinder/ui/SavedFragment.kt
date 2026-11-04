@@ -134,7 +134,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         b.savedList.removeAllViews()
         b.savedHint.visibility = if (saved.isEmpty() && runs.isNotEmpty()) View.VISIBLE else View.GONE
         // Runs are newest first, so the first one is the run Matches shows.
-        val latest = runs.firstOrNull()?.let { vm.repo.decodeResults(it.resultsJson) }
+        // A damaged latest row reads as "no run", so each family keeps the score it was saved with.
+        val latest = runs.firstOrNull()?.let { runCatching { vm.repo.decodeResults(it.resultsJson) }.getOrNull() }
         saved.forEach { s ->
             val row = ItemSavedFamilyBinding.inflate(layoutInflater, b.savedList, false)
             val name = catalog.displayName(s.label)
