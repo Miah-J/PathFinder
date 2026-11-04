@@ -1,0 +1,59 @@
+package ke.ac.strathmore.pathfinder.ui
+
+import com.google.gson.Gson
+import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.ProfileSnapshot
+import ke.ac.strathmore.pathfinder.data.Recommendation
+import ke.ac.strathmore.pathfinder.data.RunEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RunViewTest {
+
+    private val gson = Gson()
+    private val results: (String) -> List<Recommendation> = { gson.fromJson(it, Array<Recommendation>::class.java).toList() }
+    /** Mirrors the repository's reader: a missing skills list fails, as it does for an old stored shape. */
+    private val profile: (String) -> Profile = {
+        val p = gson.fromJson(it, ProfileSnapshot::class.java)
+        Profile(p.educationId, p.years, p.skills.toCollection(linkedSetOf()))
+    }
+
+    private fun run(resultsJson: String, profileJson: String) = RunEntity(
+        uuid = "u", createdAt = 0, skillCount = 2, topLabel = "Data/AI", topScore = 44,
+        resultsJson = resultsJson, profileJson = profileJson
+    )
+
+    private val goodResults =
+        """[{"label":"Web Developer","score":31},{"label":"Data/AI","score":44},{"label":"Mobile Developer","score":9}]"""
+    private val goodProfile = """{"educationId":"bach","years":2,"skills":["Python","SQL"]}"""
+
+    @Test
+    fun aStoredRunShowsItsFamiliesInScoreOrder() {
+        val view = readRun(run(goodResults, goodProfile), results, profile) as RunView.Shown
+        assertEquals(listOf("Data/AI", "Web Developer", "Mobile Developer"), view.families.map { it.label })
+        assertEquals(listOf("Python", "SQL"), view.profile.skills.toList())
+        assertEquals(2, view.profile.years)
+    }
+
+    @Test
+    fun brokenResultsCannotBeShown() {
+        assertTrue(readRun(run("not json", goodProfile), results, profile) is RunView.Unreadable)
+    }
+
+    @Test
+    fun anOldProfileShapeCannotBeShown() {
+        // A version-1 run stored no skills list in this shape.
+        assertTrue(readRun(run(goodResults, """{"educationId":"bach"}"""), results, profile) is RunView.Unreadable)
+    }
+
+    @Test
+    fun anEmptyResultListCannotBeShown() {
+        assertTrue(readRun(run("[]", goodProfile), results, profile) is RunView.Unreadable)
+    }
+
+    @Test
+    fun aNullJsonDocumentCannotBeShown() {
+        assertTrue(readRun(run("null", "null"), results, profile) is RunView.Unreadable)
+    }
+}

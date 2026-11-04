@@ -9,9 +9,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.animation.addListener
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -31,7 +31,7 @@ import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
 import ke.ac.strathmore.pathfinder.databinding.FragmentSavedBinding
-import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
+import ke.ac.strathmore.pathfinder.databinding.ItemRunBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -126,20 +126,19 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
 
         b.runs.removeAllViews()
-        val heading = ResourcesCompat.getFont(requireContext(), R.font.space_grotesk_medium)
         runs.forEachIndexed { i, run ->
             val older = runs.getOrNull(i + 1)
-            val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
-            row.meta.visibility = View.VISIBLE
+            val row = ItemRunBinding.inflate(layoutInflater, b.runs, false)
             row.metaLeft.text = runDate(run.createdAt)
             row.metaRight.text = resources.getQuantityString(R.plurals.skills_count, run.skillCount, run.skillCount)
             row.name.text = catalog.displayName(run.topLabel)
-            row.name.typeface = heading
-            row.name.textSize = 17f
-            row.metaLeft.textSize = 14f
-            row.desc.textSize = 13f
-            row.value.visibility = View.VISIBLE
             row.value.text = "${run.topScore}%"
+            // The card reads its own text to TalkBack; the action says what a double tap does.
+            row.card.softPress()
+            row.card.setOnClickListener { RunSheet.show(childFragmentManager, run.uuid) }
+            ViewCompat.replaceAccessibilityAction(
+                row.card, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, getString(R.string.run_open), null
+            )
             row.desc.text = when {
                 older == null -> getString(R.string.history_first)
                 older.topLabel != run.topLabel -> getString(
