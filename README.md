@@ -209,7 +209,7 @@ the sessions, rotate the key after the pilot and after the study (change the Azu
 rebuild; an APK with the old key gets HTTP 401 and stops syncing), and when cleaning the data, set aside any row whose
 `received_at` falls outside the session times.
 
-### Running a session
+### Running a study session
 
 Before the session, build the participant APK with the key and check it end to end. A wrong key fails quietly: the
 phone just keeps retrying, so you would not notice during a session. Install that exact APK on a team phone, join with
