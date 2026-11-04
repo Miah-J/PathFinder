@@ -10,7 +10,6 @@
     <string name="step_2">Your skills</string>
     <string name="step_3">Your routes</string>
 
-    <string name="about_step">Step 1 of 3</string>
     <string name="about_title">Start with where you are now</string>
     <string name="about_edu_label">Highest education completed</string>
     <string name="about_years_label">Years spent coding</string>
@@ -20,7 +19,6 @@
     <string name="years_fewer">One year fewer</string>
     <string name="years_more">One year more</string>
 
-    <string name="skills_step">Step 2 of 3</string>
     <string name="skills_title">What have you worked with?</string>
     <string name="skills_body">Pick anything you\'ve actually used, even in a class project.</string>
     <string name="skills_search">Search skills</string>
@@ -284,4 +282,33 @@
     <!-- ui-world-class B9n: matching failed while the phone is online, so the copy doesn't blame the student's internet -->
     <string name="error_server_title">PathFinder couldn’t reach its server</string>
     <string name="error_server_body">This is usually brief, so try again in a moment. Your profile is saved, so you won’t need to fill it in again.</string>
+
+    <!-- Step header on About you, Skills and the Matches loading state -->
+    <string name="step_of">Step %1$d of 3</string>
+    <string name="step_progress_desc">Step %1$d of 3: %2$s</string>
+    <string name="step_name_about">About you</string>
+    <string name="step_name_skills">Skills</string>
+    <string name="step_name_matching">Matching</string>
+    <!-- The last two items of a list: "Python and SQL", "Python, SQL and Docker" -->
+    <string name="join_and">%1$s and %2$s</string>
+    <!-- Why a family matches: %s is the skills, joined as "Python, SQL and Docker" -->
+    <plurals name="reason_top">
+        <item quantity="one">%s carries most of this match.</item>
+        <item quantity="other">%s carry most of this match.</item>
+    </plurals>
+    <plurals name="reason_row">
+        <item quantity="one">%s leads here</item>
+        <item quantity="other">%s lead here</item>
+    </plurals>
+    <!-- Career family -->
+    <string name="career_family">Career family</string>
+    <string name="family_score_desc">%1$d percent match</string>
+    <!-- A skill to build next that has no note of its own -->
+    <string name="gap_fallback">Common in this family</string>
+    <!-- Saved -->
+    <string name="saved_score">%1$d%% when you saved it</string>
+    <string name="saved_row_desc">%1$s, %2$d percent when you saved it</string>
+    <string name="history_first">Your first run.</string>
+    <string name="history_moved">%1$s moved to the top, ahead of %2$s.</string>
+    <string name="history_same">Still your closest match, %1$d%% last time.</string>
 </resources>

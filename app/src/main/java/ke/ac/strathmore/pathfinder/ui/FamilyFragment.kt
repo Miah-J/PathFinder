@@ -128,12 +128,12 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         // Hero
         val score = vm.scoreFor(label)
         val isTop = vm.results.value.firstOrNull()?.label == label
-        b.eyebrow.text = if (isTop) getString(R.string.your_closest) else "Career family"
+        b.eyebrow.text = if (isTop) getString(R.string.your_closest) else getString(R.string.career_family)
         b.name.text = family.name
         // At 200% text a long word ("development") would otherwise split in the middle.
         b.name.keepWordsWhole(minSp = MIN_NAME_SP)
         b.score.text = score?.let { "$it%" } ?: ""
-        b.score.contentDescription = score?.let { "$it percent match" }
+        b.score.contentDescription = score?.let { getString(R.string.family_score_desc, it) }
         b.score.isVisible = score != null
         b.scoreCaption.isVisible = score != null
         b.description.text = family.description
@@ -318,7 +318,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         family.commonSkills.filterNot { it in ranWith }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
             row.name.text = vm.repo.skillCatalog.label(skill)
-            row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
+            row.desc.text = family.gapNotes?.get(skill) ?: getString(R.string.gap_fallback)
             val demanded = skill in inDemand
             row.demand.isVisible = demanded
             anyInDemand = anyInDemand || demanded

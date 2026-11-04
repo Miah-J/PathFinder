@@ -82,9 +82,9 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         saved.forEach { s ->
             val row = ItemSavedFamilyBinding.inflate(layoutInflater, b.savedList, false)
             row.name.text = catalog.displayName(s.label)
-            row.desc.text = "${s.score}% when you saved it"
+            row.desc.text = getString(R.string.saved_score, s.score)
             row.root.softPress()
-            row.root.contentDescription = "${catalog.displayName(s.label)}, ${s.score} percent when you saved it"
+            row.root.contentDescription = getString(R.string.saved_row_desc, catalog.displayName(s.label), s.score)
             row.root.setOnClickListener {
                 findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
@@ -105,7 +105,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             val row = ItemRoleBinding.inflate(layoutInflater, b.runs, false)
             row.meta.visibility = View.VISIBLE
             row.metaLeft.text = runDate(run.createdAt)
-            row.metaRight.text = "${run.skillCount} skills"
+            row.metaRight.text = resources.getQuantityString(R.plurals.skills_count, run.skillCount, run.skillCount)
             row.name.text = catalog.displayName(run.topLabel)
             row.name.typeface = heading
             row.name.textSize = 17f
@@ -114,11 +114,13 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.value.visibility = View.VISIBLE
             row.value.text = "${run.topScore}%"
             row.desc.text = when {
-                older == null -> "Your first run."
-                older.topLabel != run.topLabel ->
-                    "${inlineName(catalog.displayName(run.topLabel))} moved to the top, " +
-                        "ahead of ${inlineName(catalog.displayName(older.topLabel))}."
-                else -> "Still your closest match, ${older.topScore}% last time."
+                older == null -> getString(R.string.history_first)
+                older.topLabel != run.topLabel -> getString(
+                    R.string.history_moved,
+                    inlineName(catalog.displayName(run.topLabel)),
+                    inlineName(catalog.displayName(older.topLabel))
+                )
+                else -> getString(R.string.history_same, older.topScore)
             }
             // Newest run is a filled stop. The line runs from the newest stop to the oldest.
             if (i == 0) row.stop.setBackgroundResource(R.drawable.stop_small_filled)

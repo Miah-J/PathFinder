@@ -463,8 +463,11 @@ class MatchesAdapter(
         return when {
             // Under 10% the skills barely overlap, so a "leads here" reason would overstate it.
             !ScoreReading.showsReason(rec.score) || reasons.isEmpty() -> context.getString(R.string.little_overlap)
-            top -> "${joinNatural(reasons)} ${if (reasons.size == 1) "carries" else "carry"} most of this match."
-            else -> "${joinNatural(reasons)} ${if (reasons.size == 1) "leads" else "lead"} here"
+            else -> context.resources.getQuantityString(
+                if (top) R.plurals.reason_top else R.plurals.reason_row,
+                reasons.size,
+                context.resources.joinNatural(reasons)
+            )
         }
     }
 

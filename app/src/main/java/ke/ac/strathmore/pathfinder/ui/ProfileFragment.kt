@@ -100,7 +100,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.skills.removeAllViews()
         shown.forEach { b.skills.addView(staticChip(it, withIcon = true)) }
         if (more > 0) b.skills.addView(staticChip(getString(R.string.profile_more, more), withIcon = false))
-        b.skills.contentDescription = joinNatural(
+        b.skills.contentDescription = resources.joinNatural(
             shown + listOfNotNull(if (more > 0) resources.getQuantityString(R.plurals.profile_more_desc, more, more) else null)
         )
         b.skills.isVisible = labels.isNotEmpty()
