@@ -67,10 +67,11 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
      disabled Update with its reason), 200% text (Explore this route wraps in a taller button);
    - two findings, both fixed and checked on the phone on 4 Nov (merged into `study-ui`): at 200% the Matches top card
      broke "Data" / "& AI", and on Career family the status icons drew over Back and Save when scrolled about 160 px.
-   Still to check on the phone: TalkBack speech and haptic feel (the user's own checklist, `L3`, on the merged 0.5.0
-   build), the Matches error state at 200%, the delay from "Find my matches" to the loading state, the first match
-   after a fresh install, and the DNS gap after a network change (these last need a USB cable, because turning Wi-Fi
-   off drops wireless adb).
+   Checked on 5 Nov on the 0.5.0 build: the user walked the TalkBack and haptics checklist (`L3`, all 25 steps right);
+   over a USB cable, Saved offline (banner, disabled update), the Matches error state at 200% (offline copy, both
+   buttons on screen) and a match tapped 4 s after airplane mode went off (results about 8 s later, no error) passed.
+   Not checked on the phone: the first match after a fresh install (it would wipe the user's data) and the online
+   "couldn't reach its server" copy (checked on the emulator in October).
 
    The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 17:
    it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.

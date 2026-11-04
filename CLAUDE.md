@@ -70,8 +70,9 @@ PathFinder/                 <- Android Studio project root (open this folder)
   start; a returning user sees "See my matches" (ROADMAP, Decided, 4 Nov). Device checks run on the user's Galaxy
   SM-A566B since 4 Nov (`adb install -r`, data kept, settings put back): frame timing is smooth (picking skills 4.5%
   janky, p99 18 ms; the Matches reveal 0.9%, p99 17 ms; scrolling 1.3%), and the two findings (an "&" starting a line at
-  200%, status icons over the Career family buttons) are fixed. Still open: TalkBack and haptics (the user's checklist
-  on the 0.5.0 build), the error state at 200% and the network-change gap (need a USB cable). The Android 9/10 snackbar
+  200%, status icons over the Career family buttons) are fixed. On 5 Nov, on the 0.5.0 build, the user walked the
+  TalkBack and haptics checklist (all 25 steps right), and over a USB cable the offline Saved screen, the error state at
+  200% and a match right after airplane mode went off all passed. The Android 9/10 snackbar
   check needs an API 28/29 emulator image the user approves, not the phone.
   `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
 - **Study build (0.5.0, 7 Nov)** on branch `study-ui` (plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`):
