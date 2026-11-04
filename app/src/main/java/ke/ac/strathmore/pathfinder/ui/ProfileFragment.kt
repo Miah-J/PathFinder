@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -63,6 +64,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
         ViewCompat.setScreenReaderFocusable(b.statusRow, true)
+        // The icon sits beside the title's first line at any text size, not halfway down a wrapped title.
+        b.statusIcon.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = ((b.statusTitle.lineHeight - height) / 2).coerceAtLeast(0)
+        }
 
         // Each answer row is one tap target and one TalkBack stop; its Change button only shows the way in.
         val editing = bundleOf(ARG_EDITING to true)
