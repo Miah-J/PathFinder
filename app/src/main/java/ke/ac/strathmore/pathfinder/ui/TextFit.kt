@@ -20,9 +20,10 @@ const val MIN_ROW_NAME_SP = 13f
 internal const val FIT_SLACK = 0.97f
 
 /**
- * A family name as it appears inside a sentence ("12 points ahead of Data & AI"): the "&" is joined to the word before
- * it with a no-break space, so a line never starts with "&". The space after it still breaks, so a long name such as
- * "Systems & embedded" can wrap between its words at large text instead of splitting inside one.
+ * A family name as it is set, on its own (a Matches card or row, the Career family hero) or inside a sentence ("12
+ * points ahead of Data & AI"): the "&" is joined to the word before it with a no-break space, so a line never starts
+ * with "&". The space after it still breaks, so a long name such as "Systems & embedded" can wrap between its words
+ * at large text instead of splitting inside one.
  */
 fun inlineName(name: String): String = name.replace(" & ", "\u00A0& ")
 
@@ -56,9 +57,15 @@ internal fun fitName(
     else NameFit(stacked = true, size = wholeWordTextSize(base, longestWord, full, min))
 }
 
-/** The width of the widest word in [text] with this paint; words end at spaces, no-break spaces and line breaks. */
+/**
+ * The pieces of [text] a line can't break inside: words end at spaces and line breaks, but not at a no-break space,
+ * so a family name's "Data" and "&" ([inlineName]) are one piece.
+ */
+internal fun words(text: CharSequence): List<String> = text.split(' ', '\n').filter { it.isNotEmpty() }
+
+/** The width of the widest unbreakable piece of [text] ([words]) with this paint. */
 internal fun TextPaint.longestWord(text: CharSequence): Float =
-    text.split(' ', Typography.nbsp, '\n').maxOfOrNull { measureText(it) } ?: 0f
+    words(text).maxOfOrNull { measureText(it) } ?: 0f
 
 /**
  * Keeps every word of this view's text whole, for family names set large ("Web development" at 200% text). Lines

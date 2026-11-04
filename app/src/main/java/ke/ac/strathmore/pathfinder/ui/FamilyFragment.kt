@@ -28,6 +28,7 @@ import androidx.transition.TransitionListenerAdapter
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -45,6 +46,17 @@ import ke.ac.strathmore.pathfinder.databinding.FragmentFamilyBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemGapBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 import kotlinx.coroutines.launch
+
+/**
+ * How far the status bar's scrim has turned from the hero's colour (0) to the screen colour (1) at [scrollY]: it
+ * turns over the last [fade] px before the hero's end reaches the bottom of the [scrimHeight] bar. 0 before the hero
+ * is laid out. All values in pixels.
+ */
+internal fun scrimToScreen(scrollY: Int, heroHeight: Int, scrimHeight: Int, fade: Float): Float {
+    if (heroHeight == 0) return 0f
+    val fadeStart = heroHeight - scrimHeight - fade
+    return ((scrollY - fadeStart) / fade).coerceIn(0f, 1f)
+}
 
 class FamilyFragment : Fragment(R.layout.fragment_family) {
 
@@ -113,8 +125,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
 
         b.btnBack.setOnClickListener { findNavController().navigateUp() }
 
-        // The hero runs under the status bar (white icons). When it scrolls away, the scrim fades in
-        // behind the bar and the icons turn dark again.
+        // The hero runs under the status bar (white icons), behind a scrim in its own colour. When it scrolls away,
+        // the scrim turns to the screen colour and the icons turn dark again (updateStatusBar).
         view.padForSystemBars(top = false, bottom = true) { insets ->
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
             b.hero.updatePadding(top = top + 16.dp)
@@ -130,8 +142,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val score = vm.scoreFor(label)
         val isTop = vm.results.value.firstOrNull()?.label == label
         b.eyebrow.text = if (isTop) getString(R.string.your_closest) else getString(R.string.career_family)
-        b.name.text = family.name
-        // At 200% text a long word ("development") would otherwise split in the middle.
+        b.name.text = inlineName(family.name)
+        // At 200% text a long word ("development") would otherwise split in the middle, and "&" start a line.
         b.name.keepWordsWhole(minSp = MIN_NAME_SP)
         b.score.text = score?.let { "$it%" } ?: ""
         b.score.contentDescription = score?.let { getString(R.string.family_score_desc, it) }
@@ -206,12 +218,18 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         }
     }
 
+    /**
+     * The scrim behind the status bar is always opaque, so nothing that scrolls up (Back, Save) ever shows under the
+     * icons. While the hero is under the bar it has the hero's colour, which at the top is invisible against the hero
+     * itself; as the hero's end passes under the bar it turns to the screen colour and the icons turn dark.
+     */
     private fun updateStatusBar(scrollY: Int) {
         val binding = _b ?: return
-        val scrim = binding.statusScrim.layoutParams.height
-        val fadeStart = binding.hero.height - scrim - 24.dp
-        val t = if (binding.hero.height == 0) 0f else ((scrollY - fadeStart) / 24f.dpF).coerceIn(0f, 1f)
-        binding.statusScrim.alpha = t
+        val t = scrimToScreen(scrollY, binding.hero.height, binding.statusScrim.layoutParams.height, 24f.dpF)
+        val context = binding.root.context
+        binding.statusScrim.setBackgroundColor(
+            ColorUtils.blendARGB(context.getColor(R.color.pf_primary), context.getColor(R.color.pf_bg), t)
+        )
         setHeroIcons(t <= 0.5f)
     }
 

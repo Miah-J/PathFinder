@@ -315,7 +315,8 @@ class MatchesAdapter(
         fun bind(item: Item.Top) {
             val rec = item.rec
             val context = b.root.context
-            val name = catalog.displayName(rec.label)
+            // Its "&" stays with the word before it, so a line never starts with "&" at large text.
+            val name = inlineName(catalog.displayName(rec.label))
             val lead = leadText(context, item.lead)
             scoreValue = rec.score
             b.name.text = name
@@ -356,7 +357,7 @@ class MatchesAdapter(
             val strong = RouteGeometry.strengthFor(rec.score, isTop = false) == Strength.STRONG
             scoreValue = rec.score
 
-            b.name.text = catalog.displayName(rec.label)
+            b.name.text = inlineName(catalog.displayName(rec.label))
             b.reason.text = whyText(b.root.context, rec, top = false)
             b.score.text = "${rec.score}%"
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))

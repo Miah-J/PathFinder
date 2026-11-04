@@ -100,6 +100,14 @@ interface PathFinderDao {
     @Query("SELECT * FROM feedback WHERE participantCode = :code AND syncedAt IS NULL ORDER BY createdAt")
     suspend fun unsyncedFeedback(code: String): List<FeedbackEntity>
 
+    /** How many runs under this study code are waiting to send, for the joined study card on Profile. */
+    @Query("SELECT COUNT(*) FROM runs WHERE participantCode = :code AND syncedAt IS NULL")
+    fun unsyncedRunCount(code: String): Flow<Int>
+
+    /** How many feedback answers under this study code are waiting to send, withdrawn ones included. */
+    @Query("SELECT COUNT(*) FROM feedback WHERE participantCode = :code AND syncedAt IS NULL")
+    fun unsyncedFeedbackCount(code: String): Flow<Int>
+
     /** Runs never change after they are saved, so an accepted run is simply done. At most 500 uuids per call. */
     @Query("UPDATE runs SET syncedAt = :at WHERE uuid IN (:uuids)")
     suspend fun markRunsSynced(uuids: List<String>, at: Long)

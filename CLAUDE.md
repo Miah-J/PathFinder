@@ -45,7 +45,7 @@ PathFinder/                 <- Android Studio project root (open this folder)
 - Accessibility floor: 48dp touch targets, labelled icon buttons, state not shown by colour alone,
   respect "remove animations" (see `motionEnabled()` in `ui/Motion.kt`).
 
-## Current state (as of 13 Oct 2026)
+## Current state (as of 4 Nov 2026)
 - The app **builds and runs** (`gradlew installDebug`, Gradle 8.9 wrapper included). From the command line use
   **JDK 17–21** (e.g. `JAVA_HOME` = Eclipse Adoptium 21); Android Studio's bundled JBR 25 is too new for Gradle 8.9.
 - 13 Oct UI pass brought every screen in line with `docs/design-reference/`: DM Sans inside Material components
@@ -65,15 +65,21 @@ PathFinder/                 <- Android Studio project root (open this folder)
   Welcome draws six equal routes (`RouteMapView`). Matching is now the loading state of Matches, and the route draws
   itself when results arrive. Profile shows the answers with "Update my matches", and Matches offers the same in a
   banner once the answers change. Screens that lead to a match wake the API (`GET /health`), a failed model call is
-  tried once more, and the error copy depends on whether the phone is online. Merged: A0 to A5, B1 to B8 and the B9
-  parts so far (Saved banner, docs pass, network change, large-text layout polish), and on 4 Nov the fixes from the
-  final review plus a note for every skill under "Skills to build next". The 1 Nov freeze date has passed with these
-  still open: the final device matrix and motion comparison, then the freeze (versionCode 2, versionName 0.4.0, a
-  local tag). Last comes the real-phone step, only when the user connects their phone: frame
-  smoothness (`gfxinfo` during the reveal and skill picking), haptic feel including the error buzz, TalkBack speech
-  (banner, tabs, sheets), tap-to-loading latency, fresh-install first-match timing and the DNS gap after a network
-  change. The Android 9/10 snackbar check needs an API 28/29 emulator image the user approves, not the phone.
+  tried once more, and the error copy depends on whether the phone is online. Merged and frozen as **0.4.0** on 4 Nov
+  (versionCode 2, PR #4 merged `ui-world-class` into `ui-polish`, local tag `phase2-ui-freeze`). Welcome opens on every
+  start; a returning user sees "See my matches" (ROADMAP, Decided, 4 Nov). Device checks run on the user's Galaxy
+  SM-A566B since 4 Nov (`adb install -r`, data kept, settings put back): frame timing is smooth (picking skills 4.5%
+  janky, p99 18 ms; the Matches reveal 0.9%, p99 17 ms; scrolling 1.3%), and the two findings (an "&" starting a line at
+  200%, status icons over the Career family buttons) are fixed. On 5 Nov, on the 0.5.0 build, the user walked the
+  TalkBack and haptics checklist (all 25 steps right), and over a USB cable the offline Saved screen, the error state at
+  200% and a match right after airplane mode went off all passed. The Android 9/10 snackbar
+  check needs an API 28/29 emulator image the user approves, not the phone.
   `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
+- **Study build (0.5.0, 7 Nov)** on branch `study-ui` (plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`):
+  Profile (status row instead of a disabled button, tappable answer rows, every pick in place, About PathFinder and a
+  study sync line), Saved (latest scores on saved families, earlier runs in a sheet, timeline movement, an edge pass) and
+  the two layout fixes. Lanes built on their own worktrees; the controller session reviews and merges, then the
+  participant build with the study key.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa

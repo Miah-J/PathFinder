@@ -270,6 +270,54 @@
         <item quantity="other">Pick at least %d skills to update your matches</item>
     </plurals>
     <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Profile status row: what the matches on screen are based on -->
+    <string name="profile_status_current">Your matches use these answers</string>
+    <string name="profile_status_matched_on">Matched on %1$s</string>
+    <string name="profile_status_changed">Your answers changed since your matches on %1$s</string>
+    <string name="profile_status_study_owed">Your matches were made before you joined the study</string>
+    <!-- Profile skills: every pick in place, and the count by tab -->
+    <string name="profile_show_fewer">Show fewer</string>
+    <string name="profile_show_fewer_desc">Show fewer skills</string>
+    <plurals name="profile_show_all">
+        <item quantity="one">Show all %d skill</item>
+        <item quantity="other">Show all %d skills</item>
+    </plurals>
+    <plurals name="profile_showing_all">
+        <item quantity="one">Showing all %d skill</item>
+        <item quantity="other">Showing all %d skills</item>
+    </plurals>
+    <plurals name="profile_count_lang">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <plurals name="profile_count_db">
+        <item quantity="one">%d database</item>
+        <item quantity="other">%d databases</item>
+    </plurals>
+    <plurals name="profile_count_plat">
+        <item quantity="one">%d tool</item>
+        <item quantity="other">%d tools</item>
+    </plurals>
+    <plurals name="profile_count_fw">
+        <item quantity="one">%d framework</item>
+        <item quantity="other">%d frameworks</item>
+    </plurals>
+    <!-- Profile: About PathFinder, and the study card's sync line -->
+    <string name="profile_about_title">About PathFinder</string>
+    <string name="profile_about_version">App version %1$s</string>
+    <string name="profile_about_model">Model version %1$s</string>
+    <string name="profile_about_compared">Compared with %1$s developer profiles</string>
+    <string name="profile_about_survey_credit">Skill data: Stack Overflow Developer Survey 2023 to 2025, under the Open Database License (ODbL).</string>
+    <string name="study_sync_done">Everything is sent to the PathFinder team</string>
+    <string name="study_sync_waiting">%1$s waiting to send</string>
+    <plurals name="study_sync_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <plurals name="study_sync_answers">
+        <item quantity="one">%d answer</item>
+        <item quantity="other">%d answers</item>
+    </plurals>
     <!-- Matches header, after the answers changed -->
     <string name="matches_answers_changed">Your answers changed since these matches.</string>
     <!-- About and Skills opened from Profile -->
@@ -311,4 +359,47 @@
     <string name="history_first">Your first run.</string>
     <string name="history_moved">%1$s moved to the top, ahead of %2$s.</string>
     <string name="history_same">Still your closest match, %1$d%% last time.</string>
+    <!-- Saved families -->
+    <string name="saved_families_title">Saved families</string>
+    <string name="saved_hint">Save a family from its page to keep it here.</string>
+    <string name="saved_latest">%1$d%% on your latest run</string>
+    <string name="saved_row_desc_latest">%1$s, %2$d percent on your latest run, %3$s</string>
+    <plurals name="saved_change_up">
+        <item quantity="one">Up %d point since you saved it</item>
+        <item quantity="other">Up %d points since you saved it</item>
+    </plurals>
+    <plurals name="saved_change_down">
+        <item quantity="one">Down %d point since you saved it</item>
+        <item quantity="other">Down %d points since you saved it</item>
+    </plurals>
+    <string name="saved_change_same">Same as when you saved it</string>
+    <plurals name="saved_change_up_desc">
+        <item quantity="one">up %d point since you saved it</item>
+        <item quantity="other">up %d points since you saved it</item>
+    </plurals>
+    <plurals name="saved_change_down_desc">
+        <item quantity="one">down %d point since you saved it</item>
+        <item quantity="other">down %d points since you saved it</item>
+    </plurals>
+    <string name="saved_change_same_desc">same as when you saved it</string>
+    <!-- Earlier run sheet -->
+    <string name="run_sheet_matches">Your matches on this run</string>
+    <string name="run_sheet_skills">Skills on this run</string>
+    <string name="run_sheet_unreadable">This run can’t be shown</string>
+    <string name="run_open">Open run</string>
+    <string name="run_sheet_earlier_model">Scored by an earlier version of PathFinder</string>
+    <string name="run_family_desc">%1$s, %2$d percent</string>
+    <string name="run_family_top_desc">Closest match, %1$s, %2$d percent</string>
+    <!-- Run movement -->
+    <plurals name="run_move_up">
+        <item quantity="one">Up %d point</item>
+        <item quantity="other">Up %d points</item>
+    </plurals>
+    <plurals name="run_move_down">
+        <item quantity="one">Down %d point</item>
+        <item quantity="other">Down %d points</item>
+    </plurals>
+    <string name="runs_show_all" tools:ignore="PluralsCandidate">Show all %1$d runs</string>
+    <string name="runs_show_fewer">Show fewer runs</string>
+    <string name="runs_showing_all" tools:ignore="PluralsCandidate">Showing all %1$d runs</string>
 </resources>
