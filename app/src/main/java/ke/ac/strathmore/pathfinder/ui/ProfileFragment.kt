@@ -117,7 +117,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private fun renderUpdate() {
         val binding = _b ?: return
         val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online, runBeforeStudy)
-        binding.btnUpdate.isEnabled = reason == null
+        binding.btnUpdate.setEnabledFading(reason == null)
         binding.updateReason.isVisible = reason != null
         val text = reason?.let { resources.updateBlockerText(it) }.orEmpty()
         // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.

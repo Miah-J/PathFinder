@@ -419,7 +419,7 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
     /** Continue needs an education level and a number of years. */
     private fun renderContinue() {
         val ready = vm.canContinue
-        b.btnContinue.isEnabled = ready
+        b.btnContinue.setEnabledFading(ready)
         b.hint.visibility = if (ready) View.GONE else View.VISIBLE
     }
 

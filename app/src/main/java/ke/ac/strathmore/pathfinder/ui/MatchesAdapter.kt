@@ -236,7 +236,7 @@ class MatchesAdapter(
             b.resultsFrom.isVisible = item.resultsFrom != null
             b.answersChanged.isVisible = item.answersChanged
             // A new run needs enough skills and a connection; when it can't start, the button says why.
-            b.btnUpdateAnswers.isEnabled = item.updateReason == null
+            b.btnUpdateAnswers.setEnabledFading(item.updateReason == null)
             b.updateAnswersReason.text = item.updateReason
             b.updateAnswersReason.isVisible = item.updateReason != null
         }
