@@ -62,13 +62,20 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         view.padForSystemBars(top = true, bottom = false)
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
-        // Each answer reads as one stop, label then value, before its Change button.
-        listOf(b.educationRow, b.yearsRow, b.statusRow).forEach { ViewCompat.setScreenReaderFocusable(it, true) }
+        ViewCompat.setScreenReaderFocusable(b.statusRow, true)
 
+        // Each answer row is one tap target and one TalkBack stop; its Change button only shows the way in.
         val editing = bundleOf(ARG_EDITING to true)
-        b.btnChangeEducation.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
-        b.btnChangeYears.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
-        b.btnChangeSkills.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toSkillsFromProfile, editing) }
+        mapOf(
+            b.educationItem to R.id.toAboutFromProfile,
+            b.yearsItem to R.id.toAboutFromProfile,
+            b.skillsHeader to R.id.toSkillsFromProfile
+        ).forEach { (row, action) ->
+            row.softPress()
+            row.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, action, editing) }
+        }
+        b.skillsHeader.contentDescription =
+            profileRowDescription(getString(R.string.profile_skills), null, getString(R.string.profile_change))
         // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
@@ -97,6 +104,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.education.text = SkillCatalog.educationById(draft.educationId)?.label ?: getString(R.string.profile_unset)
         b.years.text = draft.years?.let { resources.getQuantityString(R.plurals.years_count, it, it) }
             ?: getString(R.string.profile_unset)
+        val change = getString(R.string.profile_change)
+        b.educationItem.contentDescription =
+            profileRowDescription(getString(R.string.profile_education), b.education.text.toString(), change)
+        b.yearsItem.contentDescription =
+            profileRowDescription(getString(R.string.profile_years), b.years.text.toString(), change)
 
         // Pick order, so the newest picks are the ones that fold into "+N more".
         val catalog = vm.repo.skillCatalog
@@ -364,3 +376,10 @@ internal fun profileUpdateUi(
     }
     return ProfileUpdateUi(status, showButton = true, reason = blocker)
 }
+
+/**
+ * What TalkBack reads for a tappable Profile row: its label, its answer ([value], left out when there is none), then
+ * the action, so the whole row is one stop ("Education, At university, no degree yet, Change").
+ */
+internal fun profileRowDescription(label: String, value: String?, action: String): String =
+    listOfNotNull(label, value?.takeIf { it.isNotBlank() }, action).joinToString(", ")
