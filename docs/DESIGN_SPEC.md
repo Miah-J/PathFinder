@@ -147,7 +147,7 @@ depend on `motionEnabled()`. There is no haptic on navigation, the bottom bar, C
 |---|---|---|
 | `TOGGLE_ON` | `TOGGLE_ON` | A skill chip picked; a family saved; Undo putting a saved family back |
 | `TOGGLE_OFF` | `TOGGLE_OFF` | A skill chip unpicked or removed from the tray; a family unsaved or removed from Saved; Undo of a save |
-| `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; "Not really" on Career family |
+| `SEGMENT` | `SEGMENT_TICK` | A Skills tab, "Show all" or "Show fewer"; an education level; years +/- tapped or a quick pick; a Matches row opening or closing; "Not really" on Career family; Profile's "+N more" / "Show fewer"; Saved's "Show all N runs" / "Show fewer runs" |
 | `SEGMENT_REPEAT` | `SEGMENT_FREQUENT_TICK` | Each repeat while years +/- is held |
 | `CONFIRM` | `CONFIRM` | Results ready; feedback recorded ("Yes, it fits" or a reason on Career family) |
 | `REJECT` | `REJECT` (silent below API 30, where the stand-in is a long buzz) | A failed match, as the error state shows |
@@ -247,7 +247,9 @@ slides to its new place with a bounds change over `ENTER` (`EMPHASIZED_DECELERAT
 "Update my matches", so the study card below moves by the button's height. When the status row stays and only its
 words change, the title and caption cross-fade in place (`crossFadeText`) and the icon fades out over `QUICK_EXIT` and
 back in over `EFFECT`. The answer rows use the soft press (`press_scale_soft`); there is no haptic on them.
-TODO P3: all skills in place and the count line, once it lands.
+"+N more" and "Show fewer" (`SEGMENT`) use the same transition, unlike Skills' "Show all", which adds chips without
+animation: the chips past the twelfth fade in over `EFFECT` (or out over `QUICK_EXIT`) while the rows below slide over
+`ENTER`. With animations removed the chips appear or go at once.
 TODO P4: About PathFinder and the study sync line, once it lands.
 
 ## Navigation
@@ -420,7 +422,14 @@ target (at least 56dp, row ripple, soft press) that opens About you or Skills in
 as the visible affordance and follows the row's pressed state; it is not a separate button or TalkBack stop. TalkBack
 reads one stop per row: "Education, At university, no degree yet, Change", "Years of coding, 3 years, Change",
 "Skills, Change". The answers shown are the draft, so a change shows here at once and works offline.
-TODO P3: "+N more" expanding in place ("Show all N skills" / "Show fewer") and the count line by tab, once it lands.
+The "+N more" chip is the last chip, soft-filled in accent text (not a green pick), at least 48dp to touch. A tap
+opens every pick in place, in pick order: only the chips past the twelfth are added, and the chip becomes "Show fewer",
+which removes just those again. TalkBack reads the chip as "Show all 15 skills" or "Show fewer skills", focus stays on
+it (with explore by touch on, it is scrolled back into view), and a polite status line under the chips says "Showing
+all 15 skills" while the list is open. The open state survives rotation. The chip group reads as one line ("Python,
+SQL, ... and 3 more skills"). Under the chips, a small muted line counts the picks by Skills tab: "4 languages,
+2 databases, 4 tools and 3 frameworks" (plurals; a tab with nothing picked is left out). It shows whenever a skill is
+picked.
 
 Under the card, a **status row** says what the matches on screen are based on (one TalkBack stop; only its title is a
 live region). The icon sits beside the title's first line at any text size and is decorative; the words carry the state.

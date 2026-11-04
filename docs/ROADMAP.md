@@ -1,14 +1,15 @@
 # Roadmap, deadlines, status, open decisions
 
 ## Deadlines (Aug–Nov 2026 semester)
-| When | What | Status (13 Oct 2026) |
+| When | What | Status (4 Nov 2026) |
 |---|---|---|
 | 2 Oct | ICS 3202 Deliverable 1 – dataset identification and exploration notebook (`<Dataset>_Exploration.ipynb`), GitHub repo **`SemProject_MLEngine`** (public, other members fork), link on e-learning | Should be done – confirm |
 | 28 Sep – 6 Oct | CATs | – |
 | Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
-| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Not frozen yet (4 Nov): A0 to A5, B1 to B8, the B9 parts so far (Saved banner, docs pass, network change, large-text layout polish) and the final review's fixes merged on `ui-world-class`. Left: the final device matrix and motion comparison, the freeze (versionCode 2, versionName 0.4.0, a local tag), then the real-phone step |
+| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Frozen as 0.4.0 on 4 Nov (versionCode 2; PR #4 merged `ui-world-class` into `ui-polish`; local tag `phase2-ui-freeze`) |
+| 7 Nov | Participant build 0.5.0 (Profile, Saved and the layout fixes; plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`) | In progress (4 Nov): layout fixes merged into `study-ui`; Profile and Saved built and in review |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -21,16 +22,20 @@ Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-ann
 Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/Survey archive) – the Kaggle copy is
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
-## Where we are (13 Oct 2026)
+## Where we are (4 Nov 2026)
 The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
 has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`
 and from there into `ui-polish`, and the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
-recommender is gone. Remaining:
-- Redeploy the API at the merged commit. The server code on this branch, including the `P00` to `P99` study-code
-  pattern, only reaches Azure with a deploy (`ml/README.md`, "Azure deploy"), and it has to be done before the first
-  participant build.
+recommender is gone. The UI and motion plan shipped as 0.4.0 on 4 Nov (PR #4 into `ui-polish`, tag
+`phase2-ui-freeze`). Work now runs on `study-ui` towards the 0.5.0 participant build on 7 Nov: Profile (a status row
+instead of a disabled button, tappable answer rows, every pick in place, About PathFinder), Saved (latest scores on
+saved families, earlier runs in a sheet, movement on the timeline, an edge pass) and two layout fixes from the phone
+check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`. Remaining:
 - End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
-  changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off).
+  changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off). The
+  first phone pass (4 Nov) covered a live match, Saved, Career family, feedback, Profile and 200% text; joining with
+  `P00`, a stopped server and the upgrade path are still to do, on the 0.5.0 build.
+- TODO P4: README "Running a study session" step 4 changes once Profile's study sync line lands.
 - The first run of the deploy workflow (`.github/workflows/deploy-api.yml`) after the merge to `main`; it only works
   once the file is on `main`.
 - Confirm in Azure Cost analysis, after a day, that the free B1ms offer covers the PostgreSQL server.
@@ -49,30 +54,38 @@ recommender is gone. Remaining:
    odometer (B6), Welcome's six routes (B7), the Profile screen with "Update my matches" and the Matches banner after
    the answers change (B8), and these parts of B9: the Saved offline banner, the docs pass, the network change
    (see Decided) and the layout polish for large text. A final review of the whole branch found no critical issues;
-   its fixes, and a note for every skill under "Skills to build next", were merged on 4 Nov. The **1 Nov freeze**
-   date has passed; still to do: the final device matrix and motion comparison on the fixed build, then the freeze itself (versionCode 2, versionName 0.4.0, a local tag;
-   nothing is pushed without the user). The phase C items wait until after the evaluation, so every participant sees
-   the same build.
-   **Pending for the very last step (not done, not dropped): the checks that need a real phone.** The user's phone
-   stays off limits until every other task is finished; then the user is asked to connect it, and only these checks
-   run on it:
-   - smoothness: `gfxinfo` frame timing while the Matches route draws itself and while picking skills;
-   - how the haptics feel, including the error buzz when a run fails;
-   - what TalkBack says on the Matches banner, the Skills tabs and the bottom sheets;
-   - the delay from tapping "Find my matches" to the loading state;
-   - how long the first match takes after a fresh install;
-   - the gap after a network change before the phone can look up the server again (DNS), and that the next match
-     still works.
+   its fixes, and a note for every skill under "Skills to build next", were merged on 4 Nov. **Frozen as 0.4.0 on
+   4 Nov** (versionCode 2, PR #4 merged into `ui-polish`, local tag `phase2-ui-freeze`). The phase C items wait until
+   after the evaluation, so every participant sees the same build.
+   **Device checks run on the user's Galaxy SM-A566B (Android 17) since 4 Nov**, not the emulator: the APK is
+   installed over the user's app with `adb install -r` (data kept), under the shared phone lock, and settings changed
+   for a check are put back. First phone check (4 Nov, 0.4.0 candidate, dark mode, font 0.9):
+   - frame timing (`gfxinfo`): picking skills 465 frames, 4.5% janky, p50 7 ms / p90 11 ms / p99 18 ms (73% janky on
+     the emulator); "Find my matches" loading state and reveal 452 frames, 0.9% janky, 5 / 11 / 17 ms; scrolling
+     Matches 153 frames, 1.3% janky, 7 / 9 ms. The phone is smooth;
+   - passed: a live match against Azure, Saved (score line, timeline sentences, skill counts), Career family (bottom
+     bar stays off, Save and its snackbars, Skills to build next notes, the feedback flow), Profile (card line in dark,
+     disabled Update with its reason), 200% text (Explore this route wraps in a taller button);
+   - two findings, both fixed and checked on the phone on 4 Nov (merged into `study-ui`): at 200% the Matches top card
+     broke "Data" / "& AI", and on Career family the status icons drew over Back and Save when scrolled about 160 px.
+   Still to check on the phone: TalkBack speech and haptic feel (the user's own checklist, `L3`, on the merged 0.5.0
+   build), the Matches error state at 200%, the delay from "Find my matches" to the loading state, the first match
+   after a fresh install, and the DNS gap after a network change (these last need a USB cable, because turning Wi-Fi
+   off drops wireless adb).
 
-   The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 15 or later:
+   The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 17:
    it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.
+   **Next: the 0.5.0 participant build** (plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`,
+   branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
+   the user's checklist walk, then the participant build with the study key on 7 Nov.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
    `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
 4. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
    the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
-   Still to do: test it from a real phone (see "Where we are").
+   A live match from the user's phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
+   are").
 5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
    study sync: participants' runs and answers go to PostgreSQL under their code (README "Running a study session").
