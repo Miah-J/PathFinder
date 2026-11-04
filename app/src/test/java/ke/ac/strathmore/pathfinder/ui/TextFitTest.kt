@@ -73,4 +73,22 @@ class TextFitTest {
         // Names without "&" still wrap between their words.
         assertEquals("Web development", inlineName("Web development"))
     }
+    @Test
+    fun aNameJoinedToItsAmpersandIsMeasuredAsOneWord() {
+        // The line breaker can't break at a no-break space, so "Data\u00A0&" is one unit: measured as two, it could be
+        // wider than the line it was fitted to and split mid-word.
+        assertEquals(listOf("Data\u00A0&", "AI"), words(inlineName("Data & AI")))
+        assertEquals(listOf("Systems\u00A0&", "embedded"), words(inlineName("Systems & embedded")))
+        assertEquals(listOf("Web", "development"), words("Web development"))
+        assertEquals(listOf("Game\u00A0&", "graphics"), words("Game\u00A0& graphics\n"))
+    }
+
+    @Test
+    fun noFamilyNameStartsALineWithAnAmpersand() {
+        val names = listOf("Data & AI", "DevOps & cloud", "Game & graphics", "Mobile development",
+            "Systems & embedded", "Web development")
+        for (name in names) {
+            assertFalse(name, words(inlineName(name)).any { it.startsWith("&") })
+        }
+    }
 }

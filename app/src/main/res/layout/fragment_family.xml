@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The hero runs under the status bar. Once it scrolls away, a scrim in the screen colour fades in behind the bar. -->
+<!-- The hero runs under the status bar. An opaque scrim covers the bar, in the hero's colour while the hero is under
+     it (so Back and Save never show under the icons) and in the screen colour once the hero has scrolled away. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -158,6 +159,5 @@
         android:id="@+id/status_scrim"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:alpha="0"
-        android:background="@color/pf_bg" />
+        android:background="@color/pf_primary" />
 </FrameLayout>
