@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import ke.ac.strathmore.pathfinder.AppViewModel.MatchState
+import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.RunEntity
@@ -61,6 +62,13 @@ fun navBarShownFor(ui: MatchesUi): Boolean = ui is MatchesUi.Shown || ui is Matc
  * error (to earlier results, or to Skills on a first run) instead of closing the app from an empty Matches.
  */
 fun handlesBack(ui: MatchesUi): Boolean = ui is MatchesUi.Loading || ui is MatchesUi.Failed
+
+/**
+ * Whether Matches may show or hide the bottom navigation now: only while it is the current screen
+ * ([currentDestinationId]). Its view can be alive and started while another screen is current, during the exit
+ * transition to Career family or the preview of a back swipe from it that is then let go.
+ */
+fun matchesOwnsNavBar(currentDestinationId: Int?): Boolean = currentDestinationId == R.id.matchesFragment
 
 /** Family stops the route reaches before the bottom navigation arrives, so it comes after the route, not before. */
 const val NAV_BAR_AFTER_STOPS = 3

@@ -137,7 +137,7 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentWelcomeBinding.bind(view)
         view.padForSystemBars(top = true, bottom = true)
-        b.btnStart.setOnClickListener { findNavController().navigate(R.id.toAbout) }
+        b.btnStart.setOnClickListener { findNavController().navigateFrom(R.id.welcomeFragment, R.id.toAbout) }
         // Wakes the model API while the student fills in the profile, so their first match answers sooner.
         vm.warmUp()
         if (requireContext().fontScale >= VERY_LARGE_TEXT) stackSteps(b)

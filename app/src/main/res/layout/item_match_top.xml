@@ -107,18 +107,22 @@
                 app:iconTint="@color/pf_on_primary"
                 app:rippleColor="@color/pf_ripple_on_primary" />
 
-            <!-- Visual affordance only: the card itself is the button -->
+            <!-- Visual affordance only: the card itself is the button. At least 48dp tall, and taller when large text
+                 wraps the label onto a second line. -->
             <LinearLayout
                 android:id="@+id/explore"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_explore"
                 android:gravity="center_vertical"
                 android:importantForAccessibility="noHideDescendants"
+                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingStart="14dp"
-                android:paddingEnd="12dp">
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
 
                 <TextView
                     style="@style/PF.Label"

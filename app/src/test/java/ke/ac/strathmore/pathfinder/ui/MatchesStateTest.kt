@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import ke.ac.strathmore.pathfinder.AppViewModel.MatchState
+import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.RunEntity
@@ -68,6 +69,15 @@ class MatchesStateTest {
         assertFalse(navBarShownFor(MatchesUi.Failed(hasEarlier = true)))
         assertTrue(navBarShownFor(MatchesUi.Shown))
         assertTrue(navBarShownFor(MatchesUi.Empty))
+    }
+
+    @Test
+    fun matchesChangesTheNavBarOnlyWhileItIsTheCurrentScreen() {
+        assertTrue(matchesOwnsNavBar(R.id.matchesFragment))
+        // A back swipe from Career family that is let go builds Matches for its preview and starts it, but Career
+        // family stays the current screen: the bar must stay away.
+        assertFalse(matchesOwnsNavBar(R.id.familyFragment))
+        assertFalse(matchesOwnsNavBar(null))
     }
 
     @Test

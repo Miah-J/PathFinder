@@ -4,14 +4,12 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -131,12 +129,12 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         // Hero
         val score = vm.scoreFor(label)
         val isTop = vm.results.value.firstOrNull()?.label == label
-        b.eyebrow.text = if (isTop) getString(R.string.your_closest) else "Career family"
+        b.eyebrow.text = if (isTop) getString(R.string.your_closest) else getString(R.string.career_family)
         b.name.text = family.name
         // At 200% text a long word ("development") would otherwise split in the middle.
         b.name.keepWordsWhole(minSp = MIN_NAME_SP)
         b.score.text = score?.let { "$it%" } ?: ""
-        b.score.contentDescription = score?.let { "$it percent match" }
+        b.score.contentDescription = score?.let { getString(R.string.family_score_desc, it) }
         b.score.isVisible = score != null
         b.scoreCaption.isVisible = score != null
         b.description.text = family.description
@@ -165,23 +163,12 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     }
 
     /**
-     * The Save button's scale has one driver, a spring: it squeezes while a finger is on the button and springs back
-     * when the finger lifts, slides off or the gesture is cancelled. The new state shows in the icon and label
-     * ([renderSave]), so the tap itself needs no second squeeze.
+     * The Save button's scale has one driver, its press spring ([springOnPress]). The new state shows in the icon and
+     * label ([renderSave]), so the tap itself needs no second squeeze.
      */
-    @SuppressLint("ClickableViewAccessibility")
     private fun bindSaveButton(label: String) {
         val button = b.btnSave
-        val slop = ViewConfiguration.get(requireContext()).scaledTouchSlop.toFloat()
-        button.setOnTouchListener { v, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> v.springScale(SAVE_PRESSED_SCALE)
-                // Sliding off lets go, as the platform does with the pressed state; sliding back does not press again.
-                MotionEvent.ACTION_MOVE -> if (touchLeftView(event.x, event.y, v.width, v.height, slop)) v.springScale(1f)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> v.springScale(1f)
-            }
-            false // the click still goes through
-        }
+        button.springOnPress(Motion.SMALL_PRESSED_SCALE)
         // The button is a layout, so TalkBack is told it is a button. Its description says Save or Saved.
         ViewCompat.setAccessibilityDelegate(button, object : AccessibilityDelegateCompat() {
             override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
@@ -217,11 +204,6 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
                 vm.restoreSaved(wasSaved)
             }
         }
-    }
-
-    private fun View.springScale(target: Float) {
-        springTo(DynamicAnimation.SCALE_X, target, Motion.SETTLE)
-        springTo(DynamicAnimation.SCALE_Y, target, Motion.SETTLE)
     }
 
     private fun updateStatusBar(scrollY: Int) {
@@ -337,7 +319,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         family.commonSkills.filterNot { it in ranWith }.take(3).forEach { skill ->
             val row = ItemGapBinding.inflate(layoutInflater, b.gaps, false)
             row.name.text = vm.repo.skillCatalog.label(skill)
-            row.desc.text = family.gapNotes?.get(skill) ?: "Common in this family"
+            row.desc.text = family.gapNotes?.get(skill) ?: getString(R.string.gap_fallback)
             val demanded = skill in inDemand
             row.demand.isVisible = demanded
             anyInDemand = anyInDemand || demanded
@@ -376,6 +358,17 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             b.fbAsk.visibility = View.VISIBLE
             b.fbReasons.visibility = View.GONE
             b.fbDone.visibility = View.GONE
+            focusCardTitle()
+        }
+    }
+
+    /**
+     * Each change to the feedback card hides the button TalkBack was on, which would leave its focus nowhere, so the
+     * focus moves to the card's title. Without a screen reader this does nothing.
+     */
+    private fun focusCardTitle() {
+        b.fbTitle.post {
+            _b?.fbTitle?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
         }
     }
 
@@ -478,6 +471,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             btn
         }
         rise(buttons, stagger = Motion.STAGGER_DETAIL, distance = 8f.dpF)
+        focusCardTitle()
     }
 
     /** The thanks cross-fades in where the question or reasons were. */
@@ -488,6 +482,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.fbReasons.visibility = View.GONE
         b.fbDone.visibility = View.VISIBLE
         b.fbThanks.text = message
+        focusCardTitle()
     }
 
     /** Plain-text summary a student can send to the Careers Office from any app. */
@@ -547,16 +542,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
     private companion object {
         /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
         const val ROLE_STOP_CENTER = 25
-        /** Save button scale while a finger is down. */
-        const val SAVE_PRESSED_SCALE = 0.96f
         /** The filled bookmark's scale as it starts to pop in. */
         const val ICON_POP_FROM = 0.6f
     }
 }
-
-/**
- * True when a finger at ([x], [y]) inside a view's own coordinates has moved more than [slop] past the view's edges,
- * the same test the platform uses to drop the pressed state.
- */
-internal fun touchLeftView(x: Float, y: Float, width: Int, height: Int, slop: Float): Boolean =
-    x < -slop || y < -slop || x >= width + slop || y >= height + slop

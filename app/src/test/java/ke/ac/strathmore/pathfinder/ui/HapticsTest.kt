@@ -25,7 +25,7 @@ class HapticsTest {
     }
 
     @Test
-    fun everyOtherFeelStillPlaysOnTheOldestPhone() {
+    fun everyOtherFeelHasAConstantOnApi24() {
         Feel.values().filter { it != Feel.REJECT }.forEach { feel ->
             assertNotNull("$feel on API 24", feel.constant(24))
         }

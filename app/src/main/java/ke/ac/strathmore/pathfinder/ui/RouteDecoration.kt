@@ -75,8 +75,9 @@ class RouteDecoration(
 
     /**
      * How far the trunk has grown, 0 (only "You") to 1 (the whole route, the resting state). Setting 0 starts a fresh
-     * reveal: while it runs, a stop shows only once it has been reported. Stops the line passes below the screen are
-     * not reported; after the reveal every stop is drawn in full.
+     * reveal: "You" stays drawn throughout, since the line grows from it, and every other stop shows only once it has
+     * been reported. Stops the line passes below the screen are not reported; after the reveal every stop is drawn in
+     * full.
      */
     var progress: Float = 1f
         set(value) {
@@ -104,8 +105,9 @@ class RouteDecoration(
             list?.invalidate()
         }
 
-    /** Pops the stop at [position] in on the POP spring. Call it from [onStopReached]. */
+    /** Pops the stop at [position] in on the POP spring. Call it from [onStopReached]. "You" is already in place. */
     fun popStop(position: Int) {
+        if (strengthAt(position) == Strength.ORIGIN) return
         pops.getOrPut(position) { SpringValue(POP_FROM) }.restart(POP_FROM, 1f, Motion.POP)
     }
 
@@ -167,8 +169,12 @@ class RouteDecoration(
         }
     }
 
-    /** At rest every stop shows; during a reveal only the ones already reported, so none appears before its pop. */
-    private fun shows(p: Placed) = progress >= 1f || (progress > 0f && reach.isReported(p.position))
+    /**
+     * At rest every stop shows. During a reveal "You" shows from the start, before the trunk sets off, and the others
+     * only once reported, so none appears before its pop.
+     */
+    private fun shows(p: Placed) =
+        progress >= 1f || p.strength == Strength.ORIGIN || (progress > 0f && reach.isReported(p.position))
 
     /** The spur grows out of the stop as the stop pops, so the two arrive together. */
     private fun drawSpur(c: Canvas, p: Placed) {

@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -56,11 +57,13 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         view.padForSystemBars(top = true, bottom = false)
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
+        // Each answer reads as one stop, label then value, before its Change button.
+        listOf(b.educationRow, b.yearsRow).forEach { ViewCompat.setScreenReaderFocusable(it, true) }
 
         val editing = bundleOf(ARG_EDITING to true)
-        b.btnChangeEducation.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
-        b.btnChangeYears.setOnClickListener { findNavController().navigate(R.id.toAboutFromProfile, editing) }
-        b.btnChangeSkills.setOnClickListener { findNavController().navigate(R.id.toSkillsFromProfile, editing) }
+        b.btnChangeEducation.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
+        b.btnChangeYears.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
+        b.btnChangeSkills.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toSkillsFromProfile, editing) }
         // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
@@ -100,7 +103,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.skills.removeAllViews()
         shown.forEach { b.skills.addView(staticChip(it, withIcon = true)) }
         if (more > 0) b.skills.addView(staticChip(getString(R.string.profile_more, more), withIcon = false))
-        b.skills.contentDescription = joinNatural(
+        b.skills.contentDescription = resources.joinNatural(
             shown + listOfNotNull(if (more > 0) resources.getQuantityString(R.plurals.profile_more_desc, more, more) else null)
         )
         b.skills.isVisible = labels.isNotEmpty()
@@ -117,7 +120,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private fun renderUpdate() {
         val binding = _b ?: return
         val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online, runBeforeStudy)
-        binding.btnUpdate.isEnabled = reason == null
+        binding.btnUpdate.setEnabledFading(reason == null)
         binding.updateReason.isVisible = reason != null
         val text = reason?.let { resources.updateBlockerText(it) }.orEmpty()
         // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.

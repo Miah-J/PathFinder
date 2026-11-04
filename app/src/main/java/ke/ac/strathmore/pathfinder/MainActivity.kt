@@ -81,17 +81,16 @@ class MainActivity : AppCompatActivity() {
 
         // Returning user: skip onboarding and open their last matches (works offline). This runs while the splash is
         // still up. Welcome leaves without a transition, and the switch happens now rather than on the next message,
-        // so the first frame drawn is already Matches.
-        if (savedInstanceState == null) {
-            lifecycleScope.launch {
-                val hasRun = vm.hasEarlierRun.filterNotNull().first()
-                if (hasRun && nav.currentDestination?.id == R.id.welcomeFragment) {
-                    navHost.childFragmentManager.primaryNavigationFragment?.noTransitions()
-                    nav.navigate(R.id.matchesFragment, null, navOptions {
-                        popUpTo(R.id.welcomeFragment) { inclusive = true }
-                    })
-                    navHost.childFragmentManager.executePendingTransactions()
-                }
+        // so the first frame drawn is already Matches. It also runs when the activity is rebuilt (a rotation while the
+        // splash waited would otherwise leave a returning user on Welcome); a restored screen other than Welcome stays.
+        lifecycleScope.launch {
+            val hasRun = vm.hasEarlierRun.filterNotNull().first()
+            if (hasRun && nav.currentDestination?.id == R.id.welcomeFragment) {
+                navHost.childFragmentManager.primaryNavigationFragment?.noTransitions()
+                nav.navigate(R.id.matchesFragment, null, navOptions {
+                    popUpTo(R.id.welcomeFragment) { inclusive = true }
+                })
+                navHost.childFragmentManager.executePendingTransactions()
             }
         }
     }

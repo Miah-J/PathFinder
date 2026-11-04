@@ -19,6 +19,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
@@ -65,11 +66,23 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var cancelRefused = false
     private var familiesReached = 0
     private var trunk: ValueAnimator? = null
+    /** The "Update cancelled" snackbar, and its show while it waits for the bottom bar. */
+    private var snackbar: Snackbar? = null
+    private var pendingSnackbar: Runnable? = null
     private var pulse: ValueAnimator? = null
     /** The list's top padding from the layout; while loading it also clears the header floating over it. */
     private var listTop = 0
 
     private val online = MutableStateFlow(true)
+
+    /**
+     * The bottom bar this view last asked for, or null before it has asked. It is shown or hidden only while Matches is
+     * the current screen ([setNavBarShown]), and applied when Matches becomes current again.
+     */
+    private var navBarWanted: Boolean? = null
+    private val becameCurrent = NavController.OnDestinationChangedListener { _, destination, _ ->
+        if (matchesOwnsNavBar(destination.id)) navBarWanted?.let { (activity as? MainActivity)?.setNavBarShown(it) }
+    }
 
     /** While loading, back cancels; on the error, back leaves the error. Otherwise the system handles it. */
     private val back = object : OnBackPressedCallback(false) {
@@ -107,13 +120,17 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         revealing = false
         leaving = false
         restoredRun = runRequested && savedInstanceState != null
+        navBarWanted = null
+        findNavController().addOnDestinationChangedListener(becameCurrent)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
 
         val adapter = MatchesAdapter(
             vm.repo.catalog,
             vm.repo.skillCatalog,
-            onOpen = { label -> findNavController().navigate(R.id.toFamily, bundleOf("family" to label)) },
+            onOpen = { label ->
+                findNavController().navigateFrom(R.id.matchesFragment, R.id.toFamily, bundleOf("family" to label))
+            },
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             },
@@ -141,7 +158,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             list.scrollToPosition(0)
         }
 
-        b.btnBuild.setOnClickListener { findNavController().navigate(R.id.toStart) }
+        b.btnBuild.setOnClickListener { findNavController().navigateFrom(R.id.matchesFragment, R.id.toStart) }
         b.btnRetry.setOnClickListener { vm.runMatching() }
         b.btnOpenEarlier.setOnClickListener { vm.resetMatchState() }
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, back)
@@ -192,6 +209,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val previous = shown
         shown = ui
         back.isEnabled = handlesBack(ui)
+        // The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal
+        // keep the bar's space, so the list does not change height as the bar arrives mid-reveal.
+        b.root.setBottomNavAway(ui is MatchesUi.Failed)
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
             MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
@@ -272,6 +292,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private fun cancel() {
         // After a refusal the message has been said once; saying it again on every back press is noise.
         if (leaving || cancelRefused) return
+        // The run may have finished a moment before this screen drew it: its results are saved and the reveal is on its
+        // way, so there is nothing to cancel, and "Update cancelled" over the new results would be wrong.
+        if (vm.matchState.value !is AppViewModel.MatchState.Running) return
         val action = onCancel(hasEarlier = vm.results.value.isNotEmpty())
         // Cancelling sets the state to Idle, which on a first run reads as "No matches yet". That run leaves for
         // Skills, so the screen stops drawing first rather than show the empty state on its way out.
@@ -372,7 +395,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 resources.getQuantityString(R.plurals.years_count, it.years, it.years)
             )
         }.orEmpty()
-        // A plain show brings back the row that was open (B4). A reveal is a new run, and a new run starts with every
+        // A plain show brings back the row that was open. A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
         adapter?.submit(
@@ -578,23 +601,34 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private fun isStarted() = viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
+    /**
+     * Shows or hides the bottom bar, but only while Matches is the current screen. This view can outlive that: a reveal
+     * still drawing while Career family opens over it, or a back swipe from Career family that builds this view for
+     * its preview and is then let go. Either would otherwise bring the bar back over Career family. The request is
+     * kept and applied if Matches becomes the current screen ([becameCurrent]).
+     */
     private fun setNavBarShown(shown: Boolean) {
+        if (_b == null) return
+        navBarWanted = shown
+        if (!matchesOwnsNavBar(findNavController().currentDestination?.id)) return
         (activity as? MainActivity)?.setNavBarShown(shown)
     }
 
     /**
      * Shows [text] above the navigation bar once the bar has slid back in (the cancelled run brings it back), so the
-     * snackbar is not anchored to where the hidden bar sat.
+     * snackbar is not anchored to where the hidden bar sat. It belongs to this view and goes with it.
      */
     private fun showSnackbar(text: Int) {
         val root = _b?.root ?: return
-        root.postDelayed({
-            if (_b == null) return@postDelayed
-            Snackbar.make(root, text, Snackbar.LENGTH_LONG)
-                .setAnchorView(requireActivity().findViewById<View>(R.id.nav_bar))
-                .aboveSystemBars() // once, after the anchor: it is not idempotent
-                .show()
-        }, if (root.context.motionEnabled()) Motion.ENTER else 0L)
+        pendingSnackbar?.let(root::removeCallbacks)
+        val show = Runnable {
+            pendingSnackbar = null
+            if (_b == null) return@Runnable
+            snackbar?.dismiss()
+            snackbar = pfSnackbar(text, anchor = requireActivity().findViewById(R.id.nav_bar)).also { it.show() }
+        }
+        pendingSnackbar = show
+        root.postDelayed(show, if (root.context.motionEnabled()) Motion.ENTER else 0L)
     }
 
     override fun onDestroyView() {
@@ -607,6 +641,11 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route?.cancel()
         route = null
         adapter = null
+        findNavController().removeOnDestinationChangedListener(becameCurrent)
+        pendingSnackbar?.let { _b?.root?.removeCallbacks(it) }
+        pendingSnackbar = null
+        snackbar?.dismiss()
+        snackbar = null
         _b = null
         super.onDestroyView()
     }

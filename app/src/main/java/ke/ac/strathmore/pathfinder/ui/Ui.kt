@@ -2,10 +2,13 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.AnimatorInflater
 import android.content.res.Resources
+import android.os.Bundle
 import android.view.View
+import androidx.annotation.IdRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.ViewStepHeaderBinding
@@ -25,12 +28,12 @@ fun View.softPress() {
 /** Fills the shared step header: route-style progress, eyebrow, title, optional body. */
 fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String, body: String? = null) {
     val ctx = requireContext()
-    val names = listOf("About you", "Skills", "Matching")
-    h.eyebrow.text = "Step ${step + 1} of 3"
+    val names = listOf(R.string.step_name_about, R.string.step_name_skills, R.string.step_name_matching)
+    h.eyebrow.text = getString(R.string.step_of, step + 1)
     h.title.text = title
     h.body.visibility = if (body == null) View.GONE else View.VISIBLE
     h.body.text = body
-    h.progress.contentDescription = "Step ${step + 1} of 3: ${names[step]}"
+    h.progress.contentDescription = getString(R.string.step_progress_desc, step + 1, getString(names[step]))
 
     // Done stops are small and filled, the current stop is larger with a halo, later stops are hollow.
     val dots = listOf(h.dot1, h.dot2, h.dot3)
@@ -51,12 +54,25 @@ fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String,
     }
 }
 
+/**
+ * Runs [action] only while [sourceId] is still the current screen, and says whether it did. A screen stays touchable
+ * during its exit transition, so a second quick tap would otherwise run an action the next screen does not have and
+ * crash the app.
+ */
+fun NavController.navigateFrom(@IdRes sourceId: Int, @IdRes action: Int, args: Bundle? = null): Boolean {
+    if (!shouldNavigate(currentDestination?.id, sourceId)) return false
+    navigate(action, args)
+    return true
+}
+
+/** Whether a tap on screen [sourceId] may navigate: only while that screen is the current one ([currentId]). */
+internal fun shouldNavigate(currentId: Int?, sourceId: Int): Boolean = currentId == sourceId
+
 /** "A", "A and B", "A, B and C" */
-fun joinNatural(list: List<String>): String = when (list.size) {
+fun Resources.joinNatural(list: List<String>): String = when (list.size) {
     0 -> ""
     1 -> list[0]
-    2 -> "${list[0]} and ${list[1]}"
-    else -> list.dropLast(1).joinToString(", ") + " and " + list.last()
+    else -> getString(R.string.join_and, list.dropLast(1).joinToString(", "), list.last())
 }
 
 /** How Saved and Matches write the date of a run, for example "13 Oct 2026". */

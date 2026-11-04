@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.TextView
 import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.core.animation.doOnEnd
@@ -24,8 +25,8 @@ import kotlin.math.ceil
 
 /**
  * A cubic Bezier easing curve from (0,0) to (1,1) with control points (x1,y1) and (x2,y2), the same maths as CSS
- * `cubic-bezier()` and the platform's PathInterpolator. Both x control points lie in 0..1, so x and y only ever rise as
- * the curve parameter t rises, and a bisection search finds the t for a given x or y.
+ * `cubic-bezier()` and the platform's PathInterpolator. Both x control points lie in 0..1, so x only ever rises as the
+ * curve parameter t rises, and a bisection search finds the t for a given x.
  */
 class CubicBezier(
     private val x1: Float,
@@ -39,13 +40,6 @@ class CubicBezier(
         if (input <= 0f) return 0f
         if (input >= 1f) return 1f
         return point(y1, y2, parameterAt(x1, x2, input))
-    }
-
-    /** The time fraction at which the eased output reaches [y]. The route uses it to time each stop to the line. */
-    fun inverse(y: Float): Float {
-        if (y <= 0f) return 0f
-        if (y >= 1f) return 1f
-        return point(x1, x2, parameterAt(y1, y2, y))
     }
 
     /** One axis of the curve at parameter t. The end points are 0 and 1. */
@@ -112,6 +106,8 @@ object Motion {
     const val CLOSE_GAP = 250L
     /** Scale of a control while a finger is on it; the press_scale StateListAnimator uses the same value. */
     const val PRESSED_SCALE = 0.97f
+    /** Scale of a small control (a skill chip, the Save button) while pressed: it squeezes a little further. */
+    const val SMALL_PRESSED_SCALE = 0.96f
     /** One breath of the loading skeleton, out and back in. */
     const val PULSE = 1200L
     /** Matching handing over to results: the skeleton route sliding up into the place the results take. */
@@ -154,9 +150,6 @@ fun Context.motionEnabled(): Boolean =
     if (Build.VERSION.SDK_INT >= 26) ValueAnimator.areAnimatorsEnabled()
     else Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
-/** Kept as a plain function so a JVM test can check that no spring runs when motion is off. */
-internal fun shouldAnimate(enabled: Boolean): Boolean = enabled
-
 /** How long an XML selector fades between states: [Motion.EFFECT], or not at all with motion off. */
 internal fun selectorFadeDuration(enabled: Boolean): Int = if (enabled) Motion.EFFECT.toInt() else 0
 
@@ -198,7 +191,7 @@ private class SpringSet {
  */
 fun View.springTo(property: FloatPropertyCompat<View>, target: Float, spring: Spring, from: Float? = null) {
     val springs = getTag(R.id.pf_springs) as? SpringSet ?: SpringSet().also { setTag(R.id.pf_springs, it) }
-    if (!shouldAnimate(context.motionEnabled())) {
+    if (!context.motionEnabled()) {
         springs.byProperty[property]?.cancel()
         property.setValue(this, target)
         return
@@ -213,17 +206,20 @@ fun View.springTo(property: FloatPropertyCompat<View>, target: Float, spring: Sp
 }
 
 /**
- * Squeezes this view to [pressedScale] while a finger is down and springs it back on release, on one [Motion.SETTLE]
- * spring per axis, so another spring on its scale hands over smoothly. Removes the style's press StateListAnimator,
- * which would drive the same property. For views outside scrolling lists: inside one, a drag that starts on the view
- * would squeeze it (SkillChip follows the pressed state instead).
+ * Squeezes this view to [pressedScale] while a finger is down and springs it back when the finger lifts, slides off or
+ * the gesture is cancelled, on one [Motion.SETTLE] spring per axis, so another spring on its scale hands over smoothly.
+ * Sliding back does not press again, as with the platform's pressed state. Removes the style's press
+ * StateListAnimator, which would drive the same property. For views outside scrolling lists: inside one, a drag that
+ * starts on the view would squeeze it (SkillChip follows the pressed state instead).
  */
 @SuppressLint("ClickableViewAccessibility")
 fun View.springOnPress(pressedScale: Float = Motion.PRESSED_SCALE) {
     stateListAnimator = null
+    val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     setOnTouchListener { v, event ->
         val target = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> pressedScale
+            MotionEvent.ACTION_MOVE -> if (touchLeftView(event.x, event.y, v.width, v.height, slop)) 1f else null
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> 1f
             else -> null
         }
@@ -234,6 +230,13 @@ fun View.springOnPress(pressedScale: Float = Motion.PRESSED_SCALE) {
         false // the click still goes through
     }
 }
+
+/**
+ * True when a finger at ([x], [y]) inside a view's own coordinates has moved more than [slop] past the view's edges,
+ * the same test the platform uses to drop the pressed state.
+ */
+internal fun touchLeftView(x: Float, y: Float, width: Int, height: Int, slop: Float): Boolean =
+    x < -slop || y < -slop || x >= width + slop || y >= height + slop
 
 /** Sets [property] to [value] at once, stopping any spring [springTo] has running on it. */
 fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
@@ -250,7 +253,7 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 fun TextView.countUp(to: Int, suffix: String = "%") {
     (getTag(R.id.pf_count_animator) as? ValueAnimator)?.cancel()
     contentDescription = "$to$suffix"
-    if (!shouldAnimate(context.motionEnabled())) {
+    if (!context.motionEnabled()) {
         text = "$to$suffix"
         return
     }
@@ -274,7 +277,7 @@ fun TextView.countUp(to: Int, suffix: String = "%") {
 fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true) {
     val pending = getTag(R.id.pf_pending_text) as? CharSequence
     if (pending == null && text.toString() == next.toString()) return
-    if (!animate || !shouldAnimate(context.motionEnabled()) || !isLaidOut) {
+    if (!animate || !context.motionEnabled() || !isLaidOut) {
         animate().cancel()
         setTag(R.id.pf_pending_text, null)
         alpha = 1f

@@ -236,8 +236,10 @@ class MatchesAdapter(
             b.resultsFrom.isVisible = item.resultsFrom != null
             b.answersChanged.isVisible = item.answersChanged
             // A new run needs enough skills and a connection; when it can't start, the button says why.
-            b.btnUpdateAnswers.isEnabled = item.updateReason == null
-            b.updateAnswersReason.text = item.updateReason
+            b.btnUpdateAnswers.setEnabledFading(item.updateReason == null)
+            // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
+            val reason = item.updateReason.orEmpty()
+            if (b.updateAnswersReason.text.toString() != reason) b.updateAnswersReason.text = reason
             b.updateAnswersReason.isVisible = item.updateReason != null
         }
     }
@@ -440,8 +442,10 @@ class MatchesAdapter(
         }
     }
 
-    /** "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or null when there is no runner-up. */
-    /** The lead line under the top family. The runner-up's name stays whole around its "&" ([inlineName]). */
+    /**
+     * The lead line under the top family: "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or
+     * null when there is no runner-up. The runner-up's "&" stays with the word before it ([inlineName]).
+     */
     private fun leadText(context: Context, lead: Lead): String? = when (lead) {
         is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, runnerUp(lead.runnerUp))
         is Lead.Close ->
@@ -461,8 +465,11 @@ class MatchesAdapter(
         return when {
             // Under 10% the skills barely overlap, so a "leads here" reason would overstate it.
             !ScoreReading.showsReason(rec.score) || reasons.isEmpty() -> context.getString(R.string.little_overlap)
-            top -> "${joinNatural(reasons)} ${if (reasons.size == 1) "carries" else "carry"} most of this match."
-            else -> "${joinNatural(reasons)} ${if (reasons.size == 1) "leads" else "lead"} here"
+            else -> context.resources.getQuantityString(
+                if (top) R.plurals.reason_top else R.plurals.reason_row,
+                reasons.size,
+                context.resources.joinNatural(reasons)
+            )
         }
     }
 

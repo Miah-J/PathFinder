@@ -18,13 +18,15 @@ import java.io.IOException
  * 0 reading the profile, 1 waiting for the model, 2 saving the run. A step that finishes faster than [minStepMs] is
  * held on screen that long so the user can read it; a slow step is never padded. Nothing waits after [MatchState.Done].
  * A model call that fails in a way another try can fix ([retriable]) is tried once more after [retryDelayMs], with the
- * step on screen unchanged. Any other failure, or a second one, ends the flow with [MatchState.Failed]; nothing is
+ * step on screen unchanged, unless the phone is offline. Any other failure, or a second one, ends the flow with [MatchState.Failed]; nothing is
  * saved then. Once the save starts the run is kept: [cancel] refuses to stop it, and it still ends with
  * [MatchState.Done].
  */
 class MatchRunner(
     private val recommend: suspend (Profile) -> RecommendResult,
     private val save: suspend (Profile, RecommendResult) -> RunEntity,
+    /** Whether the phone has a working connection now; a failure while it has none is not retried. */
+    private val online: () -> Boolean,
     private val minStepMs: Long = 400,
     private val retryDelayMs: Long = RETRY_DELAY_MS,
     private val now: () -> Long
@@ -73,13 +75,14 @@ class MatchRunner(
     }
 
     /**
-     * Asks the model, and once more after [retryDelayMs] if the first try failed in a way another try can fix. A
-     * cancel meanwhile stops it like any other wait.
+     * Asks the model, and once more after [retryDelayMs] if the first try failed in a way another try can fix. A phone
+     * with no connection ([online]) fails at once instead of waiting for a retry that cannot work. A cancel meanwhile
+     * stops it like any other wait.
      */
     private suspend fun recommendRetryingOnce(profile: Profile): RecommendResult = try {
         recommend(profile)
     } catch (e: Exception) {
-        if (e is CancellationException || !retriable(e)) throw e
+        if (e is CancellationException || !retriable(e) || !online()) throw e
         delay(retryDelayMs)
         recommend(profile)
     }

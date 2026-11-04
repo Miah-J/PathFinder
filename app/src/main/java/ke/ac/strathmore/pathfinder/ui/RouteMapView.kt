@@ -261,7 +261,7 @@ class RouteMapView @JvmOverloads constructor(
     private fun arrive(i: Int) {
         if (i !in arrived.indices || arrived[i]) return
         arrived[i] = true
-        labels.getOrNull(i)?.animate()?.alpha(1f)?.setDuration(Motion.EFFECT)?.start()
+        labels.getOrNull(i)?.animate()?.alpha(1f)?.setDuration(Motion.EFFECT)?.setInterpolator(Motion.STANDARD)?.start()
         val holder = FloatValueHolder(STOP_POP_FROM)
         springs += SpringAnimation(holder).apply {
             spring = SpringForce(1f).setStiffness(Motion.POP.stiffness).setDampingRatio(Motion.POP.damping)
