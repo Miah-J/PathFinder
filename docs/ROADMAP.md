@@ -140,6 +140,9 @@ recommender is gone. Remaining:
   copy is chosen by connectivity when the run fails: offline it asks for a connection, online it says PathFinder
   could not reach its server, so it never blames the student's internet when the phone is online. No server change.
   Built.
+- 4 Nov 2026 - **Welcome opens on every start** (asked by the user). Returning users no longer skip it: their button
+  reads "See my matches" and opens their earlier results (offline too), and the "Takes about a minute" note is hidden.
+  New users see Welcome as before.
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.
