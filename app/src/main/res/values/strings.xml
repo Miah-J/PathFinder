@@ -311,4 +311,27 @@
     <string name="history_first">Your first run.</string>
     <string name="history_moved">%1$s moved to the top, ahead of %2$s.</string>
     <string name="history_same">Still your closest match, %1$d%% last time.</string>
+    <!-- Saved families -->
+    <string name="saved_families_title">Saved families</string>
+    <string name="saved_hint">Save a family from its page to keep it here.</string>
+    <string name="saved_latest">%1$d%% on your latest run</string>
+    <string name="saved_row_desc_latest">%1$s, %2$d percent on your latest run, %3$s</string>
+    <plurals name="saved_change_up">
+        <item quantity="one">Up %d point since you saved it</item>
+        <item quantity="other">Up %d points since you saved it</item>
+    </plurals>
+    <plurals name="saved_change_down">
+        <item quantity="one">Down %d point since you saved it</item>
+        <item quantity="other">Down %d points since you saved it</item>
+    </plurals>
+    <string name="saved_change_same">Same as when you saved it</string>
+    <plurals name="saved_change_up_desc">
+        <item quantity="one">up %d point since you saved it</item>
+        <item quantity="other">up %d points since you saved it</item>
+    </plurals>
+    <plurals name="saved_change_down_desc">
+        <item quantity="one">down %d point since you saved it</item>
+        <item quantity="other">down %d points since you saved it</item>
+    </plurals>
+    <string name="saved_change_same_desc">same as when you saved it</string>
 </resources>

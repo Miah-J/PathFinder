@@ -32,7 +32,10 @@
         <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/saved_title" />
 
         <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <LinearLayout android:id="@+id/saved_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical" />
+            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:text="@string/saved_families_title" />
+            <LinearLayout android:id="@+id/saved_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+            <!-- Runs exist but nothing is saved: a pointer instead of an empty gap under the heading. -->
+            <TextView android:id="@+id/saved_hint" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:background="@drawable/bg_soft" android:padding="16dp" android:text="@string/saved_hint" android:textColor="@color/pf_ink" android:visibility="gone" />
 
             <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:accessibilityHeading="true" android:text="@string/history_title" />
             <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/history_body" android:textSize="15sp" />

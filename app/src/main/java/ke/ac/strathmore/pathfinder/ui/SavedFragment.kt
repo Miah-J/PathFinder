@@ -27,6 +27,7 @@ import androidx.transition.Visibility
 import com.google.android.material.snackbar.Snackbar
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
 import ke.ac.strathmore.pathfinder.databinding.FragmentSavedBinding
@@ -34,6 +35,18 @@ import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+
+/**
+ * What a saved family's row shows. [latest] is true when the family is in the latest run: [score] is then its score
+ * there and [change] the points gained (or lost, negative) since it was saved. Otherwise [score] is the saved score.
+ */
+internal data class SavedLine(val score: Int, val latest: Boolean, val change: Int?)
+
+/** Picks [SavedLine] for a family saved at [savedScore], given the latest run's results (null when there is no run). */
+internal fun savedLine(savedScore: Int, label: String, latest: List<Recommendation>?): SavedLine {
+    val now = latest?.firstOrNull { it.label == label }?.score ?: return SavedLine(savedScore, latest = false, change = null)
+    return SavedLine(now, latest = true, change = now - savedScore)
+}
 
 /** Everything here comes from Room, so it opens with no connection. */
 class SavedFragment : Fragment(R.layout.fragment_saved) {
@@ -79,12 +92,26 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         val catalog = vm.repo.catalog
 
         b.savedList.removeAllViews()
+        b.savedHint.visibility = if (saved.isEmpty() && runs.isNotEmpty()) View.VISIBLE else View.GONE
+        // Runs are newest first, so the first one is the run Matches shows.
+        val latest = runs.firstOrNull()?.let { vm.repo.decodeResults(it.resultsJson) }
         saved.forEach { s ->
             val row = ItemSavedFamilyBinding.inflate(layoutInflater, b.savedList, false)
-            row.name.text = catalog.displayName(s.label)
-            row.desc.text = getString(R.string.saved_score, s.score)
+            val name = catalog.displayName(s.label)
+            val line = savedLine(s.score, s.label, latest)
+            row.name.text = name
             row.root.softPress()
-            row.root.contentDescription = getString(R.string.saved_row_desc, catalog.displayName(s.label), s.score)
+            if (line.latest) {
+                row.desc.text = getString(R.string.saved_latest, line.score)
+                row.change.text = changeText(line.change ?: 0, spoken = false)
+                row.change.visibility = View.VISIBLE
+                row.root.contentDescription = getString(
+                    R.string.saved_row_desc_latest, name, line.score, changeText(line.change ?: 0, spoken = true)
+                )
+            } else {
+                row.desc.text = getString(R.string.saved_score, line.score)
+                row.root.contentDescription = getString(R.string.saved_row_desc, name, line.score)
+            }
             row.root.setOnClickListener {
                 findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))
             }
@@ -131,6 +158,17 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             row.line.layoutParams = lp
             b.runs.addView(row.root)
         }
+    }
+
+    /** "Up 6 points since you saved it", or its lower-case form for the end of a spoken row. */
+    private fun changeText(change: Int, spoken: Boolean): String = when {
+        change > 0 -> resources.getQuantityString(
+            if (spoken) R.plurals.saved_change_up_desc else R.plurals.saved_change_up, change, change
+        )
+        change < 0 -> resources.getQuantityString(
+            if (spoken) R.plurals.saved_change_down_desc else R.plurals.saved_change_down, -change, -change
+        )
+        else -> getString(if (spoken) R.string.saved_change_same_desc else R.string.saved_change_same)
     }
 
     /** The overflow on a saved family. It holds one action for now: Remove from Saved. */
