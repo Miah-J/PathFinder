@@ -270,6 +270,54 @@
         <item quantity="other">Pick at least %d skills to update your matches</item>
     </plurals>
     <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Profile status row: what the matches on screen are based on -->
+    <string name="profile_status_current">Your matches use these answers</string>
+    <string name="profile_status_matched_on">Matched on %1$s</string>
+    <string name="profile_status_changed">Your answers changed since your matches on %1$s</string>
+    <string name="profile_status_study_owed">Your matches were made before you joined the study</string>
+    <!-- Profile skills: every pick in place, and the count by tab -->
+    <string name="profile_show_fewer">Show fewer</string>
+    <string name="profile_show_fewer_desc">Show fewer skills</string>
+    <plurals name="profile_show_all">
+        <item quantity="one">Show all %d skill</item>
+        <item quantity="other">Show all %d skills</item>
+    </plurals>
+    <plurals name="profile_showing_all">
+        <item quantity="one">Showing all %d skill</item>
+        <item quantity="other">Showing all %d skills</item>
+    </plurals>
+    <plurals name="profile_count_lang">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <plurals name="profile_count_db">
+        <item quantity="one">%d database</item>
+        <item quantity="other">%d databases</item>
+    </plurals>
+    <plurals name="profile_count_plat">
+        <item quantity="one">%d tool</item>
+        <item quantity="other">%d tools</item>
+    </plurals>
+    <plurals name="profile_count_fw">
+        <item quantity="one">%d framework</item>
+        <item quantity="other">%d frameworks</item>
+    </plurals>
+    <!-- Profile: About PathFinder, and the study card's sync line -->
+    <string name="profile_about_title">About PathFinder</string>
+    <string name="profile_about_version">App version %1$s</string>
+    <string name="profile_about_model">Model version %1$s</string>
+    <string name="profile_about_compared">Compared with %1$s developer profiles</string>
+    <string name="profile_about_survey_credit">Skill data: Stack Overflow Developer Survey 2023 to 2025, under the Open Database License (ODbL).</string>
+    <string name="study_sync_done">Everything is sent to the PathFinder team</string>
+    <string name="study_sync_waiting">%1$s waiting to send</string>
+    <plurals name="study_sync_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <plurals name="study_sync_answers">
+        <item quantity="one">%d answer</item>
+        <item quantity="other">%d answers</item>
+    </plurals>
     <!-- Matches header, after the answers changed -->
     <string name="matches_answers_changed">Your answers changed since these matches.</string>
     <!-- About and Skills opened from Profile -->

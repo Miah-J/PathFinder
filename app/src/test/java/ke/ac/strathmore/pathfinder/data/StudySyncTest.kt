@@ -348,6 +348,8 @@ private class FakeDao : PathFinderDao {
 
     // Not used by the sync.
     override suspend fun insertRun(run: RunEntity): Long = throw UnsupportedOperationException()
+    override fun unsyncedRunCount(code: String): Flow<Int> = throw UnsupportedOperationException()
+    override fun unsyncedFeedbackCount(code: String): Flow<Int> = throw UnsupportedOperationException()
     override fun runs(): Flow<List<RunEntity>> = throw UnsupportedOperationException()
     override suspend fun latestRun(): RunEntity? = throw UnsupportedOperationException()
     override suspend fun save(entity: SavedFamilyEntity) { throw UnsupportedOperationException() }
