@@ -33,13 +33,13 @@ internal sealed interface RunView {
     /** The run as stored: its families in score order and the profile it was made from. */
     data class Shown(val families: List<Recommendation>, val profile: Profile) : RunView
 
-    /** The stored JSON can't be read (a version-1 run, or a damaged row). The sheet says so instead of crashing. */
+    /** The stored JSON can't be read (a damaged row). The sheet says so instead of crashing. */
     data object Unreadable : RunView
 }
 
 /**
  * Reads [run] with the repository's decoders. Any failure to decode, a missing field or an empty result list makes the
- * run [RunView.Unreadable]: old installs hold runs stored in earlier shapes, and opening one must never crash Saved.
+ * run [RunView.Unreadable]: runs from every version share one stored shape, but a damaged row must never crash Saved.
  */
 internal fun readRun(
     run: RunEntity,

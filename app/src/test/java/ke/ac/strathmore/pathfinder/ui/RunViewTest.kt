@@ -13,7 +13,10 @@ class RunViewTest {
 
     private val gson = Gson()
     private val results: (String) -> List<Recommendation> = { gson.fromJson(it, Array<Recommendation>::class.java).toList() }
-    /** Mirrors the repository's reader: a missing skills list fails, as it does for an old stored shape. */
+    /**
+     * A simple stand-in, not the repository's decodeProfile: it keeps every skill instead of filtering by the catalog.
+     * Like the real one, a missing skills list makes it throw.
+     */
     private val profile: (String) -> Profile = {
         val p = gson.fromJson(it, ProfileSnapshot::class.java)
         Profile(p.educationId, p.years, p.skills.toCollection(linkedSetOf()))
@@ -42,8 +45,8 @@ class RunViewTest {
     }
 
     @Test
-    fun anOldProfileShapeCannotBeShown() {
-        // A version-1 run stored no skills list in this shape.
+    fun aDamagedProfileCannotBeShown() {
+        // A damaged row with no skills list.
         assertTrue(readRun(run(goodResults, """{"educationId":"bach"}"""), results, profile) is RunView.Unreadable)
     }
 
