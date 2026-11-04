@@ -2,9 +2,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">PathFinder</string>
     <string name="welcome_title">Where could your skills take you?</string>
-    <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
+    <string name="welcome_body">Tell PathFinder what you’ve worked with. It compares you with working developers and maps the tech careers you’re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
-    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren\'t stored.</string>
+    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren’t stored.</string>
     <string name="welcome_map_desc">Six routes leading from you, one to each tech career family: data and AI, DevOps and cloud, game and graphics, mobile development, systems and embedded, and web development</string>
     <string name="step_1">Your background</string>
     <string name="step_2">Your skills</string>
@@ -20,7 +20,7 @@
     <string name="years_more">One year more</string>
 
     <string name="skills_title">What have you worked with?</string>
-    <string name="skills_body">Pick anything you\'ve actually used, even in a class project.</string>
+    <string name="skills_body">Pick anything you’ve actually used, even in a class project.</string>
     <string name="skills_search">Search skills</string>
     <string name="skills_search_hint">For example Python or React</string>
     <string name="skills_find">Find my matches</string>
@@ -66,7 +66,7 @@
     <string name="worth_adding">Worth adding</string>
     <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
     <string name="matches_empty_title">No matches yet</string>
-    <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
+    <string name="matches_empty_body">Build your profile to see the tech career families you’re closest to.</string>
 
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
@@ -82,18 +82,18 @@
     <string name="fb_yes">Yes, it fits</string>
     <string name="fb_no">Not really</string>
     <string name="fb_why">What feels off?</string>
-    <string name="fb_thanks">Thanks, that\'s recorded</string>
+    <string name="fb_thanks">Thanks, that’s recorded</string>
     <string name="fb_change">Change my answer</string>
     <string name="talk_title">Talk it through</string>
     <string name="talk_body">Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why.</string>
     <string name="share_summary">Share summary</string>
 
     <string name="saved_title">Saved</string>
-    <string name="offline_banner">You\'re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
+    <string name="offline_banner">You’re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
     <string name="history_title">How your matches moved</string>
     <string name="history_body">Each run is kept on this phone, newest first.</string>
     <string name="update_skills">Update my skills</string>
-    <string name="update_offline">Available again when you\'re online</string>
+    <string name="update_offline">Available again when you’re online</string>
     <string name="empty_title">No routes saved yet</string>
     <string name="empty_body">Run your first match and the results land here, ready to open without a connection.</string>
     <string name="study_title">Taking part in the PathFinder study?</string>
@@ -129,7 +129,7 @@
     <string name="score_caption">Resemblance to developers in this family</string>
     <string name="score_sheet_title">How to read your scores</string>
     <string name="score_sheet_meaning">Each score shows how closely your skills resemble developers who work in that family. It is not your chance of getting a job or of doing well.</string>
-    <string name="score_sheet_calibration">When PathFinder\'s top score is between %1$d%% and %2$d%%, the top family matched the developer\'s actual job family about %3$d times in 10.</string>
+    <string name="score_sheet_calibration">When PathFinder’s top score is between %1$d%% and %2$d%%, the top family matched the developer’s actual job family about %3$d times in 10.</string>
     <string name="score_sheet_early_career">PathFinder is least sure for people in their first two years of coding. Treat these as early signals.</string>
     <string name="score_sheet_conversation">Use your top two or three families to start a conversation with the Careers Office, not to close one.</string>
     <string name="score_sheet_works_title">How PathFinder works</string>
@@ -154,8 +154,8 @@
     <string name="edu_phrase_sec">secondary school</string>
     <string name="edu_phrase_some">some university study</string>
     <string name="edu_phrase_assoc">a diploma</string>
-    <string name="edu_phrase_bach">a bachelor\'s degree</string>
-    <string name="edu_phrase_mast">a master\'s degree or higher</string>
+    <string name="edu_phrase_bach">a bachelor’s degree</string>
+    <string name="edu_phrase_mast">a master’s degree or higher</string>
     <string name="edu_phrase_other">your education</string>
     <string name="years_readout_desc">%1$s of coding</string>
     <string name="fits_none">None of your skills from this run are common in this family yet.</string>
