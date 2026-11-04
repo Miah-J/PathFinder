@@ -9,6 +9,7 @@ import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -357,6 +358,17 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             b.fbAsk.visibility = View.VISIBLE
             b.fbReasons.visibility = View.GONE
             b.fbDone.visibility = View.GONE
+            focusCardTitle()
+        }
+    }
+
+    /**
+     * Each change to the feedback card hides the button TalkBack was on, which would leave its focus nowhere, so the
+     * focus moves to the card's title. Without a screen reader this does nothing.
+     */
+    private fun focusCardTitle() {
+        b.fbTitle.post {
+            _b?.fbTitle?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)
         }
     }
 
@@ -459,6 +471,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
             btn
         }
         rise(buttons, stagger = Motion.STAGGER_DETAIL, distance = 8f.dpF)
+        focusCardTitle()
     }
 
     /** The thanks cross-fades in where the question or reasons were. */
@@ -469,6 +482,7 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         b.fbReasons.visibility = View.GONE
         b.fbDone.visibility = View.VISIBLE
         b.fbThanks.text = message
+        focusCardTitle()
     }
 
     /** Plain-text summary a student can send to the Careers Office from any app. */
