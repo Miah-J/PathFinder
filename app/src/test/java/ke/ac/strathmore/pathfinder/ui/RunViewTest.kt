@@ -57,3 +57,23 @@ class RunViewTest {
         assertTrue(readRun(run("null", "null"), results, profile) is RunView.Unreadable)
     }
 }
+
+class EarlierModelTest {
+
+    @Test
+    fun aRunFromTheShippedModelSaysNothing() {
+        assertEquals(false, scoredByEarlierModel("2026-10-13-hgb-sqrt-2023-25-allq", "2026-10-13-hgb-sqrt-2023-25-allq"))
+    }
+
+    @Test
+    fun aRunFromAnotherModelIsFlagged() {
+        assertEquals(true, scoredByEarlierModel("2026-09-01-hgb", "2026-10-13-hgb-sqrt-2023-25-allq"))
+    }
+
+    @Test
+    fun aRunWithNoRecordedModelIsNotFlagged() {
+        // Unknown is not the same as earlier, so the sheet claims nothing.
+        assertEquals(false, scoredByEarlierModel(null, "2026-10-13-hgb-sqrt-2023-25-allq"))
+        assertEquals(false, scoredByEarlierModel("", "2026-10-13-hgb-sqrt-2023-25-allq"))
+    }
+}

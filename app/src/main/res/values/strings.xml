@@ -339,6 +339,7 @@
     <string name="run_sheet_skills">Skills on this run</string>
     <string name="run_sheet_unreadable">This run can’t be shown</string>
     <string name="run_open">Open run</string>
+    <string name="run_sheet_earlier_model">Scored by an earlier version of PathFinder</string>
     <string name="run_family_desc">%1$s, %2$d percent</string>
     <string name="run_family_top_desc">Closest match, %1$s, %2$d percent</string>
 </resources>

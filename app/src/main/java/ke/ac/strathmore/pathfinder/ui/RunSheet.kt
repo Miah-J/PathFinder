@@ -54,6 +54,13 @@ internal fun readRun(
 }
 
 /**
+ * True when the run records a model other than [current], the one this build ships. A run with no recorded model is
+ * unknown, not earlier, so it is not flagged.
+ */
+internal fun scoredByEarlierModel(runModel: String?, current: String): Boolean =
+    !runModel.isNullOrEmpty() && runModel != current
+
+/**
  * An earlier run, opened from a row of "How your matches moved". Everything comes from the run as stored in Room, so it
  * opens offline. Only the run's uuid is an argument: after rotation or process death the sheet finds the run again.
  */
@@ -112,6 +119,7 @@ class RunSheet : BottomSheetDialogFragment() {
                     getString(header.educationPhrase),
                     resources.getQuantityString(R.plurals.years_count, header.years, header.years)
                 )
+                b.earlierModel.isVisible = scoredByEarlierModel(run.modelVersion, vm.repo.skillCatalog.modelVersion)
                 renderFamilies(b, view.families)
                 renderSkills(b, view.profile)
             }

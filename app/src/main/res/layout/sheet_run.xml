@@ -42,6 +42,16 @@
                 android:layout_marginTop="8dp"
                 android:textColor="@color/pf_muted" />
 
+            <!-- Only for a run scored by a model other than the one this build ships -->
+            <TextView
+                android:id="@+id/earlier_model"
+                style="@style/PF.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/run_sheet_earlier_model"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/details"
                 android:layout_width="match_parent"
