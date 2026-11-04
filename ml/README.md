@@ -63,12 +63,13 @@
       `python onet_demand.py --onet "onet/Software Skills.txt" --app ../app`, so every `in_demand` entry is still a catalog option.
    4. Update the version string and the training-row count pinned in `test_health_reports_version_and_train_rows`
       (`tests/test_api.py`).
-   5. `python -m pytest`. `test_generated_files_are_current` fails if step 1 was skipped, and a manual `az webapp deploy`
+   5. `python -m pytest`. `test_generated_files_are_current` fails if step 1 was skipped and
+      `test_the_shipped_calibration_file_describes_the_shipped_model` if step 2 was, and a manual `az webapp deploy`
       does not run the tests, so run them first.
    6. Commit the bundle, `skill_catalog.json`, `careers.json`, `calibration.json` and the test change together.
    7. Rebuild the APK if `skill_catalog.json` changed. The catalog records the model version and training rows, so a new
-      version always changes it. An app that is not rebuilt keeps working, but it shows the old row count in the Matching
-      footnote, and if the columns changed it cannot pick the new options and still sends removed ones (the server lists
+      version always changes it. An app that is not rebuilt keeps working, but it shows the old row count in the footnote of
+      the Matches loading state, and if the columns changed it cannot pick the new options and still sends removed ones (the server lists
       them under `ignored`).
 4. Serve the model from `ml/`: `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try
    `/recommend`. It loads `models/pathfinder_model.joblib` (next to `serve.py`, whatever the working directory; set

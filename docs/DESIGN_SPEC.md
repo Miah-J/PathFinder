@@ -285,9 +285,10 @@ the profile, Room and the API keep the exact survey wording ("Bash/Shell (all sh
 Not a screen of its own: Matches shows it while a run is in progress. The shared step header (route dots with step 3
 current, "Step 3 of 3", "Mapping your routes", "This usually takes a few seconds."); its back button is labelled "Cancel
 matching" and cancels, as system back does. Card with progress bar and three steps (Reading your profile / Comparing
-with developers – "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking career families) – done = green
-check that pops, current = ringed dot, waiting = grey outline; TalkBack reads "Reading your profile, done" / "…, in
-progress" / "…, waiting". Steps advance on real events (request built, model answered, run saved); a step faster than
+with developers, "Skill sets from the Stack Overflow 2023–2025 surveys" / Ranking career families): done = green
+check that pops, current = ringed dot, waiting = grey outline; TalkBack reads each step with its state, for example
+"Reading your profile, done", "Comparing with developers, in progress" or "Ranking career families, waiting".
+Steps advance on real events (request built, model answered, run saved); a step faster than
 400 ms stays on screen that long. Footnote "Compared against 120,450 developer profiles" (the training set; the number
 comes from the catalog's `train_rows`). Below the header the route list shows as a skeleton with the real rows' shape
 (stops in `pf_soft`, grey bars pulsing every 1.2 s). The bottom navigation stays away.
