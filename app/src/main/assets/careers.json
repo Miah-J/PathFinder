@@ -11,12 +11,19 @@
         { "name": "Data scientist", "desc": "Uses statistics and models to answer real questions." },
         { "name": "Machine learning engineer", "desc": "Trains models and puts them inside products." }
       ],
-      "common_skills": ["Python", "SQL", "R", "PostgreSQL", "Microsoft SQL Server", "MongoDB", "Amazon Web Services (AWS)", "Google Cloud", "Microsoft Azure", "FastAPI", "Flask"],
+      "common_skills": ["Pandas", "NumPy", "Python", "Scikit-Learn", "Torch/PyTorch", "Pip", "Apache Spark", "TensorFlow", "R", "Keras"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Snowflake", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Oracle Cloud Infrastructure (OCI)", "Splunk", "jQuery", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Pandas", "NumPy", "Django", "Apache Kafka", "TensorFlow", "Scikit-Learn", "Torch/PyTorch", "Apache Spark", "Hadoop"],
       "gap_notes": {
+        "Pandas": "Loads, cleans and reshapes tables of data",
+        "NumPy": "Does maths on large arrays of numbers in Python",
+        "Python": "Used to analyse data and train models",
+        "Scikit-Learn": "Trains and checks machine learning models in Python",
+        "Torch/PyTorch": "Used to build and train deep learning models",
+        "Pip": "Installs the Python libraries data projects need",
+        "Apache Spark": "Processes data too big for one computer",
+        "TensorFlow": "Trains deep learning models and runs them in apps",
         "R": "Often used alongside Python for statistics",
-        "Google Cloud": "Common home for data and machine learning work",
-        "Amazon Web Services (AWS)": "Most data jobs run on a cloud platform",
-        "FastAPI": "Used to serve models to apps"
+        "Keras": "A Python library for building neural networks"
       }
     },
     {
@@ -28,11 +35,19 @@
         { "name": "Back-end developer", "desc": "Builds the servers, APIs and databases behind a site." },
         { "name": "Full-stack developer", "desc": "Works on both the front end and the back end." }
       ],
-      "common_skills": ["JavaScript", "TypeScript", "HTML/CSS", "PHP", "SQL", "React", "Node.js", "Express", "Next.js", "Angular", "Vue.js", "Laravel", "Django", "MySQL", "PostgreSQL", "Vercel", "Netlify"],
+      "common_skills": ["JavaScript", "TypeScript", "npm", "HTML/CSS", "React", "Node.js", "Webpack", "Yarn", "PostgreSQL", "Vite"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Cassandra", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Ansible", "OpenShift", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", "Vue.js", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "WordPress", "Django", "Spring Framework", "Apache Kafka", "Apache Spark", "Hadoop"],
       "gap_notes": {
+        "JavaScript": "Makes web pages interactive in the browser",
         "TypeScript": "Most new web projects use it",
+        "npm": "Installs the JavaScript packages a project uses",
+        "HTML/CSS": "Gives web pages their structure and look",
         "React": "The most common front-end library",
-        "Node.js": "Runs JavaScript on the server"
+        "Node.js": "Runs JavaScript on the server",
+        "Webpack": "Bundles site code and files for the browser",
+        "Yarn": "Installs and locks JavaScript packages for a project",
+        "PostgreSQL": "Stores the data behind a web app",
+        "Vite": "Builds front-end code and reloads it as you edit"
       }
     },
     {
@@ -45,11 +60,19 @@
         { "name": "Site reliability engineer", "desc": "Keeps services fast and available." },
         { "name": "System administrator", "desc": "Looks after servers, networks and accounts." }
       ],
-      "common_skills": ["Bash/Shell", "Python", "Go", "Amazon Web Services (AWS)", "Microsoft Azure", "Google Cloud", "Cloudflare", "PostgreSQL", "Redis"],
+      "common_skills": ["Bash/Shell (all shells)", "Terraform", "Ansible", "Kubernetes", "Python", "Go", "Prometheus", "Docker", "Pip", "Make"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Terraform", "Ansible", "OpenShift", "Prometheus", "Oracle Cloud Infrastructure (OCI)", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "Django", "Spring Framework", "Apache Kafka", "Apache Spark", "Hadoop"],
       "gap_notes": {
-        "Bash/Shell": "Everyday tool for automating servers",
+        "Bash/Shell (all shells)": "Everyday tool for automating servers",
+        "Terraform": "Creates cloud servers and networks from code",
+        "Ansible": "Sets up many servers the same way at once",
+        "Kubernetes": "Runs and scales containers across many servers",
+        "Python": "Used for scripts that automate cloud and server tasks",
         "Go": "Used for many infrastructure tools",
-        "Amazon Web Services (AWS)": "The most widely used cloud platform"
+        "Prometheus": "Watches services and alerts when something breaks",
+        "Docker": "Packages an app with everything it needs to run",
+        "Pip": "Installs Python tools and libraries for scripts",
+        "Make": "Runs build and deploy steps with one command"
       }
     },
     {
@@ -61,11 +84,19 @@
         { "name": "Desktop application developer", "desc": "Builds programs that run on Windows, macOS or Linux." },
         { "name": "Hardware engineer", "desc": "Designs and tests physical computing parts." }
       ],
-      "common_skills": ["C", "C++", "Rust", "C#", "Python", "Bash/Shell", "SQLite"],
+      "common_skills": ["C++", "C", "CMake", "GNU GCC", "Visual Studio Solution", "Qt", "Make", "LLVM's Clang", ".NET Framework (1.0 - 4.8)", "MSBuild"],
+      "in_demand": ["SQL", "Python", "Bash/Shell (all shells)", "Java", "C++", "C", "MATLAB", "Perl", "SAS", "Microsoft Access"],
       "gap_notes": {
-        "C": "The base language for most embedded work",
         "C++": "Used for performance-heavy software",
-        "Rust": "A safer modern option for systems work"
+        "C": "The base language for most embedded work",
+        "CMake": "Sets up how C and C++ projects are built",
+        "GNU GCC": "Compiles C and C++ for computers and devices",
+        "Visual Studio Solution": "Organises Windows desktop projects in Visual Studio",
+        "Qt": "Used to build desktop and device screens in C++",
+        "Make": "Rebuilds only the parts of a program that changed",
+        "LLVM's Clang": "A C and C++ compiler used on macOS and Linux",
+        ".NET Framework (1.0 - 4.8)": "Used to build Windows desktop apps in C#",
+        "MSBuild": "Builds C# and C++ projects on Windows"
       }
     },
     {
@@ -77,11 +108,19 @@
         { "name": "iOS developer", "desc": "Builds apps for iPhone and iPad." },
         { "name": "Cross-platform developer", "desc": "Builds one app for both, with Flutter or React Native." }
       ],
-      "common_skills": ["Kotlin", "Java", "Dart", "JavaScript", "TypeScript", "Firebase", "Firebase Realtime Database", "SQLite", "React"],
+      "common_skills": ["Kotlin", "Swift", "Firebase", "Gradle", "SwiftUI", "Flutter", "Dart", "Objective-C", "SQLite", "Java"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Bash/Shell (all shells)", "Java", "C#", "PHP", "C++", "C", "PowerShell", "Go", "Ruby", "Swift", "VBA", "R", "Scala", "MATLAB", "Perl", "SAS", "PostgreSQL", "MySQL", "Microsoft SQL Server", "MongoDB", "Redis", "Elasticsearch", "Oracle", "Dynamodb", "Microsoft Access", "Snowflake", "Cassandra", "IBM DB2", "Amazon Redshift", "Docker", "Amazon Web Services (AWS)", "Microsoft Azure", "Kubernetes", "Maven (build tool)", "Terraform", "Ansible", "OpenShift", "Prometheus", "Oracle Cloud Infrastructure (OCI)", "Puppet", "Chef", "Splunk", "Node.js", "React", "jQuery", "Angular", "Vue.js", ".NET Framework (1.0 - 4.8)", "ASP.NET", "Spring Boot", "WordPress", "Django", "Spring Framework", "Apache Kafka", "TensorFlow", "Torch/PyTorch", "Apache Spark", "Hadoop"],
       "gap_notes": {
         "Kotlin": "The main language for Android",
+        "Swift": "Used to write apps for iPhone and iPad",
+        "Firebase": "A common back end for mobile apps",
+        "Gradle": "Builds and packages Android apps",
+        "SwiftUI": "Used to build iPhone app screens in Swift",
+        "Flutter": "Builds one app for Android and iPhone",
         "Dart": "Used with Flutter for cross-platform apps",
-        "Firebase": "A common back end for mobile apps"
+        "Objective-C": "Used in older iPhone apps that are still maintained",
+        "SQLite": "Stores app data on the phone itself",
+        "Java": "The original Android language, still in older apps"
       }
     },
     {
@@ -92,10 +131,19 @@
         { "name": "Game developer", "desc": "Builds gameplay, tools and systems for games." },
         { "name": "Graphics programmer", "desc": "Works on rendering, shaders and visual effects." }
       ],
-      "common_skills": ["C#", "C++", "C", "Python", "JavaScript"],
+      "common_skills": ["C++", "Unity 3D", "MSVC", "CMake", "OpenGL", "C#", "Unreal Engine", "Visual Studio Solution", "LLVM's Clang", "C"],
+      "in_demand": ["JavaScript", "HTML/CSS", "SQL", "Python", "TypeScript", "Java", "C#", "PHP", "C++", "C", "Perl", "MySQL", "Microsoft SQL Server", "Unity 3D", "Unreal Engine"],
       "gap_notes": {
+        "C++": "Used with Unreal Engine and most game engines",
+        "Unity 3D": "A game engine for 2D, 3D and mobile games",
+        "MSVC": "The Microsoft compiler for C++ games on Windows",
+        "CMake": "Sets up how C++ game and engine code is built",
+        "OpenGL": "Draws 2D and 3D graphics using the graphics card",
         "C#": "Used with the Unity game engine",
-        "C++": "Used with Unreal Engine and most game engines"
+        "Unreal Engine": "A 3D game engine programmed in C++",
+        "Visual Studio Solution": "Organises game projects built in Visual Studio",
+        "LLVM's Clang": "Compiles C and C++ for game platforms beyond Windows",
+        "C": "Used in low-level engine and graphics code"
       }
     }
   ]

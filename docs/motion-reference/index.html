@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <title>PathFinder motion reference</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("assets/fonts/space_grotesk_bold.ttf"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("assets/fonts/space_grotesk_medium.ttf"); }
+      @font-face { font-family: "DM Sans"; font-weight: 400; src: url("assets/fonts/dm_sans_regular.ttf"); }
+      @font-face { font-family: "DM Sans"; font-weight: 500; src: url("assets/fonts/dm_sans_medium.ttf"); }
+      @font-face { font-family: "DM Sans"; font-weight: 600; src: url("assets/fonts/dm_sans_semibold.ttf"); }
+
+      :root {
+        --ink: #0c4a6e; --primary: #0369a1; --deep: #0b5e8e; --bg: #f0f9ff; --surface: #ffffff;
+        --muted: #475569; --line: #bae6fd; --soft: #e0f2fe; --mid: #7db9db; --wait: #cbd5e1;
+        --green: #15803d; --green-bg: #dcfce7; --green-ink: #14532d; --disabled: #e2eaf0; --disabled-ink: #56657a;
+        --stage: #081620; --stage-ink: #e2f1fb; --stage-muted: #a3b6c4; --stage-accent: #6cc6f2; --stage-line: #27475f;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--stage); }
+      #root { position: relative; width: 100%; height: 100%; font-family: "DM Sans", sans-serif; color: var(--ink);
+        font-variant-numeric: tabular-nums; }
+
+      /* Stage */
+      .brand { position: absolute; left: 1010px; top: 64px; font: 500 22px "Space Grotesk"; color: var(--stage-muted); }
+      .brand b { color: var(--stage-ink); font-weight: 700; }
+      .phone { position: absolute; left: 330px; top: 37px; width: 477px; height: 1005px; border-radius: 64px;
+        background: #0e1c26; box-shadow: 0 0 0 2px #1d3445, 0 40px 80px -30px rgba(0,0,0,.6); }
+      .screen-wrap { position: absolute; left: 12px; top: 12px; width: 453px; height: 981px; border-radius: 52px; overflow: hidden; background: var(--bg); }
+      .screen-scale { position: absolute; left: 0; top: 0; width: 412px; height: 892px; transform-origin: 0 0; transform: scale(1.0995); }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+      .abs { position: absolute; }
+
+      /* App primitives (logical 412 x 892 dp) */
+      .status { position: absolute; left: 0; top: 0; width: 412px; height: 36px; display: flex; align-items: center;
+        justify-content: space-between; padding: 0 28px; font: 600 14px "DM Sans"; color: var(--ink); z-index: 20; }
+      .status .icons { display: flex; gap: 6px; align-items: center; }
+      .status .icons i { display: block; width: 16px; height: 10px; border-radius: 3px; background: currentColor; }
+      .status .icons i.b { width: 22px; }
+      .gesture { position: absolute; left: 146px; top: 878px; width: 120px; height: 4px; border-radius: 2px; background: #5b6770; z-index: 20; }
+      .h1 { font: 700 28px/1.12 "Space Grotesk"; letter-spacing: -0.8px; color: var(--ink); }
+      .body { font: 400 15px/1.45 "DM Sans"; color: var(--muted); }
+      .eyebrow { font: 600 14px "DM Sans"; color: var(--primary); }
+      .pill { position: absolute; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface);
+        display: flex; align-items: center; justify-content: center; font: 500 15px "DM Sans"; color: var(--ink); }
+      .card { position: absolute; background: var(--surface); border-radius: 16px;
+        box-shadow: 0 1px 2px rgba(12,74,110,.06), 0 6px 16px -6px rgba(12,74,110,.12); }
+      .bar { position: absolute; height: 10px; border-radius: 5px; background: var(--soft); }
+      .btn { position: absolute; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+        font: 500 17px "DM Sans"; }
+
+      /* Matching */
+      .step { position: absolute; left: 20px; display: flex; gap: 14px; }
+      .dot { position: relative; width: 22px; height: 22px; flex: none; }
+      .dot .wait, .dot .cur, .dot .done { position: absolute; inset: 0; border-radius: 50%; }
+      .dot .wait { border: 2px solid var(--wait); }
+      .dot .cur { background: var(--primary); box-shadow: 0 0 0 4px var(--soft); }
+      .dot .done { background: var(--green); display: flex; align-items: center; justify-content: center; }
+      .step .t { font: 500 16px "DM Sans"; color: var(--ink); }
+      .step .s { font: 400 13px "DM Sans"; color: var(--muted); margin-top: 2px; }
+
+      /* Route list */
+      .trunk-track, .trunk { position: absolute; left: 44px; width: 4px; border-radius: 2px; }
+      .trunk-track { background: var(--soft); }
+      .trunk { background: var(--primary); transform-origin: 50% 0; }
+      .stop { position: absolute; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 5px var(--bg); }
+      .origin { position: absolute; left: 35px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink);
+        box-shadow: 0 0 0 5px var(--bg); display: flex; align-items: center; justify-content: center; }
+      .origin::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+      .row .name { position: absolute; left: 16px; top: 12px; font: 500 17px "Space Grotesk"; color: var(--ink); }
+      .row .why { position: absolute; left: 16px; top: 36px; font: 400 13px "DM Sans"; color: var(--muted); }
+      .row .pct { position: absolute; right: 40px; top: 20px; font: 700 20px "Space Grotesk"; letter-spacing: -0.5px; }
+      .row .chev { position: absolute; right: 14px; top: 24px; width: 10px; height: 10px; border-right: 2px solid var(--ink);
+        border-bottom: 2px solid var(--ink); transform: rotate(45deg); }
+      .topcard { position: absolute; border-radius: 20px; overflow: hidden; }
+
+      /* Bottom nav */
+      .nav { position: absolute; left: 0; top: 812px; width: 412px; height: 80px; background: var(--surface);
+        border-top: 1px solid var(--soft); display: flex; justify-content: space-around; padding-top: 10px; z-index: 10; }
+      .nav div { width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 500 12px "DM Sans"; color: var(--muted); }
+      .nav div span { width: 56px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+      .nav div.on { color: var(--primary); font-weight: 600; }
+      .nav div.on span { background: var(--soft); }
+      .nav i { display: block; width: 16px; height: 16px; border: 2px solid currentColor; border-radius: 4px; }
+
+      /* Skills */
+      .seg { position: absolute; left: 24px; top: 276px; width: 364px; height: 52px; border-radius: 14px; background: var(--soft); }
+      .seg .thumb { position: absolute; left: 4px; top: 4px; width: 89px; height: 44px; border-radius: 11px; background: var(--surface); }
+      .seg .lab { position: absolute; top: 0; width: 91px; height: 52px; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; font: 500 13px "DM Sans"; color: var(--muted); }
+      .seg .lab.on { color: var(--ink); font-weight: 600; }
+      .seg .lab small { font: 500 11px "DM Sans"; color: var(--primary); }
+      .chips { position: absolute; left: 24px; top: 344px; width: 364px; display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip { position: relative; height: 40px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--surface);
+        display: flex; align-items: center; padding: 0 14px; font: 500 15px "DM Sans"; color: var(--ink); overflow: hidden; }
+      .chip .fill { position: absolute; inset: -2px; background: var(--primary); border-radius: 20px; }
+      .chip .ck { position: relative; width: 16px; height: 16px; margin-right: 6px; flex: none; }
+      .chip .ck svg { position: absolute; left: 0; top: 0; }
+      .chip .tx { position: relative; }
+      .footer { position: absolute; left: 0; top: 690px; width: 412px; height: 202px; background: var(--bg); border-top: 1px solid var(--line); }
+      .tray { position: absolute; left: 24px; top: 14px; width: 364px; height: 36px; display: flex; }
+      .tslot { width: 0; height: 36px; overflow: hidden; flex: none; padding-right: 8px; }
+      .tchip { height: 36px; border-radius: 18px; background: var(--soft); display: inline-flex; align-items: center; padding: 0 12px;
+        gap: 8px; font: 500 14px "DM Sans"; color: var(--ink); white-space: nowrap; }
+      .tchip b { font: 500 16px "DM Sans"; color: var(--primary); }
+      .hint { position: absolute; left: 0; width: 412px; top: 64px; text-align: center; font: 400 14px "DM Sans"; color: var(--muted); }
+
+      /* Family */
+      .hero { position: absolute; left: 0; top: 0; width: 412px; height: 356px; background: var(--primary); border-radius: 0 0 28px 28px; }
+      .ghost { position: absolute; height: 44px; border-radius: 14px; background: var(--deep); display: flex; align-items: center;
+        justify-content: center; gap: 8px; font: 500 15px "DM Sans"; color: #fff; }
+      .sec { position: absolute; left: 24px; font: 500 19px "Space Grotesk"; color: var(--ink); }
+      .role { position: absolute; left: 64px; width: 324px; height: 56px; }
+      .role .n { position: absolute; left: 16px; top: 9px; font: 500 15px "Space Grotesk"; color: var(--ink); }
+      .role .d { position: absolute; left: 16px; top: 31px; font: 400 12.5px "DM Sans"; color: var(--muted); }
+      .gchip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px;
+        background: var(--green-bg); color: var(--green-ink); font: 600 14px "DM Sans"; margin-right: 6px; }
+      .snack { position: absolute; left: 16px; top: 810px; width: 380px; height: 52px; border-radius: 12px; background: var(--ink);
+        color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font: 400 14px "DM Sans"; z-index: 15; }
+      .snack b { font: 600 14px "DM Sans"; color: var(--line); }
+      .backarrow { position: absolute; left: 0; top: 420px; width: 40px; height: 64px; border-radius: 0 32px 32px 0; background: #1f2a33;
+        display: flex; align-items: center; justify-content: center; z-index: 30; }
+      .backarrow::after { content: ""; width: 10px; height: 10px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(45deg); margin-left: 6px; }
+
+      /* Overlays on the stage */
+      .finger { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%;
+        background: rgba(255,255,255,.55); box-shadow: 0 0 0 2px rgba(12,74,110,.35); z-index: 40; }
+      .haptic { position: absolute; left: 836px; width: 120px; text-align: center; }
+      .haptic .ring { position: relative; left: 32px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--stage-accent); }
+      .haptic .lbl { margin-top: 10px; font: 600 16px "DM Sans"; color: var(--stage-accent); }
+
+      /* Panel */
+      .panel { position: absolute; left: 1010px; top: 150px; width: 800px; }
+      .panel .num { font: 500 22px "Space Grotesk"; color: var(--stage-accent); }
+      .panel h2 { margin-top: 14px; font: 700 56px/1.05 "Space Grotesk"; letter-spacing: -1.6px; color: var(--stage-ink); }
+      .panel p { margin-top: 20px; font: 400 25px/1.45 "DM Sans"; color: var(--stage-muted); max-width: 760px; }
+      .specs { margin-top: 40px; display: flex; flex-direction: column; gap: 18px; }
+      .spec { position: relative; padding-left: 34px; font: 400 21px/1.4 "DM Sans"; color: var(--stage-muted); }
+      .spec::before { content: ""; position: absolute; left: 0; top: 9px; width: 12px; height: 12px; border-radius: 50%;
+        border: 2px solid var(--stage-line); }
+      .spec .on { position: absolute; left: 0; top: 0; width: 100%; color: var(--stage-ink); padding-left: 34px; }
+      .spec .on::before { content: ""; position: absolute; left: 0; top: 9px; width: 16px; height: 16px; border-radius: 50%; background: var(--stage-accent); }
+      .spec.note { font-size: 19px; color: #7f95a5; }
+      .spec.note::before { border-style: dashed; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-j7pz" id="root" data-composition-id="main" data-start="0" data-duration="30" data-width="1920" data-height="1080">
+      <div data-hf-id="hf-3yxs" class="brand"><b data-hf-id="hf-06yy">PathFinder</b> motion reference, draft 1</div>
+
+      <div data-hf-id="hf-kda4" class="phone">
+        <div data-hf-id="hf-scyp" class="screen-wrap">
+          <div data-hf-id="hf-thzt" class="screen-scale">
+            <!-- Scene 1: Matching hands over to Matches -->
+            <div data-hf-id="hf-jjvl" id="s1" class="clip scene" data-start="0" data-duration="8" data-track-index="1">
+              <div data-hf-id="hf-8kim" class="status"><span data-hf-id="hf-oykg">10:24</span><span data-hf-id="hf-d9xx" class="icons"><i data-hf-id="hf-wt6k"></i><i data-hf-id="hf-zeb8"></i><i data-hf-id="hf-b68e" class="b"></i></span></div>
+              <div data-hf-id="hf-cg9t" id="s1-old">
+                <div data-hf-id="hf-ctoa" class="pill" style="left:24px;top:52px;width:84px">Cancel</div>
+                <div data-hf-id="hf-ygse" class="eyebrow abs" style="right:24px;top:66px">Step 3 of 3</div>
+                <div data-hf-id="hf-iwu7" class="h1 abs" style="left:24px;top:116px">Mapping your routes</div>
+                <div data-hf-id="hf-i9gw" class="body abs" style="left:24px;top:156px">This usually takes a few seconds.</div>
+                <div data-hf-id="hf-iyxz" class="card" style="left:24px;top:196px;width:364px;height:206px;border:1px solid var(--line);box-shadow:none">
+                  <div data-hf-id="hf-qxqm" class="abs" style="left:20px;top:18px;width:322px;height:3px;border-radius:2px;background:var(--soft)"></div>
+                  <div data-hf-id="hf-sxkt" id="s1-prog" class="abs" style="left:20px;top:18px;width:322px;height:3px;border-radius:2px;background:var(--primary);transform-origin:0 50%"></div>
+                  <div data-hf-id="hf-5rm7" class="step" style="top:40px"><div data-hf-id="hf-og9e" class="dot" id="d1"></div><div data-hf-id="hf-yeow"><div data-hf-id="hf-26ne" class="t">Reading your profile</div><div data-hf-id="hf-qw9c" class="s">Skills, education and years coding</div></div></div>
+                  <div data-hf-id="hf-n2jg" class="step" style="top:94px"><div data-hf-id="hf-ki5d" class="dot" id="d2"></div><div data-hf-id="hf-y7yw"><div data-hf-id="hf-dgkf" class="t">Comparing with developers</div><div data-hf-id="hf-gblw" class="s">Skill sets from the developer survey</div></div></div>
+                  <div data-hf-id="hf-bxuk" class="step" style="top:148px"><div data-hf-id="hf-jqhk" class="dot" id="d3"></div><div data-hf-id="hf-x11t"><div data-hf-id="hf-ixhw" class="t">Ranking career families</div><div data-hf-id="hf-utsp" class="s">Six families, scored by how closely you match</div></div></div>
+                </div>
+              </div>
+              <div data-hf-id="hf-7bdd" id="s1-new" style="opacity:0">
+                <div data-hf-id="hf-3gvm" class="h1 abs" style="left:24px;top:56px;font-size:30px">Your matches</div>
+                <div data-hf-id="hf-2jxh" class="body abs" style="left:24px;top:98px;width:364px">Based on 4 skills, a bachelor's degree and 2 years of coding.</div>
+              </div>
+              <div data-hf-id="hf-yr28" id="s1-route" class="abs" style="left:0;top:0;width:412px;height:892px"></div>
+              <div data-hf-id="hf-78fg" id="s1-nav" class="nav" data-layout-allow-overflow=""></div>
+              <div data-hf-id="hf-ewn5" class="gesture"></div>
+            </div>
+
+            <!-- Scene 2: Skills chips -->
+            <div data-hf-id="hf-62u1" id="s2" class="clip scene" data-start="8" data-duration="7" data-track-index="1">
+              <div data-hf-id="hf-8csi" class="status"><span data-hf-id="hf-b114">10:24</span><span data-hf-id="hf-j4qx" class="icons"><i data-hf-id="hf-y7e5"></i><i data-hf-id="hf-ylp6"></i><i data-hf-id="hf-c9qq" class="b"></i></span></div>
+              <div data-hf-id="hf-gcwk" class="pill" style="left:24px;top:52px;width:44px">
+                <span data-hf-id="hf-rjzp" style="width:9px;height:9px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg);margin-left:4px"></span>
+              </div>
+              <div data-hf-id="hf-i2s4" class="abs" style="left:92px;top:73px;width:296px;height:3px;background:var(--line);border-radius:2px"></div>
+              <div data-hf-id="hf-c3rg" class="abs" style="left:92px;top:73px;width:148px;height:3px;background:var(--primary);border-radius:2px"></div>
+              <div data-hf-id="hf-b58d" class="abs" style="left:86px;top:68px;width:12px;height:12px;border-radius:50%;background:var(--primary)"></div>
+              <div data-hf-id="hf-y9fy" class="abs" style="left:229px;top:63px;width:22px;height:22px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px var(--soft)"></div>
+              <div data-hf-id="hf-moo3" class="abs" style="left:380px;top:68px;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--surface)"></div>
+              <div data-hf-id="hf-ur31" class="eyebrow abs" style="left:24px;top:104px">Step 2 of 3</div>
+              <div data-hf-id="hf-lp1n" class="h1 abs" style="left:24px;top:128px;font-size:26px">What have you worked with?</div>
+              <div data-hf-id="hf-k2h4" class="body abs" style="left:24px;top:166px;font-size:14px">Pick anything you've actually used, even in a class project.</div>
+              <div data-hf-id="hf-gdhh" class="abs" style="left:24px;top:206px;width:364px;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--surface);
+                display:flex;align-items:center;padding-left:46px;font:400 15px 'DM Sans';color:var(--disabled-ink)">For example Python or React</div>
+              <div data-hf-id="hf-cn48" class="abs" style="left:41px;top:222px;width:16px;height:16px;border:2px solid var(--muted);border-radius:50%"></div>
+              <div data-hf-id="hf-ta0z" class="seg">
+                <div data-hf-id="hf-mixc" class="thumb"></div>
+                <div data-hf-id="hf-eff4" class="lab on" style="left:0">Languages<small data-hf-id="hf-izsc" id="segcount" style="opacity:0"><span data-hf-id="hf-rexs" id="segn">1</span> picked</small></div>
+                <div data-hf-id="hf-74d2" class="lab" style="left:91px">Databases</div>
+                <div data-hf-id="hf-r7uc" class="lab" style="left:182px">Tools</div>
+                <div data-hf-id="hf-bcuv" class="lab" style="left:273px">Frameworks</div>
+              </div>
+              <div data-hf-id="hf-cgzc" id="chips" class="chips"></div>
+              <div data-hf-id="hf-yh7l" class="footer">
+                <div data-hf-id="hf-frzu" id="tray" class="tray"></div>
+                <div data-hf-id="hf-qqnf" id="trayph" class="abs" style="left:24px;top:22px;font:400 14px 'DM Sans';color:var(--muted)">Your picks will appear here</div>
+                <div data-hf-id="hf-4kgt" id="hints"></div>
+                <div data-hf-id="hf-fpen" id="findbtn" class="btn" style="left:24px;top:98px;width:364px;background:var(--disabled);color:var(--disabled-ink)">Find my matches</div>
+              </div>
+              <div data-hf-id="hf-xsd1" class="gesture"></div>
+            </div>
+
+            <!-- Scenes 3 to 5: container transform, save, predictive back -->
+            <div data-hf-id="hf-ccqr" id="s3" class="clip scene" data-start="15" data-duration="15" data-track-index="1">
+              <div data-hf-id="hf-7r9x" id="s3-status" class="status"><span data-hf-id="hf-ok9f">10:25</span><span data-hf-id="hf-kbo0" class="icons"><i data-hf-id="hf-0l8b"></i><i data-hf-id="hf-0zjc"></i><i data-hf-id="hf-co1r" class="b"></i></span></div>
+              <div data-hf-id="hf-x6od" id="s3-under" class="abs" data-layout-allow-overlap="" data-layout-allow-occlusion="" style="left:0;top:0;width:412px;height:892px">
+                <div data-hf-id="hf-xtkm" class="h1 abs" style="left:24px;top:56px;font-size:30px">Your matches</div>
+                <div data-hf-id="hf-uvg9" class="body abs" style="left:24px;top:98px;width:364px">Based on 4 skills, a bachelor's degree and 2 years of coding.</div>
+                <div data-hf-id="hf-dzme" id="s3-route" class="abs" style="left:0;top:0;width:412px;height:892px"></div>
+              </div>
+              <div data-hf-id="hf-3rgi" id="s3-scrim" class="abs" style="left:0;top:0;width:412px;height:892px;background:#0c4a6e;opacity:0"></div>
+              <div data-hf-id="hf-bjou" id="s3-nav" class="nav" data-layout-allow-overflow=""></div>
+              <div data-hf-id="hf-wg1o" id="ct-scale" class="abs" style="left:0;top:0;width:412px;height:892px;transform-origin:206px 446px">
+                <div data-hf-id="hf-pp56" id="ct" class="abs" style="left:0;top:0;width:308px;height:176px;border-radius:20px;overflow:hidden;background:var(--primary);opacity:0">
+                  <div data-hf-id="hf-f1wx" id="ct-card" class="abs" style="left:0;top:0;width:308px;height:176px"></div>
+                  <div data-hf-id="hf-m6jz" id="ct-page" class="abs" style="left:0;top:0;width:412px;height:892px;background:var(--bg);opacity:0">
+                    <div data-hf-id="hf-hie8" class="hero">
+                      <div data-hf-id="hf-regz" class="fam abs" style="left:24px;top:116px;font:400 14px 'DM Sans';color:var(--soft)">Your closest match</div>
+                    <div data-hf-id="hf-wpcm" class="fam abs" style="left:24px;top:138px;width:250px;font:700 34px/1.05 'Space Grotesk';letter-spacing:-1px;color:#fff">Web development</div>
+                    <div data-hf-id="hf-i4nr" class="fam abs" style="right:24px;top:180px;font:700 40px 'Space Grotesk';letter-spacing:-1.2px;color:#fff">45%</div>
+                    <div data-hf-id="hf-zbbe" class="fam abs" style="left:24px;top:240px;width:364px;font:400 15px/1.5 'DM Sans';color:var(--bg)">Front-end, back-end and full-stack developers build the websites and web apps people use every day.</div>
+                    </div>
+                    <div data-hf-id="hf-m26e" class="pill" style="left:24px;top:52px;width:44px;background:var(--deep);border:0">
+                      <span data-hf-id="hf-3c5b" style="width:9px;height:9px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg);margin-left:4px"></span>
+                    </div>
+                    <div data-hf-id="hf-dwsn" id="savebtn" class="ghost" style="left:290px;top:52px;width:98px">
+                      <span data-hf-id="hf-es0u" style="position:relative;width:14px;height:18px">
+                        <svg data-hf-id="hf-hsov" id="bm-o" width="14" height="18" viewBox="0 0 14 18" style="position:absolute;left:0;top:0"><path data-hf-id="hf-ms0c" d="M1.5 1.5h11v15l-5.5-4-5.5 4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" /></svg>
+                        <svg data-hf-id="hf-okp2" id="bm-f" width="14" height="18" viewBox="0 0 14 18" style="position:absolute;left:0;top:0;opacity:0"><path data-hf-id="hf-43pz" d="M1.5 1.5h11v15l-5.5-4-5.5 4z" fill="#0369a1" stroke="#0369a1" stroke-width="2" stroke-linejoin="round" /></svg>
+                      </span>
+                      <span data-hf-id="hf-mao2" style="position:relative;width:46px;height:20px">
+                        <span data-hf-id="hf-z6ip" id="lbl-save" class="abs" style="left:0;top:0">Save</span>
+                        <span data-hf-id="hf-afiz" id="lbl-saved" class="abs" style="left:0;top:0;opacity:0;color:var(--primary)">Saved</span>
+                      </span>
+                    </div>
+                    <div data-hf-id="hf-4tvn" class="fam rise sec" style="top:384px">Common roles in this family</div>
+                    <div data-hf-id="hf-fkdx" class="fam rise abs" style="left:38px;top:432px;width:3px;height:136px;background:var(--line)"></div>
+                    <div data-hf-id="hf-5k9s" id="roles"></div>
+                    <div data-hf-id="hf-qv97" class="fam rise sec" style="top:646px">Why it fits you</div>
+                    <div data-hf-id="hf-vlg6" class="fam rise abs" style="left:24px;top:684px"><span data-hf-id="hf-1gq5" class="gchip">JavaScript</span><span data-hf-id="hf-hyf6" class="gchip">SQL</span><span data-hf-id="hf-ssz8" class="gchip">PostgreSQL</span></div>
+                    <div data-hf-id="hf-5sh8" class="fam rise sec" style="top:744px">Skills to build next</div>
+                    <div data-hf-id="hf-ggse" class="fam rise abs" style="left:24px;top:780px;width:364px;height:60px;border:2px dashed var(--mid);border-radius:16px;background:var(--surface)"></div>
+                  </div>
+                </div>
+              </div>
+              <div data-hf-id="hf-x5cj" id="snack" class="snack" style="opacity:0"><span data-hf-id="hf-r8vh">Saved. Find it in Saved, even offline.</span><b data-hf-id="hf-5men">Undo</b></div>
+              <div data-hf-id="hf-wtgn" id="backarrow" class="backarrow" style="opacity:0"></div>
+              <div data-hf-id="hf-yza4" class="gesture"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div data-hf-id="hf-tg7f" id="finger" class="finger" style="opacity:0"></div>
+      <div data-hf-id="hf-ef6z" id="haptics"></div>
+
+      <!-- Panel copy per scene -->
+      <div data-hf-id="hf-ck59" id="p1" class="clip panel" data-start="0" data-duration="8" data-track-index="2"></div>
+      <div data-hf-id="hf-s7ep" id="p2" class="clip panel" data-start="8" data-duration="7" data-track-index="2"></div>
+      <div data-hf-id="hf-1ykq" id="p3" class="clip panel" data-start="15" data-duration="5" data-track-index="2"></div>
+      <div data-hf-id="hf-2jgr" id="p4" class="clip panel" data-start="20" data-duration="4.5" data-track-index="2"></div>
+      <div data-hf-id="hf-e4f0" id="p5" class="clip panel" data-start="24.5" data-duration="5.5" data-track-index="2"></div>
+    </div>
+
+    <script>
+      // ---------- Motion tokens: the same numbers the Android code uses ----------
+      function bezier(x1, y1, x2, y2) {
+        const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+        const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+        const sx = (t) => ((ax * t + bx) * t + cx) * t;
+        const sy = (t) => ((ay * t + by) * t + cy) * t;
+        return (p) => {
+          if (p <= 0) return 0;
+          if (p >= 1) return 1;
+          let lo = 0, hi = 1, t = p;
+          for (let i = 0; i < 40; i++) { const x = sx(t); if (Math.abs(x - p) < 1e-6) break; if (x < p) lo = t; else hi = t; t = (lo + hi) / 2; }
+          return sy(t);
+        };
+      }
+      // Damped spring, mass 1, from 0 to 1: the curve androidx SpringForce(stiffness, dampingRatio) produces.
+      function spring(stiffness, damping) {
+        const w = Math.sqrt(stiffness), z = damping;
+        let x;
+        if (z < 1) { const wd = w * Math.sqrt(1 - z * z); x = (t) => 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + ((z * w) / wd) * Math.sin(wd * t)); }
+        else { x = (t) => 1 - Math.exp(-w * t) * (1 + w * t); }
+        let settle = 0;
+        for (let t = 0; t < 3; t += 0.002) if (Math.abs(1 - x(t)) > 0.002) settle = t;
+        const duration = settle + 0.002;
+        return { duration, ease: (p) => (p >= 1 ? 1 : x(p * duration)) };
+      }
+      const EMPH_DECEL = bezier(0.05, 0.7, 0.1, 1);
+      const EMPH_ACCEL = bezier(0.3, 0, 0.8, 0.15);
+      const STANDARD = bezier(0.2, 0, 0, 1);
+      const STD_DECEL = bezier(0, 0, 0, 1);
+      const POP = spring(800, 0.6);    // stops, checks, bookmark
+      const SETTLE = spring(700, 0.9); // chips, buttons, cancelled back
+      const FADE = spring(1600, 1);    // opacity and colour
+
+      const $ = (s) => document.querySelector(s);
+      const el = (tag, cls, css, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
+      const PLUS = `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="#0369a1" stroke-width="2" stroke-linecap="round"/></svg>`;
+      const CHECK = (c) => `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+      // ---------- Shared markup ----------
+      const ROWS = [
+        { name: "Data & AI", why: "Python, SQL and PostgreSQL lead here", pct: 30, strong: true },
+        { name: "DevOps & cloud", why: "PostgreSQL leads here", pct: 10, strong: false },
+        { name: "Game & graphics", why: "JavaScript leads here", pct: 10, strong: false },
+        { name: "Systems & embedded", why: "Python leads here", pct: 3, strong: false },
+        { name: "Mobile development", why: "JavaScript leads here", pct: 3, strong: false },
+      ];
+      const ROUTE = { origin: 186, top: 240, cardTop: 214, cardH: 176, rowTop: 402, rowH: 64, rowGap: 10 };
+      const rowY = (i) => ROUTE.rowTop + i * (ROUTE.rowH + ROUTE.rowGap);
+      const stopY = [ROUTE.top, ...ROWS.map((_, i) => rowY(i) + 32)];
+      const LAST = stopY[stopY.length - 1];
+
+      function cardContent(host, prefix) {
+        host.append(
+          el("div", "abs", "left:18px;top:16px;font:600 13px 'DM Sans';color:var(--soft)", "Closest match"),
+          el("div", "abs", "left:18px;top:36px;font:700 25px 'Space Grotesk';letter-spacing:-.7px;color:#fff", "Web development"),
+          el("div", "abs", "right:18px;top:22px;font:700 34px 'Space Grotesk';letter-spacing:-1px;color:#fff", `<span class="${prefix}n">45</span>%`),
+          el("div", "abs", "left:18px;top:74px;width:272px;font:400 13.5px/1.45 'DM Sans';color:#fff", "JavaScript, SQL and PostgreSQL carry most of this match."),
+          el("div", "abs", "left:18px;top:120px;width:272px;height:40px;border-radius:12px;background:#fff;display:flex;align-items:center;padding-left:14px", "<span style=\"font:500 15px 'DM Sans';color:#0369a1;background:#fff\">Explore this route</span>")
+        );
+      }
+
+      function buildRoute(host, prefix, final) {
+        host.append(el("div", "trunk-track", `top:${ROUTE.origin}px;height:${LAST - ROUTE.origin}px`));
+        host.append(el("div", "trunk " + prefix + "trunk", `top:${ROUTE.origin}px;height:${LAST - ROUTE.origin}px`));
+        host.append(el("div", "origin", `top:${ROUTE.origin - 11}px`));
+        host.append(el("div", "abs", `left:80px;top:${ROUTE.origin - 11}px;font:500 15px 'DM Sans';color:var(--ink)`, "You are here"));
+        // Closest match card, with its skeleton twin underneath: the skeleton has the shape of the result.
+        const card = el("div", "topcard " + prefix + "topcard", `left:80px;top:${ROUTE.cardTop}px;width:308px;height:${ROUTE.cardH}px;background:${final ? "var(--primary)" : "var(--surface)"}`);
+        const skel = el("div", prefix + "skel", "position:absolute;inset:0;" + (final ? "opacity:0" : ""));
+        skel.append(el("div", "bar", "left:18px;top:22px;width:110px"), el("div", "bar", "left:18px;top:46px;width:190px;height:16px"), el("div", "bar", "left:18px;top:86px;width:240px"), el("div", "bar", "left:18px;top:122px;width:272px;height:36px;border-radius:12px"));
+        const content = el("div", prefix + "cardc", "position:absolute;inset:0;" + (final ? "" : "opacity:0"));
+        cardContent(content, prefix + "k");
+        card.append(skel, content);
+        host.append(card);
+        host.append(el("div", "stop " + prefix + "stop", `left:30px;top:${ROUTE.top - 16}px;width:32px;height:32px;border:6px solid var(--primary)`));
+        ROWS.forEach((r, i) => {
+          const y = rowY(i);
+          const row = el("div", "card row " + prefix + "row", `left:80px;top:${y}px;width:308px;height:${ROUTE.rowH}px`);
+          const sk = el("div", prefix + "rskel", "position:absolute;inset:0;" + (final ? "opacity:0" : ""));
+          sk.append(el("div", "bar", "left:16px;top:18px;width:" + (130 - i * 8) + "px"), el("div", "bar", "left:16px;top:38px;width:" + (200 - i * 12) + "px"));
+          const c = el("div", prefix + "rc", "position:absolute;inset:0;" + (final ? "" : "opacity:0"));
+          c.append(el("div", "name", null, r.name), el("div", "why", null, r.why),
+            el("div", "pct", `color:${r.strong ? "var(--primary)" : "var(--muted)"}`, `<span class="${prefix}rn">${final ? r.pct : 0}</span>%`), el("div", "chev"));
+          row.append(sk, c);
+          host.append(row);
+          const s = r.strong ? 28 : 22;
+          host.append(el("div", "stop " + prefix + "stop", `left:${46 - s / 2}px;top:${y + 32 - s / 2}px;width:${s}px;height:${s}px;border:${r.strong ? 6 : 5}px solid ${r.strong ? "var(--primary)" : "var(--mid)"}`));
+        });
+      }
+
+      function buildNav(host) {
+        host.innerHTML = `<div class="on"><span><i style="border-radius:50%"></i></span>Matches</div><div><span><i></i></span>Saved</div><div><span><i style="border-radius:50%"></i></span>Profile</div>`;
+      }
+
+      function buildPanel(id, num, title, text, specs, note) {
+        const p = $(id);
+        p.append(el("div", "num", null, num), el("h2", null, null, title), el("p", null, null, text));
+        const list = el("div", "specs");
+        specs.forEach((s) => { const d = el("div", "spec", null, s); d.append(el("div", "on", "opacity:0", s)); list.append(d); });
+        if (note) list.append(el("div", "spec note", null, note));
+        p.append(list);
+        return [...p.querySelectorAll(".spec .on")];
+      }
+
+      // ---------- Build the DOM ----------
+      buildRoute($("#s1-route"), "a", false);
+      buildRoute($("#s3-route"), "b", true);
+      buildNav($("#s1-nav"));
+      buildNav($("#s3-nav"));
+      cardContent($("#ct-card"), "ck");
+      // Matches stays drawn under the opened page and shows through during the back preview: intentional layering.
+      document.querySelectorAll("#s3-under *").forEach((n) => n.setAttribute("data-layout-allow-overlap", ""));
+
+      ["#d1", "#d2", "#d3"].forEach((d) => {
+        $(d).innerHTML = `<div class="wait"></div><div class="cur" style="opacity:0"></div><div class="done" style="opacity:0">${CHECK("#fff")}</div>`;
+      });
+
+      [["Front-end developer", "Builds the parts of a website people see and click."], ["Back-end developer", "Builds the servers, APIs and databases behind a site."], ["Full-stack developer", "Works on both the front end and the back end."]].forEach(([n, d], i) => {
+        const r = el("div", "fam rise card role", `top:${420 + i * 66}px`);
+        r.append(el("div", "n", null, n), el("div", "d", null, d));
+        $("#roles").append(r, el("div", "fam rise stop", `left:31px;top:${440 + i * 66}px;width:17px;height:17px;border:4px solid var(--primary)`));
+      });
+
+      const LANGS = ["Python", "JavaScript", "TypeScript", "Java", "Kotlin", "Dart", "C#", "C++", "C", "SQL", "PHP", "Go", "Rust", "HTML/CSS", "Bash/Shell", "R"];
+      const CHIP = {};
+      LANGS.forEach((name) => {
+        const c = el("div", "chip", null);
+        CHIP[name] = c;
+        const ck = el("div", "ck");
+        ck.append(el("div", "plus abs", "left:0;top:0", PLUS), el("div", "tick abs", "left:0;top:0;opacity:0", CHECK("#fff")));
+        c.append(el("div", "fill", "opacity:0"), ck, el("div", "tx", null, name));
+        $("#chips").append(c);
+      });
+      ["Pick at least 3 so there is enough to match on", "Pick 2 more to continue", "Pick 1 more to continue", "3 skills picked. Add more for a sharper match.", "Pick 1 more to continue"].forEach((t, i) => {
+        $("#hints").append(el("div", "hint", i === 0 ? "" : "opacity:0", t));
+      });
+      ["Python", "SQL", "JavaScript"].forEach((n) => {
+        const slot = el("div", "tslot");
+        slot.append(el("div", "tchip", "opacity:0", `${n}<b>×</b>`));
+        $("#tray").append(slot);
+      });
+
+      const P = [
+        buildPanel("#p1", "1 of 5", "The route draws itself", "Matching hands over to Matches in one move. The loading skeleton already has the shape of the result, so nothing jumps.",
+          ["Steps advance on real events, never on a timer", "Done: a confirm haptic, then the header fades through", "The skeleton slides into place, 500 ms, emphasized decelerate", "The trunk grows in 900 ms and each stop springs in as the line reaches it", "Scores count up in 600 ms with tabular figures", "The navigation bar arrives after the route, not before it"],
+          "Remove animations: one 150 ms crossfade, no growth"),
+        buildPanel("#p2", "2 of 5", "Picking skills", "Every tap answers within 100 ms and nothing on screen jumps.",
+          ["Press: scale to 0.96 in 100 ms, release on a spring", "Chip width never changes: the plus turns into a check, so nothing moves under your thumb", "Tray space is reserved, so the footer never moves", "Each pick: a light tick, the count and hint update in place", "The button wakes at three picks, colour change 200 ms", "Removing is faster than adding, 150 ms"],
+          "Remove animations: state changes are instant, haptics stay"),
+        buildPanel("#p3", "3 of 5", "The card becomes the page", "A container transform keeps your place: the closest-match card opens into its career family.",
+          ["Container transform, 450 ms, emphasized", "Card content fades out in the first 100 ms, the page fades in after", "The navigation bar leaves with the transition", "Sections settle in order, 50 ms apart"],
+          "After the evaluation. Until then: shared axis Z, which predictive back can scrub"),
+        buildPanel("#p4", "4 of 5", "Saving feels certain", "The bookmark fills with a small pop and a snackbar confirms it, with a way back.",
+          ["Bookmark: spring pop, stiffness 800, damping 0.6", "Confirm haptic on save", "A snackbar with Undo replaces the status line, so the hero keeps its height", "Snackbar in 300 ms, out 200 ms"], null),
+        buildPanel("#p5", "5 of 5", "Back follows your thumb", "Predictive back previews where you are going before you let go.",
+          ["The page shrinks to 90% and its corners round as you swipe", "Let go to go back: the page folds into the card it came from", "Cancel and it springs back, stiffness 700, damping 0.9", "Needs Animator-based transitions, not the old view animations"],
+          "The fold into the card comes with the container transform, after the evaluation"),
+      ];
+
+      // ---------- Helpers (all seek-safe) ----------
+      function haptic(tl, t, label) {
+        const h = el("div", "haptic", "top:820px;opacity:0");
+        h.append(el("div", "ring"), el("div", "lbl", null, label));
+        $("#haptics").append(h);
+        tl.fromTo(h, { opacity: 0 }, { opacity: 1, duration: 0.08 }, t)
+          .fromTo(h.querySelector(".ring"), { scale: 0.6 }, { scale: 1.25, duration: 0.45, ease: STD_DECEL }, t)
+          .to(h, { opacity: 0, duration: 0.3 }, t + 0.7);
+      }
+      const PX = (x) => 330 + 12 + x * 1.0995;
+      const PY = (y) => 37 + 12 + y * 1.0995;
+      function tap(tl, t, x, y) {
+        const f = $("#finger");
+        tl.set(f, { x: PX(x), y: PY(y) }, t - 0.25)
+          .fromTo(f, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.2, ease: STD_DECEL }, t - 0.25)
+          .to(f, { scale: 0.85, duration: 0.1 }, t)
+          .to(f, { scale: 1, opacity: 0, duration: 0.25 }, t + 0.12);
+      }
+      function light(tl, rows, i, t) { tl.fromTo(rows[i], { opacity: 0 }, { opacity: 1, duration: 0.25 }, t); }
+      function countUp(tl, node, to, t, dur) {
+        const o = { v: 0 };
+        tl.to(o, { v: to, duration: dur, ease: STD_DECEL, onUpdate: () => (node.textContent = Math.round(o.v)) }, t);
+      }
+      function setText(tl, node, from, to, t) {
+        const o = { v: 0 };
+        tl.to(o, { v: 1, duration: 0.01, onUpdate: () => (node.textContent = o.v >= 0.5 ? to : from) }, t);
+      }
+
+      document.fonts.ready.then(() => {
+        const tl = gsap.timeline({ paused: true });
+
+        // ---------- Scene 1: the route draws itself ----------
+        tl.fromTo("#s1-route", { y: 236 }, { y: 236, duration: 0.01 }, 0);
+        tl.fromTo("#s1-prog", { scaleX: 0 }, { scaleX: 0, duration: 0.01 }, 0);
+        tl.fromTo("#s1-nav", { y: 90, opacity: 0 }, { y: 90, opacity: 0, duration: 0.01 }, 0);
+        const stepDone = [0.6, 1.35, 2.0];
+        ["#d1", "#d2", "#d3"].forEach((d, i) => {
+          const start = i === 0 ? 0.1 : stepDone[i - 1];
+          tl.fromTo(d + " .cur", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: FADE.duration, ease: FADE.ease }, start)
+            .to(d + " .cur", { opacity: 0, duration: 0.12 }, stepDone[i])
+            .fromTo(d + " .done", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: POP.duration, ease: POP.ease }, stepDone[i])
+            .to("#s1-prog", { scaleX: (i + 1) / 3, duration: 0.3, ease: STANDARD }, stepDone[i] - 0.15);
+        });
+        tl.fromTo("#s1-route .bar", { opacity: 1 }, { opacity: 0.5, duration: 0.45, repeat: 3, yoyo: true, ease: "sine.inOut" }, 0.1);
+        light(tl, P[0], 0, 0.6);
+        const done = 2.1;
+        haptic(tl, done, "Confirm");
+        light(tl, P[0], 1, done);
+        tl.to("#s1-old", { opacity: 0, y: -16, duration: 0.2, ease: EMPH_ACCEL }, done + 0.05)
+          .fromTo("#s1-new", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: EMPH_DECEL }, done + 0.25)
+          .to("#s1-route", { y: 0, duration: 0.5, ease: EMPH_DECEL }, done + 0.1);
+        light(tl, P[0], 2, done + 0.1);
+        const trunkStart = done + 0.45, trunkDur = 0.9;
+        tl.fromTo(".atrunk", { scaleY: 0 }, { scaleY: 1, duration: trunkDur, ease: EMPH_DECEL }, trunkStart);
+        light(tl, P[0], 3, trunkStart);
+        // The moment the eased trunk reaches each stop.
+        const reach = stopY.map((y) => {
+          const frac = (y - ROUTE.origin) / (LAST - ROUTE.origin);
+          let p = 0;
+          while (p < 1 && EMPH_DECEL(p) < frac) p += 0.002;
+          return trunkStart + p * trunkDur;
+        });
+        document.querySelectorAll(".astop").forEach((s, i) => {
+          tl.fromTo(s, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: POP.duration, ease: POP.ease }, reach[i] - 0.04);
+        });
+        tl.to(".atopcard", { backgroundColor: "#0369a1", duration: 0.25, ease: STANDARD }, reach[0])
+          .to(".askel", { opacity: 0, duration: 0.12 }, reach[0])
+          .fromTo(".acardc", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: STANDARD }, reach[0] + 0.08);
+        countUp(tl, document.querySelector(".akn"), 45, reach[0] + 0.08, 0.6);
+        light(tl, P[0], 4, reach[0] + 0.08);
+        document.querySelectorAll(".arow").forEach((r, i) => {
+          const t = reach[i + 1];
+          tl.to(r.querySelector(".arskel"), { opacity: 0, duration: 0.12 }, t)
+            .fromTo(r.querySelector(".arc"), { opacity: 0, x: 8 }, { opacity: 1, x: 0, duration: 0.28, ease: STD_DECEL }, t + 0.04);
+          countUp(tl, r.querySelector(".arn"), ROWS[i].pct, t + 0.04, 0.45);
+        });
+        tl.to("#s1-nav", { y: 0, opacity: 1, duration: 0.35, ease: EMPH_DECEL }, reach[3]);
+        light(tl, P[0], 5, reach[3]);
+
+        // ---------- Scene 2: picking skills ----------
+        const S2 = 8;
+        const chip = (n) => CHIP[n];
+        const slots = [...document.querySelectorAll(".tslot")];
+        const hints = [...document.querySelectorAll("#hints .hint")];
+        const segn = $("#segn");
+        function pick(n, t, idx, x, y) {
+          const c = chip(n), slot = slots[idx], tc = slot.firstElementChild;
+          tap(tl, t, x, y);
+          tl.to(c, { scale: 0.96, duration: 0.1, ease: STANDARD }, t)
+            .to(c, { scale: 1, duration: SETTLE.duration, ease: SETTLE.ease }, t + 0.12)
+            .to(c.querySelector(".fill"), { opacity: 1, duration: 0.15, ease: STANDARD }, t + 0.1)
+            .to(c, { color: "#ffffff", borderColor: "#0369a1", duration: 0.15 }, t + 0.1)
+            .to(c.querySelector(".plus"), { opacity: 0, scale: 0.6, duration: 0.1, ease: EMPH_ACCEL }, t + 0.1)
+            .fromTo(c.querySelector(".tick"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: POP.duration, ease: POP.ease }, t + 0.12)
+            .to(slot, { width: tc.offsetWidth + 8, duration: SETTLE.duration, ease: SETTLE.ease }, t + 0.15)
+            .fromTo(tc, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: SETTLE.duration, ease: SETTLE.ease }, t + 0.15);
+          haptic(tl, t + 0.1, "Tick");
+        }
+        pick("Python", S2 + 0.7, 0, 62, 364);
+        light(tl, P[1], 0, S2 + 0.7);
+        tl.to("#trayph", { opacity: 0, duration: 0.1 }, S2 + 0.8);
+        light(tl, P[1], 1, S2 + 0.8);
+        light(tl, P[1], 2, S2 + 0.85);
+        tl.fromTo("#segcount", { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: 0.2, ease: STANDARD }, S2 + 0.85)
+          .to(hints[0], { opacity: 0, duration: 0.1 }, S2 + 0.85)
+          .fromTo(hints[1], { opacity: 0 }, { opacity: 1, duration: 0.15 }, S2 + 0.9);
+        light(tl, P[1], 3, S2 + 0.9);
+        pick("SQL", S2 + 1.8, 1, 360, 412);
+        setText(tl, segn, "1", "2", S2 + 1.9);
+        tl.to(hints[1], { opacity: 0, duration: 0.1 }, S2 + 1.95).fromTo(hints[2], { opacity: 0 }, { opacity: 1, duration: 0.15 }, S2 + 2.0);
+        pick("JavaScript", S2 + 2.9, 2, 150, 364);
+        setText(tl, segn, "2", "3", S2 + 3.0);
+        tl.to(hints[2], { opacity: 0, duration: 0.1 }, S2 + 3.05).fromTo(hints[3], { opacity: 0 }, { opacity: 1, duration: 0.15 }, S2 + 3.1)
+          .to("#findbtn", { backgroundColor: "#0369a1", color: "#ffffff", duration: 0.2, ease: STANDARD }, S2 + 3.05)
+          .fromTo("#findbtn", { scale: 0.98 }, { scale: 1, duration: SETTLE.duration, ease: SETTLE.ease }, S2 + 3.05);
+        light(tl, P[1], 4, S2 + 3.05);
+        // Remove SQL from the tray: out is faster than in.
+        const rm = S2 + 4.45;
+        const sqlSlot = slots[1];
+        tap(tl, rm - 0.05, 24 + slots[0].firstElementChild.offsetWidth + 8 + sqlSlot.firstElementChild.offsetWidth - 16, 722);
+        tl.to(sqlSlot.firstElementChild, { opacity: 0, scale: 0.85, duration: 0.15, ease: EMPH_ACCEL }, rm)
+          .to(sqlSlot, { width: 0, duration: 0.2, ease: STANDARD }, rm + 0.1)
+          .to(chip("SQL").querySelector(".fill"), { opacity: 0, duration: 0.15 }, rm)
+          .to(chip("SQL"), { color: "#0c4a6e", borderColor: "#bae6fd", duration: 0.15 }, rm)
+          .to(chip("SQL").querySelector(".tick"), { opacity: 0, scale: 0.6, duration: 0.1, ease: EMPH_ACCEL }, rm)
+          .to(chip("SQL").querySelector(".plus"), { opacity: 1, scale: 1, duration: 0.15, ease: STANDARD }, rm + 0.08)
+          .to(hints[3], { opacity: 0, duration: 0.1 }, rm + 0.05)
+          .fromTo(hints[4], { opacity: 0 }, { opacity: 1, duration: 0.15 }, rm + 0.1)
+          .to("#findbtn", { backgroundColor: "#e2eaf0", color: "#56657a", duration: 0.2, ease: STANDARD }, rm + 0.05);
+        setText(tl, segn, "3", "2", rm + 0.05);
+        haptic(tl, rm, "Tick");
+        light(tl, P[1], 5, rm);
+
+        // ---------- Scene 3: the card becomes the page ----------
+        const S3 = 15;
+        tap(tl, S3 + 0.6, 234, 300);
+        tl.to("#s3-route .btopcard", { scale: 0.985, duration: 0.1 }, S3 + 0.6);
+        const open = S3 + 0.75;
+        tl.fromTo("#ct", { x: 80, y: 214 }, { x: 80, y: 214, duration: 0.01 }, 0)
+          .set("#ct", { opacity: 1 }, open)
+          .set("#s3-route .btopcard", { opacity: 0, scale: 1 }, open)
+          .to("#ct", { x: 0, y: 0, width: 412, height: 892, borderRadius: 0, duration: 0.45, ease: EMPH_DECEL }, open)
+          .to("#ct-card", { opacity: 0, duration: 0.1 }, open)
+          .to("#ct-page", { opacity: 1, duration: 0.3, ease: STANDARD }, open + 0.12)
+          .to("#s3-nav", { y: 90, opacity: 0, duration: 0.2, ease: EMPH_ACCEL }, open)
+          .to("#s3-status", { color: "#ffffff", duration: 0.15 }, open + 0.2);
+        tl.to("#s3-under", { opacity: 0, duration: 0.01 }, open + 0.46);
+        light(tl, P[2], 0, open);
+        light(tl, P[2], 1, open + 0.1);
+        light(tl, P[2], 2, open + 0.15);
+        document.querySelectorAll("#ct-page .rise").forEach((f, i) =>
+          tl.fromTo(f, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, ease: STD_DECEL }, open + 0.35 + Math.min(i, 8) * 0.05));
+        light(tl, P[2], 3, open + 0.35);
+
+        // ---------- Scene 4: saving ----------
+        const S4 = 20;
+        tap(tl, S4 + 0.6, 339, 74);
+        const save = S4 + 0.72;
+        tl.to("#savebtn", { scale: 0.96, duration: 0.1 }, S4 + 0.6)
+          .to("#savebtn", { scale: 1, duration: SETTLE.duration, ease: SETTLE.ease }, save)
+          .to("#savebtn", { backgroundColor: "#ffffff", duration: 0.15, ease: STANDARD }, save)
+          .to("#bm-o", { opacity: 0, duration: 0.08 }, save)
+          .fromTo("#bm-f", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: POP.duration, ease: POP.ease }, save)
+          .to("#lbl-save", { opacity: 0, duration: 0.1 }, save)
+          .to("#lbl-saved", { opacity: 1, duration: 0.15 }, save + 0.05)
+          .fromTo("#snack", { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.3, ease: EMPH_DECEL }, save + 0.15)
+          .to("#snack", { opacity: 0, y: 70, duration: 0.2, ease: EMPH_ACCEL }, S4 + 3.9);
+        haptic(tl, save, "Confirm");
+        light(tl, P[3], 0, save);
+        light(tl, P[3], 1, save);
+        light(tl, P[3], 2, save + 0.15);
+        light(tl, P[3], 3, save + 0.15);
+
+        // ---------- Scene 5: predictive back ----------
+        const S5 = 24.5;
+        const drag = S5 + 0.5, dragDur = 1.1;
+        const f = $("#finger");
+        tl.set(f, { x: PX(6), y: PY(470) }, drag - 0.25)
+          .fromTo(f, { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 0.9, duration: 0.2 }, drag - 0.25)
+          .to(f, { x: PX(120), duration: dragDur, ease: "none" }, drag)
+          .to("#ct-scale", { scale: 0.9, x: 18, duration: dragDur, ease: "none" }, drag)
+          .to("#ct", { borderRadius: 32, duration: dragDur, ease: "none" }, drag)
+          .fromTo("#s3-scrim", { opacity: 0.25 }, { opacity: 0.08, duration: dragDur, ease: "none" }, drag)
+          .fromTo("#backarrow", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.4, ease: STD_DECEL }, drag + 0.1)
+          .to("#s3-status", { color: "#0c4a6e", duration: 0.15 }, drag + 0.1);
+        tl.to("#s3-under", { opacity: 1, duration: 0.01 }, drag - 0.02);
+        light(tl, P[4], 0, drag);
+        haptic(tl, drag + 0.55, "Threshold");
+        const commit = drag + dragDur + 0.05;
+        tl.to(f, { opacity: 0, duration: 0.15 }, commit)
+          .to("#backarrow", { opacity: 0, duration: 0.12 }, commit)
+          .to("#ct-scale", { scale: 1, x: 0, duration: 0.35, ease: EMPH_DECEL }, commit)
+          .to("#ct", { x: 80, y: 214, width: 308, height: 176, borderRadius: 20, duration: 0.35, ease: EMPH_DECEL }, commit)
+          .to("#ct-page", { opacity: 0, duration: 0.12 }, commit)
+          .to("#ct-card", { opacity: 1, duration: 0.2 }, commit + 0.1)
+          .to("#s3-scrim", { opacity: 0, duration: 0.2 }, commit)
+          .set("#s3-route .btopcard", { opacity: 1 }, commit + 0.36)
+          .set("#ct", { opacity: 0 }, commit + 0.36)
+          .to("#s3-nav", { y: 0, opacity: 1, duration: 0.3, ease: EMPH_DECEL }, commit + 0.15);
+        light(tl, P[4], 1, commit);
+        light(tl, P[4], 2, commit + 0.5);
+        light(tl, P[4], 3, commit + 0.9);
+
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      });
+    </script>
+  </body>
+</html>

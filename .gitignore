@@ -1,5 +1,6 @@
 *.iml
 .gradle/
+.kotlin/
 /local.properties
 /.idea/
 .DS_Store
@@ -11,6 +12,19 @@
 # ML artefacts
 ml/.venv/
 ml/*.joblib
+!ml/models/*.joblib
 ml/*.csv
 ml/metrics.json
 ml/__pycache__/
+# Phase 2 study data (local SQLite; production uses DATABASE_URL)
+ml/study.db*
+# O*NET 31.0 download for onet_demand.py (CC BY 4.0, not redistributed here)
+ml/onet/
+# Motion reference build output and screenshot passes
+docs/motion-reference/snapshots/
+docs/motion-reference/renders/
+docs/motion-reference/node_modules/
+docs/ui-review/latest/
+.superpowers/
+docs/motion-reference/.hyperframes/
+docs/motion-reference/.thumbnails/

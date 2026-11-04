@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark palette: the Draft 3 blues on deep ink-navy. Every text pair checked to WCAG AA (body text 7:1 or better).
+     Primary stays a fill colour for white content; accent carries text, icons and route lines on dark surfaces. -->
+<resources>
+    <color name="pf_ink">#E2F1FB</color>
+    <color name="pf_primary">#0B6FAB</color>
+    <color name="pf_primary_deep">#0A5C8F</color>
+    <color name="pf_bg">#081620</color>
+    <color name="pf_surface">#132B3D</color>
+    <color name="pf_muted">#A3B6C4</color>
+    <color name="pf_line">#27475F</color>
+    <color name="pf_soft">#183A52</color>
+    <color name="pf_mid">#4F8BB0</color>
+    <color name="pf_wait">#41566A</color>
+    <color name="pf_green">#1C8A47</color>
+    <color name="pf_green_bg">#103224</color>
+    <color name="pf_green_ink">#9BEDBB</color>
+    <color name="pf_disabled">#1B2D3C</color>
+    <color name="pf_disabled_ink">#8497A6</color>
+    <color name="pf_ring">#7189A0</color>
+    <color name="pf_ripple_soft">#296CC6F2</color>
+    <color name="pf_ripple_on_primary">#33FFFFFF</color>
+
+    <color name="pf_accent">#6CC6F2</color>
+    <color name="pf_on_primary">#FFFFFF</color>
+    <color name="pf_on_primary_muted">#F0F9FF</color>
+    <color name="pf_on_primary_soft">#E0F2FE</color>
+    <color name="pf_banner">#15405E</color>
+    <color name="pf_route_light">#2E5D7C</color>
+    <color name="pf_grid">#1A3447</color>
+    <color name="pf_green_icon">#5ADB8E</color>
+    <color name="pf_splash_icon_bg">#132B3D</color>
+</resources>

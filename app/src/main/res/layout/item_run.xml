@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A run in "How your matches moved". Same look as item_role (shared with Career family, so not edited), plus a
+     chevron: the card is tappable and opens the run in a sheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
+
+    <FrameLayout android:layout_width="26dp" android:layout_height="match_parent">
+        <View android:id="@+id/line" android:layout_width="3dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk_light" />
+        <View android:id="@+id/stop" android:layout_width="14dp" android:layout_height="14dp" android:layout_gravity="center_horizontal" android:layout_marginTop="18dp" android:background="@drawable/stop_small" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingBottom="8dp">
+
+        <LinearLayout android:id="@+id/card" style="@style/PF.Elevated" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_row" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:gravity="center_vertical" android:minHeight="48dp" android:orientation="horizontal" android:paddingStart="16dp" android:paddingTop="12dp" android:paddingEnd="8dp" android:paddingBottom="12dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:orientation="horizontal">
+                    <TextView android:id="@+id/meta_left" style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/dm_sans_semibold" android:textSize="14sp" />
+                    <TextView android:id="@+id/meta_right" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:id="@+id/name" style="@style/PF.Label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/space_grotesk_medium" android:textSize="17sp" />
+                    <TextView android:id="@+id/value" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/desc" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:lineSpacingMultiplier="1.35" android:textSize="13sp" />
+                <!-- The top family's change against the run before. The icon is decoration: the words carry it. -->
+                <LinearLayout android:id="@+id/movement" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+                    <ImageView android:id="@+id/movement_icon" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" app:tint="@color/pf_accent" />
+                    <TextView android:id="@+id/movement_text" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textColor="@color/pf_accent" />
+                </LinearLayout>
+            </LinearLayout>
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/pf_muted" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

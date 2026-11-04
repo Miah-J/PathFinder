@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:transitionGroup="true"
     android:fillViewport="true">
 
     <LinearLayout
@@ -24,27 +25,33 @@
             android:orientation="horizontal"
             android:padding="14dp"
             android:visibility="gone">
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_offline" app:tint="@color/pf_surface" />
-            <TextView style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/offline_banner" android:textColor="@color/pf_surface" />
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:importantForAccessibility="no" android:src="@drawable/ic_offline" app:tint="@color/pf_on_primary" />
+            <TextView style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/offline_banner" android:textColor="@color/pf_on_primary" />
         </LinearLayout>
 
         <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/saved_title" />
 
         <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <LinearLayout android:id="@+id/saved_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical" />
+            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:accessibilityHeading="true" android:text="@string/saved_families_title" />
+            <LinearLayout android:id="@+id/saved_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+            <!-- Runs exist but nothing is saved: a pointer instead of an empty gap under the heading. -->
+            <TextView android:id="@+id/saved_hint" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:background="@drawable/bg_soft" android:padding="16dp" android:text="@string/saved_hint" android:textColor="@color/pf_ink" android:visibility="gone" />
 
-            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:accessibilityHeading="true" android:text="@string/history_title" />
-            <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/history_body" />
+            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:accessibilityHeading="true" android:text="@string/history_title" />
+            <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/history_body" android:textSize="15sp" />
             <LinearLayout android:id="@+id/runs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" />
+            <!-- Past five runs: says how many are shown, as a polite live region, while all of them are. -->
+            <TextView android:id="@+id/runs_status" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_runs_all" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/update_skills" />
-            <TextView android:id="@+id/update_note" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/update_offline" android:visibility="gone" />
+            <TextView android:id="@+id/update_note" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="@string/update_offline" android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:orientation="vertical" android:visibility="gone">
-            <ImageView android:layout_width="64dp" android:layout_height="64dp" android:importantForAccessibility="no" android:src="@drawable/ic_broken_route" />
-            <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textSize="26sp" android:text="@string/empty_title" />
-            <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/empty_body" />
+            <ImageView android:layout_width="120dp" android:layout_height="64dp" android:importantForAccessibility="no" android:src="@drawable/ic_empty_route" />
+            <TextView style="@style/PF.Display" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:accessibilityHeading="true" android:letterSpacing="-0.023" android:textSize="26sp" android:text="@string/empty_title" />
+            <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:lineSpacingMultiplier="1.4" android:text="@string/empty_body" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/welcome_cta" />
         </LinearLayout>
     </LinearLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 28+: tint card shadows with ink so they read as soft blue, not grey -->
+    <style name="PF.Elevated">
+        <item name="android:elevation">3dp</item>
+        <item name="android:outlineSpotShadowColor">@color/pf_ink</item>
+        <item name="android:outlineAmbientShadowColor">@color/pf_ink</item>
+    </style>
+</resources>

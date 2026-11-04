@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ splash: screen colour behind, and an icon disc that sits quietly on it in light and dark.
+         The splash library passes these on to the platform's android:windowSplashScreen* attributes. -->
+    <style name="Theme.PathFinder.Starting" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/pf_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/pf_splash_icon_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.PathFinder</item>
+    </style>
+</resources>

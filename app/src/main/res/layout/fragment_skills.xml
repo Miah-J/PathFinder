@@ -3,112 +3,213 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:transitionGroup="true"
     android:orientation="vertical">
 
-    <include android:id="@+id/header" layout="@layout/view_step_header" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/pf_gutter"
-        android:paddingTop="16dp"
-        android:paddingEnd="@dimen/pf_gutter">
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/search_layout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/skills_search"
-            app:boxCornerRadiusBottomEnd="14dp"
-            app:boxCornerRadiusBottomStart="14dp"
-            app:boxCornerRadiusTopEnd="14dp"
-            app:boxCornerRadiusTopStart="14dp"
-            app:boxStrokeColor="@color/pf_primary"
-            app:endIconMode="clear_text"
-            app:placeholderText="@string/skills_search_hint"
-            app:startIconDrawable="@drawable/ic_search">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/search"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:maxLines="1" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/tabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-
-            <com.google.android.material.button.MaterialButton android:id="@+id/tab_lang" style="@style/Widget.PF.Tab" android:text="Languages" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/tab_db" style="@style/Widget.PF.Tab" android:text="Databases" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/tab_plat" style="@style/Widget.PF.Tab" android:text="Platforms" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/tab_fw" style="@style/Widget.PF.Tab" android:text="Frameworks" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-    </LinearLayout>
-
-    <androidx.core.widget.NestedScrollView
+    <!-- At large text the step header scrolls away with the chips (scrollAwayWithLargeText); search and tabs stay -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <FrameLayout
+        <com.google.android.material.appbar.AppBarLayout
+            android:id="@+id/appbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/pf_gutter">
+            android:background="@color/pf_bg"
+            android:stateListAnimator="@null"
+            app:elevation="0dp"
+            app:liftOnScroll="false">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chips"
+            <include
+                android:id="@+id/header"
+                layout="@layout/view_step_header"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="8dp"
-                app:chipSpacingVertical="0dp" />
+                android:layout_height="wrap_content" />
 
             <LinearLayout
-                android:id="@+id/no_results"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card_outline"
                 android:orientation="vertical"
-                android:padding="20dp"
-                android:visibility="gone">
+                android:paddingStart="@dimen/pf_gutter"
+                android:paddingTop="18dp"
+                android:paddingEnd="@dimen/pf_gutter">
 
-                <TextView android:id="@+id/no_results_title" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_bold" />
-                <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/skills_none_body" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btn_clear" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/skills_clear" />
+                <TextView
+                    android:id="@+id/search_label"
+                    style="@style/PF.Label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/dm_sans_semibold"
+                    android:labelFor="@id/search"
+                    android:text="@string/skills_search"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/search_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:endIconContentDescription="@string/skills_clear"
+                    app:endIconMode="clear_text"
+                    app:startIconDrawable="@drawable/ic_search">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/search"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:fontFamily="@font/dm_sans_regular"
+                        android:hint="@string/skills_search_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingTop="0dp"
+                        android:paddingBottom="0dp"
+                        android:textColor="@color/pf_ink"
+                        android:textSize="16sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Category control: soft track, the active category is a white tile that slides between them -->
+                <ke.ac.strathmore.pathfinder.ui.SegmentedControl
+                    android:id="@+id/tabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_segment"
+                    android:contentDescription="@string/skills_categories"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
+
+                    <include android:id="@+id/tab_lang" layout="@layout/view_segment" />
+                    <include android:id="@+id/tab_db" layout="@layout/view_segment" />
+                    <include android:id="@+id/tab_plat" layout="@layout/view_segment" />
+                    <include android:id="@+id/tab_fw" layout="@layout/view_segment" />
+                </ke.ac.strathmore.pathfinder.ui.SegmentedControl>
             </LinearLayout>
-        </FrameLayout>
-    </androidx.core.widget.NestedScrollView>
+        </com.google.android.material.appbar.AppBarLayout>
 
-    <LinearLayout style="@style/PF.Footer">
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/chips_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:layout_behavior="@string/appbar_scrolling_view_behavior"
+            android:clipToPadding="false"
+            android:fadingEdgeLength="16dp"
+            android:requiresFadingEdge="vertical">
 
-        <HorizontalScrollView
-            android:id="@+id/picks_scroll"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/pf_gutter"
+                android:paddingTop="16dp"
+                android:paddingEnd="@dimen/pf_gutter"
+                android:paddingBottom="20dp">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="8dp"
+                    app:chipSpacingVertical="0dp" />
+
+                <!-- Long lists open at the 20 most used options. The toggle reveals or hides the rest in place, so the
+                     chips already shown (and a screen reader's focus on the toggle) stay put; the status line is a
+                     polite live region that says what changed. -->
+                <TextView
+                    android:id="@+id/list_status"
+                    style="@style/PF.Caption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_show_all"
+                    style="@style/Widget.PF.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/no_results"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card_outline"
+                    android:orientation="vertical"
+                    android:paddingStart="20dp"
+                    android:paddingTop="20dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="8dp"
+                    android:visibility="gone">
+
+                    <TextView android:id="@+id/no_results_title" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:fontFamily="@font/dm_sans_semibold" />
+                    <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/skills_none_body" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_clear" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/skills_clear" />
+                </LinearLayout>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+    <!-- clipToPadding off: the picks tray reaches into this padding to run to the screen edges, so a chip scrolled
+         past the gutter stays drawn up to the screen edge instead of being cut at the padding line. -->
+    <LinearLayout
+        android:id="@+id/footer"
+        style="@style/PF.Footer"
+        android:clipToPadding="false">
+
+        <!-- Picks tray runs to the screen edges so it reads as a scrollable strip. Its height is kept even while it
+             is empty, so the hint and button never move when the first pick arrives. -->
+        <FrameLayout
+            android:id="@+id/tray"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:scrollbars="none">
+            android:layout_marginStart="-24dp"
+            android:layout_marginEnd="-24dp"
+            android:layout_marginBottom="4dp"
+            android:minHeight="48dp">
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/picks"
+            <TextView
+                android:id="@+id/tray_empty"
+                style="@style/PF.Small"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:chipSpacingHorizontal="6dp"
-                app:singleLine="true" />
-        </HorizontalScrollView>
+                android:layout_gravity="start|center_vertical"
+                android:layout_marginStart="@dimen/pf_gutter"
+                android:layout_marginEnd="@dimen/pf_gutter"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/skills_tray_empty" />
+
+            <!-- No fading edge: it starts at the padding line, so it faded chips mid-way across the gutter. The
+                 screen edge already shows there is more to scroll. -->
+            <HorizontalScrollView
+                android:id="@+id/picks_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/pf_gutter"
+                android:paddingEnd="@dimen/pf_gutter"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/picks"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/skills_tray_description"
+                    app:chipSpacingHorizontal="6dp"
+                    app:singleLine="true" />
+            </HorizontalScrollView>
+        </FrameLayout>
 
         <TextView
             android:id="@+id/hint"
             style="@style/PF.Small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:layout_marginBottom="10dp"
             android:accessibilityLiveRegion="polite"
             android:gravity="center" />

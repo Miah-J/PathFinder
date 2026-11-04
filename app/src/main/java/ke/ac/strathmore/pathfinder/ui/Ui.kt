@@ -1,47 +1,79 @@
 package ke.ac.strathmore.pathfinder.ui
 
-import android.content.Context
+import android.animation.AnimatorInflater
 import android.content.res.Resources
-import android.provider.Settings
+import android.os.Bundle
 import android.view.View
-import android.view.animation.OvershootInterpolator
+import androidx.annotation.IdRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
+import androidx.navigation.NavController
 import androidx.navigation.fragment.findNavController
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.ViewStepHeaderBinding
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 val Int.dp: Int get() = (this * Resources.getSystem().displayMetrics.density).roundToInt()
+val Float.dpF: Float get() = this * Resources.getSystem().displayMetrics.density
 
-/** False when the user has turned animations off (Settings > Accessibility > Remove animations). */
-fun Context.motionEnabled(): Boolean =
-    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-
-/** Small press-confirmation pop for chips and toggles. */
-fun View.pop() {
-    if (!context.motionEnabled()) return
-    scaleX = 0.92f; scaleY = 0.92f
-    animate().scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(OvershootInterpolator(2.4f)).start()
+/** Gives a large tappable surface (card, row) the soft press squeeze. */
+fun View.softPress() {
+    stateListAnimator = AnimatorInflater.loadStateListAnimator(context, R.animator.press_scale_soft)
 }
 
 /** Fills the shared step header: route-style progress, eyebrow, title, optional body. */
 fun Fragment.setupStepHeader(h: ViewStepHeaderBinding, step: Int, title: String, body: String? = null) {
     val ctx = requireContext()
-    h.eyebrow.text = "Step ${step + 1} of 3"
+    val names = listOf(R.string.step_name_about, R.string.step_name_skills, R.string.step_name_matching)
+    h.eyebrow.text = getString(R.string.step_of, step + 1)
     h.title.text = title
     h.body.visibility = if (body == null) View.GONE else View.VISIBLE
     h.body.text = body
-    h.progress.contentDescription = "Step ${step + 1} of 3"
+    h.progress.contentDescription = getString(R.string.step_progress_desc, step + 1, getString(names[step]))
+
+    // Done stops are small and filled, the current stop is larger with a halo, later stops are hollow.
     val dots = listOf(h.dot1, h.dot2, h.dot3)
     dots.forEachIndexed { i, v ->
-        v.setBackgroundResource(if (i <= step) R.drawable.stop_small_filled else R.drawable.stop_small)
+        val (res, size) = when {
+            i < step -> R.drawable.step_done to 12.dp
+            i == step -> R.drawable.step_current to 22.dp
+            else -> R.drawable.step_future to 12.dp
+        }
+        v.setBackgroundResource(res)
+        v.layoutParams = v.layoutParams.apply { width = size; height = size }
     }
-    h.seg1.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 1) R.color.pf_primary else R.color.pf_line))
-    h.seg2.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 2) R.color.pf_primary else R.color.pf_line))
+    h.seg1.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 1) R.color.pf_accent else R.color.pf_line))
+    h.seg2.setBackgroundColor(ContextCompat.getColor(ctx, if (step >= 2) R.color.pf_accent else R.color.pf_line))
+    ViewCompat.setAccessibilityHeading(h.title, true)
     h.btnBack.setOnClickListener {
         if (!findNavController().navigateUp()) requireActivity().onBackPressedDispatcher.onBackPressed()
     }
 }
 
-fun yearsLabel(n: Int) = if (n == 1) "year" else "years"
+/**
+ * Runs [action] only while [sourceId] is still the current screen, and says whether it did. A screen stays touchable
+ * during its exit transition, so a second quick tap would otherwise run an action the next screen does not have and
+ * crash the app.
+ */
+fun NavController.navigateFrom(@IdRes sourceId: Int, @IdRes action: Int, args: Bundle? = null): Boolean {
+    if (!shouldNavigate(currentDestination?.id, sourceId)) return false
+    navigate(action, args)
+    return true
+}
+
+/** Whether a tap on screen [sourceId] may navigate: only while that screen is the current one ([currentId]). */
+internal fun shouldNavigate(currentId: Int?, sourceId: Int): Boolean = currentId == sourceId
+
+/** "A", "A and B", "A, B and C" */
+fun Resources.joinNatural(list: List<String>): String = when (list.size) {
+    0 -> ""
+    1 -> list[0]
+    else -> getString(R.string.join_and, list.dropLast(1).joinToString(", "), list.last())
+}
+
+/** How Saved and Matches write the date of a run, for example "13 Oct 2026". */
+fun runDate(millis: Long): String = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))

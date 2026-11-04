@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tag keys used by ui/Motion.kt -->
+    <item name="pf_springs" type="id" />
+    <item name="pf_count_animator" type="id" />
+    <item name="pf_pending_text" type="id" />
+    <!-- View tag key used by ui/Insets.kt -->
+    <item name="pf_root_padding" type="id" />
+    <!-- View tag key used by ui/EnabledFade.kt -->
+    <item name="pf_enabled_fade" type="id" />
+    <!-- View tag key used by ui/TextFit.kt -->
+    <item name="pf_whole_words_base" type="id" />
+</resources>

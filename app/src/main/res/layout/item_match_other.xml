@@ -1,35 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Another family: a stop sized by match strength, and a row that expands in place.
+     RouteDecoration draws the stop in the 44dp start column, centred on the row header. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="44dp">
 
-    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk" />
-        <View android:id="@+id/stop" android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center_horizontal" android:layout_marginTop="35dp" android:background="@drawable/stop_weak" />
-    </FrameLayout>
-
-    <LinearLayout
+    <FrameLayout
+        android:id="@+id/row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_weight="1"
-        android:orientation="vertical"
-        android:paddingTop="10dp">
+        android:clipToPadding="false"
+        android:paddingTop="10dp"
+        android:paddingBottom="2dp">
 
         <LinearLayout
+            android:id="@+id/card"
+            style="@style/PF.Elevated"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:addStatesFromChildren="true"
             android:background="@drawable/bg_row"
-            android:elevation="1dp"
             android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/row_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
+                android:background="@drawable/bg_row_ripple"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
@@ -40,13 +42,54 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="12dp">
 
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:id="@+id/name" style="@style/PF.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_bold" />
-                    <TextView android:id="@+id/reason" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
-                </LinearLayout>
+                <!-- Name beside the score; NameRow stacks them when the name's longest word can't fit beside it -->
+                <ke.ac.strathmore.pathfinder.ui.NameRow
+                    android:id="@+id/name_row"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" />
-                <ImageView android:id="@+id/chevron" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_down" app:tint="@color/pf_muted" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/name"
+                            style="@style/PF.Label"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/dm_sans_semibold" />
+
+                        <TextView
+                            android:id="@+id/reason"
+                            style="@style/PF.Caption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:lineSpacingMultiplier="1.25" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/score"
+                        style="@style/PF.Number"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:gravity="end" />
+                </ke.ac.strathmore.pathfinder.ui.NameRow>
+
+                <ImageView
+                    android:id="@+id/chevron"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="10dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/pf_muted" />
             </LinearLayout>
 
             <LinearLayout
@@ -56,17 +99,91 @@
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
+                android:paddingBottom="6dp"
                 android:visibility="gone">
 
-                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/pf_soft" />
-                <TextView android:id="@+id/roles" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" />
-                <TextView style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:fontFamily="@font/dm_sans_bold" android:text="@string/you_have" android:textColor="@color/pf_ink" />
-                <TextView android:id="@+id/have" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/pf_green_ink" />
-                <TextView style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:fontFamily="@font/dm_sans_bold" android:text="@string/worth_adding" android:textColor="@color/pf_ink" />
-                <TextView android:id="@+id/add" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/pf_primary" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/btn_details" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/open_details" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/pf_soft" />
+
+                <TextView
+                    android:id="@+id/roles"
+                    style="@style/PF.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+
+                <LinearLayout
+                    android:id="@+id/have_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/PF.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_semibold"
+                        android:text="@string/you_have"
+                        android:textColor="@color/pf_ink" />
+
+                    <TextView
+                        android:id="@+id/have_none"
+                        style="@style/PF.Small"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/have_none"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/have"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/add_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/PF.Caption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/dm_sans_semibold"
+                        android:text="@string/worth_adding"
+                        android:textColor="@color/pf_ink" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/add"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:chipSpacingHorizontal="6dp"
+                        app:chipSpacingVertical="6dp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_details"
+                    style="@style/Widget.PF.Button.Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/open_details"
+                    app:icon="@drawable/ic_chevron_right"
+                    app:iconGravity="end"
+                    app:iconPadding="4dp"
+                    app:iconSize="16dp"
+                    app:iconTint="@color/pf_accent" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </FrameLayout>
 </LinearLayout>

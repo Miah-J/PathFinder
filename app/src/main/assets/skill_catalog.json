@@ -1,0 +1,1842 @@
+{
+  "model_version": "2026-10-13-hgb-sqrt-2023-25-allq",
+  "train_rows": 120450,
+  "categories": [
+    {
+      "key": "lang",
+      "options": [
+        {
+          "name": "JavaScript",
+          "aliases": [
+            "js"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "HTML/CSS",
+          "aliases": [
+            "html",
+            "css"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "SQL",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Python",
+          "aliases": [
+            "py"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "TypeScript",
+          "aliases": [
+            "ts"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Bash/Shell (all shells)",
+          "label": "Bash/Shell",
+          "aliases": [
+            "bash",
+            "shell",
+            "sh",
+            "zsh"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Java",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "C#",
+          "aliases": [
+            "csharp"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "PHP",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "C++",
+          "aliases": [
+            "cpp",
+            "cplusplus"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "C",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "PowerShell",
+          "aliases": [
+            "pwsh"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Go",
+          "aliases": [
+            "golang"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Rust",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Kotlin",
+          "aliases": [
+            "kt"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ruby",
+          "aliases": [
+            "rb"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Dart",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Lua",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Swift",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Visual Basic (.Net)",
+          "label": "Visual Basic",
+          "aliases": [
+            "vb",
+            "vbnet",
+            "vb.net"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Groovy",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Assembly",
+          "aliases": [
+            "asm"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "VBA",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "R",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Scala",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Delphi",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MATLAB",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Perl",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Elixir",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Objective-C",
+          "aliases": [
+            "objc"
+          ],
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "GDScript",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Lisp",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Haskell",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Clojure",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Erlang",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "F#",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Zig",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Solidity",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ada",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Fortran",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Prolog",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MicroPython",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "COBOL",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Apex",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Julia",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OCaml",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Crystal",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "SAS",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Nim",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Gleam",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Flow",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Zephyr",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Raku",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "APL",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Mojo",
+          "columns": [
+            "LanguageHaveWorkedWith"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "db",
+      "options": [
+        {
+          "name": "PostgreSQL",
+          "aliases": [
+            "postgres",
+            "psql"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MySQL",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "SQLite",
+          "aliases": [
+            "sqlite3"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Microsoft SQL Server",
+          "label": "SQL Server",
+          "aliases": [
+            "mssql",
+            "sqlserver",
+            "tsql"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MongoDB",
+          "aliases": [
+            "mongo"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Redis",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MariaDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Elasticsearch",
+          "aliases": [
+            "elastic",
+            "elk"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Oracle",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Dynamodb",
+          "label": "DynamoDB",
+          "aliases": [
+            "dynamo"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cloud Firestore",
+          "aliases": [
+            "firestore"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Firebase Realtime Database",
+          "label": "Firebase Realtime DB",
+          "aliases": [
+            "rtdb"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "BigQuery",
+          "aliases": [
+            "bq"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "H2",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cosmos DB",
+          "aliases": [
+            "cosmos",
+            "cosmosdb"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Microsoft Access",
+          "aliases": [
+            "msaccess"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Supabase",
+          "columns": [
+            "DatabaseHaveWorkedWith",
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Snowflake",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "InfluxDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cassandra",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "IBM DB2",
+          "aliases": [
+            "db2"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Neo4J",
+          "label": "Neo4j",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Clickhouse",
+          "label": "ClickHouse",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Solr",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Firebird",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "DuckDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Databricks SQL",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cockroachdb",
+          "label": "CockroachDB",
+          "aliases": [
+            "cockroach"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Couch DB",
+          "label": "CouchDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Couchbase",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Valkey",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Datomic",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Amazon Redshift",
+          "aliases": [
+            "redshift"
+          ],
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "RavenDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Presto",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "TiDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Pocketbase",
+          "label": "PocketBase",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "EventStoreDB",
+          "columns": [
+            "DatabaseHaveWorkedWith"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "plat",
+      "options": [
+        {
+          "name": "Docker",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "npm",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Amazon Web Services (AWS)",
+          "label": "AWS",
+          "aliases": [
+            "aws",
+            "amazon"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Pip",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Microsoft Azure",
+          "aliases": [
+            "azure"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Homebrew",
+          "aliases": [
+            "brew"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Yarn",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Kubernetes",
+          "aliases": [
+            "k8s",
+            "kube"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Webpack",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Google Cloud",
+          "aliases": [
+            "gcp"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Make",
+          "aliases": [
+            "makefile"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Vite",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "NuGet",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Maven (build tool)",
+          "label": "Maven",
+          "aliases": [
+            "mvn"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Gradle",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cloudflare",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Firebase",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Terraform",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Visual Studio Solution",
+          "aliases": [
+            "sln",
+            "visualstudio"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MSBuild",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Digital Ocean",
+          "aliases": [
+            "digitalocean"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Vercel",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Composer",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ansible",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "APT",
+          "aliases": [
+            "apt-get"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Heroku",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Chocolatey",
+          "aliases": [
+            "choco"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "pnpm",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cargo",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Netlify",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "CMake",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Pacman",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Podman",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "GNU GCC",
+          "aliases": [
+            "gcc"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "VMware",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Unity 3D",
+          "aliases": [
+            "unity"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Hetzner",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ninja",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "LLVM's Clang",
+          "label": "Clang",
+          "aliases": [
+            "llvm"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Linode, now Akamai",
+          "label": "Linode (Akamai)",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ant",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Godot",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Managed Hosting",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OVH",
+          "aliases": [
+            "ovhcloud"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Google Test",
+          "aliases": [
+            "gtest"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Bun",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MSVC",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Unreal Engine",
+          "aliases": [
+            "unreal",
+            "ue4",
+            "ue5"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OpenShift",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Fly.io",
+          "aliases": [
+            "flyio"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Nix",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Prometheus",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Oracle Cloud Infrastructure (OCI)",
+          "label": "Oracle Cloud (OCI)",
+          "aliases": [
+            "oci"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Render",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Vultr",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Datadog",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Poetry",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Dagger",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OpenStack",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Puppet",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "IBM Cloud",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Pulumi",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Chef",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Scaleway",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "QMake",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Splunk",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Databricks",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Meson",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "New Relic",
+          "aliases": [
+            "newrelic"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Colocation",
+          "aliases": [
+            "colo"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Catch2",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "PythonAnywhere",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Wasmer",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Alibaba Cloud",
+          "aliases": [
+            "aliyun"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "cppunit",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "bandit",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "SCons",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "doctest",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Boost.Test",
+          "aliases": [
+            "boost"
+          ],
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Railway",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "build2",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Yandex Cloud",
+          "columns": [
+            "PlatformHaveWorkedWith"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "fw",
+      "options": [
+        {
+          "name": "Node.js",
+          "aliases": [
+            "node",
+            "nodejs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "React",
+          "aliases": [
+            "reactjs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "jQuery",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": ".NET (5+)",
+          "aliases": [
+            "dotnet"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Angular",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Express",
+          "aliases": [
+            "expressjs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "ASP.NET Core",
+          "aliases": [
+            "aspnetcore"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Next.js",
+          "aliases": [
+            "next",
+            "nextjs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Vue.js",
+          "aliases": [
+            "vue",
+            "vuejs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": ".NET Framework (1.0 - 4.8)",
+          "label": ".NET Framework",
+          "aliases": [
+            "netfx",
+            "dotnetframework"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "ASP.NET",
+          "aliases": [
+            "aspnet"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Spring Boot",
+          "aliases": [
+            "springboot"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Pandas",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "NumPy",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "WordPress",
+          "aliases": [
+            "wp"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Flask",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Django",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Spring Framework",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "RabbitMQ",
+          "aliases": [
+            "rabbit"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "FastAPI",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Laravel",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Apache Kafka",
+          "label": "Kafka",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "AngularJS",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Flutter",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "React Native",
+          "aliases": [
+            "rn",
+            "reactnative"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "NestJS",
+          "aliases": [
+            "nest"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Svelte",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "TensorFlow",
+          "aliases": [
+            "tf"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Scikit-Learn",
+          "aliases": [
+            "sklearn",
+            "scikit"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Blazor",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ruby on Rails",
+          "aliases": [
+            "rails",
+            "ror"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Torch/PyTorch",
+          "aliases": [
+            "pytorch",
+            "torch"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Opencv",
+          "label": "OpenCV",
+          "aliases": [
+            "cv2"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Electron",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Qt",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OpenGL",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Nuxt.js",
+          "aliases": [
+            "nuxt",
+            "nuxtjs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Symfony",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Apache Spark",
+          "label": "Spark",
+          "aliases": [
+            "pyspark"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "SwiftUI",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "CUDA",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Xamarin",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Keras",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ionic",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Fastify",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Deno",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": ".NET MAUI",
+          "aliases": [
+            "maui"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Phoenix",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Hugging Face Transformers",
+          "label": "Hugging Face",
+          "aliases": [
+            "huggingface",
+            "hf",
+            "transformers"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Cordova",
+          "aliases": [
+            "phonegap"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Drupal",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Gatsby",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Hadoop",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "CodeIgniter",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Tauri",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Astro",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Capacitor",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "GTK",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Remix",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Quarkus",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Solid.js",
+          "aliases": [
+            "solid",
+            "solidjs"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Htmx",
+          "label": "htmx",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ktor",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Tidyverse",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "MFC",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Ruff",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Play Framework",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "JAX",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Elm",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Strapi",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Roslyn",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "DirectX",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Lit",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Axum",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Micronaut",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "OpenCL",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Yii 2",
+          "aliases": [
+            "yii"
+          ],
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "mlflow",
+          "label": "MLflow",
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Qwik",
+          "columns": [
+            "WebframeHaveWorkedWith"
+          ]
+        },
+        {
+          "name": "Uno Platform",
+          "aliases": [
+            "uno"
+          ],
+          "columns": [
+            "MiscTechHaveWorkedWith"
+          ]
+        }
+      ]
+    }
+  ]
+}
