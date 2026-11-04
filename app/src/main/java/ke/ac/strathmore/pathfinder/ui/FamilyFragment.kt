@@ -130,8 +130,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
         val score = vm.scoreFor(label)
         val isTop = vm.results.value.firstOrNull()?.label == label
         b.eyebrow.text = if (isTop) getString(R.string.your_closest) else getString(R.string.career_family)
-        b.name.text = family.name
-        // At 200% text a long word ("development") would otherwise split in the middle.
+        b.name.text = inlineName(family.name)
+        // At 200% text a long word ("development") would otherwise split in the middle, and "&" start a line.
         b.name.keepWordsWhole(minSp = MIN_NAME_SP)
         b.score.text = score?.let { "$it%" } ?: ""
         b.score.contentDescription = score?.let { getString(R.string.family_score_desc, it) }
