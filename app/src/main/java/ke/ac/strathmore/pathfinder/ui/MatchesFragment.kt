@@ -395,7 +395,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 resources.getQuantityString(R.plurals.years_count, it.years, it.years)
             )
         }.orEmpty()
-        // A plain show brings back the row that was open (B4). A reveal is a new run, and a new run starts with every
+        // A plain show brings back the row that was open. A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
         adapter?.submit(

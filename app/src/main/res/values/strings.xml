@@ -51,7 +51,6 @@
     <string name="matching_footnote">Compared against %1$s developer profiles</string>
     <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
-    <!-- Curly apostrophes in both, so the display title and the body text match -->
     <string name="error_title">PathFinder couldn’t connect</string>
     <string name="error_body">New matches need an internet connection. Your profile is saved, so you won’t need to fill it in again. Results from earlier runs still open offline.</string>
     <string name="try_again">Try again</string>
@@ -116,7 +115,6 @@
     <string name="segment_tab">%1$s, tab %2$d of %3$d</string>
     <string name="segment_tab_count">%1$s, tab %2$d of %3$d, %4$s</string>
 
-    <!-- ui-world-class -->
     <!-- Reading the scores. The family in the lead lines is the name shown on screen, for example Data & AI. -->
     <string name="lead_clear">%1$d points ahead of %2$s</string>
     <plurals name="lead_close">
@@ -138,7 +136,7 @@
     <string name="score_sheet_changes">Scores can change when you add skills, because the comparison changes.</string>
     <string name="score_sheet_close">Close</string>
 
-    <!-- ui-world-class A4 -->
+    <!-- Answers, the Matches subtitle and the share summary -->
     <string name="about_need_answers">Choose your education level and years of coding to continue</string>
     <string name="years_unset">–</string>
     <string name="years_unset_desc">Years of coding not chosen yet</string>
@@ -169,7 +167,7 @@
     <string name="share_gaps">Skills to build next: %1$s</string>
     <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
 
-    <!-- ui-world-class: skills -->
+    <!-- Skills tabs, picks tray and hints -->
     <string name="skills_categories">Skill categories</string>
     <string name="skills_tab_selected">Selected</string>
     <plurals name="skills_tab_picked">
@@ -189,7 +187,7 @@
         <item quantity="other">%d skills picked. Add more for a sharper match.</item>
     </plurals>
 
-    <!-- ui-world-class B7: Welcome map -->
+    <!-- Welcome map -->
     <string name="route_you">You</string>
     <string name="route_data_ai">Data &amp; AI</string>
     <string name="route_devops">DevOps &amp; cloud</string>
@@ -198,7 +196,7 @@
     <string name="route_systems">Systems &amp; embedded</string>
     <string name="route_web">Web development</string>
 
-    <!-- ui-world-class B5 -->
+    <!-- Saving a family and feedback thanks -->
     <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
     <string name="removed_snack">Removed from Saved.</string>
     <string name="undo">Undo</string>
@@ -210,7 +208,7 @@
     <!-- %1$s is the reason the student chose, quoted back to them -->
     <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
 
-    <!-- ui-world-class B2: matching as the loading state of Matches -->
+    <!-- Matching, the loading state of Matches -->
     <string name="matching_step1">Reading your profile</string>
     <string name="matching_step1_detail">Skills, education and years coding</string>
     <string name="matching_step2">Comparing with developers</string>
@@ -228,7 +226,7 @@
     <!-- Under the Matches subtitle while offline: the date of the stored run on screen, as Saved writes dates -->
     <string name="matches_results_from">Results from %1$s</string>
 
-    <!-- ui-world-class B4 -->
+    <!-- Match rows that expand in place -->
     <string name="have_none">None from your profile yet</string>
     <string name="row_expanded">Expanded</string>
     <string name="row_collapsed">Collapsed</string>
@@ -237,7 +235,7 @@
     <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
     <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
 
-    <!-- ui-world-class B6 -->
+    <!-- Years of coding -->
     <string name="years_ten_plus">10+</string>
     <string name="years_ten_plus_desc">10 or more years</string>
     <plurals name="years_unit">
@@ -245,7 +243,7 @@
         <item quantity="other">years</item>
     </plurals>
 
-    <!-- ui-world-class B8: Profile -->
+    <!-- Profile -->
     <string name="profile_title">Your profile</string>
     <string name="profile_body">PathFinder matches you on these answers.</string>
     <string name="profile_education">Education</string>
@@ -279,7 +277,7 @@
         <item quantity="other">%d skills picked</item>
     </plurals>
 
-    <!-- ui-world-class B9n: matching failed while the phone is online, so the copy doesn't blame the student's internet -->
+    <!-- Matching failed while the phone is online, so the copy doesn't blame the student's internet -->
     <string name="error_server_title">PathFinder couldn’t reach its server</string>
     <string name="error_server_body">This is usually brief, so try again in a moment. Your profile is saved, so you won’t need to fill it in again.</string>
 
