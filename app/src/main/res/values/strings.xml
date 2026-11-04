@@ -4,6 +4,8 @@
     <string name="welcome_title">Where could your skills take you?</string>
     <string name="welcome_body">Tell PathFinder what you’ve worked with. It compares you with working developers and maps the tech careers you’re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
+    <!-- Welcome for someone who has run PathFinder before -->
+    <string name="welcome_cta_returning">See my matches</string>
     <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren’t stored.</string>
     <string name="welcome_map_desc">Six routes leading from you, one to each tech career family: data and AI, DevOps and cloud, game and graphics, mobile development, systems and embedded, and web development</string>
     <string name="step_1">Your background</string>

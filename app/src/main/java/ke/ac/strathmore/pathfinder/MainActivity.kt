@@ -11,7 +11,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
@@ -19,10 +18,6 @@ import ke.ac.strathmore.pathfinder.databinding.ActivityMainBinding
 import ke.ac.strathmore.pathfinder.ui.Motion
 import ke.ac.strathmore.pathfinder.ui.motionEnabled
 import ke.ac.strathmore.pathfinder.ui.navBarOffset
-import ke.ac.strathmore.pathfinder.ui.noTransitions
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,8 +30,8 @@ class MainActivity : AppCompatActivity() {
     private var navBarShown: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash stays up until we know whether this person has run PathFinder before, so a returning user goes
-        // straight from the splash to their matches and never sees Welcome.
+        // The splash stays up until we know whether this person has run PathFinder before, so Welcome's first frame
+        // already shows the right button ("See my matches" or "Build my profile").
         installSplashScreen().setKeepOnScreenCondition { vm.hasEarlierRun.value == null }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -77,21 +72,6 @@ class MainActivity : AppCompatActivity() {
             // Matches decides for itself: the bar stays away while matching runs and arrives after the route.
             if (destination.id != R.id.matchesFragment) setNavBarShown(destination.id in topLevel)
             binding.bottomNav.menu.findItem(destination.id)?.isChecked = true
-        }
-
-        // Returning user: skip onboarding and open their last matches (works offline). This runs while the splash is
-        // still up. Welcome leaves without a transition, and the switch happens now rather than on the next message,
-        // so the first frame drawn is already Matches. It also runs when the activity is rebuilt (a rotation while the
-        // splash waited would otherwise leave a returning user on Welcome); a restored screen other than Welcome stays.
-        lifecycleScope.launch {
-            val hasRun = vm.hasEarlierRun.filterNotNull().first()
-            if (hasRun && nav.currentDestination?.id == R.id.welcomeFragment) {
-                navHost.childFragmentManager.primaryNavigationFragment?.noTransitions()
-                nav.navigate(R.id.matchesFragment, null, navOptions {
-                    popUpTo(R.id.welcomeFragment) { inclusive = true }
-                })
-                navHost.childFragmentManager.executePendingTransactions()
-            }
         }
     }
 

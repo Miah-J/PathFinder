@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.children
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +21,8 @@ import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentWelcomeBinding
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
@@ -137,7 +140,18 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentWelcomeBinding.bind(view)
         view.padForSystemBars(top = true, bottom = true)
-        b.btnStart.setOnClickListener { findNavController().navigateFrom(R.id.welcomeFragment, R.id.toAbout) }
+        // Welcome opens every time the app starts. Someone who has run PathFinder before goes on to their matches
+        // (they open offline too); someone new builds a profile. The splash waits until this is known, so the first
+        // frame already shows the right button.
+        viewLifecycleOwner.lifecycleScope.launch {
+            val returning = vm.hasEarlierRun.filterNotNull().first()
+            b.btnStart.setText(if (returning) R.string.welcome_cta_returning else R.string.welcome_cta)
+            b.note.isVisible = !returning
+        }
+        b.btnStart.setOnClickListener {
+            val next = if (vm.hasEarlierRun.value == true) R.id.toMatchesFromWelcome else R.id.toAbout
+            findNavController().navigateFrom(R.id.welcomeFragment, next)
+        }
         // Wakes the model API while the student fills in the profile, so their first match answers sooner.
         vm.warmUp()
         if (requireContext().fontScale >= VERY_LARGE_TEXT) stackSteps(b)

@@ -153,8 +153,8 @@ theme's emphasized easing: shared axis X through onboarding (Welcome, About, Ski
 fade through into Matches and between Matches and Saved. The transitions can be
 scrubbed (AndroidX Transition 1.5.1, pinned because 1.5.0 froze back-key pops), so with `enableOnBackInvokedCallback` a
 predictive back swipe previews the screen behind, follows the finger and puts everything back if released early. No app
-code handles back. A returning user goes straight to Matches while the splash is still up (it stays until the app knows
-whether an earlier run exists), so Welcome never flashes. The bottom bar slides up over `ENTER`
+code handles back. Welcome opens on every start; the splash stays until the app knows whether an earlier run exists, so
+Welcome's first frame already shows the right button. The bottom bar slides up over `ENTER`
 (`EMPHASIZED_DECELERATE`) on Matches and Saved and down over `EXIT` (`EMPHASIZED_ACCELERATE`) elsewhere. It never
 animates on the first frame, and while hidden TalkBack and focus skip it. On Career family the status bar icons turn
 white halfway through the entering transition (a `SCREEN / 2` animator, so it follows the system animation speed) and
@@ -235,7 +235,8 @@ Matches. Profile's "Change" buttons open About you or Skills in editing mode: th
 A new run on changed answers starts the same way as the first: Profile's "Update my matches" and the Matches banner open
 Matches with `run = true`, and Saved's "Update my skills" leads to Skills, whose "Find my matches" does. Each clears the
 stack, so back from the refreshed results leaves the app and never lands on an earlier screen.
-Returning users (a run exists in Room) skip Welcome and land on Matches.
+Every start opens on Welcome. A returning user (a run exists in Room) sees "See my matches", which opens Matches and
+clears Welcome, so back from Matches leaves the app.
 
 ## Screens
 ### 1. Welcome
@@ -248,7 +249,7 @@ bottom edges, clear of the routes. TalkBack reads the card once ("Six routes lea
 family: ..."). Headline "Where could your skills take you?"; body "Tell PathFinder what you've worked with. It compares
 you with working developers and maps the tech careers you're closest to."
 "How it works" strip: 1 Your background · 2 Your skills · 3 Your routes (numbered stops on a line; stacked at 150% text).
-CTA "Build my profile"; note "Takes about a minute. Your answers are sent securely to work out your matches and aren't
+CTA "Build my profile" (a returning user sees "See my matches" instead, and no note); note "Takes about a minute. Your answers are sent securely to work out your matches and aren't
 stored." (the profile goes to the model API over HTTPS, is used for the match and is discarded).
 
 ### 2. About you (Step 1 of 3)

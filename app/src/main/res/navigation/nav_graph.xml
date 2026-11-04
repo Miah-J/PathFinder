@@ -7,6 +7,9 @@
 
     <fragment android:id="@+id/welcomeFragment" android:name="ke.ac.strathmore.pathfinder.ui.WelcomeFragment">
         <action android:id="@+id/toAbout" app:destination="@id/aboutFragment" />
+        <!-- Someone with an earlier run: back from Matches leaves the app rather than returning to Welcome. -->
+        <action android:id="@+id/toMatchesFromWelcome" app:destination="@id/matchesFragment"
+            app:popUpTo="@id/welcomeFragment" app:popUpToInclusive="true" />
     </fragment>
 
     <fragment android:id="@+id/aboutFragment" android:name="ke.ac.strathmore.pathfinder.ui.AboutFragment">

@@ -18,7 +18,7 @@ runs open offline). To use a server on your own computer instead, see "Connect t
 
 | Screen | File | Notes |
 |---|---|---|
-| Welcome | `WelcomeFragment` + `RouteMapView` | Six equal routes from "You", one to each career family, draw in once. Skipped for returning users. |
+| Welcome | `WelcomeFragment` + `RouteMapView` | Six equal routes from "You", one to each career family, draw in once. Opens on every start; someone with an earlier run gets "See my matches" instead of "Build my profile". |
 | About you | `AboutFragment` | Education radio list, years of coding with minus and plus buttons and quick picks. Continue locked until both education and years are chosen. |
 | Skills | `SkillsFragment` | 4 category tabs, search across all, removable picks tray, needs 3+ skills. |
 | Matches | `MatchesFragment` + `MatchesAdapter` | Matching is its loading state: 3-step progress over a skeleton route, then the route draws itself. Closest match card, other families expand in place. Error state with retry / open earlier results. |
