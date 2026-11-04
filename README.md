@@ -18,12 +18,13 @@ runs open offline). To use a server on your own computer instead, see "Connect t
 
 | Screen | File | Notes |
 |---|---|---|
-| Welcome | `WelcomeFragment` | Routes draw in once (animated vector). Skipped for returning users. |
-| About you | `AboutFragment` | Education radio list, years stepper + quick picks. Continue locked until education chosen. |
+| Welcome | `WelcomeFragment` + `RouteMapView` | Six equal routes from "You", one to each career family, draw in once. Skipped for returning users. |
+| About you | `AboutFragment` | Education radio list, years of coding with minus and plus buttons and quick picks. Continue locked until both education and years are chosen. |
 | Skills | `SkillsFragment` | 4 category tabs, search across all, removable picks tray, needs 3+ skills. |
 | Matches | `MatchesFragment` + `MatchesAdapter` | Matching is its loading state: 3-step progress over a skeleton route, then the route draws itself. Closest match card, other families expand in place. Error state with retry / open earlier results. |
 | Career family | `FamilyFragment` | Roles, matched skills, skills to build, save, feedback, share summary. |
 | Saved | `SavedFragment` | Saved families + run history from Room. Offline banner, empty state. |
+| Profile | `ProfileFragment` | The answers behind the matches, each with a Change button, and "Update my matches". The study card is here in participant builds. |
 
 ## Connect the app to the API
 
@@ -121,7 +122,7 @@ DELETE FROM study_runs WHERE participant_code = 'P00';
 
 1. The participant joins first: **Profile, Enter study code**, type the code, **Join study**. Runs and answers created
    before joining are never shared, so a returning user must join before they update their profile.
-2. Then they build their profile (or choose **Update my skills**), see their matches, open the families and answer
+2. Then they build their profile (or, on **Profile**, choose **Update my matches**), see their matches, open the families and answer
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.
 3. With no connection the answers wait on the phone and sync as soon as it is back online. If connected attempts keep
    failing (a server outage, or a Wi-Fi sign-in page), WorkManager waits longer before each retry, up to 5 hours.
