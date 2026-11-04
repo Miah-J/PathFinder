@@ -1,7 +1,6 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,12 +41,6 @@ class MotionTest {
     @Test
     fun emphasizedDecelerateIsFrontLoaded() {
         assertTrue(Motion.EMPHASIZED_DECELERATE.getInterpolation(0.25f) > 0.75f)
-    }
-
-    @Test
-    fun motionDisabledMeansNoSpring() {
-        assertFalse(shouldAnimate(enabled = false))
-        assertTrue(shouldAnimate(enabled = true))
     }
 
     @Test

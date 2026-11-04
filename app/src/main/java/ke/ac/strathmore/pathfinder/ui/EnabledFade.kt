@@ -39,7 +39,7 @@ fun MaterialButton.setEnabledFading(enabled: Boolean) {
     running?.animator?.cancel()
     isEnabled = enabled
 
-    if (backgroundList == null || fromBackground == null || !isLaidOut || !shouldAnimate(context.motionEnabled())) {
+    if (backgroundList == null || fromBackground == null || !isLaidOut || !context.motionEnabled()) {
         setTag(R.id.pf_enabled_fade, null)
         if (running != null) {
             backgroundTintList = backgroundList

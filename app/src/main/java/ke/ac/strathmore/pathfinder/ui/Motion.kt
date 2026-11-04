@@ -157,9 +157,6 @@ fun Context.motionEnabled(): Boolean =
     if (Build.VERSION.SDK_INT >= 26) ValueAnimator.areAnimatorsEnabled()
     else Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
-/** Kept as a plain function so a JVM test can check that no spring runs when motion is off. */
-internal fun shouldAnimate(enabled: Boolean): Boolean = enabled
-
 /** How long an XML selector fades between states: [Motion.EFFECT], or not at all with motion off. */
 internal fun selectorFadeDuration(enabled: Boolean): Int = if (enabled) Motion.EFFECT.toInt() else 0
 
@@ -201,7 +198,7 @@ private class SpringSet {
  */
 fun View.springTo(property: FloatPropertyCompat<View>, target: Float, spring: Spring, from: Float? = null) {
     val springs = getTag(R.id.pf_springs) as? SpringSet ?: SpringSet().also { setTag(R.id.pf_springs, it) }
-    if (!shouldAnimate(context.motionEnabled())) {
+    if (!context.motionEnabled()) {
         springs.byProperty[property]?.cancel()
         property.setValue(this, target)
         return
@@ -263,7 +260,7 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 fun TextView.countUp(to: Int, suffix: String = "%") {
     (getTag(R.id.pf_count_animator) as? ValueAnimator)?.cancel()
     contentDescription = "$to$suffix"
-    if (!shouldAnimate(context.motionEnabled())) {
+    if (!context.motionEnabled()) {
         text = "$to$suffix"
         return
     }
@@ -287,7 +284,7 @@ fun TextView.countUp(to: Int, suffix: String = "%") {
 fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true) {
     val pending = getTag(R.id.pf_pending_text) as? CharSequence
     if (pending == null && text.toString() == next.toString()) return
-    if (!animate || !shouldAnimate(context.motionEnabled()) || !isLaidOut) {
+    if (!animate || !context.motionEnabled() || !isLaidOut) {
         animate().cancel()
         setTag(R.id.pf_pending_text, null)
         alpha = 1f
