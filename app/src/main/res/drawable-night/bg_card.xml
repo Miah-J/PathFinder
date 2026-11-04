@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark mode: cards separate by a 1dp line instead of shadow (DESIGN_SPEC, role tokens). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/pf_surface" />
+    <stroke android:width="1dp" android:color="@color/pf_line" />
+    <corners android:radius="20dp" />
+</shape>

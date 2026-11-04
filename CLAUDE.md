@@ -43,23 +43,44 @@ PathFinder/                 <- Android Studio project root (open this folder)
   lines on screens or cards use `pf_accent`. Role table: `docs/DESIGN_SPEC.md` › Tokens.
 - Copy: plain sentence case, active voice, no exclamation marks, no "→" in button text, no all-caps labels.
 - Accessibility floor: 48dp touch targets, labelled icon buttons, state not shown by colour alone,
-  respect "remove animations" (see `motionEnabled()` in `ui/Ui.kt`).
+  respect "remove animations" (see `motionEnabled()` in `ui/Motion.kt`).
 
 ## Current state (as of 13 Oct 2026)
 - The app **builds and runs** (`gradlew installDebug`, Gradle 8.9 wrapper included). From the command line use
   **JDK 17–21** (e.g. `JAVA_HOME` = Eclipse Adoptium 21); Android Studio's bundled JBR 25 is too new for Gradle 8.9.
 - 13 Oct UI pass brought every screen in line with `docs/design-reference/`: DM Sans inside Material components
   (theme `textAppearance*` slots), blue-tinted card shadows (`PF.Elevated`, tint in `values-v28`), press feedback
-  (`animator/press_scale*`), haptics (`tick()` / `confirm()` in `ui/Ui.kt`), reference radio/segmented control/search,
+  (`animator/press_scale*`), haptics (`View.feel(Feel)` in `ui/Haptics.kt`), reference radio/segmented control/search,
   haloed route stops, the Matches trunk-grow reveal, and the edge-to-edge Career family hero.
   Verified on an emulator at 100% and 130% text size, and with animations turned off.
+- **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
+  `ui-world-class`). Durations, curves and springs come from `ui/Motion.kt`; the three XML selector fades mirror
+  `EFFECT` and are switched off in code when animations are removed, and the XML press animators follow the system
+  animator scale. Every haptic goes through `View.feel(Feel)` in `ui/Haptics.kt` (the earlier `tick()` and `confirm()`
+  are gone); with "remove animations" on, screens show their final state at once and keep their haptics and
+  announcements. Screens change with Material shared axis and fade-through transitions that predictive back can scrub.
+  Scores explain themselves (a lead line and a "What does this score mean?" sheet, calibrated from `calibration.json`).
+  Matches, "Why it fits you" and the share summary describe the run that produced them, not answers edited since
+  (draft and run profile are kept apart in `SavedStateHandle`). One `RouteDecoration` draws the Matches route, and
+  Welcome draws six equal routes (`RouteMapView`). Matching is now the loading state of Matches, and the route draws
+  itself when results arrive. Profile shows the answers with "Update my matches", and Matches offers the same in a
+  banner once the answers change. Screens that lead to a match wake the API (`GET /health`), a failed model call is
+  tried once more, and the error copy depends on whether the phone is online. Merged: A0 to A5, B1 to B8 and the B9
+  parts so far (Saved banner, docs pass, network change, large-text layout polish), and on 4 Nov the fixes from the
+  final review plus a note for every skill under "Skills to build next". The 1 Nov freeze date has passed with these
+  still open: the final device matrix and motion comparison, then the freeze (versionCode 2, versionName 0.4.0, a
+  local tag). Last comes the real-phone step, only when the user connects their phone: frame
+  smoothness (`gfxinfo` during the reveal and skill picking), haptic feel including the error buzz, TalkBack speech
+  (banner, tabs, sheets), tap-to-loading latency, fresh-install first-match timing and the DNS gap after a network
+  change. The Android 9/10 snackbar check needs an API 28/29 emulator image the user approves, not the phone.
+  `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.
 - The app calls the model API on **Azure** (`https://pathfinder-api-ke.azurewebsites.net/`, App Service B1, South Africa
   North) by default. `pathfinder.apiBaseUrl` in `local.properties` points a build at a local server instead. The demo
   recommender is removed: new matches need a connection, earlier results open offline from Room. Hosting, redeploys and
   costs: `ml/README.md` ("Azure deploy").
-- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Saved has later
+- **Study sync (Phase 2):** a student who enters a study code (`P00` to `P99`; `P00` is the test code) on Profile has later
   runs and "does this match feel right?" answers queued in Room and sent in the background (WorkManager) to
   `POST /study/sync`, stored in Azure PostgreSQL. Only builds made with `pathfinder.studyKey` in `local.properties` show
   it. Contract: ML_PIPELINE §7. Session checklist: README ("Running a study session").

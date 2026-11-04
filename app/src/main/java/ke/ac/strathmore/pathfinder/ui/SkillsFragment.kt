@@ -6,8 +6,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -15,17 +15,37 @@ import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import com.google.android.material.chip.Chip
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.data.SkillOption
 import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
 import ke.ac.strathmore.pathfinder.databinding.ViewSegmentBinding
 
+/** Tray chips to take away and skills to add at the end, from what the tray shows and what is picked. */
+internal class TrayChanges(val removed: List<String>, val added: List<String>)
+
+/**
+ * The tray keeps the order skills were picked in: a new pick joins at the end and the others stay where they are.
+ * [shown] lists the tray's chips that are not already on their way out.
+ */
+internal fun trayChanges(shown: List<String>, picked: Set<String>): TrayChanges =
+    TrayChanges(removed = shown.filter { it !in picked }, added = picked.filter { it !in shown })
+
+/**
+ * Step 2: what the user has worked with. Nothing moves under the user's thumb: chips keep their width when picked,
+ * the tray's height is always reserved, and new picks join the tray at its end.
+ */
 class SkillsFragment : Fragment(R.layout.fragment_skills) {
 
     private val vm: AppViewModel by activityViewModels()
@@ -36,6 +56,8 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private val medium: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_medium) }
     private val strong: Typeface? by lazy { ResourcesCompat.getFont(requireContext(), R.font.dm_sans_semibold) }
     private var query = ""
+    /** Set while a tab tap clears the search, so the chips change once, inside the tab's fade, not twice. */
+    private var switchingTab = false
     /** Tabs opened past the first 20 options, and whether the current search shows all its matches. */
     private val expandedTabs = mutableSetOf<String>()
     private var searchExpanded = false
@@ -44,6 +66,10 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         get() = mapOf("lang" to b.tabLang, "db" to b.tabDb, "plat" to b.tabPlat, "fw" to b.tabFw)
     /** Option names in the order their chips sit in the chip group. */
     private var shownNames: List<String> = emptyList()
+    /** Whether the footer is shown or on its way in; it hides while the keyboard is open. */
+    private var footerShown = true
+    /** Whether "Your picks will appear here" is shown or on its way in. The layout starts with it shown. */
+    private var trayPlaceholderShown = true
 
     /** Copy for the "Show all" / "Show fewer" toggle and its status line, per tab and for search results. */
     private class ListCopy(val showAll: Int, val showFewer: Int, val showingAll: Int)
@@ -61,19 +87,35 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         )
     )
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sharedAxisX()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentSkillsBinding.bind(view)
+        vm.warmUp() // "Find my matches" is on this screen; see AppViewModel.warmUp
+        footerShown = true
+        trayPlaceholderShown = true
+        // The bottom pads for the keyboard too, so the chips end above it. While typing, the keyboard owns the bottom
+        // of the screen: the footer fades away so results stay visible. While the keyboard is still sliding,
+        // followKeyboard carries the footer on top of it instead, and this runs again once it stops.
+        view.padForSystemBars(top = true, bottom = true, ime = true) { insets ->
+            if (!view.keyboardMoving) showFooter(!insets.isVisible(WindowInsetsCompat.Type.ime()))
+        }
+        view.followKeyboard(b.footer) { opening -> if (!opening) showFooter(true) }
         setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
+        b.header.root.scrollAwayWithLargeText()
+        compactSkillsForLargeText(b)
 
         catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
             seg.segLabel.text = cat.label
             seg.root.setOnClickListener {
                 if (tab == cat.key && query.isEmpty()) return@setOnClickListener
-                it.tick()
+                it.feel(Feel.SEGMENT)
                 tab = cat.key
-                if (query.isNotEmpty()) b.search.setText("") else renderChips()
-                b.chipsScroll.scrollTo(0, 0)
+                showTab()
             }
         }
 
@@ -81,7 +123,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             val next = it?.toString()?.trim().orEmpty()
             if (next != query) searchExpanded = false
             query = next
-            renderChips()
+            if (!switchingTab) renderChips()
         }
         b.search.setOnEditorActionListener { v, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) {
@@ -92,22 +134,57 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
         b.btnClear.setOnClickListener { b.search.setText("") }
         b.btnShowAll.setOnClickListener {
-            it.tick()
+            it.feel(Feel.SEGMENT)
             toggleList()
         }
-        b.btnFind.setOnClickListener {
-            vm.resetMatchState()
-            findNavController().navigate(R.id.toMatching)
-        }
-
-        // While typing, the keyboard owns the bottom of the screen: tuck the footer away so results stay visible.
-        ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
-            _b?.footer?.isVisible = !insets.isVisible(WindowInsetsCompat.Type.ime())
-            insets
-        }
+        // A spring drives the button's scale (press and wake-up), so it has no press StateListAnimator.
+        b.btnFind.springOnPress()
+        // Matches starts the run and shows it loading, then draws the results in place.
+        b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
         renderChips()
         renderFooter()
+
+        // Opened from Profile to change the picks: they are already kept, so the button just goes back.
+        if (editing) {
+            b.header.progress.isVisible = false
+            b.header.eyebrow.isVisible = false
+            b.btnFind.setText(R.string.done)
+            b.btnFind.setOnClickListener { findNavController().navigateUp() }
+        }
+    }
+
+    private val editing get() = arguments?.getBoolean(ARG_EDITING) == true
+
+    /**
+     * A tab tap: the white tile slides to the tab straight away, while the chips fade out, change and fade back in
+     * at the top of the new list. A tap during a search clears it.
+     */
+    private fun showTab() {
+        if (query.isNotEmpty()) {
+            switchingTab = true
+            b.search.setText("")
+            switchingTab = false
+        }
+        renderTabs()
+        val scroll = b.chipsScroll
+        val swap = {
+            renderChips()
+            scroll.scrollTo(0, 0)
+        }
+        if (!requireContext().motionEnabled()) {
+            swap()
+            return
+        }
+        scroll.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
+            .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction {
+                if (_b == null) return@withEndAction
+                swap()
+                scroll.animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT)
+                    .setInterpolator(Motion.STANDARD).start()
+            }
+            .start()
     }
 
     /**
@@ -166,18 +243,17 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         b.listStatus.visibility = if (needed && expanded) View.VISIBLE else View.GONE
     }
 
-    private fun chipFor(option: SkillOption): Chip {
+    private fun chipFor(option: SkillOption): SkillChip {
         val name = option.name
-        val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as Chip
+        val chip = layoutInflater.inflate(R.layout.chip_filter, b.chips, false) as SkillChip
         chip.text = option.label
         chip.tag = name
         chip.isChecked = name in vm.skills.value
-        styleChip(chip)
         chip.setOnCheckedChangeListener { v, isChecked ->
+            // The tray also unchecks this chip after removing the skill; the profile already agrees then.
+            if ((name in vm.skills.value) == isChecked) return@setOnCheckedChangeListener
             vm.setSkill(name, isChecked)
-            styleChip(v as Chip)
-            v.pop()
-            v.tick()
+            v.feel(if (isChecked) Feel.TOGGLE_ON else Feel.TOGGLE_OFF)
             renderFooter()
         }
         return chip
@@ -187,68 +263,213 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     private fun renderTabs() {
         catalog.categories.forEach { cat ->
             val seg = segments.getValue(cat.key)
-            val n = cat.options.count { it.name in vm.skills.value }
             val active = query.isEmpty() && tab == cat.key
             seg.root.isSelected = active
             seg.segLabel.isSelected = active
             seg.segLabel.typeface = if (active) strong else medium
-            seg.segCount.text = "$n picked"
-            seg.segCount.visibility = if (n > 0) View.VISIBLE else View.GONE
-            seg.root.contentDescription = buildString {
-                append(cat.label)
-                if (n > 0) append(", $n picked")
-            }
-            ViewCompat.setStateDescription(seg.root, if (active) "Selected" else null)
+            setCount(seg, cat.options.count { it.name in vm.skills.value })
+            ViewCompat.setStateDescription(seg.root, if (active) getString(R.string.skills_tab_selected) else null)
         }
+        b.tabs.select(if (query.isEmpty()) b.tabs.indexOfChild(segments.getValue(tab).root) else null)
     }
 
-    private fun styleChip(chip: Chip) {
-        chip.setTextAppearance(
-            if (chip.isChecked) R.style.TextAppearance_PF_Label_Semibold else R.style.TextAppearance_PF_Label
-        )
-        // A text appearance carries its own colour; put the chip's checked/unchecked colours back.
-        chip.setTextColor(ContextCompat.getColorStateList(requireContext(), R.color.chip_text))
+    /**
+     * The "n picked" line under a tab label. A new number cross-fades in place. When the line appears or goes, it
+     * fades while the label slides to make room; the segment's height is reserved, so nothing outside it moves.
+     */
+    private fun setCount(seg: ViewSegmentBinding, n: Int) {
+        val count = seg.segCount
+        val text = resources.getQuantityString(R.plurals.skills_tab_picked, n, n)
+        val show = n > 0
+        if (show == count.isVisible) {
+            if (show) count.crossFadeText(text)
+            return
+        }
+        if (requireContext().motionEnabled()) {
+            TransitionManager.beginDelayedTransition(
+                seg.root,
+                TransitionSet().addTransition(ChangeBounds()).addTransition(Fade())
+                    .setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD)
+            )
+        }
+        // A line that appears gets its text first. A line that goes keeps its old text as it fades, rather than
+        // flashing "0 picked".
+        if (show) count.crossFadeText(text, animate = false)
+        count.isVisible = show
     }
 
-    /** Footer: removable picks tray, hint, and the gated "Find my matches" button. */
+    /** Footer: the picks tray, the hint and the "Find my matches" button, which needs three picks. */
     private fun renderFooter() {
         val picked = vm.skills.value
-        b.picks.removeAllViews()
-        picked.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { catalog.label(it) }).forEach { name ->
-            val label = catalog.label(name)
-            val chip = layoutInflater.inflate(R.layout.chip_pick, b.picks, false) as Chip
-            chip.text = label
-            chip.contentDescription = "Remove $label"
-            chip.closeIconContentDescription = "Remove $label"
-            val remove = View.OnClickListener {
-                it.tick()
-                vm.setSkill(name, false)
-                renderChips()
-                renderFooter()
-            }
-            chip.setOnCloseIconClickListener(remove)
-            chip.setOnClickListener(remove)
-            b.picks.addView(chip)
-        }
-        b.picksScroll.visibility = if (picked.isEmpty()) View.GONE else View.VISIBLE
-
+        syncTray(picked)
         val total = picked.size
-        b.hint.text = when {
-            total >= 3 -> "$total skills picked. Add more for a sharper match."
-            total > 0 -> "Pick ${3 - total} more to continue"
-            else -> "Pick at least 3 so there is enough to match on"
-        }
-        b.btnFind.isEnabled = total >= 3
+        val missing = MIN_SKILLS - total
+        b.hint.crossFadeText(
+            when {
+                // Opened from Profile: Profile's own line explains a short list, so this just counts.
+                editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
+                missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
+                total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
+                else -> getString(R.string.skills_hint_none, MIN_SKILLS)
+            }
+        )
+        setFindEnabled(editing || total >= MIN_SKILLS)
         renderTabs()
+    }
+
+    /** Brings the tray in line with the picks: removed picks leave, new ones join at the end. */
+    private fun syncTray(picked: Set<String>) {
+        val shown = b.picks.children.mapNotNull { it.tag as? String }.toList()
+        val changes = trayChanges(shown, picked)
+        changes.removed.forEach { name -> b.picks.findViewWithTag<View>(name)?.let { leaveTray(it) } }
+        // The placeholder fades out before the first pick slides in, and comes back only once the last pick has
+        // gone (see leaveTray), so the two are never on screen together.
+        val entranceDelay = if (picked.isNotEmpty() && setTrayPlaceholder(false)) Motion.QUICK_EXIT else 0L
+        changes.added.forEach { joinTray(it, entranceDelay) }
+        if (picked.isEmpty() && b.picks.childCount == 0) setTrayPlaceholder(true)
+    }
+
+    /**
+     * A new pick slides in from the right at the end of the tray after [delay], and the tray scrolls to show it.
+     */
+    private fun joinTray(name: String, delay: Long) {
+        val label = catalog.label(name)
+        val chip = layoutInflater.inflate(R.layout.chip_pick, b.picks, false) as Chip
+        chip.text = label
+        chip.tag = name
+        val removeLabel = getString(R.string.skills_remove_pick, label)
+        chip.contentDescription = removeLabel
+        chip.closeIconContentDescription = removeLabel
+        val remove = View.OnClickListener { removeFromTray(name, it) }
+        chip.setOnCloseIconClickListener(remove)
+        chip.setOnClickListener(remove)
+        b.picks.addView(chip)
+        // On a fresh screen the tray is filled before the first layout: no entrance, and it starts at the left.
+        if (!b.picks.isLaidOut) return
+        val motion = requireContext().motionEnabled()
+        if (motion) {
+            chip.alpha = 0f
+            chip.translationX = TRAY_ENTER_DISTANCE.dpF
+            chip.animate().alpha(1f).translationX(0f).setStartDelay(delay).setDuration(Motion.ENTER)
+                .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
+        }
+        b.picks.doOnNextLayout {
+            val scroll = _b?.picksScroll ?: return@doOnNextLayout
+            if (motion) scroll.smoothScrollTo(it.width, 0) else scroll.scrollTo(it.width, 0)
+        }
+    }
+
+    /** The user took a skill out of the tray. The grid chip un-picks in place if this tab shows it. */
+    private fun removeFromTray(name: String, chip: View) {
+        if (name !in vm.skills.value) return // already on its way out
+        chip.feel(Feel.TOGGLE_OFF)
+        vm.setSkill(name, false)
+        b.chips.findViewWithTag<SkillChip>(name)?.isChecked = false
+        renderFooter()
+    }
+
+    /** A pick leaves: it shrinks a little and fades, faster than one arrives, then the picks after it close the gap. */
+    private fun leaveTray(chip: View) {
+        chip.tag = null // no longer counted as shown, so picking the skill again adds a new chip at the end
+        chip.setOnClickListener(null)
+        (chip as Chip).setOnCloseIconClickListener(null)
+        if (!requireContext().motionEnabled() || !b.picks.isLaidOut) {
+            b.picks.removeView(chip)
+            return
+        }
+        chip.animate().scaleX(LEAVING_SCALE).scaleY(LEAVING_SCALE).alpha(0f).translationX(0f).setStartDelay(0)
+            .setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction {
+                val picks = _b?.picks ?: return@withEndAction
+                TransitionManager.beginDelayedTransition(
+                    picks, ChangeBounds().setDuration(Motion.CLOSE_GAP).setInterpolator(Motion.STANDARD)
+                )
+                picks.removeView(chip)
+                if (picks.childCount == 0 && vm.skills.value.isEmpty()) setTrayPlaceholder(true)
+            }
+            .start()
+    }
+
+    /**
+     * Shows or hides "Your picks will appear here", which holds the tray's place while nothing is picked. Returns
+     * true when it starts fading out, so the first pick can wait for it.
+     */
+    private fun setTrayPlaceholder(show: Boolean): Boolean {
+        val placeholder = _b?.trayEmpty ?: return false
+        if (show == trayPlaceholderShown) return false
+        trayPlaceholderShown = show
+        if (!placeholder.context.motionEnabled() || !placeholder.isLaidOut) {
+            placeholder.animate().cancel()
+            placeholder.alpha = 1f
+            placeholder.visibility = if (show) View.VISIBLE else View.INVISIBLE
+            return false
+        }
+        if (show) {
+            if (placeholder.visibility != View.VISIBLE) placeholder.alpha = 0f
+            placeholder.visibility = View.VISIBLE
+            placeholder.animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT)
+                .setInterpolator(Motion.STANDARD).start()
+            return false
+        }
+        placeholder.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
+            .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction { if (!trayPlaceholderShown) _b?.trayEmpty?.visibility = View.INVISIBLE }
+            .start()
+        return true
+    }
+
+    /**
+     * "Find my matches" wakes at three picks: its colours cross-fade ([setEnabledFading]) and it settles from slightly
+     * small. Dropping back to two cross-fades the colours back.
+     */
+    private fun setFindEnabled(enabled: Boolean) {
+        val button = b.btnFind
+        if (button.isEnabled == enabled) return
+        button.setEnabledFading(enabled)
+        if (enabled) {
+            button.springTo(DynamicAnimation.SCALE_X, 1f, Motion.SETTLE, from = WAKE_SCALE)
+            button.springTo(DynamicAnimation.SCALE_Y, 1f, Motion.SETTLE, from = WAKE_SCALE)
+        }
+    }
+
+    /** Fades the footer in or out. It goes only once the keyboard is fully open, and comes back as it starts to close. */
+    private fun showFooter(show: Boolean) {
+        val footer = _b?.footer ?: return
+        if (show == footerShown) return
+        footerShown = show
+        if (!footer.context.motionEnabled()) {
+            footer.animate().cancel()
+            footer.alpha = 1f
+            footer.isVisible = show
+            return
+        }
+        if (show) {
+            footer.isVisible = true
+            footer.animate().alpha(1f).setStartDelay(0).setDuration(Motion.ENTER)
+                .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
+        } else {
+            footer.animate().alpha(0f).setStartDelay(0).setDuration(Motion.EXIT)
+                .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+                .withEndAction { if (!footerShown) _b?.footer?.isVisible = false }
+                .start()
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        // The keyboard callback holds the footer and the root; drop it with the view.
+        _b?.footer?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
         _b = null
     }
 
     private companion object {
         /** [listCopy] key for search results. */
         const val SEARCH = "search"
+        /** How far right of its place a new tray pick starts, in dp. */
+        const val TRAY_ENTER_DISTANCE = 16f
+        /** Size a removed pick shrinks to as it fades. */
+        const val LEAVING_SCALE = 0.92f
+        /** Size "Find my matches" settles from when it wakes. */
+        const val WAKE_SCALE = 0.98f
     }
 }

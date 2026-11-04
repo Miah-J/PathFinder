@@ -2,28 +2,27 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">PathFinder</string>
     <string name="welcome_title">Where could your skills take you?</string>
-    <string name="welcome_body">Tell PathFinder what you\'ve worked with. It compares you with working developers and maps the tech careers you\'re closest to.</string>
+    <string name="welcome_body">Tell PathFinder what you’ve worked with. It compares you with working developers and maps the tech careers you’re closest to.</string>
     <string name="welcome_cta">Build my profile</string>
-    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren\'t stored.</string>
-    <string name="welcome_map_desc">Three routes leading from you to career families such as Data and AI, web development, and DevOps and cloud</string>
+    <!-- Welcome for someone who has run PathFinder before -->
+    <string name="welcome_cta_returning">See my matches</string>
+    <string name="welcome_note">Takes about a minute. Your answers are sent securely to work out your matches and aren’t stored.</string>
+    <string name="welcome_map_desc">Six routes leading from you, one to each tech career family: data and AI, DevOps and cloud, game and graphics, mobile development, systems and embedded, and web development</string>
     <string name="step_1">Your background</string>
     <string name="step_2">Your skills</string>
     <string name="step_3">Your routes</string>
 
-    <string name="about_step">Step 1 of 3</string>
     <string name="about_title">Start with where you are now</string>
     <string name="about_edu_label">Highest education completed</string>
     <string name="about_years_label">Years spent coding</string>
     <string name="about_years_help">Include school, bootcamps and teaching yourself. Starting out? Zero is fine.</string>
-    <string name="about_need_edu">Choose your education level to continue</string>
     <string name="cont">Continue</string>
     <string name="back">Back</string>
     <string name="years_fewer">One year fewer</string>
     <string name="years_more">One year more</string>
 
-    <string name="skills_step">Step 2 of 3</string>
     <string name="skills_title">What have you worked with?</string>
-    <string name="skills_body">Pick anything you\'ve actually used, even in a class project.</string>
+    <string name="skills_body">Pick anything you’ve actually used, even in a class project.</string>
     <string name="skills_search">Search skills</string>
     <string name="skills_search_hint">For example Python or React</string>
     <string name="skills_find">Find my matches</string>
@@ -48,17 +47,14 @@
     <string name="skills_showing_all_fw" tools:ignore="PluralsCandidate">Showing all %1$d frameworks</string>
     <string name="skills_showing_all_matches" tools:ignore="PluralsCandidate">Showing all %1$d matches</string>
 
-    <string name="matching_step">Step 3 of 3</string>
     <string name="matching_title">Mapping your routes</string>
     <string name="matching_title_done">Your map is ready</string>
     <string name="matching_sub">This usually takes a few seconds.</string>
-    <string name="matching_sub_done">Six career families, ranked by how closely you match people already doing them.</string>
-    <string name="matching_see">See my matches</string>
     <string name="matching_footnote">Compared against %1$s developer profiles</string>
     <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2025 surveys</string>
     <string name="cancel">Cancel</string>
-    <string name="error_title">PathFinder couldn\'t connect</string>
-    <string name="error_body">New matches need an internet connection. Your profile is saved, so you won\'t need to fill it in again. Results from earlier runs still open offline.</string>
+    <string name="error_title">PathFinder couldn’t connect</string>
+    <string name="error_body">New matches need an internet connection. Your profile is saved, so you won’t need to fill it in again. Results from earlier runs still open offline.</string>
     <string name="try_again">Try again</string>
     <string name="open_earlier">Open earlier results</string>
 
@@ -71,12 +67,11 @@
     <string name="worth_adding">Worth adding</string>
     <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2025 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
     <string name="matches_empty_title">No matches yet</string>
-    <string name="matches_empty_body">Build your profile to see the tech career families you\'re closest to.</string>
+    <string name="matches_empty_body">Build your profile to see the tech career families you’re closest to.</string>
 
     <string name="your_closest">Your closest match</string>
     <string name="save">Save</string>
     <string name="saved">Saved</string>
-    <string name="saved_status">Saved. It will be in Saved, even offline.</string>
     <string name="roles_title">Common roles in this family</string>
     <string name="fits_title">Why it fits you</string>
     <string name="fits_body">These skills from your profile are common in this family.</string>
@@ -88,18 +83,18 @@
     <string name="fb_yes">Yes, it fits</string>
     <string name="fb_no">Not really</string>
     <string name="fb_why">What feels off?</string>
-    <string name="fb_thanks">Thanks, that\'s recorded</string>
+    <string name="fb_thanks">Thanks, that’s recorded</string>
     <string name="fb_change">Change my answer</string>
     <string name="talk_title">Talk it through</string>
     <string name="talk_body">Take this summary to the Careers Office so an adviser can see what PathFinder suggested and why.</string>
     <string name="share_summary">Share summary</string>
 
     <string name="saved_title">Saved</string>
-    <string name="offline_banner">You\'re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
+    <string name="offline_banner">You’re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
     <string name="history_title">How your matches moved</string>
     <string name="history_body">Each run is kept on this phone, newest first.</string>
     <string name="update_skills">Update my skills</string>
-    <string name="update_offline">Available again when you\'re online</string>
+    <string name="update_offline">Available again when you’re online</string>
     <string name="empty_title">No routes saved yet</string>
     <string name="empty_body">Run your first match and the results land here, ready to open without a connection.</string>
     <string name="study_title">Taking part in the PathFinder study?</string>
@@ -115,4 +110,205 @@
     <string name="nav_matches">Matches</string>
     <string name="nav_saved">Saved</string>
     <string name="nav_profile">Profile</string>
+
+    <!-- Large text -->
+    <string name="skills_search_hint_short">Try Python or SQL</string>
+    <!-- Screen-reader text for a category tab: label, position, then the picked count when there is one -->
+    <string name="segment_tab">%1$s, tab %2$d of %3$d</string>
+    <string name="segment_tab_count">%1$s, tab %2$d of %3$d, %4$s</string>
+
+    <!-- Reading the scores. The family in the lead lines is the name shown on screen, for example Data & AI. -->
+    <string name="lead_clear">%1$d points ahead of %2$s</string>
+    <plurals name="lead_close">
+        <item quantity="one">Close call: %2$s is %1$d point behind</item>
+        <item quantity="other">Close call: %2$s is %1$d points behind</item>
+    </plurals>
+    <string name="lead_tied">Close call: tied with %1$s</string>
+    <string name="score_explain">What does this score mean?</string>
+    <string name="little_overlap">Little overlap with your skills yet</string>
+    <string name="score_caption">Resemblance to developers in this family</string>
+    <string name="score_sheet_title">How to read your scores</string>
+    <string name="score_sheet_meaning">Each score shows how closely your skills resemble developers who work in that family. It is not your chance of getting a job or of doing well.</string>
+    <string name="score_sheet_calibration">When PathFinder’s top score is between %1$d%% and %2$d%%, the top family matched the developer’s actual job family about %3$d times in 10.</string>
+    <string name="score_sheet_early_career">PathFinder is least sure for people in their first two years of coding. Treat these as early signals.</string>
+    <string name="score_sheet_conversation">Use your top two or three families to start a conversation with the Careers Office, not to close one.</string>
+    <string name="score_sheet_works_title">How PathFinder works</string>
+    <string name="score_sheet_compared">Compared with %1$s developers in the Stack Overflow developer surveys.</string>
+    <string name="score_sheet_not_used">Age, gender and country are not used.</string>
+    <string name="score_sheet_changes">Scores can change when you add skills, because the comparison changes.</string>
+    <string name="score_sheet_close">Close</string>
+
+    <!-- Answers, the Matches subtitle and the share summary -->
+    <string name="about_need_answers">Choose your education level and years of coding to continue</string>
+    <string name="years_unset">–</string>
+    <string name="years_unset_desc">Years of coding not chosen yet</string>
+    <string name="matches_subtitle">Based on %1$s, %2$s and %3$s of coding.</string>
+    <plurals name="skills_count">
+        <item quantity="one">%d skill</item>
+        <item quantity="other">%d skills</item>
+    </plurals>
+    <plurals name="years_count">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <string name="edu_phrase_sec">secondary school</string>
+    <string name="edu_phrase_some">some university study</string>
+    <string name="edu_phrase_assoc">a diploma</string>
+    <string name="edu_phrase_bach">a bachelor’s degree</string>
+    <string name="edu_phrase_mast">a master’s degree or higher</string>
+    <string name="edu_phrase_other">your education</string>
+    <string name="years_readout_desc">%1$s of coding</string>
+    <string name="fits_none">None of your skills from this run are common in this family yet.</string>
+    <string name="share_title">PathFinder summary</string>
+    <string name="share_subject">My PathFinder results</string>
+    <string name="share_family">Career family: %1$s</string>
+    <string name="share_family_score">Career family: %1$s (%2$d%% match)</string>
+    <string name="share_match">%1$s %2$d%%</string>
+    <string name="share_all">All matches: %1$s</string>
+    <string name="share_my_skills">My skills: %1$s</string>
+    <string name="share_gaps">Skills to build next: %1$s</string>
+    <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2025 surveys. A starting point for a conversation, not a verdict.</string>
+
+    <!-- Skills tabs, picks tray and hints -->
+    <string name="skills_categories">Skill categories</string>
+    <string name="skills_tab_selected">Selected</string>
+    <plurals name="skills_tab_picked">
+        <item quantity="one">%d picked</item>
+        <item quantity="other">%d picked</item>
+    </plurals>
+    <string name="skills_tray_empty">Your picks will appear here</string>
+    <string name="skills_tray_description">Your picks. Tap one to remove it.</string>
+    <string name="skills_remove_pick">Remove %1$s</string>
+    <string name="skills_hint_none">Pick at least %1$d so there is enough to match on</string>
+    <plurals name="skills_hint_more">
+        <item quantity="one">Pick %d more to continue</item>
+        <item quantity="other">Pick %d more to continue</item>
+    </plurals>
+    <plurals name="skills_hint_enough">
+        <item quantity="one">%d skill picked. Add more for a sharper match.</item>
+        <item quantity="other">%d skills picked. Add more for a sharper match.</item>
+    </plurals>
+
+    <!-- Welcome map -->
+    <string name="route_you">You</string>
+    <string name="route_data_ai">Data &amp; AI</string>
+    <string name="route_devops">DevOps &amp; cloud</string>
+    <string name="route_game">Game &amp; graphics</string>
+    <string name="route_mobile">Mobile development</string>
+    <string name="route_systems">Systems &amp; embedded</string>
+    <string name="route_web">Web development</string>
+
+    <!-- Saving a family and feedback thanks -->
+    <string name="saved_snack">Saved. Find it in Saved, even offline.</string>
+    <string name="removed_snack">Removed from Saved.</string>
+    <string name="undo">Undo</string>
+    <string name="remove_from_saved">Remove from Saved</string>
+    <!-- Screen-reader label for the overflow button on a saved family; %1$s is the family name, for example Data & AI -->
+    <string name="saved_more">More options for %1$s</string>
+    <string name="more_options">More options</string>
+    <string name="fb_thanks_fits">Your answer helps us measure how well PathFinder works for students here.</string>
+    <!-- %1$s is the reason the student chose, quoted back to them -->
+    <string name="fb_thanks_reason">Noted: “%1$s”. Answers like this show us where the model misses for Kenyan students.</string>
+
+    <!-- Matching, the loading state of Matches -->
+    <string name="matching_step1">Reading your profile</string>
+    <string name="matching_step1_detail">Skills, education and years coding</string>
+    <string name="matching_step2">Comparing with developers</string>
+    <string name="matching_step3">Ranking career families</string>
+    <string name="matching_step3_detail">Six families, scored by how closely you match</string>
+    <!-- Screen-reader description of each matching step: %1$s is its name, %2$s the caption under it -->
+    <string name="matching_step_done">%1$s, done. %2$s</string>
+    <string name="matching_step_current">%1$s, in progress. %2$s</string>
+    <string name="matching_step_waiting">%1$s, waiting. %2$s</string>
+    <string name="matches_update_cancelled">Update cancelled. These are your earlier matches.</string>
+    <!-- The step header's back button while matching: it cancels the run -->
+    <string name="matching_cancel">Cancel matching</string>
+    <!-- Announced when Cancel comes too late: the run is already being saved, so it finishes -->
+    <string name="matching_cancel_refused">Almost done. Saving your matches.</string>
+    <!-- Under the Matches subtitle while offline: the date of the stored run on screen, as Saved writes dates -->
+    <string name="matches_results_from">Results from %1$s</string>
+
+    <!-- Match rows that expand in place -->
+    <string name="have_none">None from your profile yet</string>
+    <string name="row_expanded">Expanded</string>
+    <string name="row_collapsed">Collapsed</string>
+    <string name="row_collapse">Collapse</string>
+    <string name="row_show_details">Show details</string>
+    <string name="match_top_desc">Closest match: %1$s, %2$d percent. %3$s</string>
+    <string name="match_row_desc">%1$s, %2$d percent. %3$s</string>
+
+    <!-- Years of coding -->
+    <string name="years_ten_plus">10+</string>
+    <string name="years_ten_plus_desc">10 or more years</string>
+    <plurals name="years_unit">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
+
+    <!-- Profile -->
+    <string name="profile_title">Your profile</string>
+    <string name="profile_body">PathFinder matches you on these answers.</string>
+    <string name="profile_education">Education</string>
+    <string name="profile_years">Years of coding</string>
+    <string name="profile_skills">Skills</string>
+    <string name="profile_change">Change</string>
+    <string name="profile_change_education">Change education</string>
+    <string name="profile_change_years">Change years of coding</string>
+    <string name="profile_change_skills">Change skills</string>
+    <string name="profile_unset">Not answered yet</string>
+    <string name="profile_no_skills">None picked yet</string>
+    <!-- The last chip when more skills are picked than the card shows -->
+    <string name="profile_more">+%1$d more</string>
+    <plurals name="profile_more_desc">
+        <item quantity="one">%d more skill</item>
+        <item quantity="other">%d more skills</item>
+    </plurals>
+    <string name="profile_update">Update my matches</string>
+    <string name="profile_need_answers">Add your education and years of coding to update your matches</string>
+    <plurals name="profile_need_skills">
+        <item quantity="one">Pick at least %d skill to update your matches</item>
+        <item quantity="other">Pick at least %d skills to update your matches</item>
+    </plurals>
+    <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Matches header, after the answers changed -->
+    <string name="matches_answers_changed">Your answers changed since these matches.</string>
+    <!-- About and Skills opened from Profile -->
+    <string name="done">Done</string>
+    <plurals name="skills_hint_editing">
+        <item quantity="one">%d skill picked</item>
+        <item quantity="other">%d skills picked</item>
+    </plurals>
+
+    <!-- Matching failed while the phone is online, so the copy doesn't blame the student's internet -->
+    <string name="error_server_title">PathFinder couldn’t reach its server</string>
+    <string name="error_server_body">This is usually brief, so try again in a moment. Your profile is saved, so you won’t need to fill it in again.</string>
+
+    <!-- Step header on About you, Skills and the Matches loading state -->
+    <string name="step_of">Step %1$d of 3</string>
+    <string name="step_progress_desc">Step %1$d of 3: %2$s</string>
+    <string name="step_name_about">About you</string>
+    <string name="step_name_skills">Skills</string>
+    <string name="step_name_matching">Matching</string>
+    <!-- The last two items of a list: "Python and SQL", "Python, SQL and Docker" -->
+    <string name="join_and">%1$s and %2$s</string>
+    <!-- Why a family matches: %s is the skills, joined as "Python, SQL and Docker" -->
+    <plurals name="reason_top">
+        <item quantity="one">%s carries most of this match.</item>
+        <item quantity="other">%s carry most of this match.</item>
+    </plurals>
+    <plurals name="reason_row">
+        <item quantity="one">%s leads here</item>
+        <item quantity="other">%s lead here</item>
+    </plurals>
+    <!-- Career family -->
+    <string name="career_family">Career family</string>
+    <string name="family_score_desc">%1$d percent match</string>
+    <!-- A skill to build next that has no note of its own -->
+    <string name="gap_fallback">Common in this family</string>
+    <!-- Saved -->
+    <string name="saved_score">%1$d%% when you saved it</string>
+    <string name="saved_row_desc">%1$s, %2$d percent when you saved it</string>
+    <string name="history_first">Your first run.</string>
+    <string name="history_moved">%1$s moved to the top, ahead of %2$s.</string>
+    <string name="history_same">Still your closest match, %1$d%% last time.</string>
 </resources>

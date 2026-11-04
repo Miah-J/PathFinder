@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saved (activated) the button is white, so its ripple is the light-surface one; otherwise the one for primary. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/pf_ripple_soft" android:state_activated="true" />
+    <item android:color="@color/pf_ripple_on_primary" />
+</selector>

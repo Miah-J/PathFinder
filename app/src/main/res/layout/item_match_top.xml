@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Closest match: the biggest stop on the route and the one primary card. The whole card opens the family. -->
+<!-- Closest match: the biggest stop on the route and the one primary card. The whole card opens the family.
+     RouteDecoration draws the stop in the 44dp start column. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
-
-    <FrameLayout android:layout_width="44dp" android:layout_height="match_parent">
-        <View android:id="@+id/track" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk_track" />
-        <View android:id="@+id/trunk" android:layout_width="4dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:background="@drawable/trunk" />
-        <View android:id="@+id/stop" android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center_horizontal" android:layout_marginTop="27dp" android:background="@drawable/route_stop_strong" />
-    </FrameLayout>
+    android:orientation="horizontal"
+    android:paddingStart="44dp">
 
     <FrameLayout
         android:id="@+id/row"
@@ -30,7 +26,9 @@
             android:orientation="vertical"
             android:padding="18dp">
 
-            <LinearLayout
+            <!-- Name beside the score; NameRow stacks them when the name's longest word can't fit beside it -->
+            <ke.ac.strathmore.pathfinder.ui.NameRow
+                android:id="@+id/name_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
@@ -67,33 +65,64 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
+                    android:gravity="end"
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.03"
                     android:textColor="@color/pf_on_primary"
                     android:textSize="34sp" />
-            </LinearLayout>
+            </ke.ac.strathmore.pathfinder.ui.NameRow>
+
+            <!-- How far ahead the closest match is, or that it is a close call -->
+            <TextView
+                android:id="@+id/lead"
+                style="@style/PF.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/dm_sans_semibold"
+                android:textColor="@color/pf_on_primary_soft" />
 
             <TextView
                 android:id="@+id/reason"
                 style="@style/PF.Small"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:lineSpacingMultiplier="1.35"
                 android:textColor="@color/pf_on_primary_muted" />
 
-            <!-- Visual affordance only: the card itself is the button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_explain"
+                style="@style/Widget.PF.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/score_explain"
+                android:textAlignment="viewStart"
+                android:textColor="@color/pf_on_primary"
+                app:icon="@drawable/ic_info"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/pf_on_primary"
+                app:rippleColor="@color/pf_ripple_on_primary" />
+
+            <!-- Visual affordance only: the card itself is the button. At least 48dp tall, and taller when large text
+                 wraps the label onto a second line. -->
             <LinearLayout
                 android:id="@+id/explore"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:background="@drawable/bg_explore"
                 android:gravity="center_vertical"
                 android:importantForAccessibility="noHideDescendants"
+                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingStart="14dp"
-                android:paddingEnd="12dp">
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="8dp">
 
                 <TextView
                     style="@style/PF.Label"

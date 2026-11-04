@@ -34,12 +34,22 @@
         <item name="bottomNavigationStyle">@style/Widget.PF.BottomNav</item>
         <item name="textInputStyle">@style/Widget.PF.TextField</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.PF.AlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.PF.BottomSheetDialog</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/pf_light_bars</item>
     </style>
 
     <style name="Theme.PathFinder" parent="Base.Theme.PathFinder" />
+
+    <!-- Launch theme (core-splashscreen). The splash stays up until MainActivity knows which screen to open, then
+         hands over to Theme.PathFinder. Below Android 12 the library draws it: the route glyph on the screen colour.
+         values-v31 adds the icon disc. -->
+    <style name="Theme.PathFinder.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/pf_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.PathFinder</item>
+    </style>
 
     <!-- Dialogs (one theme for light and dark: every colour is a role token with a values-night value).
          The surface is pf_surface, not Material's tinted container. Actions are accent text: the default colorPrimary
@@ -69,6 +79,15 @@
         <item name="android:fontFamily">@font/dm_sans_regular</item>
         <item name="android:textColor">@color/pf_muted</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
+    </style>
+
+    <!-- Bottom sheets (How to read your scores): the surface is pf_surface like dialogs, with no elevation tint -->
+    <style name="ThemeOverlay.PF.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.PF.BottomSheet</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+    <style name="Widget.PF.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/pf_surface</item>
     </style>
 
     <style name="Widget.PF.BottomNav" parent="Widget.Material3.BottomNavigationView">

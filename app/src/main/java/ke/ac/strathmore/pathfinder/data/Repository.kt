@@ -12,6 +12,7 @@ class Repository(context: Context) {
     val dao: PathFinderDao = AppDatabase.get(context).dao()
     val catalog: CareerCatalog = CareerCatalog.load(context)
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
+    val calibration: Calibration = Calibration.load(context)
 
     private val client: RecommendClient by lazy { RecommendClient(BuildConfig.API_BASE_URL, skillCatalog) }
     private val gson = Gson()
@@ -19,6 +20,11 @@ class Repository(context: Context) {
     /** Asks the remote model. Throws on any failure (offline, timeout, server error) so Matching shows its error. */
     suspend fun recommend(profile: Profile): RecommendResult = withContext(Dispatchers.IO) {
         client.recommend(profile)
+    }
+
+    /** Wakes the model API and opens a connection to it before a match. Throws on failure; callers ignore it. */
+    suspend fun warmUp() = withContext(Dispatchers.IO) {
+        client.warmUp()
     }
 
     /**
@@ -47,12 +53,17 @@ class Repository(context: Context) {
     fun decodeProfile(json: String): Profile = decodeProfile(json, skillCatalog)
 }
 
-/** Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. */
+/**
+ * Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. Years is a
+ * plain number: only runs are stored, and a run always has one (runs saved by earlier versions read back the same).
+ */
 internal data class ProfileSnapshot(val educationId: String?, val years: Int, val skills: List<String>)
 
 /** The profile as stored with each run. */
-fun encodeProfile(profile: Profile): String =
-    Gson().toJson(ProfileSnapshot(profile.educationId, profile.years, profile.skills.toList()))
+fun encodeProfile(profile: Profile): String {
+    val years = requireNotNull(profile.years) { "years not chosen" }
+    return Gson().toJson(ProfileSnapshot(profile.educationId, years, profile.skills.toList()))
+}
 
 /**
  * Reads a stored profile back. Skills the current catalog doesn't offer (an older survey spelling, an option the

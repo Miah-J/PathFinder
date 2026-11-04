@@ -115,4 +115,48 @@ class RecommendClientTest {
         }
         assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - started) < 10)
     }
+
+    @Test
+    fun warmUpAsksForHealthAndSendsNothingAboutTheStudent() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok": true}"""))
+
+        runBlocking { client().warmUp() }
+
+        val sent = server.takeRequest()
+        assertEquals("GET", sent.method)
+        assertEquals("/health", sent.path)
+        assertEquals(0L, sent.bodySize)
+    }
+
+    @Test
+    fun theMatchAfterAWarmUpUsesTheSameConnection() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ok": true}"""))
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"model_version": "v", "recommendations": [{"career": "Data/AI", "match_score": 50.0}]}"""
+            )
+        )
+        val client = client()
+
+        runBlocking {
+            client.warmUp()
+            client.recommend(profile)
+        }
+
+        // The second request on one connection has sequence number 1: no new lookup or handshake for the match.
+        assertEquals(0, server.takeRequest().sequenceNumber)
+        assertEquals(1, server.takeRequest().sequenceNumber)
+    }
+
+    @Test
+    fun aFailedWarmUpThrowsForItsCallerToIgnore() {
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        try {
+            runBlocking { client().warmUp() }
+            fail("expected the warm-up to throw")
+        } catch (e: HttpException) {
+            assertEquals(503, e.code())
+        }
+    }
 }

@@ -18,13 +18,13 @@ runs open offline). To use a server on your own computer instead, see "Connect t
 
 | Screen | File | Notes |
 |---|---|---|
-| Welcome | `WelcomeFragment` | Routes draw in once (animated vector). Skipped for returning users. |
-| About you | `AboutFragment` | Education radio list, years stepper + quick picks. Continue locked until education chosen. |
+| Welcome | `WelcomeFragment` + `RouteMapView` | Six equal routes from "You", one to each career family, draw in once. Opens on every start; someone with an earlier run gets "See my matches" instead of "Build my profile". |
+| About you | `AboutFragment` | Education radio list, years of coding with minus and plus buttons and quick picks. Continue locked until both education and years are chosen. |
 | Skills | `SkillsFragment` | 4 category tabs, search across all, removable picks tray, needs 3+ skills. |
-| Matching | `MatchingFragment` | 3-step progress, skeleton preview, error state with retry / open earlier results. |
-| Matches | `MatchesFragment` + `MatchesAdapter` | Route line: closest match card, other families expand in place. |
+| Matches | `MatchesFragment` + `MatchesAdapter` | Matching is its loading state: 3-step progress over a skeleton route, then the route draws itself. Closest match card, other families expand in place. Error state with retry / open earlier results. |
 | Career family | `FamilyFragment` | Roles, matched skills, skills to build, save, feedback, share summary. |
 | Saved | `SavedFragment` | Saved families + run history from Room. Offline banner, empty state. |
+| Profile | `ProfileFragment` | The answers behind the matches, each with a Change button, and "Update my matches". The study card is here in participant builds. |
 
 ## Connect the app to the API
 
@@ -74,7 +74,7 @@ Every "Does this match feel right?" answer is stored in the Room table `feedback
 (family, fits yes/no, reason, time, run id). Open **App Inspection › Database Inspector**
 in Android Studio while the app runs to view or export it.
 
-Students taking part enter a study code (P00 to P99) on the Saved screen. Runs and answers they create after that are
+Students taking part enter a study code (P00 to P99) on the Profile screen. Runs and answers they create after that are
 sent in the background (WorkManager, once the phone is online) to the API's `POST /study/sync`; nothing created before
 joining, and nothing from anyone without a code, ever leaves the phone. Contract: `docs/ML_PIPELINE.md` §7 ("Study sync").
 
@@ -85,7 +85,7 @@ anywhere else) before building the APK you hand out:
 pathfinder.studyKey=<the server's STUDY_API_KEY>
 ```
 
-Without it the build has no study card on Saved and never syncs. The key lives in the Azure web app's settings. Write
+Without it the build has no study card on Profile and never syncs. The key lives in the Azure web app's settings. Write
 it straight into `local.properties` without showing it (Git Bash; needs `az login` first):
 
 ```bash
@@ -120,9 +120,9 @@ DELETE FROM study_feedback WHERE participant_code = 'P00';
 DELETE FROM study_runs WHERE participant_code = 'P00';
 ```
 
-1. The participant joins first: **Saved, Enter study code**, type the code, **Join study**. Runs and answers created
+1. The participant joins first: **Profile, Enter study code**, type the code, **Join study**. Runs and answers created
    before joining are never shared, so a returning user must join before they update their profile.
-2. Then they build their profile (or choose **Update my skills**), see their matches, open the families and answer
+2. Then they build their profile (or, on **Profile**, choose **Update my matches**), see their matches, open the families and answer
    "Does this match feel right?". Each run and answer is saved on the phone and sent in the background.
 3. With no connection the answers wait on the phone and sync as soon as it is back online. If connected attempts keep
    failing (a server outage, or a Wi-Fi sign-in page), WorkManager waits longer before each retry, up to 5 hours.

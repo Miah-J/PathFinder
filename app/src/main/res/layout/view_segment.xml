@@ -30,10 +30,10 @@
 
     <TextView
         android:id="@+id/seg_count"
+        android:importantForAccessibility="no"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/dm_sans_medium"
-        android:fontFeatureSettings="tnum"
         android:maxLines="1"
         android:textColor="@color/pf_accent"
         android:textSize="11sp"

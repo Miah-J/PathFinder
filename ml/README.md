@@ -56,16 +56,20 @@
    **After a retrain** (a new version string, new rows or new columns), regenerate what the app and the tests carry. From `ml/`:
    1. `python export_catalog.py --model models/pathfinder_model.joblib --app ../app` rewrites `skill_catalog.json` (the
       options, the model version and the training rows) and each family's `common_skills` in `careers.json`.
-   2. If `ml/onet/Software Skills.txt` is downloaded (see "In-demand labels"):
+   2. `python check_model.py --data-dir <folder with the survey CSVs> --export-calibration ../app/src/main/assets/calibration.json --calibration-only`
+      rewrites the score bands behind "How to read your scores" (how often the top family was right at each shown score, from the
+      2025 test rows, and the 0-2 years figure). It re-scores the saved model first and takes about half a minute.
+   3. If `ml/onet/Software Skills.txt` is downloaded (see "In-demand labels"):
       `python onet_demand.py --onet "onet/Software Skills.txt" --app ../app`, so every `in_demand` entry is still a catalog option.
-   3. Update the version string and the training-row count pinned in `test_health_reports_version_and_train_rows`
+   4. Update the version string and the training-row count pinned in `test_health_reports_version_and_train_rows`
       (`tests/test_api.py`).
-   4. `python -m pytest`. `test_generated_files_are_current` fails if step 1 was skipped, and a manual `az webapp deploy`
+   5. `python -m pytest`. `test_generated_files_are_current` fails if step 1 was skipped and
+      `test_the_shipped_calibration_file_describes_the_shipped_model` if step 2 was, and a manual `az webapp deploy`
       does not run the tests, so run them first.
-   5. Commit the bundle, `skill_catalog.json`, `careers.json` and the test change together.
-   6. Rebuild the APK if `skill_catalog.json` changed. The catalog records the model version and training rows, so a new
-      version always changes it. An app that is not rebuilt keeps working, but it shows the old row count in the Matching
-      footnote, and if the columns changed it cannot pick the new options and still sends removed ones (the server lists
+   6. Commit the bundle, `skill_catalog.json`, `careers.json`, `calibration.json` and the test change together.
+   7. Rebuild the APK if `skill_catalog.json` changed. The catalog records the model version and training rows, so a new
+      version always changes it. An app that is not rebuilt keeps working, but it shows the old row count in the footnote of
+      the Matches loading state, and if the columns changed it cannot pick the new options and still sends removed ones (the server lists
       them under `ignored`).
 4. Serve the model from `ml/`: `uvicorn serve:app --host 0.0.0.0 --port 8000` → open http://localhost:8000/docs, try
    `/recommend`. It loads `models/pathfinder_model.joblib` (next to `serve.py`, whatever the working directory; set

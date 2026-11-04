@@ -2,33 +2,37 @@ package ke.ac.strathmore.pathfinder
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.lifecycle.lifecycleScope
+import androidx.core.view.updatePadding
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.navOptions
 import ke.ac.strathmore.pathfinder.databinding.ActivityMainBinding
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
+import ke.ac.strathmore.pathfinder.ui.Motion
+import ke.ac.strathmore.pathfinder.ui.motionEnabled
+import ke.ac.strathmore.pathfinder.ui.navBarOffset
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var nav: NavController
     private val vm: AppViewModel by viewModels()
-    private var lastInsets: WindowInsetsCompat? = null
 
-    private val topLevel = setOf(R.id.matchesFragment, R.id.savedFragment)
-    /** Screens whose hero runs under the status bar; they pad themselves for it. */
-    private val fullBleed = setOf(R.id.familyFragment)
+    private val topLevel = setOf(R.id.matchesFragment, R.id.savedFragment, R.id.profileFragment)
+    /** Whether the bottom navigation is in view. Null until the first screen decides, which it does without motion. */
+    private var navBarShown: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The splash stays up until we know whether this person has run PathFinder before, so Welcome's first frame
+        // already shows the right button ("See my matches" or "Build my profile").
+        installSplashScreen().setKeepOnScreenCondition { vm.hasEarlierRun.value == null }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -39,63 +43,66 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = lightBars
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            lastInsets = insets
-            applyInsets()
-            insets
+        // Edge-to-edge: each screen pads its own root (ui/Insets.kt). The bottom navigation floats over the screens
+        // and pads itself for the gesture bar, so its surface runs to the bottom edge.
+        ViewCompat.setOnApplyWindowInsetsListener(binding.navBar) { bar, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            bar.updatePadding(left = bars.left, right = bars.right, bottom = bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        // While hidden it sits its own height below the screen. Keep it there if that height changes.
+        binding.navBar.addOnLayoutChangeListener { bar, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (navBarShown == false && bottom - top != oldBottom - oldTop) bar.translationY = navBarOffset(false, bar.height)
         }
 
-        nav = (supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment).navController
+        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
+        nav = navHost.navController
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             if (nav.currentDestination?.id != item.itemId) {
                 nav.navigate(item.itemId, null, navOptions {
                     launchSingleTop = true
                     popUpTo(R.id.matchesFragment) { inclusive = false }
-                    anim {
-                        enter = R.anim.fade_in; exit = R.anim.fade_out
-                        popEnter = R.anim.fade_in; popExit = R.anim.fade_out
-                    }
                 })
             }
             true
         }
 
         nav.addOnDestinationChangedListener { _, destination, _ ->
-            val show = destination.id in topLevel
-            binding.navBar.visibility = if (show) View.VISIBLE else View.GONE
+            // Matches decides for itself: the bar stays away while matching runs and arrives after the route.
+            if (destination.id != R.id.matchesFragment) setNavBarShown(destination.id in topLevel)
             binding.bottomNav.menu.findItem(destination.id)?.isChecked = true
-            applyInsets()
-        }
-
-        // Returning user: skip onboarding and open their last matches (works offline).
-        if (savedInstanceState == null) {
-            lifecycleScope.launch {
-                val hasRun = vm.hasEarlierRun.filterNotNull().first()
-                if (hasRun && nav.currentDestination?.id == R.id.welcomeFragment) {
-                    nav.navigate(R.id.matchesFragment, null, navOptions {
-                        popUpTo(R.id.welcomeFragment) { inclusive = true }
-                    })
-                }
-            }
         }
     }
 
-    /** Edge-to-edge: pad for system bars; the bottom nav pads itself when it is visible. */
-    private fun applyInsets() {
-        val insets = lastInsets ?: return
-        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-        val navVisible = binding.navBar.visibility == View.VISIBLE
-        val bottom = if (navVisible) 0 else maxOf(bars.bottom, ime.bottom)
-        val dest = if (::nav.isInitialized) nav.currentDestination?.id else null
-        val top = if (dest in fullBleed) 0 else bars.top
-        binding.root.setPadding(bars.left, top, bars.right, bottom)
+    /**
+     * Slides the bottom navigation away or back with translationY only. It never changes visibility or layout, so the
+     * screens behind it keep their size. While hidden, TalkBack and keyboard focus skip it.
+     */
+    fun setNavBarShown(shown: Boolean) {
+        if (shown == navBarShown) return
+        val first = navBarShown == null
+        navBarShown = shown
+        val bar = binding.navBar
+        bar.importantForAccessibility =
+            if (shown) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        bar.descendantFocusability =
+            if (shown) ViewGroup.FOCUS_AFTER_DESCENDANTS else ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        val offset = navBarOffset(shown, bar.height)
+        bar.animate().cancel()
+        if (first || !motionEnabled()) {
+            bar.translationY = offset
+            return
+        }
+        bar.animate().translationY(offset)
+            .setDuration(if (shown) Motion.ENTER else Motion.EXIT)
+            .setInterpolator(if (shown) Motion.EMPHASIZED_DECELERATE else Motion.EMPHASIZED_ACCELERATE)
+            .start()
     }
 
-    /** White status bar icons while a coloured hero sits under the bar; otherwise the theme's usual icons. */
-    fun setStatusBarOverHero(overHero: Boolean) {
+    /** White status bar icons while a coloured hero sits under the bar ([light]); otherwise the theme's usual icons. */
+    fun setStatusIconsLight(light: Boolean) {
         WindowInsetsControllerCompat(window, binding.root).isAppearanceLightStatusBars =
-            !overHero && resources.getBoolean(R.bool.pf_light_bars)
+            !light && resources.getBoolean(R.bool.pf_light_bars)
     }
 }

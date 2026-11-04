@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How to read your scores. The drag handle stays put; the text scrolls, so large type still reaches every line
+     and the Close button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Not Material's drag handle view: that one turns itself back on for screen readers, and here it would be read
+         before the title. The sheet opens fully and has a Close button, so the handle only shows it can be dragged. -->
+    <View
+        android:id="@+id/handle"
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_sheet_handle"
+        android:importantForAccessibility="no" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/pf_gutter"
+            android:paddingTop="0dp"
+            android:paddingEnd="@dimen/pf_gutter"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/title"
+                style="@style/PF.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/score_sheet_title" />
+
+            <TextView
+                android:id="@+id/meaning"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/score_sheet_meaning" />
+
+            <!-- Only when calibration.json has a band for the top score -->
+            <TextView
+                android:id="@+id/calibration"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+
+            <!-- Only when the run has two years of coding or fewer -->
+            <TextView
+                android:id="@+id/early_career"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/score_sheet_early_career"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/conversation"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/score_sheet_conversation" />
+
+            <TextView
+                android:id="@+id/works_title"
+                style="@style/PF.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/score_sheet_works_title" />
+
+            <TextView
+                android:id="@+id/compared"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" />
+
+            <TextView
+                android:id="@+id/not_used"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/score_sheet_not_used" />
+
+            <TextView
+                android:id="@+id/changes"
+                style="@style/PF.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/score_sheet_changes" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_close"
+                style="@style/Widget.PF.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:text="@string/score_sheet_close" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

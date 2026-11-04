@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Weaker family: 16dp stop with a 4dp ring, inside a 5dp halo of the screen colour so the route line passes behind it -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="oval"><solid android:color="@color/pf_bg" /><size android:width="26dp" android:height="26dp" /></shape></item>
-    <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
-        <shape android:shape="oval"><solid android:color="@color/pf_surface" /><stroke android:width="4dp" android:color="@color/pf_mid" /></shape>
-    </item>
-</layer-list>

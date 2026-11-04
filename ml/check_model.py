@@ -4,11 +4,15 @@ bootstrap intervals, 5-fold cross-validation, and whether the app's match % can 
 Run from ml/ after train.py (several minutes: it trains the control and the five cross-validation models):
     python check_model.py [--model models/pathfinder_model.joblib] [--data-dir .]
 
+With --export-calibration PATH it also writes the app's calibration.json (how often the top family was right at each
+displayed score, from the 2025 test rows). Add --calibration-only to write it and stop before the slow checks.
+
 It rebuilds the data from the survey files named in the bundle and refuses to go on if their SHA-256 differs.
 Exits with status 1 if the re-score does not equal the numbers train.py saved.
 joblib is pickle: only load a bundle your own team trained.
 """
 import argparse
+import json
 import os
 import sys
 
@@ -18,10 +22,13 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import StratifiedKFold
 
+from features import YEARS_COL
 from train import DEFAULT_OUT, PRIMARY_YEAR, SEED, TEST_YEARS, fit_model, load_dataset, model_input, score
 
 TOLERANCE = 1e-9   # the re-score uses the same model and rows, so it must reproduce train.py's numbers
 METRICS = [("accuracy", "accuracy"), ("macro_f1", "macro F1"), ("top3", "top-3")]
+SCORE_BANDS = [(0, 40), (40, 60), (60, 80), (80, 90), (90, 100)]   # the top family's score as the app shows it, in %
+EARLY_CAREER_MAX_YEARS = 2                                          # "first two years of coding" in the app's caveat
 
 
 def macro_f1_from_codes(true, pred, k):
@@ -31,6 +38,39 @@ def macro_f1_from_codes(true, pred, k):
     tp = np.diag(cm)
     denominator = 2 * tp + (cm.sum(axis=0) - tp) + (cm.sum(axis=1) - tp)
     return float(np.divide(2 * tp, denominator, out=np.zeros(k), where=denominator > 0).mean())
+
+
+def shown_percent(top_proba):
+    """The whole percent the app shows for a top score: serve.py rounds to one decimal, the app rounds that half up."""
+    return np.floor(np.round(np.asarray(top_proba) * 100, 1) + 0.5).astype(int)
+
+
+def calibration_export(top_proba, right, years_code, model_version, test_year):
+    """The app's calibration.json: how often the top family was the developer's real family at each displayed score.
+
+    top_proba: the top family's probability for each test row. right: whether that family was correct.
+    years_code: years of coding for each test row. The five bands run 0-100 with no gap; a score belongs to the band
+    with min <= score < max, and 100 to the last one. A band with no rows has top1_correct null (the app ignores it).
+    early_career is the same rows with years coding at or under EARLY_CAREER_MAX_YEARS.
+    """
+    shown, right = shown_percent(top_proba), np.asarray(right, dtype=bool)
+    last_max = SCORE_BANDS[-1][1]
+    bands = []
+    for lo, hi in SCORE_BANDS:
+        inside = (shown >= lo) & ((shown < hi) | (hi == last_max))
+        n = int(inside.sum())
+        bands.append({"min": lo, "max": hi, "top1_correct": round(float(right[inside].mean()), 4) if n else None,
+                      "n": n})
+    early = np.asarray(years_code) <= EARLY_CAREER_MAX_YEARS
+    n_early = int(early.sum())
+    return {
+        "model_version": model_version,
+        "test_year": test_year,
+        "bands": bands,
+        "early_career": {"max_years": EARLY_CAREER_MAX_YEARS,
+                         "top1_correct": round(float(right[early].mean()), 4) if n_early else None,
+                         "n": n_early},
+    }
 
 
 def bootstrap_intervals(true_codes, proba, rng, resamples=1000):
@@ -73,7 +113,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model", default=DEFAULT_OUT)
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
+    ap.add_argument("--export-calibration", metavar="PATH",
+                    help="write the app's calibration.json (score bands and the early-career figure) to PATH")
+    ap.add_argument("--calibration-only", action="store_true",
+                    help="with --export-calibration: stop after the re-score instead of running the slow checks")
     args = ap.parse_args(argv)
+    if args.calibration_only and not args.export_calibration:
+        ap.error("--calibration-only needs --export-calibration PATH")
 
     bundle = joblib.load(args.model)   # a bundle this team trained
     model, meta = bundle["model"], bundle["meta"]
@@ -118,6 +164,21 @@ def main(argv=None):
     if leak:
         problems.append("a feature is derived from the answer, Country or Age")
 
+    if args.export_calibration:
+        _, pred, proba, _ = scored[PRIMARY_YEAR]
+        rows = data.test_idx[PRIMARY_YEAR]
+        export = calibration_export(proba.max(axis=1), pred == test_y[PRIMARY_YEAR], X.iloc[rows][YEARS_COL].to_numpy(),
+                                    meta.get("model_version"), PRIMARY_YEAR)
+        with open(args.export_calibration, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(export, f, indent=2)
+            f.write("\n")
+        print(f"   wrote {args.export_calibration} ({PRIMARY_YEAR} test rows, version {export['model_version']})")
+        if args.calibration_only:
+            if problems:
+                print("\nPROBLEMS: " + "; ".join(problems))
+                sys.exit(1)
+            return
+
     print("\n3. FAIR BASELINES (same test rows; the biggest families are read from that year's training rows)")
     for yr in years:
         order = pd.Series(y[data.train_idx[yr]]).value_counts().index.tolist()
@@ -155,10 +216,10 @@ def main(argv=None):
         _, pred, proba, _ = scored[yr]
         top, right = proba.max(axis=1), pred == test_y[yr]
         print(f"   {yr} test:")
-        for lo, hi in [(0, .4), (.4, .6), (.6, .8), (.8, .9), (.9, 1.01)]:
-            band = (top >= lo) & (top < hi)
+        for lo, hi in SCORE_BANDS:
+            band = (top >= lo / 100) & ((top < hi / 100) | (hi == SCORE_BANDS[-1][1]))
             if band.sum():
-                print(f"     app shows {int(lo * 100):>2}-{min(int(hi * 100), 100)}%: n={band.sum():>5}  "
+                print(f"     app shows {lo:>2}-{hi}%: n={band.sum():>5}  "
                       f"right {right[band].mean():.0%}  (avg score {top[band].mean():.0%})")
 
     if problems:

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Education option indicator: filled check when chosen (state never shown by colour alone), grey ring otherwise.
-     Inset 18dp so it sits inside the row padding. -->
+     Inset 18dp so it sits inside the row padding. AboutFragment's INDICATOR_CENTRE_DP (18 + half of the 22dp
+     indicator) depends on this inset: change both together, or the check pops off-centre. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetLeft="18dp">
-    <selector android:enterFadeDuration="120" android:exitFadeDuration="120">
+    <!-- 150 must equal Motion.EFFECT; AboutFragment sets it from the token at runtime (Context.gateSelectorFades),
+         and to 0 with animations off. -->
+    <selector android:enterFadeDuration="150" android:exitFadeDuration="150">
         <item android:drawable="@drawable/radio_on" android:state_checked="true" />
         <item android:drawable="@drawable/radio_off" />
     </selector>
