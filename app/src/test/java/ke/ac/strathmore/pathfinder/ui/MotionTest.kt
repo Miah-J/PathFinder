@@ -28,17 +28,6 @@ class MotionTest {
     }
 
     @Test
-    fun inverseRoundTrips() {
-        curves.forEach { (name, curve) ->
-            for (step in 1..9) {
-                val y = step / 10f
-                val t = curve.inverse(y)
-                assertEquals("$name at y=$y", y, curve.getInterpolation(t), 0.002f)
-            }
-        }
-    }
-
-    @Test
     fun emphasizedDecelerateIsFrontLoaded() {
         assertTrue(Motion.EMPHASIZED_DECELERATE.getInterpolation(0.25f) > 0.75f)
     }

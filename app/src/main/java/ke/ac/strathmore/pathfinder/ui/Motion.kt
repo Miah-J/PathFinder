@@ -25,8 +25,8 @@ import kotlin.math.ceil
 
 /**
  * A cubic Bezier easing curve from (0,0) to (1,1) with control points (x1,y1) and (x2,y2), the same maths as CSS
- * `cubic-bezier()` and the platform's PathInterpolator. Both x control points lie in 0..1, so x and y only ever rise as
- * the curve parameter t rises, and a bisection search finds the t for a given x or y.
+ * `cubic-bezier()` and the platform's PathInterpolator. Both x control points lie in 0..1, so x only ever rises as the
+ * curve parameter t rises, and a bisection search finds the t for a given x.
  */
 class CubicBezier(
     private val x1: Float,
@@ -40,13 +40,6 @@ class CubicBezier(
         if (input <= 0f) return 0f
         if (input >= 1f) return 1f
         return point(y1, y2, parameterAt(x1, x2, input))
-    }
-
-    /** The time fraction at which the eased output reaches [y]. The route uses it to time each stop to the line. */
-    fun inverse(y: Float): Float {
-        if (y <= 0f) return 0f
-        if (y >= 1f) return 1f
-        return point(x1, x2, parameterAt(y1, y2, y))
     }
 
     /** One axis of the curve at parameter t. The end points are 0 and 1. */
