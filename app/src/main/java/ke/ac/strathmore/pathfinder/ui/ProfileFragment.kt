@@ -1,12 +1,15 @@
 package ke.ac.strathmore.pathfinder.ui
 
+import android.content.res.ColorStateList
 import android.content.res.Resources
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
@@ -17,6 +20,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
@@ -43,8 +50,6 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private var _b: FragmentProfileBinding? = null
     private val b get() = _b!!
     private var online = false
-    /** The study code was entered after the run on screen, so a run under the code is still to make. */
-    private var runBeforeStudy = false
     private var joinDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,7 +63,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
         // Each answer reads as one stop, label then value, before its Change button.
-        listOf(b.educationRow, b.yearsRow).forEach { ViewCompat.setScreenReaderFocusable(it, true) }
+        listOf(b.educationRow, b.yearsRow, b.statusRow).forEach { ViewCompat.setScreenReaderFocusable(it, true) }
 
         val editing = bundleOf(ARG_EDITING to true)
         b.btnChangeEducation.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
@@ -76,14 +81,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, code, runs ->
-                        // The newest run is the one on screen.
-                        runBeforeStudy = runPredatesStudy(code, runs.firstOrNull()?.participantCode)
-                        draft
-                    }.collect {
-                        renderAnswers(it)
-                        renderUpdate()
-                    }
+                    // renderUpdate reads the current values; this only says when one of them changed.
+                    combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, _, _ -> draft }
+                        .collect {
+                            renderAnswers(it)
+                            renderUpdate()
+                        }
                 }
                 launch { vm.studyCode.collect { renderStudy(it) } }
             }
@@ -117,14 +120,108 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
+    /**
+     * The status row, "Update my matches" and its reason. The first render happens in [onViewCreated], before the view
+     * is attached, so arriving on Profile announces nothing and never animates; later changes (the connection, the
+     * study code) move the area into place and announce once.
+     */
     private fun renderUpdate() {
         val binding = _b ?: return
-        val reason = updateBlocker(vm.draft.value, vm.runProfile.value != null, vm.draftChanged.value, online, runBeforeStudy)
-        binding.btnUpdate.setEnabledFading(reason == null)
-        binding.updateReason.isVisible = reason != null
-        val text = reason?.let { resources.updateBlockerText(it) }.orEmpty()
-        // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
-        if (binding.updateReason.text.toString() != text) binding.updateReason.text = text
+        val hasRun = vm.runProfile.value != null
+        val runs = vm.runs.value
+        // The newest run is the one on screen. Right after a restart the run list can still be loading.
+        val latest = runs.firstOrNull()
+        val runsLoaded = !hasRun || latest != null
+        val runBeforeStudy = runsLoaded && runPredatesStudy(vm.studyCode.value, latest?.participantCode)
+        val changed = vm.draftChanged.value
+        val reason = updateBlocker(vm.draft.value, hasRun, changed, online, runBeforeStudy)
+        val ui = profileUpdateUi(reason, hasRun, changed, runBeforeStudy)
+        // Without the run's date the row has nothing true to say yet; it appears once the list has loaded.
+        val status = if (runsLoaded) ui.status else null
+        val date = latest?.let { runDate(it.createdAt) }.orEmpty()
+
+        val title = when (status) {
+            ProfileStatus.CURRENT -> getString(R.string.profile_status_current)
+            ProfileStatus.CHANGED -> getString(R.string.profile_status_changed, date)
+            ProfileStatus.STUDY_OWED -> getString(R.string.profile_status_study_owed)
+            null -> null
+        }
+        val caption = if (status == ProfileStatus.CURRENT) getString(R.string.profile_status_matched_on, date) else null
+        val reasonText = ui.reason?.let { resources.updateBlockerText(it) }
+
+        val animate = binding.root.isAttachedToWindow && binding.root.isLaidOut && requireContext().motionEnabled()
+        val rowShown = binding.statusRow.isVisible
+        val layoutChanges = rowShown != (title != null) ||
+            binding.btnUpdate.isVisible != ui.showButton ||
+            binding.updateReason.isVisible != (reasonText != null) ||
+            binding.statusCaption.isVisible != (caption != null)
+        if (animate && layoutChanges) animateUpdateArea(binding)
+
+        // Row to row the text cross-fades in place; a row that appears or goes moves with the transition instead.
+        val crossFade = animate && rowShown && title != null
+        val titleChanges = title != null && binding.statusTitle.text.toString() != title
+        if (title != null) {
+            setStatusIcon(binding, status!!, crossFade)
+            // Only on a real change: the title is a live region, and TalkBack reads it each time its text is set.
+            if (crossFade) binding.statusTitle.crossFadeText(title) else if (titleChanges) binding.statusTitle.text = title
+        }
+        binding.statusRow.isVisible = title != null
+        caption?.let { if (crossFade) binding.statusCaption.crossFadeText(it) else binding.statusCaption.text = it }
+        binding.statusCaption.isVisible = caption != null
+
+        binding.btnUpdate.isVisible = ui.showButton
+        binding.btnUpdate.setEnabledFading(ui.buttonEnabled)
+
+        val newReason = reasonText.orEmpty()
+        if (binding.updateReason.text.toString() != newReason) {
+            // One announcement per change: when the row's title changes too, the reason updates without a second read.
+            val quiet = titleChanges && newReason.isNotEmpty()
+            if (quiet) binding.updateReason.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+            binding.updateReason.text = newReason
+            if (quiet) binding.updateReason.post {
+                binding.updateReason.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+        }
+        binding.updateReason.isVisible = reasonText != null
+    }
+
+    /** A check while the matches use these answers; a route while a new run is due. Tinted, not told apart by colour alone. */
+    private fun setStatusIcon(binding: FragmentProfileBinding, status: ProfileStatus, crossFade: Boolean) {
+        val current = status == ProfileStatus.CURRENT
+        val icon = if (current) R.drawable.ic_check else R.drawable.ic_route
+        val tint = ContextCompat.getColor(requireContext(), if (current) R.color.pf_green_icon else R.color.pf_accent)
+        val view = binding.statusIcon
+        if (view.getTag(R.id.status_icon) == icon) return
+        view.setTag(R.id.status_icon, icon)
+        fun apply() {
+            view.setImageResource(icon)
+            view.imageTintList = ColorStateList.valueOf(tint)
+        }
+        view.animate().cancel()
+        if (!crossFade) {
+            view.alpha = 1f
+            apply()
+            return
+        }
+        view.animate().alpha(0f).setDuration(Motion.QUICK_EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction {
+                apply()
+                view.animate().alpha(1f).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start()
+            }
+            .start()
+    }
+
+    /**
+     * Animates the next change to the area under the card, as the Career family feedback card does: everything below
+     * moves to its new place ([ChangeBounds], [Motion.ENTER]) while what goes fades out and what arrives fades in.
+     */
+    private fun animateUpdateArea(binding: FragmentProfileBinding) {
+        val change = TransitionSet()
+            .setOrdering(TransitionSet.ORDERING_TOGETHER)
+            .addTransition(Fade(Fade.OUT).setDuration(Motion.QUICK_EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE))
+            .addTransition(ChangeBounds().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
+            .addTransition(Fade(Fade.IN).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
+        TransitionManager.beginDelayedTransition(binding.root.getChildAt(0) as ViewGroup, change)
     }
 
     /** The Phase 2 study card. Builds without a study key never show it. */

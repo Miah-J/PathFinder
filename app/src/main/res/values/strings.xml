@@ -270,6 +270,11 @@
         <item quantity="other">Pick at least %d skills to update your matches</item>
     </plurals>
     <string name="profile_up_to_date">Your matches already use these answers</string>
+    <!-- Profile status row: what the matches on screen are based on -->
+    <string name="profile_status_current">Your matches use these answers</string>
+    <string name="profile_status_matched_on">Matched on %1$s</string>
+    <string name="profile_status_changed">Your answers changed since your matches on %1$s</string>
+    <string name="profile_status_study_owed">Your matches were made before you joined the study</string>
     <!-- Matches header, after the answers changed -->
     <string name="matches_answers_changed">Your answers changed since these matches.</string>
     <!-- About and Skills opened from Profile -->
