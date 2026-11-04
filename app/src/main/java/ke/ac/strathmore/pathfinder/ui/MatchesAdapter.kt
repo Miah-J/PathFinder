@@ -237,7 +237,9 @@ class MatchesAdapter(
             b.answersChanged.isVisible = item.answersChanged
             // A new run needs enough skills and a connection; when it can't start, the button says why.
             b.btnUpdateAnswers.setEnabledFading(item.updateReason == null)
-            b.updateAnswersReason.text = item.updateReason
+            // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
+            val reason = item.updateReason.orEmpty()
+            if (b.updateAnswersReason.text.toString() != reason) b.updateAnswersReason.text = reason
             b.updateAnswersReason.isVisible = item.updateReason != null
         }
     }

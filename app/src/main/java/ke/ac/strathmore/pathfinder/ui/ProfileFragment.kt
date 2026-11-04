@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -56,6 +57,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         view.padForSystemBars(top = true, bottom = false)
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
+        // Each answer reads as one stop, label then value, before its Change button.
+        listOf(b.educationRow, b.yearsRow).forEach { ViewCompat.setScreenReaderFocusable(it, true) }
 
         val editing = bundleOf(ARG_EDITING to true)
         b.btnChangeEducation.setOnClickListener { findNavController().navigateFrom(R.id.profileFragment, R.id.toAboutFromProfile, editing) }
