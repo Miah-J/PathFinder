@@ -59,6 +59,11 @@ both modes; the Android 12+ splash disc follows the theme.
 - A family name never splits inside a word (no hyphenation). It may shrink to fit its longest word, never below
   22sp (13sp in a Matches row). On Matches, if that still won't fit beside the score (large text, a narrow phone),
   the score moves under the name, as on the Career family hero.
+- A family name never starts a line with "&": wherever a name is set (Matches cards and rows, the Career family hero,
+  the earlier-run sheet, sentences such as "12 points ahead of Data & AI"), `inlineName` joins the "&" to the word
+  before it with a no-break space. The space after it still breaks, so at 200% "Data & AI" wraps as "Data &" / "AI"
+  and "Systems & embedded" as "Systems &" / "embedded". The fit measures "Data &" as one piece (`words` in
+  `ui/TextFit.kt`), so the joined pair is never wider than its line. TalkBack reads the no-break space as a space.
 
 ## Shape, spacing, touch
 - Radii: buttons 16, panels 20, rows 16, segmented 14/11, chips pill, hero card 28.
@@ -218,6 +223,11 @@ Undo. In the feedback card the chosen answer fills over `EFFECT` while the other
 then changes height with a bounds change over `ENTER` while its old content fades out over `EFFECT`. The four reasons
 rise 8 dp `STAGGER_DETAIL` apart; the thanks fade in over `EFFECT` instead. "Yes, it
 fits" and a reason give `CONFIRM`; "Not really" gives `SEGMENT`. Only the card's title line is a live region.
+The status bar has an opaque scrim behind it at every scroll position. While the hero is under the bar the scrim is
+the hero's own fill (`pf_primary`), so at the top it doesn't show, and Back and Save slide under a solid bar instead of
+under the icons. Over the last 24 dp before the hero's end reaches the bar's bottom edge it blends to `pf_bg`
+(scroll-driven, no duration), and the icons turn dark halfway through the blend (light mode only). The scrim is part of
+the screen's transition group, so it moves with the shared axis Z transition and changes nothing about it.
 
 **Saved.** The offline banner drops in from the top over `ENTER` (`EMPHASIZED_DECELERATE`) and pushes the content
 down on the same duration and curve; going back online it lifts out over `EXIT` (`STANDARD`) with the content
@@ -225,6 +235,20 @@ following, and the "Available again when you're online" note fades over `EFFECT`
 where it is, and the state found on arrival never animates. "Update my skills" blends its colours over `EFFECT` as it
 disables and re-enables. Removing a family (overflow menu or TalkBack action) gives `TOGGLE_OFF` and a snackbar with
 Undo (`TOGGLE_ON`); rows appear and go without animation.
+A timeline row opens its run in a bottom sheet with the system's sheet slide, none when animations are removed (as the
+score sheet). "Show all N runs" / "Show fewer runs" gives `SEGMENT` and adds or removes only the rows past the fifth,
+without animation, as on Skills; the line's end moves to the last row shown.
+TODO S4: Saved at the edges (bottom bar clearance, 200% at 360dp, empty state), once it lands.
+
+**Profile.** Arriving never animates or announces: the first state is set before the view is attached. Later changes
+under the card (the answers, the connection, the study code) move the area with one transition: everything below
+slides to its new place with a bounds change over `ENTER` (`EMPHASIZED_DECELERATE`) while what goes fades out over
+`QUICK_EXIT` (`EMPHASIZED_ACCELERATE`) and what arrives fades in over `EFFECT` (`STANDARD`). No slot is reserved for
+"Update my matches", so the study card below moves by the button's height. When the status row stays and only its
+words change, the title and caption cross-fade in place (`crossFadeText`) and the icon fades out over `QUICK_EXIT` and
+back in over `EFFECT`. The answer rows use the soft press (`press_scale_soft`); there is no haptic on them.
+TODO P3: all skills in place and the count line, once it lands.
+TODO P4: About PathFinder and the study sync line, once it lands.
 
 ## Navigation
 Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matches, whose first state is matching (3/3).
@@ -361,24 +385,60 @@ the card's title line is a live region, so TalkBack names each step without re-r
 
 ### 7. Saved
 Offline banner (ink bg, wifi-off icon, "You're offline. Everything on this screen still opens. New matches will wait until
-you reconnect."). Saved families (icon tile, name, "64% when you saved it", an overflow
-with "Remove from Saved", also offered as a TalkBack action; Undo in a snackbar above the bottom navigation puts the family
-back with its original score and date). "How your matches moved" timeline: date,
-skill count, top family, %, change sentence ("Data & AI moved to the top, ahead of Web development."). "Update my skills"
-(disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" + "Build my profile".
+you reconnect."). **Saved families** (a heading, marked as one): each row has an icon tile, the name and an overflow
+with "Remove from Saved", also offered as a TalkBack action; Undo in a snackbar above the bottom navigation puts the
+family back with its original score and date. A family in the latest run shows its score there, "70% on your latest
+run", and under it, in small muted text, the change since saving: "Up 6 points since you saved it", "Down 4 points since
+you saved it" or "Same as when you saved it" (plurals for 1 point). TalkBack reads the row as one item: "Data & AI, 70
+percent on your latest run, up 6 points since you saved it". A family missing from the latest run keeps "64% when you
+saved it". When there are runs but nothing is saved, a soft box under the heading says "Save a family from its page to
+keep it here."
+"How your matches moved" timeline: date, skill count, top family, %, change sentence ("Data & AI moved to the top, ahead
+of Web development.", "Still your closest match, 44% last time." or "Your first run."). When the top family's score
+moved since the run before, a caption line in accent colour adds "Up 12 points" or "Down 3 points" with an up or down
+arrow that TalkBack skips (the words carry it). When the top family changed, it is compared with that family's own
+score in the older run; no change, a first run or an older run that can't be read shows no line. Past five runs the list
+shows the newest five, then a text button "Show all N runs"; expanded, it reads "Show fewer runs" and a polite status
+line above it says "Showing all N runs". The choice survives rotation.
+Each timeline row is a card with a chevron; a tap opens that run in a bottom sheet (TalkBack action "Open run"). The
+sheet works offline from the stored run: the date as its title (a heading, also the pane title), "Based on N skills,
+<education> and Y years of coding.", and "Scored by an earlier version of PathFinder" when the run records a model
+other than the one this build ships. Then **Your matches on this run**: all six families as soft-filled records on a
+small route, highest first, the first marked "Closest match", each read as "Closest match, Data & AI, 44 percent" or
+"Web development, 31 percent". Then **Skills on this run** as static chips, read as one line, and a Close button. It
+opens fully, scrolls at large text, hides its handle from TalkBack and has no slide with animations removed. A run
+whose stored data can't be read says "This run can’t be shown" instead.
+"Update my skills" (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" +
+"Build my profile".
+TODO S4: what the edge-case pass changes (bottom bar clearance, 200% at 360dp, empty state).
 
 ### 8. Profile
-"Your profile" + "PathFinder matches you on these answers." One content card (soft shadow, not tappable) with three
-sections split by soft dividers: Education (label + the answer), Years of coding, and Skills as green check chips in
-pick order (up to 12, then a "+N more" chip; TalkBack reads the chips as one line). Each section has a "Change" text
-button (read as "Change education", "Change years of coding", "Change skills") that opens About you or Skills in
-editing mode. The answers shown are the draft, so a change shows here at once and works offline.
-"Update my matches" (primary) opens Matches with a new run when the answers differ from the ones behind the matches on
-screen and the phone is online. Otherwise it is disabled with one reason line under it, most fixable first: "Add your
-education and years of coding to update your matches", "Pick at least 3 skills to update your matches", "Your matches
-already use these answers", "Available again when you're online". After a student joins the study, Update stays
-available until a run carries their code (runs record the code they were made under), so someone who already has matches
-can make a coded run without changing an answer.
+"Your profile" + "PathFinder matches you on these answers." One content card (soft shadow) with three sections split
+by soft dividers: Education (label + the answer), Years of coding, and Skills as green check chips in pick order (up to
+12, then a "+N more" chip; TalkBack reads the chips as one line). Each answer row, and the Skills header, is one tap
+target (at least 56dp, row ripple, soft press) that opens About you or Skills in editing mode. "Change" stays at its end
+as the visible affordance and follows the row's pressed state; it is not a separate button or TalkBack stop. TalkBack
+reads one stop per row: "Education, At university, no degree yet, Change", "Years of coding, 3 years, Change",
+"Skills, Change". The answers shown are the draft, so a change shows here at once and works offline.
+TODO P3: "+N more" expanding in place ("Show all N skills" / "Show fewer") and the count line by tab, once it lands.
+
+Under the card, a **status row** says what the matches on screen are based on (one TalkBack stop; only its title is a
+live region). The icon sits beside the title's first line at any text size and is decorative; the words carry the state.
+- Matches use the answers: check icon (`pf_green_icon`), "Your matches use these answers", caption "Matched on 19 Oct
+  2026" (the run's date as Saved writes it). No button: nothing to do.
+- Answers changed: route icon (`pf_accent`), "Your answers changed since your matches on 19 Oct 2026", and "Update my
+  matches" (primary) under it.
+- A study code entered after the run on screen: route icon, "Your matches were made before you joined the study", and
+  "Update my matches". Changed answers win when both apply.
+"Update my matches" opens Matches with a new run when the phone is online. While something still has to be fixed it
+stays, disabled, with one reason line under it, most fixable first: "Add your education and years of coding to update
+your matches", "Pick at least 3 skills to update your matches", "Available again when you're online". Before the first
+run there is no status row, only the button with its reason. After a student joins the study, Update stays available
+until a run carries their code (runs record the code they were made under), so someone who already has matches can make
+a coded run without changing an answer. Right after a restart, the row waits until the run list has loaded, because
+without the run's date it has nothing true to say. When the title and the reason change together, only the title is
+announced. How the area moves: Motion, "Profile".
+TODO P4: About PathFinder (app and model version, data credits, "How to read your scores") and the study sync line.
 
 **Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on Profile:
 `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
