@@ -31,6 +31,11 @@
                     <TextView android:id="@+id/value" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17sp" />
                 </LinearLayout>
                 <TextView android:id="@+id/desc" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:lineSpacingMultiplier="1.35" android:textSize="13sp" />
+                <!-- The top family's change against the run before. The icon is decoration: the words carry it. -->
+                <LinearLayout android:id="@+id/movement" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+                    <ImageView android:id="@+id/movement_icon" android:layout_width="16dp" android:layout_height="16dp" android:importantForAccessibility="no" app:tint="@color/pf_accent" />
+                    <TextView android:id="@+id/movement_text" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textColor="@color/pf_accent" />
+                </LinearLayout>
             </LinearLayout>
             <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="8dp" android:importantForAccessibility="no" android:src="@drawable/ic_chevron_right" app:tint="@color/pf_muted" />
         </LinearLayout>

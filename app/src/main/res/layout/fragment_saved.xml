@@ -40,6 +40,9 @@
             <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:accessibilityHeading="true" android:text="@string/history_title" />
             <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/history_body" android:textSize="15sp" />
             <LinearLayout android:id="@+id/runs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" />
+            <!-- Past five runs: says how many are shown, as a polite live region, while all of them are. -->
+            <TextView android:id="@+id/runs_status" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_runs_all" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/update_skills" />
             <TextView android:id="@+id/update_note" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="@string/update_offline" android:visibility="gone" />

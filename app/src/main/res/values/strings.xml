@@ -342,4 +342,16 @@
     <string name="run_sheet_earlier_model">Scored by an earlier version of PathFinder</string>
     <string name="run_family_desc">%1$s, %2$d percent</string>
     <string name="run_family_top_desc">Closest match, %1$s, %2$d percent</string>
+    <!-- Run movement -->
+    <plurals name="run_move_up">
+        <item quantity="one">Up %d point</item>
+        <item quantity="other">Up %d points</item>
+    </plurals>
+    <plurals name="run_move_down">
+        <item quantity="one">Down %d point</item>
+        <item quantity="other">Down %d points</item>
+    </plurals>
+    <string name="runs_show_all" tools:ignore="PluralsCandidate">Show all %1$d runs</string>
+    <string name="runs_show_fewer">Show fewer runs</string>
+    <string name="runs_showing_all" tools:ignore="PluralsCandidate">Showing all %1$d runs</string>
 </resources>

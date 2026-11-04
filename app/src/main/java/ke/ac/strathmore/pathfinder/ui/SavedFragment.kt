@@ -3,13 +3,16 @@ package ke.ac.strathmore.pathfinder.ui
 import android.animation.Animator
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.animation.addListener
 import androidx.core.os.bundleOf
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.fragment.app.Fragment
@@ -35,6 +38,7 @@ import ke.ac.strathmore.pathfinder.databinding.ItemRunBinding
 import ke.ac.strathmore.pathfinder.databinding.ItemSavedFamilyBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * What a saved family's row shows. [latest] is true when the family is in the latest run: [score] is then its score
@@ -48,6 +52,34 @@ internal fun savedLine(savedScore: Int, label: String, latest: List<Recommendati
     return SavedLine(now, latest = true, change = now - savedScore)
 }
 
+/** Runs shown before "Show all N runs". */
+internal const val RUN_CUT = 5
+
+/** How many runs the timeline shows: all of them up to [RUN_CUT], then the newest [RUN_CUT] until expanded. */
+internal fun runsShown(total: Int, expanded: Boolean): Int = if (expanded || total <= RUN_CUT) total else RUN_CUT
+
+internal fun runsNeedToggle(total: Int): Boolean = total > RUN_CUT
+
+/**
+ * Points the top family of [run] moved since [older], the run before it, or null for no movement line. When the top
+ * family changed, it is compared with that family's own score in the older run (null if it wasn't there or that run
+ * can't be read); the sentence above already says the family moved. No change is null too: "Still your closest match,
+ * 44% last time" already says it held.
+ */
+internal fun topMovement(run: RunEntity, older: RunEntity?, results: (RunEntity) -> List<Recommendation>?): Int? {
+    if (older == null) return null
+    val before = if (older.topLabel == run.topLabel) {
+        older.topScore
+    } else {
+        try {
+            results(older)?.firstOrNull { it.label == run.topLabel }?.score
+        } catch (e: RuntimeException) {
+            null
+        }
+    } ?: return null
+    return (run.topScore - before).takeIf { it != 0 }
+}
+
 /** Everything here comes from Room, so it opens with no connection. */
 class SavedFragment : Fragment(R.layout.fragment_saved) {
 
@@ -57,10 +89,14 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
     /** The connection state on screen; null until this view has shown one. */
     private var shownOnline: Boolean? = null
     private var snackbar: Snackbar? = null
+    /** "Show all N runs" is on. Kept across rotation. */
+    private var runsExpanded = false
+    private var shownRunsList: List<RunEntity> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         fadeThrough()
+        runsExpanded = savedInstanceState?.getBoolean(STATE_RUNS_EXPANDED) ?: false
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -69,6 +105,10 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         padForBottomNav()
         b.btnUpdate.setOnClickListener {
             if (findNavController().navigateFrom(R.id.savedFragment, R.id.toSkillsFromSaved)) vm.resetMatchState()
+        }
+        b.btnRunsAll.setOnClickListener {
+            it.feel(Feel.SEGMENT)
+            toggleRuns()
         }
         b.btnBuild.setOnClickListener { findNavController().navigateFrom(R.id.savedFragment, R.id.toAboutFromSaved) }
 
@@ -125,38 +165,96 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
             b.savedList.addView(row.root)
         }
 
+        shownRunsList = runs
         b.runs.removeAllViews()
-        runs.forEachIndexed { i, run ->
-            val older = runs.getOrNull(i + 1)
-            val row = ItemRunBinding.inflate(layoutInflater, b.runs, false)
-            row.metaLeft.text = runDate(run.createdAt)
-            row.metaRight.text = resources.getQuantityString(R.plurals.skills_count, run.skillCount, run.skillCount)
-            row.name.text = catalog.displayName(run.topLabel)
-            row.value.text = "${run.topScore}%"
-            // The card reads its own text to TalkBack; the action says what a double tap does.
-            row.card.softPress()
-            row.card.setOnClickListener { RunSheet.show(childFragmentManager, run.uuid) }
-            ViewCompat.replaceAccessibilityAction(
-                row.card, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, getString(R.string.run_open), null
+        val count = runsShown(runs.size, runsExpanded)
+        for (i in 0 until count) b.runs.addView(runRow(runs, i, lastShown = count - 1))
+        renderRunsToggle(runs.size)
+    }
+
+    /** One row of "How your matches moved": [i] is its place in [runs], newest first. */
+    private fun runRow(runs: List<RunEntity>, i: Int, lastShown: Int): View {
+        val catalog = vm.repo.catalog
+        val run = runs[i]
+        val older = runs.getOrNull(i + 1)
+        val row = ItemRunBinding.inflate(layoutInflater, b.runs, false)
+        row.metaLeft.text = runDate(run.createdAt)
+        row.metaRight.text = resources.getQuantityString(R.plurals.skills_count, run.skillCount, run.skillCount)
+        row.name.text = catalog.displayName(run.topLabel)
+        row.value.text = "${run.topScore}%"
+        // The card reads its own text to TalkBack; the action says what a double tap does.
+        row.card.softPress()
+        row.card.setOnClickListener { RunSheet.show(childFragmentManager, run.uuid) }
+        ViewCompat.replaceAccessibilityAction(
+            row.card, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK, getString(R.string.run_open), null
+        )
+        row.desc.text = when {
+            older == null -> getString(R.string.history_first)
+            older.topLabel != run.topLabel -> getString(
+                R.string.history_moved,
+                inlineName(catalog.displayName(run.topLabel)),
+                inlineName(catalog.displayName(older.topLabel))
             )
-            row.desc.text = when {
-                older == null -> getString(R.string.history_first)
-                older.topLabel != run.topLabel -> getString(
-                    R.string.history_moved,
-                    inlineName(catalog.displayName(run.topLabel)),
-                    inlineName(catalog.displayName(older.topLabel))
-                )
-                else -> getString(R.string.history_same, older.topScore)
-            }
-            // Newest run is a filled stop. The line runs from the newest stop to the oldest.
-            if (i == 0) row.stop.setBackgroundResource(R.drawable.stop_small_filled)
-            val lp = row.line.layoutParams as FrameLayout.LayoutParams
-            if (i == 0) lp.topMargin = 25.dp
-            if (i == runs.lastIndex) lp.height = 25.dp - lp.topMargin
-            row.line.visibility = if (runs.size > 1) View.VISIBLE else View.INVISIBLE
-            row.line.layoutParams = lp
-            b.runs.addView(row.root)
+            else -> getString(R.string.history_same, older.topScore)
         }
+        val move = topMovement(run, older) { vm.repo.decodeResults(it.resultsJson) }
+        if (move != null) {
+            row.movement.visibility = View.VISIBLE
+            row.movementIcon.setImageResource(if (move > 0) R.drawable.ic_move_up else R.drawable.ic_move_down)
+            row.movementText.text = resources.getQuantityString(
+                if (move > 0) R.plurals.run_move_up else R.plurals.run_move_down, abs(move), abs(move)
+            )
+        }
+        // Newest run is a filled stop. The line runs from the newest stop to the last one shown.
+        if (i == 0) row.stop.setBackgroundResource(R.drawable.stop_small_filled)
+        styleRunLine(row.line, i, lastShown)
+        return row.root
+    }
+
+    /** The timeline's line starts at the first stop and ends at the last stop shown. */
+    private fun styleRunLine(line: View, i: Int, lastShown: Int) {
+        val lp = line.layoutParams as FrameLayout.LayoutParams
+        lp.topMargin = if (i == 0) 25.dp else 0
+        lp.height = if (i == lastShown) 25.dp - lp.topMargin else FrameLayout.LayoutParams.MATCH_PARENT
+        line.visibility = if (lastShown > 0) View.VISIBLE else View.INVISIBLE
+        line.layoutParams = lp
+    }
+
+    /**
+     * "Show all N runs" / "Show fewer runs", the Skills pattern: only the rows past the cut are added or removed, the
+     * toggle stays where it is, and the status line announces the change.
+     */
+    private fun toggleRuns() {
+        val runs = shownRunsList
+        val before = b.runs.childCount
+        runsExpanded = !runsExpanded
+        val after = runsShown(runs.size, runsExpanded)
+        if (after > before) {
+            for (i in before until after) b.runs.addView(runRow(runs, i, lastShown = after - 1))
+            // The old last row now carries the line on to the rows below it.
+            b.runs.getChildAt(before - 1)?.findViewById<View>(R.id.line)?.let { styleRunLine(it, before - 1, after - 1) }
+        } else if (after < before) {
+            b.runs.removeViews(after, before - after)
+            b.runs.getChildAt(after - 1)?.findViewById<View>(R.id.line)?.let { styleRunLine(it, after - 1, after - 1) }
+        }
+        renderRunsToggle(runs.size)
+        val a11y = requireContext().getSystemService(AccessibilityManager::class.java)
+        if (after > before && a11y?.isTouchExplorationEnabled == true) {
+            b.btnRunsAll.doOnNextLayout { it.requestRectangleOnScreen(Rect(0, 0, it.width, it.height), true) }
+        }
+    }
+
+    private fun renderRunsToggle(total: Int) {
+        val needed = runsNeedToggle(total)
+        b.btnRunsAll.visibility = if (needed) View.VISIBLE else View.GONE
+        b.btnRunsAll.text = if (runsExpanded) getString(R.string.runs_show_fewer) else getString(R.string.runs_show_all, total)
+        b.runsStatus.text = getString(R.string.runs_showing_all, total)
+        b.runsStatus.visibility = if (needed && runsExpanded) View.VISIBLE else View.GONE
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_RUNS_EXPANDED, runsExpanded)
     }
 
     /** "Up 6 points since you saved it", or its lower-case form for the end of a spoken row. */
@@ -271,5 +369,9 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         snackbar?.dismiss()
         snackbar = null
         _b = null
+    }
+
+    private companion object {
+        const val STATE_RUNS_EXPANDED = "runs_expanded"
     }
 }
