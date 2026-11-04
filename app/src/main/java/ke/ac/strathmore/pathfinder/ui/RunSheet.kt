@@ -48,7 +48,11 @@ internal fun readRun(
 ): RunView = try {
     val families = decodeResults(run.resultsJson)?.filterNotNull()?.sortedByDescending { it.score }
     val profile = decodeProfile(run.profileJson)
-    if (families.isNullOrEmpty() || profile == null) RunView.Unreadable else RunView.Shown(families, profile)
+    // Gson fills fields without Kotlin's null checks, so a label typed non-null can still be null here.
+    @Suppress("SENSELESS_COMPARISON")
+    val missingLabel = families?.any { it.label == null } == true
+    if (families.isNullOrEmpty() || profile == null || missingLabel) RunView.Unreadable
+    else RunView.Shown(families, profile)
 } catch (e: RuntimeException) {
     RunView.Unreadable
 }

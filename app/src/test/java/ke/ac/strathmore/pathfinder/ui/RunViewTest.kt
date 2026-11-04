@@ -53,6 +53,13 @@ class RunViewTest {
     }
 
     @Test
+    fun aResultWithNoLabelCannotBeShown() {
+        // Gson skips Kotlin's null checks, so a damaged row can hold a Recommendation whose label is null.
+        val damaged = """[{"label":"Data/AI","score":44},{"score":40}]"""
+        assertTrue(readRun(run(damaged, goodProfile), results, profile) is RunView.Unreadable)
+    }
+
+    @Test
     fun aNullJsonDocumentCannotBeShown() {
         assertTrue(readRun(run("null", "null"), results, profile) is RunView.Unreadable)
     }
