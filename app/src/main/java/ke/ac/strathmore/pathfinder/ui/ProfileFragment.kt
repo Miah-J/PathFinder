@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import java.text.NumberFormat
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
@@ -31,6 +32,7 @@ import androidx.transition.TransitionSet
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
+import ke.ac.strathmore.pathfinder.BuildConfig
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.Profile
@@ -38,7 +40,10 @@ import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.data.StudyPrefs
 import ke.ac.strathmore.pathfinder.databinding.DialogStudyCodeBinding
 import ke.ac.strathmore.pathfinder.databinding.FragmentProfileBinding
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** Nav argument for About and Skills: opened from Profile to change one answer, so the button reads "Done" and goes back. */
@@ -105,6 +110,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
         setUpStudy()
+        setUpAbout()
         watchConnection {
             online = it
             renderUpdate()
@@ -118,8 +124,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
                         .collect {
                             renderAnswers(it)
                             renderUpdate()
+                            renderAbout()
                         }
                 }
+                if (vm.studyAvailable) launch { watchSync() }
                 launch { vm.studyCode.collect { renderStudy(it) } }
             }
         }
@@ -350,6 +358,58 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             .addTransition(ChangeBounds().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
             .addTransition(Fade(Fade.IN).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
         TransitionManager.beginDelayedTransition(binding.root.getChildAt(0) as ViewGroup, change)
+    }
+
+    /** "About PathFinder": what the app and model are, where the data comes from, and how to read the scores. */
+    private fun setUpAbout() {
+        b.aboutVersion.text = getString(R.string.profile_about_version, BuildConfig.VERSION_NAME)
+        b.aboutCompared.text = getString(
+            R.string.profile_about_compared, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+        )
+        b.btnScores.setOnClickListener {
+            val latest = vm.runs.value.firstOrNull() ?: return@setOnClickListener
+            val years = vm.runProfile.value?.years ?: return@setOnClickListener
+            ScoreSheet.show(childFragmentManager, latest.topScore, years, latest.modelVersion)
+        }
+        renderAbout()
+    }
+
+    /** The parts that depend on the latest run: its model version, and the score sheet, which needs a top score. */
+    private fun renderAbout() {
+        val binding = _b ?: return
+        val latest = vm.runs.value.firstOrNull()
+        val model = aboutModelVersion(latest?.modelVersion)
+        binding.aboutModel.text = model?.let { getString(R.string.profile_about_model, it) }.orEmpty()
+        binding.aboutModel.isVisible = model != null
+        binding.btnScores.isVisible = latest != null && vm.runProfile.value?.years != null
+    }
+
+    /** The joined study card's sync line, from the rows under the code that the server has not accepted yet. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun watchSync() {
+        val dao = vm.repo.dao
+        vm.studyCode.flatMapLatest { code ->
+            if (code == null) flowOf(null)
+            else combine(dao.unsyncedRunCount(code), dao.unsyncedFeedbackCount(code)) { runs, answers -> syncStatus(runs, answers) }
+        }.collect { renderSync(it) }
+    }
+
+    private fun renderSync(status: SyncStatus?) {
+        val binding = _b ?: return
+        val text = when (status) {
+            null -> null
+            SyncStatus.AllSent -> getString(R.string.study_sync_done)
+            is SyncStatus.Waiting -> getString(
+                R.string.study_sync_waiting,
+                resources.joinNatural(status.parts().map { (part, n) ->
+                    resources.getQuantityString(
+                        if (part == SyncPart.MATCHES) R.plurals.study_sync_matches else R.plurals.study_sync_answers, n, n
+                    )
+                })
+            )
+        }
+        binding.studySync.isVisible = text != null
+        if (text != null) binding.studySync.crossFadeText(text)
     }
 
     /** The Phase 2 study card. Builds without a study key never show it. */

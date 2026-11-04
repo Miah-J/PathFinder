@@ -97,7 +97,33 @@
             android:visibility="gone">
             <TextView android:id="@+id/study_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/study_title" />
             <TextView android:id="@+id/study_status" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:textColor="@color/pf_ink" android:visibility="gone" />
+            <!-- What is still to send, so the team can check before a participant leaves. Not a live region: it changes
+                 each time the background sync runs. -->
+            <TextView android:id="@+id/study_sync" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton android:id="@+id/btn_study" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/study_enter_code" />
+        </LinearLayout>
+
+        <!-- About PathFinder: a plain section, as on Career family (outlines only on things you can tap or type in). -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="32dp" android:orientation="vertical">
+            <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/profile_about_title" />
+            <TextView android:id="@+id/about_version" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
+            <TextView android:id="@+id/about_model" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textIsSelectable="true" android:visibility="gone" />
+            <TextView android:id="@+id/about_compared" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+            <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/profile_about_survey_credit" />
+            <TextView style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/onet_attribution" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_scores"
+                style="@style/Widget.PF.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/score_sheet_title"
+                android:textAlignment="viewStart"
+                android:visibility="gone"
+                app:icon="@drawable/ic_info"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
