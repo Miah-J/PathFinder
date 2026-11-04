@@ -208,7 +208,10 @@ under step 3: a new version string changes the catalog's version and row count).
 deploys. It only works once the workflow file is on `main` – GitHub runs push and manual triggers from the default
 branch. **Don't push `ml/` changes to `main` during a study session**: every deploy restarts the site, and new matches
 fail for a minute or two while it comes back. The workflow signs in with OpenID Connect as the
-managed identity `pathfinder-deploy`, whose federated credential trusts only `repo:Miah-J/PathFinder:ref:refs/heads/main`.
+managed identity `pathfinder-deploy`, whose two federated credentials trust only `main`: `github-main` for the subject
+`repo:Miah-J/PathFinder:ref:refs/heads/main`, and `github-main-ids` for the ID-based form GitHub now sends,
+`repo:Miah-J@176674854/PathFinder@1416196300:ref:refs/heads/main`. The first automatic deploy, on 5 Nov 2026, needed the
+second one.
 Repo secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (IDs, no password) are set with `gh secret set`.
 Why not the usual alternatives: a publish profile needs SCM basic authentication, which new App Services have off (and
 it stays off); an Entra app registration is blocked because the Strathmore tenant does not let users register apps.
