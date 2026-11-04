@@ -60,6 +60,15 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     /** The pick labels the chips were last built from, so an unrelated update never rebuilds them. */
     private var chipLabels: List<String>? = null
     private var skillsToggle: Chip? = null
+    /** False until the update area has been drawn with the run list loaded; until then every change counts as arrival. */
+    private var updateSettled = false
+    /** Puts the status title and reason back to polite live regions once a quiet change has been sent. */
+    private val endQuiet = Runnable {
+        _b?.let {
+            it.statusTitle.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            it.updateReason.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +77,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentProfileBinding.bind(view)
+        updateSettled = false
         skillsExpanded = savedInstanceState?.getBoolean(STATE_SKILLS_EXPANDED) ?: skillsExpanded
         chipLabels = null
         view.padForSystemBars(top = true, bottom = false)
@@ -254,7 +264,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         val caption = if (status == ProfileStatus.CURRENT) getString(R.string.profile_status_matched_on, date) else null
         val reasonText = ui.reason?.let { resources.updateBlockerText(it) }
 
-        val animate = binding.root.isAttachedToWindow && binding.root.isLaidOut && requireContext().motionEnabled()
+        // Arrival, including the row filling in late after a restart (the run list still loading), never animates or talks.
+        val arrival = !updateSettled || !binding.root.isAttachedToWindow
+        if (runsLoaded) updateSettled = true
+        val animate = !arrival && binding.root.isLaidOut && requireContext().motionEnabled()
         val rowShown = binding.statusRow.isVisible
         val layoutChanges = rowShown != (title != null) ||
             binding.btnUpdate.isVisible != ui.showButton ||
@@ -265,9 +278,24 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         // Row to row the text cross-fades in place; a row that appears or goes moves with the transition instead.
         val crossFade = animate && rowShown && title != null
         val titleChanges = title != null && binding.statusTitle.text.toString() != title
+        val newReason = reasonText.orEmpty()
+        val reasonChanges = binding.updateReason.text.toString() != newReason
+        // One announcement per change. The line that isn't announcing has its live region off until the change has
+        // been sent: the title's new text lands at the end of its fade, and text events are throttled after that.
+        val announce = profileAnnounce(titleChanges, reasonChanges && newReason.isNotEmpty(), arrival)
+        val handler = binding.root.handler
+        binding.root.removeCallbacks(endQuiet)
+        binding.statusTitle.accessibilityLiveRegion =
+            if (announce == ProfileAnnounce.TITLE) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+        binding.updateReason.accessibilityLiveRegion =
+            if (announce == ProfileAnnounce.REASON) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE
+        val fade = if (crossFade) Motion.QUICK_EXIT + Motion.EFFECT else 0L
+        val quietFor = fade + 2 * A11Y_EVENT_THROTTLE
+        if (handler != null) binding.root.postDelayed(endQuiet, quietFor) else endQuiet.run()
+
         if (title != null) {
             setStatusIcon(binding, status!!, crossFade)
-            // Only on a real change: the title is a live region, and TalkBack reads it each time its text is set.
+            // Only on a real change: TalkBack reads a live region each time its text is set.
             if (crossFade) binding.statusTitle.crossFadeText(title) else if (titleChanges) binding.statusTitle.text = title
         }
         binding.statusRow.isVisible = title != null
@@ -277,15 +305,10 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding.btnUpdate.isVisible = ui.showButton
         binding.btnUpdate.setEnabledFading(ui.buttonEnabled)
 
-        val newReason = reasonText.orEmpty()
-        if (binding.updateReason.text.toString() != newReason) {
-            // One announcement per change: when the row's title changes too, the reason updates without a second read.
-            val quiet = titleChanges && newReason.isNotEmpty()
-            if (quiet) binding.updateReason.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-            binding.updateReason.text = newReason
-            if (quiet) binding.updateReason.post {
-                binding.updateReason.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }
+        if (reasonChanges) {
+            // With the title, the reason changes as the title's new text arrives, so the two read as one change.
+            if (crossFade && titleChanges) binding.updateReason.crossFadeText(newReason)
+            else binding.updateReason.text = newReason
         }
         binding.updateReason.isVisible = reasonText != null
     }
@@ -392,6 +415,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         joinDialog?.dismiss()
         joinDialog = null
         skillsToggle = null
+        _b?.root?.removeCallbacks(endQuiet)
         _b = null
     }
 
@@ -404,6 +428,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         /** Skills shown as chips; the rest fold into "+N more". */
         const val MAX_CHIPS = 12
         const val STATE_SKILLS_EXPANDED = "skillsExpanded"
+        /**
+         * How long Android holds back a view's repeated text-change events before sending them (the framework's
+         * SEND_RECURRING_ACCESSIBILITY_EVENTS_INTERVAL_MILLIS, not public). A line kept quiet stays quiet past it.
+         */
+        const val A11Y_EVENT_THROTTLE = 100L
     }
 }
 
@@ -510,4 +539,18 @@ private fun tabCountPlural(key: String): Int = when (key) {
     "db" -> R.plurals.profile_count_db
     "plat" -> R.plurals.profile_count_plat
     else -> R.plurals.profile_count_fw
+}
+
+/** Which line under Profile's card TalkBack reads after a change. */
+enum class ProfileAnnounce { NONE, TITLE, REASON }
+
+/**
+ * One announcement per change: a new status title wins over a new reason, which then changes quietly; nothing is read
+ * on [arrival], including a row that fills in late after a restart. [reasonChanges] is false when the reason goes away.
+ */
+internal fun profileAnnounce(titleChanges: Boolean, reasonChanges: Boolean, arrival: Boolean): ProfileAnnounce = when {
+    arrival -> ProfileAnnounce.NONE
+    titleChanges -> ProfileAnnounce.TITLE
+    reasonChanges -> ProfileAnnounce.REASON
+    else -> ProfileAnnounce.NONE
 }
