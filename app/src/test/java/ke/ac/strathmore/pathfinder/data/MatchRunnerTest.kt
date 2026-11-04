@@ -215,7 +215,8 @@ class MatchRunnerTest {
         // A 4xx answer would come back the same, and a programming error is not the network's fault.
         assertFalse(retriable(httpError(400)))
         assertFalse(retriable(httpError(422)))
-        assertFalse(retriable(IllegalStateException("years not chosen")))
+        // toRequest's requireNotNull throws this when the years are missing.
+        assertFalse(retriable(IllegalArgumentException("years not chosen")))
     }
 
     @Test

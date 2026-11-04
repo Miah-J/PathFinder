@@ -75,7 +75,7 @@ class ProfileStateTest {
             listOf("SQL", "Python", "Kotlin").forEach { setSkill(it, picked = true) }
         }
 
-        val restored = ProfileState(handle).draft.value
+        val restored = ProfileState(restoredAfterProcessDeath(handle)).draft.value
 
         assertEquals("some", restored.educationId)
         assertEquals(2, restored.years)
@@ -92,7 +92,7 @@ class ProfileStateTest {
         // After process death the handle still holds what the user was editing; the latest run must not replace it.
         val handle = SavedStateHandle()
         ProfileState(handle).setSkill("Rust", picked = true)
-        val resumed = ProfileState(handle)
+        val resumed = ProfileState(restoredAfterProcessDeath(handle))
         resumed.restoreRun(ran)
         assertEquals(setOf("Rust"), resumed.draft.value.skills)
         assertEquals(ran, resumed.runProfile.value)
@@ -133,4 +133,11 @@ class ProfileStateTest {
         assertEquals(Profile("some", 4, linkedSetOf("Python", "SQL")), restored)
         assertEquals(old, encodeProfile(restored))
     }
+
+    /**
+     * A new handle holding only the values the old one stored, as the system builds after process death; reusing the
+     * old handle would also hand back its live flows.
+     */
+    private fun restoredAfterProcessDeath(handle: SavedStateHandle) =
+        SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
 }
