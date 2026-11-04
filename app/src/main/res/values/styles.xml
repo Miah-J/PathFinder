@@ -207,17 +207,12 @@
         <item name="rippleColor">@color/pf_ripple_soft</item>
         <item name="android:stateListAnimator">@null</item>
     </style>
-    <!-- Years quick picks: rounded squares, not pills. They keep the check that appears when picked and the press
-         squeeze they had before the skill chips changed. -->
+    <!-- Years quick picks: rounded squares, not pills, with no icon (the picked fill and the number show the state;
+         AboutFragment hides the check), and the press squeeze they had before the skill chips changed. -->
     <style name="Widget.PF.Chip.Preset" parent="Widget.PF.Chip">
         <item name="chipCornerRadius">12dp</item>
         <item name="chipMinTouchTargetSize">48dp</item>
-        <item name="checkedIcon">@drawable/ic_check_chip</item>
-        <item name="checkedIconTint">@color/pf_on_primary</item>
-        <item name="checkedIconVisible">true</item>
-        <item name="chipIconSize">18dp</item>
         <item name="chipStartPadding">6dp</item>
-        <item name="iconEndPadding">-2dp</item>
         <item name="textStartPadding">8dp</item>
         <item name="textEndPadding">8dp</item>
         <item name="chipEndPadding">6dp</item>
