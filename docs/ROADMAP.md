@@ -8,7 +8,7 @@
 | Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
-| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1 to B8 and the B9 parts so far (Saved banner, docs pass, network change, large-text layout polish) merged on `ui-world-class`. Left: the final fix wave, the final device matrix and motion comparison, the freeze (versionCode 2, versionName 0.4.0, a local tag), then the real-phone step |
+| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Not frozen yet (4 Nov): A0 to A5, B1 to B8, the B9 parts so far (Saved banner, docs pass, network change, large-text layout polish) and the final review's fixes merged on `ui-world-class`. Left: the final device matrix and motion comparison, the freeze (versionCode 2, versionName 0.4.0, a local tag), then the real-phone step |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -49,8 +49,8 @@ recommender is gone. Remaining:
    odometer (B6), Welcome's six routes (B7), the Profile screen with "Update my matches" and the Matches banner after
    the answers change (B8), and these parts of B9: the Saved offline banner, the docs pass, the network change
    (see Decided) and the layout polish for large text. A final review of the whole branch found no critical issues;
-   its fixes are being made now (the final fix wave). Still to do before the **1 Nov freeze**: the final device matrix
-   and motion comparison on the fixed build, then the freeze itself (versionCode 2, versionName 0.4.0, a local tag;
+   its fixes, and a note for every skill under "Skills to build next", were merged on 4 Nov. The **1 Nov freeze**
+   date has passed; still to do: the final device matrix and motion comparison on the fixed build, then the freeze itself (versionCode 2, versionName 0.4.0, a local tag;
    nothing is pushed without the user). The phase C items wait until after the evaluation, so every participant sees
    the same build.
    **Pending for the very last step (not done, not dropped): the checks that need a real phone.** The user's phone

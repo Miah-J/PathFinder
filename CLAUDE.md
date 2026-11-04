@@ -66,9 +66,10 @@ PathFinder/                 <- Android Studio project root (open this folder)
   itself when results arrive. Profile shows the answers with "Update my matches", and Matches offers the same in a
   banner once the answers change. Screens that lead to a match wake the API (`GET /health`), a failed model call is
   tried once more, and the error copy depends on whether the phone is online. Merged: A0 to A5, B1 to B8 and the B9
-  parts so far (Saved banner, docs pass, network change, large-text layout polish). Still to do before the 1 Nov
-  freeze: the final fix wave, the final device matrix and motion comparison, then the freeze (versionCode 2,
-  versionName 0.4.0, a local tag). Last comes the real-phone step, only when the user connects their phone: frame
+  parts so far (Saved banner, docs pass, network change, large-text layout polish), and on 4 Nov the fixes from the
+  final review plus a note for every skill under "Skills to build next". The 1 Nov freeze date has passed with these
+  still open: the final device matrix and motion comparison, then the freeze (versionCode 2, versionName 0.4.0, a
+  local tag). Last comes the real-phone step, only when the user connects their phone: frame
   smoothness (`gfxinfo` during the reveal and skill picking), haptic feel including the error buzz, TalkBack speech
   (banner, tabs, sheets), tap-to-loading latency, fresh-install first-match timing and the DNS gap after a network
   change. The Android 9/10 snackbar check needs an API 28/29 emulator image the user approves, not the phone.
