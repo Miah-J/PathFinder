@@ -56,17 +56,22 @@ PathFinder/                 <- Android Studio project root (open this folder)
 - **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
   `ui-world-class`). Durations, curves and springs come from `ui/Motion.kt`; the three XML selector fades mirror
   `EFFECT` and are switched off in code when animations are removed, and the XML press animators follow the system
-  animator scale. Every haptic goes through `View.feel(Feel)` in `ui/Haptics.kt` (the earlier `tick()` and
-  `confirm()` are gone); with "remove animations" on,
-  screens show their final state at once and keep their haptics and announcements. Screens change with Material shared
-  axis and fade-through transitions that predictive back can scrub. Scores explain themselves (a lead line and a "What
-  does this score mean?" sheet, calibrated from `calibration.json`). Matches, "Why it fits you" and the share summary
-  describe the run that produced them, not answers edited since (draft and run profile are kept apart in
-  `SavedStateHandle`). One `RouteDecoration` draws the Matches route, and Welcome draws six equal routes
-  (`RouteMapView`). Matching is now the loading state of Matches, and the route draws itself when results arrive.
-  Still being finished before the 1 Nov freeze: the Profile screen and the final device and freeze checks; the
-  checks that need a real phone (frame smoothness,
-  haptic feel, the Android 9/10 snackbar) wait for one last step, when the user is asked to connect their phone.
+  animator scale. Every haptic goes through `View.feel(Feel)` in `ui/Haptics.kt` (the earlier `tick()` and `confirm()`
+  are gone); with "remove animations" on, screens show their final state at once and keep their haptics and
+  announcements. Screens change with Material shared axis and fade-through transitions that predictive back can scrub.
+  Scores explain themselves (a lead line and a "What does this score mean?" sheet, calibrated from `calibration.json`).
+  Matches, "Why it fits you" and the share summary describe the run that produced them, not answers edited since
+  (draft and run profile are kept apart in `SavedStateHandle`). One `RouteDecoration` draws the Matches route, and
+  Welcome draws six equal routes (`RouteMapView`). Matching is now the loading state of Matches, and the route draws
+  itself when results arrive. Profile shows the answers with "Update my matches", and Matches offers the same in a
+  banner once the answers change. Screens that lead to a match wake the API (`GET /health`), a failed model call is
+  tried once more, and the error copy depends on whether the phone is online. Merged: A0 to A5, B1 to B8 and the B9
+  parts so far (Saved banner, docs pass, network change, large-text layout polish). Still to do before the 1 Nov
+  freeze: the final fix wave, the final device matrix and motion comparison, then the freeze (versionCode 2,
+  versionName 0.4.0, a local tag). Last comes the real-phone step, only when the user connects their phone: frame
+  smoothness (`gfxinfo` during the reveal and skill picking), haptic feel including the error buzz, TalkBack speech
+  (banner, tabs, sheets), tap-to-loading latency, fresh-install first-match timing and the DNS gap after a network
+  change. The Android 9/10 snackbar check needs an API 28/29 emulator image the user approves, not the phone.
   `docs/DESIGN_SPEC.md` "Motion" lists what shipped.
 - Dark mode follows the system setting; DM Sans is v4 with a real SemiBold; adaptive launcher icon with a
   themed-icon layer. Git: `main` = handoff as received, `ui-polish` = the UI work on top.

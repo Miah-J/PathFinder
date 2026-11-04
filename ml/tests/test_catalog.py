@@ -199,12 +199,18 @@ def test_command_line_writes_both_files(tmp_path, capsys):
     assert read_json(assets / "skill_catalog.json") == read_json(CATALOG_PATH)
     assert (assets / "careers.json").read_bytes() == open(CAREERS_PATH, "rb").read()
     out = capsys.readouterr().out.splitlines()
-    # the committed careers.json has notes whose skill left common_skills, so the dropped-keys lines must be printed
-    # (and "every key is still ..." must not be); Rust fell out of Systems/Embedded
+    # every note in the committed careers.json belongs to a listed skill (tests/test_careers_content.py)
+    assert "gap_notes: every key is still in its family's common_skills" in out
+    assert export_catalog.dropped_gap_notes(read_json(CAREERS_PATH)) == {}
+
+    # a note whose skill has left common_skills is reported by family (and "every key is still ..." is not printed)
+    path = assets / "careers.json"
+    path.write_bytes(path.read_bytes().replace(b'"gap_notes": {', b'"gap_notes": {"Rust": "A stray note", ', 1))
+    export_catalog.main(["--model", MODEL_PATH, "--app", str(app)])
+    out = capsys.readouterr().out.splitlines()
     assert not any(line.startswith("gap_notes: every key is still") for line in out)
-    dropped = [line for line in out if line.startswith("gap_notes keys no longer in common_skills (Systems/Embedded):")]
-    assert dropped == ["gap_notes keys no longer in common_skills (Systems/Embedded): Rust"]
-    assert export_catalog.dropped_gap_notes(read_json(CAREERS_PATH))["Systems/Embedded"] == ["Rust"]
+    dropped = [line for line in out if line.startswith("gap_notes keys no longer in common_skills")]
+    assert dropped == ["gap_notes keys no longer in common_skills (Data/AI): Rust"]
 
 
 def test_dropped_gap_notes_lists_only_the_missing_keys():

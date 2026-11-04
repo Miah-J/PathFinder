@@ -8,7 +8,7 @@
 | Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
-| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1 to B7 and the Saved banner part of B9 merged on `ui-world-class`; B8 and the rest of B9 being finished |
+| 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | In progress: A0 to A5, B1 to B8 and the B9 parts so far (Saved banner, docs pass, network change, large-text layout polish) merged on `ui-world-class`. Left: the final fix wave, the final device matrix and motion comparison, the freeze (versionCode 2, versionName 0.4.0, a local tag), then the real-phone step |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -23,15 +23,14 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 
 ## Where we are (13 Oct 2026)
 The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
-has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`, and
-the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
+has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`
+and from there into `ui-polish`, and the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
 recommender is gone. Remaining:
 - Redeploy the API at the merged commit. The server code on this branch, including the `P00` to `P99` study-code
   pattern, only reaches Azure with a deploy (`ml/README.md`, "Azure deploy"), and it has to be done before the first
   participant build.
 - End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
   changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off).
-- The pull request into `ui-polish`.
 - The first run of the deploy workflow (`.github/workflows/deploy-api.yml`) after the merge to `main`; it only works
   once the file is on `main`.
 - Confirm in Azure Cost analysis, after a day, that the free B1ms offer covers the PostgreSQL server.
@@ -45,17 +44,28 @@ recommender is gone. Remaining:
 2. **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
    `ui-world-class`). Merged: the motion tokens, springs and haptics, Material transitions with predictive back, scores
    that explain themselves, results tied to the run that made them, the large-text floor (A0 to A5); the route
-   decoration (B1), Skills chips and tray (B3), Matches rows that expand in place (B4), Career family save, hero,
-   entrance and feedback (B5), the About years odometer (B6), Welcome's six routes (B7) and the Saved offline banner
-   (part of B9), and Matching as the loading state of Matches with the route drawing itself (B2). Still to do before
-   the **1 Nov freeze**: the Profile screen (B8), and B9's device matrix, motion comparison and freeze checks (version
-   code and name). The phase C items
-   wait until after the evaluation, so every participant sees the same build.
-   **Pending for the last step of B9 (not done, not dropped):** the checks that need a real phone, namely frame
-   smoothness measured with `gfxinfo`, how the haptics feel, and the snackbar on Android 9/10. The user's phone stays
-   off limits until every other task is finished; at that step the user is asked to connect it, and only these checks
-   run on it. The phone runs Android 15 or later, so the Android 9/10 check needs an API 28/29 emulator image (a
-   download the user approves).
+   decoration (B1), Matching as the loading state of Matches with the route drawing itself (B2), Skills chips and tray
+   (B3), Matches rows that expand in place (B4), Career family save, hero, entrance and feedback (B5), the About years
+   odometer (B6), Welcome's six routes (B7), the Profile screen with "Update my matches" and the Matches banner after
+   the answers change (B8), and these parts of B9: the Saved offline banner, the docs pass, the network change
+   (see Decided) and the layout polish for large text. A final review of the whole branch found no critical issues;
+   its fixes are being made now (the final fix wave). Still to do before the **1 Nov freeze**: the final device matrix
+   and motion comparison on the fixed build, then the freeze itself (versionCode 2, versionName 0.4.0, a local tag;
+   nothing is pushed without the user). The phase C items wait until after the evaluation, so every participant sees
+   the same build.
+   **Pending for the very last step (not done, not dropped): the checks that need a real phone.** The user's phone
+   stays off limits until every other task is finished; then the user is asked to connect it, and only these checks
+   run on it:
+   - smoothness: `gfxinfo` frame timing while the Matches route draws itself and while picking skills;
+   - how the haptics feel, including the error buzz when a run fails;
+   - what TalkBack says on the Matches banner, the Skills tabs and the bottom sheets;
+   - the delay from tapping "Find my matches" to the loading state;
+   - how long the first match takes after a fresh install;
+   - the gap after a network change before the phone can look up the server again (DNS), and that the next match
+     still works.
+
+   The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 15 or later:
+   it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
@@ -66,6 +76,10 @@ recommender is gone. Remaining:
 5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
    study sync: participants' runs and answers go to PostgreSQL under their code (README "Running a study session").
+   The data-handling and ethics note must also mention the warm-up (team item): while a student fills in About you
+   and Skills, and on Welcome and Profile, the app calls the Azure API's `GET /health` in the background (at most
+   every 3 minutes, only when online). It sends nothing about the student, but the phone does contact the server
+   before the student asks for matches.
 6. **Deliverable 3 deck:** model comparison table (ML_PIPELINE §4g, `train.py --compare`: LR, RF, HGB, inverse vs sqrt
    weights on both test sets; undersampling is only in §4c), top-3 headline, experience-band limitation, offline functional test (screenshots table), evaluation results.
 
@@ -116,6 +130,16 @@ recommender is gone. Remaining:
 - 13 Oct 2026 - **Welcome draws six equal routes** (decision U11, approved by the user). One line from "You" to each
   career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
   The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
+- 13 Oct 2026 - **The first match warms the API up and retries once** (UI and motion plan, part of B9). A first match
+  after a fresh install failed in a dry run. Measured, the server was not cold (first matches took 1.8 to 2.4 s); the
+  failure was the emulator's DNS coming back 20 to 32 s after a network change. Screens that lead to a match (Welcome,
+  About, Skills, Profile) now call `GET /health` in the background (at most every 3 minutes, never offline, nothing
+  about the student), so the match reuses an open connection (the first `/recommend` then took 0.25 to 0.39 s). A model
+  call that fails on a connection error, a timeout or a 5xx is tried once more after 2 s; a 4xx fails at once.
+  Timeouts are unchanged, so the worst case is about 62 s before the error, with Cancel working throughout. The error
+  copy is chosen by connectivity when the run fails: offline it asks for a connection, online it says PathFinder
+  could not reach its server, so it never blames the student's internet when the phone is online. No server change.
+  Built.
 
 ## Future work (for the report)
 - Weight/re-rank recommendations by Kenyan labour-market demand (KLMIS, scraped job ads) – Godwin's request.
