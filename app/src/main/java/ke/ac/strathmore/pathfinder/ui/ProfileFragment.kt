@@ -2,16 +2,19 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.content.res.ColorStateList
 import android.content.res.Resources
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.doAfterTextChanged
@@ -52,6 +55,11 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private val b get() = _b!!
     private var online = false
     private var joinDialog: AlertDialog? = null
+    /** Every pick is shown, not only the first [MAX_CHIPS]; kept through a rebuild of the view. */
+    private var skillsExpanded = false
+    /** The pick labels the chips were last built from, so an unrelated update never rebuilds them. */
+    private var chipLabels: List<String>? = null
+    private var skillsToggle: Chip? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +68,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentProfileBinding.bind(view)
+        skillsExpanded = savedInstanceState?.getBoolean(STATE_SKILLS_EXPANDED) ?: skillsExpanded
+        chipLabels = null
         view.padForSystemBars(top = true, bottom = false)
         vm.warmUp() // "Update my matches" is on this screen; see AppViewModel.warmUp
         padForBottomNav()
@@ -115,20 +125,98 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         b.yearsItem.contentDescription =
             profileRowDescription(getString(R.string.profile_years), b.years.text.toString(), change)
 
-        // Pick order, so the newest picks are the ones that fold into "+N more".
+        renderSkills(draft.skills.toList())
+    }
+
+    /** The skill chips in pick order, so the newest picks are the ones that fold into "+N more", and the count line. */
+    private fun renderSkills(picks: List<String>) {
         val catalog = vm.repo.skillCatalog
-        val labels = draft.skills.map { catalog.label(it) }
-        val shown = labels.take(MAX_CHIPS)
-        val more = labels.size - shown.size
-        b.skills.removeAllViews()
-        shown.forEach { b.skills.addView(staticChip(it, withIcon = true)) }
-        if (more > 0) b.skills.addView(staticChip(getString(R.string.profile_more, more), withIcon = false))
-        b.skills.contentDescription = resources.joinNatural(
-            shown + listOfNotNull(if (more > 0) resources.getQuantityString(R.plurals.profile_more_desc, more, more) else null)
-        )
+        val labels = picks.map { catalog.label(it) }
         b.skills.isVisible = labels.isNotEmpty()
         b.skillsNone.isVisible = labels.isEmpty()
+        b.skillCounts.text = resources.joinNatural(
+            picksByTab(picks, catalog.categories).map { (key, n) -> resources.getQuantityString(tabCountPlural(key), n, n) }
+        )
+        b.skillCounts.isVisible = labels.isNotEmpty()
+        if (labels == chipLabels) return
+        chipLabels = labels
+
+        // New picks (back from Skills): build the group afresh, without animation.
+        val chips = profileChips(labels, skillsExpanded, MAX_CHIPS)
+        b.skills.removeAllViews()
+        chips.shown.forEach { b.skills.addView(staticChip(it, withIcon = true)) }
+        skillsToggle = if (chips.expandable) toggleChip().also { b.skills.addView(it) } else null
+        renderSkillsToggle(labels, chips)
     }
+
+    /**
+     * "+N more" / "Show fewer": adds or removes only the chips past the cut, as the Skills screen's "Show all" does.
+     * The toggle keeps its view, so TalkBack keeps its place, and the status line announces the change.
+     */
+    private fun toggleSkills() {
+        val labels = chipLabels ?: return
+        val toggle = skillsToggle ?: return
+        toggle.feel(Feel.SEGMENT)
+        skillsExpanded = !skillsExpanded
+        val chips = profileChips(labels, skillsExpanded, MAX_CHIPS)
+        if (requireContext().motionEnabled()) {
+            TransitionManager.beginDelayedTransition(
+                b.root.getChildAt(0) as ViewGroup,
+                TransitionSet()
+                    .setOrdering(TransitionSet.ORDERING_TOGETHER)
+                    .addTransition(Fade(Fade.OUT).setDuration(Motion.QUICK_EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE))
+                    .addTransition(ChangeBounds().setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE))
+                    .addTransition(Fade(Fade.IN).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD))
+            )
+        }
+        if (skillsExpanded) {
+            labels.drop(MAX_CHIPS).forEachIndexed { i, label ->
+                b.skills.addView(staticChip(label, withIcon = true), MAX_CHIPS + i)
+            }
+        } else {
+            b.skills.removeViews(MAX_CHIPS, labels.size - MAX_CHIPS)
+        }
+        renderSkillsToggle(labels, chips)
+        // The new chips push the toggle down; with touch exploration on, keep it in view so TalkBack keeps its place.
+        val a11y = requireContext().getSystemService(AccessibilityManager::class.java)
+        if (skillsExpanded && a11y?.isTouchExplorationEnabled == true) {
+            toggle.doOnNextLayout { it.requestRectangleOnScreen(Rect(0, 0, it.width, it.height), true) }
+        }
+    }
+
+    /** The toggle's words, the group's one-line description and the "Showing all" status for [chips]. */
+    private fun renderSkillsToggle(labels: List<String>, chips: ProfileChips) {
+        val total = labels.size
+        skillsToggle?.apply {
+            text = if (skillsExpanded) getString(R.string.profile_show_fewer) else getString(R.string.profile_more, chips.hidden)
+            contentDescription = if (skillsExpanded) getString(R.string.profile_show_fewer_desc)
+            else resources.getQuantityString(R.plurals.profile_show_all, total, total)
+        }
+        b.skills.contentDescription = resources.joinNatural(
+            chips.shown + listOfNotNull(
+                if (chips.hidden > 0) resources.getQuantityString(R.plurals.profile_more_desc, chips.hidden, chips.hidden)
+                else null
+            )
+        )
+        val status = if (skillsExpanded && chips.expandable) {
+            resources.getQuantityString(R.plurals.profile_showing_all, total, total)
+        } else ""
+        // Only on a real change: the line is a live region, and TalkBack reads it each time its text is set.
+        if (b.skillsStatus.text.toString() != status) b.skillsStatus.text = status
+        b.skillsStatus.isVisible = status.isNotEmpty()
+    }
+
+    /** The last chip: a soft blue action, unlike the green picks, that opens or folds the list. 48dp to touch. */
+    private fun toggleChip(): Chip =
+        (layoutInflater.inflate(R.layout.chip_static, b.skills, false) as Chip).apply {
+            setChipBackgroundColorResource(R.color.pf_soft)
+            setTextColor(ContextCompat.getColor(requireContext(), R.color.pf_accent))
+            isChipIconVisible = false
+            setEnsureMinTouchTargetSize(true)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { toggleSkills() }
+        }
 
     private fun staticChip(text: String, withIcon: Boolean): Chip =
         (layoutInflater.inflate(R.layout.chip_static, b.skills, false) as Chip).apply {
@@ -303,12 +391,19 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         super.onDestroyView()
         joinDialog?.dismiss()
         joinDialog = null
+        skillsToggle = null
         _b = null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SKILLS_EXPANDED, skillsExpanded)
     }
 
     private companion object {
         /** Skills shown as chips; the rest fold into "+N more". */
         const val MAX_CHIPS = 12
+        const val STATE_SKILLS_EXPANDED = "skillsExpanded"
     }
 }
 
@@ -407,4 +502,12 @@ internal data class ProfileChips(val shown: List<String>, val hidden: Int, val e
 internal fun profileChips(labels: List<String>, expanded: Boolean, max: Int): ProfileChips {
     val shown = if (expanded) labels else labels.take(max)
     return ProfileChips(shown, hidden = labels.size - shown.size, expandable = labels.size > max)
+}
+
+/** "4 languages", "2 databases" and so on, by catalog key; the words match the Skills tabs. */
+private fun tabCountPlural(key: String): Int = when (key) {
+    "lang" -> R.plurals.profile_count_lang
+    "db" -> R.plurals.profile_count_db
+    "plat" -> R.plurals.profile_count_plat
+    else -> R.plurals.profile_count_fw
 }

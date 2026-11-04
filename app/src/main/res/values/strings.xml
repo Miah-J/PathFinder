@@ -275,6 +275,33 @@
     <string name="profile_status_matched_on">Matched on %1$s</string>
     <string name="profile_status_changed">Your answers changed since your matches on %1$s</string>
     <string name="profile_status_study_owed">Your matches were made before you joined the study</string>
+    <!-- Profile skills: every pick in place, and the count by tab -->
+    <string name="profile_show_fewer">Show fewer</string>
+    <string name="profile_show_fewer_desc">Show fewer skills</string>
+    <plurals name="profile_show_all">
+        <item quantity="one">Show all %d skill</item>
+        <item quantity="other">Show all %d skills</item>
+    </plurals>
+    <plurals name="profile_showing_all">
+        <item quantity="one">Showing all %d skill</item>
+        <item quantity="other">Showing all %d skills</item>
+    </plurals>
+    <plurals name="profile_count_lang">
+        <item quantity="one">%d language</item>
+        <item quantity="other">%d languages</item>
+    </plurals>
+    <plurals name="profile_count_db">
+        <item quantity="one">%d database</item>
+        <item quantity="other">%d databases</item>
+    </plurals>
+    <plurals name="profile_count_plat">
+        <item quantity="one">%d tool</item>
+        <item quantity="other">%d tools</item>
+    </plurals>
+    <plurals name="profile_count_fw">
+        <item quantity="one">%d framework</item>
+        <item quantity="other">%d frameworks</item>
+    </plurals>
     <!-- Matches header, after the answers changed -->
     <string name="matches_answers_changed">Your answers changed since these matches.</string>
     <!-- About and Skills opened from Profile -->

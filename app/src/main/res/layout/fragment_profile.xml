@@ -58,6 +58,9 @@
                 <!-- Read as one line by TalkBack (its chips are hidden), not one stop per skill. -->
                 <com.google.android.material.chip.ChipGroup android:id="@+id/skills" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginTop="4dp" android:layout_marginEnd="12dp" android:layout_marginBottom="6dp" android:importantForAccessibility="yes" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="8dp" />
                 <TextView android:id="@+id/skills_none" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginTop="4dp" android:layout_marginBottom="6dp" android:fontFamily="@font/dm_sans_medium" android:text="@string/profile_no_skills" android:textColor="@color/pf_ink" android:visibility="gone" />
+                <!-- "Showing all 13 skills" while the list is open: announced, as on Skills. -->
+                <TextView android:id="@+id/skills_status" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginBottom="4dp" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                <TextView android:id="@+id/skill_counts" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:layout_marginBottom="6dp" android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
