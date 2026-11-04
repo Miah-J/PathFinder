@@ -554,3 +554,24 @@ internal fun profileAnnounce(titleChanges: Boolean, reasonChanges: Boolean, arri
     reasonChanges -> ProfileAnnounce.REASON
     else -> ProfileAnnounce.NONE
 }
+
+/** The model version line in "About PathFinder": the latest run's model, or null when there is none to name. */
+internal fun aboutModelVersion(latest: String?): String? = latest?.takeIf { it.isNotBlank() }
+
+/** One kind of row the study sync still has to send. */
+enum class SyncPart { MATCHES, ANSWERS }
+
+/** What the joined study card says about sending: everything is sent, or what is still waiting. */
+sealed interface SyncStatus {
+    data object AllSent : SyncStatus
+    /** [runs] matches and [answers] feedback answers (withdrawn ones included) not accepted by the server yet. */
+    data class Waiting(val runs: Int, val answers: Int) : SyncStatus {
+        /** The parts of "2 matches and 1 answer waiting to send", zero parts left out. */
+        fun parts(): List<Pair<SyncPart, Int>> =
+            listOf(SyncPart.MATCHES to runs, SyncPart.ANSWERS to answers).filter { it.second > 0 }
+    }
+}
+
+/** The study card's sync line from the counts of rows under the code that are waiting to send. */
+internal fun syncStatus(runs: Int, answers: Int): SyncStatus =
+    if (runs == 0 && answers == 0) SyncStatus.AllSent else SyncStatus.Waiting(runs, answers)
