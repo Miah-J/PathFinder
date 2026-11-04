@@ -238,7 +238,6 @@ Undo (`TOGGLE_ON`); rows appear and go without animation.
 A timeline row opens its run in a bottom sheet with the system's sheet slide, none when animations are removed (as the
 score sheet). "Show all N runs" / "Show fewer runs" gives `SEGMENT` and adds or removes only the rows past the fifth,
 without animation, as on Skills; the line's end moves to the last row shown.
-TODO S4: Saved at the edges (bottom bar clearance, 200% at 360dp, empty state), once it lands.
 
 **Profile.** Arriving never animates or announces: the first state is set before the view is attached. Later changes
 under the card (the answers, the connection, the study code) move the area with one transition: everything below
@@ -250,7 +249,7 @@ back in over `EFFECT`. The answer rows use the soft press (`press_scale_soft`); 
 "+N more" and "Show fewer" (`SEGMENT`) use the same transition, unlike Skills' "Show all", which adds chips without
 animation: the chips past the twelfth fade in over `EFFECT` (or out over `QUICK_EXIT`) while the rows below slide over
 `ENTER`. With animations removed the chips appear or go at once.
-TODO P4: About PathFinder and the study sync line, once it lands.
+About PathFinder is static: nothing in it moves. The study sync line changes its words in place (`crossFadeText`).
 
 ## Navigation
 Onboarding stack: Welcome → About you (step 1/3) → Skills (2/3) → Matches, whose first state is matching (3/3).
@@ -412,7 +411,9 @@ opens fully, scrolls at large text, hides its handle from TalkBack and has no sl
 whose stored data can't be read says "This run can’t be shown" instead.
 "Update my skills" (disabled offline with "Available again when you're online"). Empty state: "No routes saved yet" +
 "Build my profile".
-TODO S4: what the edge-case pass changes (bottom bar clearance, 200% at 360dp, empty state).
+The last control always clears the bottom bar, at 200% text and 360dp wide too, and the run sheet scrolls to Close
+clear of the gesture bar. The empty state can only be reached without a finished run, which the bottom bar does not
+allow today; it stays as a fallback.
 
 ### 8. Profile
 "Your profile" + "PathFinder matches you on these answers." One content card (soft shadow) with three sections split
@@ -447,7 +448,12 @@ until a run carries their code (runs record the code they were made under), so s
 a coded run without changing an answer. Right after a restart, the row waits until the run list has loaded, because
 without the run's date it has nothing true to say. When the title and the reason change together, only the title is
 announced. How the area moves: Motion, "Profile".
-TODO P4: About PathFinder (app and model version, data credits, "How to read your scores") and the study sync line.
+Last on Profile, a plain section (no panel; it is content) headed **About PathFinder**: "App version 0.5.0", "Model
+version 2026-10-13-hgb-sqrt-2023-25-allq" (the latest run's model; hidden before the first run or when the run recorded
+none), "Compared with 120,450 developer profiles", the survey credit ("Skill data: Stack Overflow Developer Survey 2023
+to 2025, under the Open Database License (ODbL).") and the O\*NET credit as on Career family. Each line is one TalkBack
+stop. A text button "How to read your scores" opens the score sheet for the latest run; it is hidden before the first
+run.
 
 **Study card** (Phase 2; only in builds made with a study key, so most installs never show it). Last on Profile:
 `bg_card_outline` panel, 20dp padding, one full-width `Widget.PF.Button.Secondary`.
@@ -457,6 +463,9 @@ TODO P4: About PathFinder (app and model version, data credits, "How to read you
   sent, and the student can join again with the same code.
 - Only runs and answers created after joining carry the code and are synced; earlier ones stay on the phone. So a
   participant joins first, then updates their matches.
+- While joined, a small line under the code says what is still on the phone: "Everything is sent to the PathFinder
+  team", or what is waiting, for example "2 matches and 1 answer waiting to send" (a withdrawn answer counts as an
+  answer). It is not a live region, so background syncs never interrupt TalkBack.
 
 **Join dialog** (`MaterialAlertDialogBuilder`, theme `ThemeOverlay.PF.AlertDialog`, set as `materialAlertDialogTheme`):
 title "Join the study" (Space Grotesk Bold 20, ink); body "Your skills, matches and feedback answers will be stored by

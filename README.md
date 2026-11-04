@@ -129,7 +129,8 @@ DELETE FROM study_runs WHERE participant_code = 'P00';
    Reopening the app does not shorten that wait (step 4 does), so keep the phone online.
 4. Before the participant leaves, check that their rows arrived: with the phone online, give it a minute, then look for
    their code in the "who has synced" query, and for their answers in the feedback query (`ml/README.md`, "Study sync").
-   The app shows no "synced" status, so the database is the only check. If rows are missing, on the phone tap **Stop
+   On the phone, Profile's study card also says it: "Everything is sent to the PathFinder team" once nothing is waiting,
+   or for example "1 answer waiting to send". The database stays the final check. If rows are missing, on the phone tap **Stop
    sharing**, then **Enter study code** and join again with the same code. Stopping cancels the waiting retry, and joining
    queues a new sync with no wait. The runs and answers made under that code stay on the phone until they are accepted,
    so they go out then. Only rows made while joined are ever sent (step 1).

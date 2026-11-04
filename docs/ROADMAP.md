@@ -35,7 +35,6 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
   changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off). The
   first phone pass (4 Nov) covered a live match, Saved, Career family, feedback, Profile and 200% text; joining with
   `P00`, a stopped server and the upgrade path are still to do, on the 0.5.0 build.
-- TODO P4: README "Running a study session" step 4 changes once Profile's study sync line lands.
 - The first run of the deploy workflow (`.github/workflows/deploy-api.yml`) after the merge to `main`; it only works
   once the file is on `main`.
 - Confirm in Azure Cost analysis, after a day, that the free B1ms offer covers the PostgreSQL server.
