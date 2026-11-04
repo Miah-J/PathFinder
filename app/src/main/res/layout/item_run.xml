@@ -24,7 +24,7 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:orientation="horizontal">
                     <TextView android:id="@+id/meta_left" style="@style/PF.Small" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/dm_sans_semibold" android:textSize="14sp" />
-                    <TextView android:id="@+id/meta_right" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <TextView android:id="@+id/meta_right" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <TextView android:id="@+id/name" style="@style/PF.Label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/space_grotesk_medium" android:textSize="17sp" />
