@@ -15,6 +15,7 @@ on:
       - "!ml/README.md"
       - "!ml/tests/**"
       - "!ml/experiments/**"
+      - "!ml/figures/**"
   workflow_dispatch:
 
 permissions:
