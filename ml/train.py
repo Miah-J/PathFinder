@@ -39,13 +39,14 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
-from features import (QUESTION_COLS, TARGET_COL, YEARS_COL, build_all_questions_matrix, load_survey, role_mapper,
-                      years_numeric)
+from features import (ASKED_PREFIX, QUESTION_COLS, TARGET_COL, YEAR_SECTIONS, YEARS_COL, build_all_questions_matrix,
+                      load_survey, mask_unasked_sections, role_mapper, years_numeric)
 
 MIN_POSITIVES = 50
 SEED = 42
 PRIMARY_YEAR = 2025              # --csv is always this year
 TEST_YEARS = (2025, 2024)        # the years that get a held-out test set; every other year only trains
+YEAR_2026 = 2026                 # trains only through --csv-2026, with its own 20% held out (candidates since 11 Nov)
 DEFAULT_OUT = os.path.join("models", "pathfinder_model.joblib")
 BANDS = [("0-2", -1, 2), ("3-5", 2, 5), ("6-10", 5, 10), ("11+", 10, 100)]
 
@@ -285,12 +286,13 @@ class Dataset:
     country: np.ndarray      # Country per row, only for slicing results (never a feature)
     asked: dict              # {year: {question column: options asked that year}}
     train_idx: dict          # {year: row positions}
-    test_idx: dict           # {year: row positions}, TEST_YEARS only
+    test_idx: dict           # {year: row positions}, TEST_YEARS only (plus 2026 when it trains)
     years_median: float
     questions: str
     min_positives: int
     files: dict              # {year: path}
     csv_sha256: dict         # {file name: SHA-256}
+    asked_any: np.ndarray = None   # per row: asked at least one technology question (False only for some 2026 rows)
 
     @property
     def train_rows(self):
@@ -309,8 +311,14 @@ def print_roles(path, year, sha256):
         print(f"... and {len(unused) - 40} rarer answers")
 
 
-def load_dataset(csv, extra_csv=(), questions="all", min_positives=MIN_POSITIVES, verbose=True):
-    """Read the surveys, split them and encode the model matrix. verbose=False skips the printed audit."""
+def load_dataset(csv, extra_csv=(), questions="all", min_positives=MIN_POSITIVES, verbose=True, csv_2026=None):
+    """Read the surveys, split them and encode the model matrix. verbose=False skips the printed audit.
+
+    csv_2026: also train on the 2026 survey, with 20% of its usable rows held out as a third test set (stratified on
+    family, seed 42; both parts kept in file order). The 2023-2025 rows, columns and blank-years median are built
+    exactly as without it; 2026 rows come after them, encoded with those columns, with every option of a section the
+    respondent skipped missing (features.mask_unasked_sections) and options 2026 did not offer missing.
+    """
     log = print if verbose else (lambda *args, **kwargs: None)
     files = {PRIMARY_YEAR: csv, **extra_csv_years(extra_csv)}
     frames, asked, hashes = [], {}, {}
@@ -340,9 +348,33 @@ def load_dataset(csv, extra_csv=(), questions="all", min_positives=MIN_POSITIVES
     if questions == "2025":
         X = X[[c for c in X.columns if not X.loc[year == PRIMARY_YEAR, c].isna().all()]]
     country = df["Country"].to_numpy() if "Country" in df.columns else np.full(len(df), "")
-    return Dataset(X=X, y=y, year=year, country=country, asked=asked, train_idx=train_idx, test_idx=test_idx,
+    data = Dataset(X=X, y=y, year=year, country=country, asked=asked, train_idx=train_idx, test_idx=test_idx,
                    years_median=years_median, questions=questions, min_positives=min_positives, files=files,
-                   csv_sha256=hashes)
+                   csv_sha256=hashes, asked_any=np.ones(len(X), dtype=bool))
+    return add_2026(data, csv_2026, log) if csv_2026 else data
+
+
+def add_2026(data, path, log=lambda *a, **k: None):
+    """data with the 2026 survey's usable rows appended: 80% train, 20% a third test set (see load_dataset)."""
+    frame, asked = load_survey(path, YEAR_2026)
+    X26 = mask_unasked_sections(build_all_questions_matrix(frame, {YEAR_2026: asked}, columns=list(data.X.columns),
+                                                           years_median=data.years_median), frame)
+    y26 = frame["family"].to_numpy()
+    asked_any = frame[[ASKED_PREFIX + q for q in YEAR_SECTIONS[YEAR_2026]]].any(axis=1).to_numpy()
+    train, test = train_test_split(np.arange(len(y26)), test_size=0.2, stratify=y26, random_state=SEED)
+    n0 = len(data.X)
+    country = frame["Country"].to_numpy() if "Country" in frame.columns else np.full(len(frame), "")
+    log(f"\n2026: {len(y26):,} usable rows, {len(train):,} train and {len(test):,} held out "
+        f"({int(asked_any[test].sum()):,} of them asked at least one technology question)")
+    return Dataset(X=pd.concat([data.X, X26[data.X.columns]], ignore_index=True), y=np.concatenate([data.y, y26]),
+                   year=np.concatenate([data.year, np.full(len(y26), YEAR_2026)]),
+                   country=np.concatenate([data.country, country]), asked={**data.asked, YEAR_2026: asked},
+                   train_idx={YEAR_2026: n0 + np.sort(train), **data.train_idx},
+                   test_idx={**data.test_idx, YEAR_2026: n0 + np.sort(test)},
+                   years_median=data.years_median, questions=data.questions, min_positives=data.min_positives,
+                   files={**data.files, YEAR_2026: path},
+                   csv_sha256={**data.csv_sha256, os.path.basename(path): file_sha256(path)},
+                   asked_any=np.concatenate([data.asked_any, asked_any]))
 
 
 # --- scoring -------------------------------------------------------------------------------------------------------
@@ -423,6 +455,8 @@ def build_parser():
     ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
     ap.add_argument("--weights", choices=["sqrt", "none"], default="sqrt",
                     help="class weights: sqrt (default, the shipped model) or none")
+    ap.add_argument("--csv-2026", help="also train on the 2026 survey, holding out 20%% of its usable rows as a third "
+                                       "test set (candidates only)")
     ap.add_argument("--adjust-prior", action="store_true",
                     help="with --weights none: choose tau on out-of-fold predictions and store it; skips the test sets")
     ap.add_argument("--compare", action="store_true",
@@ -432,14 +466,16 @@ def build_parser():
 
 
 def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES,
-        compare=False, weights="sqrt", adjust_prior=False):
+        compare=False, weights="sqrt", adjust_prior=False, csv_2026=None):
     if adjust_prior and weights != "none":
         raise ValueError("--adjust-prior goes with --weights none (a weighted model is already adjusted)")
     if adjust_prior and compare:
         raise ValueError("--compare scores the test sets; a prior-adjusted candidate is scored at its gate instead")
     if weights != "sqrt" and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
         raise ValueError(f"{DEFAULT_OUT} is the shipped model; write a candidate under models/candidates/")
-    data = load_dataset(csv, extra_csv, questions, min_positives)
+    if csv_2026 and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
+        raise ValueError(f"{DEFAULT_OUT} is the shipped model and never trains on 2026; write under models/candidates/")
+    data = load_dataset(csv, extra_csv, questions, min_positives, csv_2026=csv_2026)
     X, y = data.X, data.y
     train = data.train_rows
     print(f"\nFeatures: {X.shape[1]}   Train rows: {len(train):,}   "
@@ -450,8 +486,8 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     print(f"Trained HistGradientBoosting: {model.n_iter_} boosting rounds x {len(model.classes_)} classes")
 
     metrics, detail = {}, {}
-    for year in TEST_YEARS:
-        if year not in data.test_idx or adjust_prior:
+    for year in data.test_idx:
+        if adjust_prior:
             continue
         rows = data.test_idx[year]
         majority = pd.Series(y[data.train_idx[year]]).value_counts().idxmax()   # that year's own training rows
@@ -499,7 +535,8 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
 def main(argv=None):
     args = build_parser().parse_args(argv)
     run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics,
-        compare=args.compare, weights=args.weights, adjust_prior=args.adjust_prior)
+        compare=args.compare, weights=args.weights, adjust_prior=args.adjust_prior,
+        csv_2026=args.csv_2026)
 
 
 if __name__ == "__main__":

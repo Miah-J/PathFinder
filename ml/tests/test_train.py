@@ -346,3 +346,106 @@ def test_a_candidate_cannot_overwrite_the_shipped_model_and_flags_must_agree(tmp
         run(**kwargs, version="c", out=str(tmp_path / "c.joblib"), adjust_prior=True)
     with pytest.raises(ValueError, match="gate"):
         run(**kwargs, version="c", out=str(tmp_path / "c.joblib"), weights="none", adjust_prior=True, compare=True)
+
+
+# --- training with 2026 (20% held out) ----------------------------------------------------------------------------
+
+from features import ASKED_PREFIX, SECTION_CHOOSER_COL, YEAR_SECTIONS   # noqa: E402
+
+ROLES_2026 = {"Web Developer": "Developer, back-end", "Data/AI": "Data scientist", "DevOps/Cloud": "DevOps engineer or professional",
+              "Systems/Embedded": "Developer, embedded applications or devices", "Mobile Developer": "Developer, mobile",
+              "Game/Graphics": "Developer, game or graphics"}
+
+
+def write_synthetic_2026(path, per_family):
+    """2026-shaped rows: renamed columns, a section chooser, and a third of the rows asked no technology question."""
+    sections = YEAR_SECTIONS[2026]
+    rows = []
+    for i in range(per_family):
+        for family, (_, langs, platform, web, _) in PROFILES.items():
+            asked = [] if i % 3 == 0 else (["LanguageHaveWorkedWith", "PlatformHaveWorkedWith"] if i % 3 == 1
+                                           else ["LanguageHaveWorkedWith"])
+            rows.append({"ResponseId": len(rows) + 1, "Role": ROLES_2026[family],
+                         "Education": "Bachelor's degree (B.A., B.S., B.Eng., etc.)", "YearsCode": [1, 4, 9][i % 3],
+                         "Country": "Kenya", SECTION_CHOOSER_COL: ";".join(sections[q] for q in asked) or None,
+                         "LanguagesHaveWorkedWith": langs if asked else None,
+                         "DatabasesHaveWorkedWith": None,
+                         "CloudPlatHaveWorkedWith": platform if "PlatformHaveWorkedWith" in asked else None,
+                         "WebFrameworkHaveWorkedWith": None})
+    pd.DataFrame(rows).to_csv(path, index=False)
+
+
+@pytest.fixture(scope="module")
+def with_2026(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("with2026")
+    write_synthetic_survey(folder / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(folder / "survey_2024.csv", 2024, per_family=12)
+    write_synthetic_survey(folder / "survey_2023.csv", 2023, per_family=6)
+    write_synthetic_2026(folder / "survey_2026.csv", per_family=15)
+    args = (str(folder / "survey_results_public.csv"), [str(folder / "survey_2024.csv"), str(folder / "survey_2023.csv")])
+    without = load_dataset(*args, min_positives=1, verbose=False)
+    both = load_dataset(*args, min_positives=1, verbose=False, csv_2026=str(folder / "survey_2026.csv"))
+    return without, both, folder
+
+
+def test_2026_leaves_the_earlier_years_exactly_as_they_were(with_2026):
+    without, both, _ = with_2026
+    n0 = len(without.X)
+    pd.testing.assert_frame_equal(both.X.iloc[:n0], without.X)
+    assert list(both.X.columns) == list(without.X.columns)
+    assert both.years_median == without.years_median
+    for yr in without.train_idx:
+        np.testing.assert_array_equal(both.train_idx[yr], without.train_idx[yr])
+    for yr in without.test_idx:
+        np.testing.assert_array_equal(both.test_idx[yr], without.test_idx[yr])
+
+
+def test_2026_rows_are_split_80_20_on_family_and_appended(with_2026):
+    without, both, _ = with_2026
+    n0, n26 = len(without.X), len(both.X) - len(without.X)
+    tr, te = both.train_idx[2026], both.test_idx[2026]
+    assert n26 == 90 and len(te) == 18 and len(tr) == 72
+    assert sorted(np.concatenate([tr, te]).tolist()) == list(range(n0, n0 + n26))
+    assert (np.diff(tr) > 0).all() and (np.diff(te) > 0).all()     # file order
+    assert set(pd.Series(both.y[te]).value_counts()) == {3}         # stratified: 3 test rows per family
+    assert (both.year[n0:] == 2026).all()
+
+
+def test_2026_asked_flags_line_up_with_each_rows_own_cells(with_2026):
+    # What the M10 bug got wrong: a row's "asked at least one question" flag must describe that same row's cells.
+    _, both, _ = with_2026
+    skill_cols = [c for c in both.X.columns if c.split("_")[0] in YEAR_SECTIONS[2026]]
+    any_cell = both.X[skill_cols].notna().any(axis=1).to_numpy()
+    rows_2026 = np.flatnonzero(both.year == 2026)
+    np.testing.assert_array_equal(both.asked_any[rows_2026], any_cell[rows_2026])
+    assert both.asked_any[both.year != 2026].all()
+    assert 0 < both.asked_any[rows_2026].sum() < len(rows_2026)
+
+
+def test_scored_sets_name_the_2026_held_out_rows_and_the_asked_subset(with_2026):
+    import evaluate
+    _, both, _ = with_2026
+    sets = evaluate.scored_sets(both)
+    assert list(sets) == ["2025", "2024", "2026", "2026_asked"]
+    rows, _ = sets["2026_asked"]
+    np.testing.assert_array_equal(rows, both.test_idx[2026][both.asked_any[both.test_idx[2026]]])
+
+
+def test_a_2026_trained_bundle_reloads_through_evaluate(with_2026, tmp_path):
+    import evaluate
+    without, both, folder = with_2026
+    kwargs = dict(csv=str(folder / "survey_results_public.csv"),
+                  extra_csv=[str(folder / "survey_2024.csv"), str(folder / "survey_2023.csv")], questions="all",
+                  older_weight=1.0, metrics_path=str(tmp_path / "m.json"), min_positives=1)
+    out = tmp_path / "c.joblib"
+    run(**kwargs, version="c26", out=str(out), weights="none", csv_2026=str(folder / "survey_2026.csv"))
+    bundle = joblib.load(out)   # trained just above
+    assert bundle["meta"]["data_files"][2026] == "survey_2026.csv"
+    assert bundle["meta"]["test_rows_by_year"][2026] == 18
+    with pytest.raises(SystemExit, match="csv-2026"):
+        evaluate.bundle_dataset(bundle, str(folder))
+    data = evaluate.bundle_dataset(bundle, str(folder), str(folder / "survey_2026.csv"))
+    assert evaluate.same_rows(data, both)
+    with pytest.raises(ValueError, match="never trains on 2026"):
+        run(**kwargs, version="c", out=os.path.join("models", "pathfinder_model.joblib"),
+            csv_2026=str(folder / "survey_2026.csv"))

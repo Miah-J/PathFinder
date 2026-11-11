@@ -210,3 +210,19 @@ F1 per family, G2 candidate / with 2026 (test rows per family in brackets):
 Game/Graphics on 2025 rows recovers most of what G2 lost (shipped 0.272); on 2026 rows the G2 candidate barely finds
 the family (0.098) and the with-2026 model does (0.265). Mobile drops on 2026 rows (137 rows). Small n everywhere
 outside Web.
+
+## 11 Nov 2026 - the 2026 split moves into train.load_dataset (reproduction, no new model)
+`load_dataset(..., csv_2026=PATH)` (and `train.py --csv-2026`) now adds the 2026 rows the way
+`experiments/train_with_2026.py` did: encoded with the 2023-2025 columns and blank-years median, skipped sections
+missing, 80/20 stratified on family (seed 42), both parts in file order, appended after the earlier years.
+`evaluate.py --model` reloads a bundle that trains on 2026 when given `--csv-2026`, and then scores its held-out
+rows as the test sets "2026" and "2026_asked" (the 2026 forward set is not run for such a model).
+```
+python evaluate.py --model models/candidates/hgb-plain-prior-2026.joblib \
+    --against models/candidates/hgb-plain-prior.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --sets test --name repro-m10
+```
+Every accuracy, macro F1, top-3, log loss and ECE on 2025, 2024, 2026 and 2026_asked, and every paired difference
+and interval, equals `reports/gate-m10-with-2026.json` exactly (checked in Python, not by eye). The shipped model
+through `evaluate.py --sets test` still gives 0.7260 / 0.4995 / 0.9372 and 0.7828 / 0.6154 / 0.9738, equal to
+`reports/shipped.json`.
