@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Only what is included here moves to a new phone: the Room database (runs, saved families,
+     feedback). Everything else stays behind, notably the study code (shared_prefs/study.xml) and WorkManager's queue
+     of study syncs (databases/androidx.work.workdb), so a restored phone is not in the study and sends nothing on
+     another phone's behalf. tools/backup_restore_check.py checks this with bmgr. Android 11 and earlier:
+     backup_rules.xml. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="pathfinder.db" />
+        <include domain="database" path="pathfinder.db-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="pathfinder.db" />
+        <include domain="database" path="pathfinder.db-wal" />
+    </device-transfer>
+</data-extraction-rules>
