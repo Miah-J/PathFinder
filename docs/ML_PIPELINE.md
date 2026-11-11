@@ -317,7 +317,13 @@ baseline 65.6%). Far too few to say anything about Kenya, which is why Phase 2 e
   | 3–5 | 778 | 71.0% | 94.2% | 67.9% | 1,623 | 45.1% | 90.6% | 68.5% |
   | 6–10 | 2,142 | 71.8% | 94.9% | 68.2% | 3,909 | 65.6% | 89.3% | 68.2% |
   | 11+ | 7,301 | 71.8% | 95.6% | 67.9% | 11,110 | 68.9% | 92.1% | 67.4% |
+  Early career (0–2 years, unseen rows, so scored directly): headline n 139, accuracy 58.3% (50.4–66.2), top-3 91.4%,
+  baseline 61.9%; all usable n 312, 40.1% (34.6–45.5), top-3 84.9%, baseline 59.0%.
   Kenya: 30 headline rows (73.3%, baseline 80.0%), 47 usable rows. Too few to say anything about Kenya.
+
+  Model options 2026 offered, per question (offered / model options): languages 47 / 55, databases 30 / 38, platforms
+  48 / 83, web frameworks 31 / 39, libraries 0 / 41. The rest are missing for every 2026 row. The fate of every 2026
+  option name, with its tick count, is in the report.
 
   What differs from earlier years, so the row is read correctly:
   - Respondents chose which technology sections to answer (`TechDropDown`). A question counts as asked of a respondent

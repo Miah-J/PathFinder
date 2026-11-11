@@ -36,7 +36,8 @@ from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall
 from sklearn.model_selection import StratifiedKFold
 
 from check_model import bootstrap_intervals, macro_f1_from_codes
-from features import (ASKED_PREFIX, EDU_COL, YEAR_SECTIONS, YEARS_COL, build_all_questions_matrix, load_survey,
+from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
+                      YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
                       mask_unasked_sections, role_mapper)
 from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, file_sha256, fit_model, load_dataset, model_input,
                    split_column)
@@ -220,6 +221,22 @@ def _skill_columns(X):
     return [c for c in X.columns if split_column(c)]
 
 
+def with_interval(m, y, proba, classes):
+    """m plus a 95% bootstrap interval (2,000 resamples, seed 42) for accuracy, macro F1 and top-3, when m was scored."""
+    if "accuracy" not in m:
+        return m
+    code = {c: i for i, c in enumerate(classes)}
+    low_high = bootstrap_intervals(np.array([code[v] for v in y]), np.asarray(proba), np.random.default_rng(SEED),
+                                   resamples=BOOTSTRAP_RESAMPLES)
+    return {**m, "interval95": {key: [float(a), float(b)] for key, (a, b) in low_high.items()}}
+
+
+def print_interval(m, indent=6):
+    for key in ("accuracy", "macro_f1", "top3"):
+        if "interval95" in m:
+            print(f"{' ' * indent}{key:<9} 95% interval {m['interval95'][key][0]:.4f} to {m['interval95'][key][1]:.4f}")
+
+
 def _fmt(m):
     if "accuracy" not in m:
         return f"n={m['n']:>6,}  (too few rows to score)"
@@ -254,7 +271,6 @@ def score_2026(path, prob, data, classes):
     y = frame["family"].to_numpy()
     country = frame["Country"].to_numpy() if "Country" in frame.columns else np.full(len(frame), "")
     proba = prob(X)
-    code = {c: i for i, c in enumerate(classes)}
     print(f"\n2026 rows ({os.path.basename(path)}, sha256 {digest[:12]}...): {len(frame):,} usable, "
           f"{int(asked_any.sum()):,} asked at least one technology question")
     print("  Role answers not used (review this list):")
@@ -266,15 +282,16 @@ def score_2026(path, prob, data, classes):
     for set_name, inside in (("asked", asked_any), ("all_usable", np.ones(len(frame), dtype=bool))):
         y_set, p_set = y[inside], proba[inside]
         majority = pd.Series(y_set).value_counts().idxmax()
-        m = metrics(y_set, p_set, classes, majority)
-        low_high = bootstrap_intervals(np.array([code[v] for v in y_set]), p_set, np.random.default_rng(SEED),
-                                       resamples=BOOTSTRAP_RESAMPLES)
-        m["interval95"] = {key: [float(a), float(b)] for key, (a, b) in low_high.items()}
+        m = with_interval(metrics(y_set, p_set, classes, majority), y_set, p_set, classes)
         years = X.loc[inside, YEARS_COL].to_numpy()
         m["bands"] = {}
         for band, low, high in BANDS:
             in_band = (years > low) & (years <= high)
             m["bands"][band] = slice_metrics(y_set[in_band], p_set[in_band], classes, majority)
+        # 2026 rows are unseen, so the early-career rows are scored directly (no cross-fitting needed)
+        early = years <= EARLY_CAREER_MAX_YEARS
+        m["early_career"] = with_interval(slice_metrics(y_set[early], p_set[early], classes, majority),
+                                          y_set[early], p_set[early], classes)
         kenya = country[inside] == "Kenya"
         m["kenya"] = slice_metrics(y_set[kenya], p_set[kenya], classes, majority)
         m["family_counts"] = {str(k): int(v) for k, v in pd.Series(y_set).value_counts().items()}
@@ -282,12 +299,47 @@ def score_2026(path, prob, data, classes):
         label = "asked at least one technology question (headline)" if set_name == "asked" else "all usable rows"
         print(f"  {label}")
         print(f"    {_fmt(m)}")
-        for key in ("accuracy", "macro_f1", "top3"):
-            print(f"      {key:<9} 95% interval {m['interval95'][key][0]:.4f} to {m['interval95'][key][1]:.4f}")
+        print_interval(m)
         for band, bm in m["bands"].items():
             print(f"      {band:>5} yrs  {_fmt(bm)}")
+        print(f"      early career (0-2 yrs)  {_fmt(m['early_career'])}")
+        print_interval(m["early_career"], indent=10)
         print(f"      Kenya     {_fmt(m['kenya'])}")
+    out["options"] = option_fates(path, list(data.X.columns))
+    print("  Options per question (model options; offered by 2026; missing for every 2026 row):")
+    for question, q in out["options"]["by_question"].items():
+        print(f"    {question:<24} {q['model_options']:>3}  {q['offered']:>3}  {q['missing']:>3}")
+    print(f"  2026 option names: {len(out['options']['fates'])} ({sum(f['fate'] != 'unmapped' for f in out['options']['fates'])} "
+          f"mapped to a model column); the full list is in the report")
     return out
+
+
+def option_fates(path, columns, year=FORWARD_YEAR):
+    """What happened to every option name the year's respondents ticked, and how many model options it offered.
+
+    fates: one row per option name as the survey spells it, with its tick count over all respondents, and the model
+    column it lands in or "unmapped". by_question: per model question, the model's option count, how many of them the
+    year offered, and how many are therefore missing for every row of that year.
+    """
+    renames = YEAR_COLUMN_RENAMES.get(year, {})
+    option_renames = YEAR_OPTION_RENAMES.get(year, {})
+    raw_names = {model: raw for raw, model in renames.items() if model in QUESTION_COLS}
+    raw = pd.read_csv(path, usecols=lambda c: c in raw_names.values(), low_memory=False)
+    fates, by_question = [], {}
+    for question in QUESTION_COLS:
+        model_cols = {_option_key(c[len(question) + 1:]): c for c in columns if c.startswith(question + "_")}
+        offered = set()
+        if raw_names.get(question) in raw.columns:
+            ticks = pd.Series([o for a in raw[raw_names[question]] for o in _split_options(a)]).value_counts()
+            for name, count in ticks.items():
+                column = model_cols.get(_option_key(option_renames.get(name, name)))
+                if column:
+                    offered.add(column)
+                fates.append({"question": raw_names[question], "option": str(name), "ticks": int(count),
+                              "fate": column or "unmapped"})
+        by_question[question] = {"model_options": len(model_cols), "offered": len(offered),
+                                 "missing": len(model_cols) - len(offered)}
+    return {"fates": fates, "by_question": by_question}
 
 
 def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None):
@@ -353,26 +405,28 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             train = np.asarray(data.train_rows)
             oof = cross_fit(make_model, data)
             early = data.X.iloc[train][YEARS_COL].to_numpy() <= EARLY_CAREER_MAX_YEARS
-            y_early = data.y[train][early]
-            m = metrics(y_early, oof[early], classes, _majority(data))
-            code = {c: i for i, c in enumerate(classes)}
-            low_high = bootstrap_intervals(np.array([code[v] for v in y_early]), oof[early],
-                                           np.random.default_rng(SEED), resamples=BOOTSTRAP_RESAMPLES)
-            m["interval95"] = {key: [float(a), float(b)] for key, (a, b) in low_high.items()}
-            # The pool mixes survey years, whose early-career rows differ (2023 has the most), so each year is shown too.
-            year_early = data.year[train][early]
-            m["by_year"] = {str(yr): slice_metrics(y_early[year_early == yr], oof[early][year_early == yr], classes,
-                                                   _majority(data, yr))
-                            for yr in sorted(data.train_idx, reverse=True)}
+            y_early, p_early, year_early = data.y[train][early], oof[early], data.year[train][early]
+            # Lead with each survey year, newest first: the years' early-career rows differ (2023 has the most rows and
+            # the best scores), so the pooled figure is shown after them, labelled, and never quoted alone.
+            by_year = {str(yr): with_interval(slice_metrics(y_early[year_early == yr], p_early[year_early == yr],
+                                                            classes, _majority(data, yr)),
+                                              y_early[year_early == yr], p_early[year_early == yr], classes)
+                       for yr in sorted(data.train_idx, reverse=True)}
+            pooled = metrics(y_early, p_early, classes, _majority(data))
+            pooled.pop("per_class")
+            pooled = with_interval(pooled, y_early, p_early, classes)
+            largest = max(by_year, key=lambda yr: by_year[yr]["n"])
+            pooled["label"] = (f"all years pooled; {by_year[largest]['n'] / max(pooled['n'], 1):.0%} of its rows are "
+                               f"{largest} rows")
             oof_all = metrics(data.y[train], oof, classes, _majority(data))
             oof_all.pop("per_class")
-            report["sets"]["early_career"] = m
+            report["sets"]["early_career"] = {"by_year": by_year, "pooled": pooled}
             report["sets"]["out_of_fold_all"] = oof_all
-            print(f"  early career  {_fmt(m)}")
-            for key in ("accuracy", "macro_f1", "top3"):
-                print(f"      {key:<9} 95% interval {m['interval95'][key][0]:.4f} to {m['interval95'][key][1]:.4f}")
-            for yr, by_year in m["by_year"].items():
-                print(f"    {yr}  {_fmt(by_year)}")
+            for yr, m in by_year.items():
+                print(f"  {yr}    {_fmt(m)}")
+                print_interval(m, indent=10)
+            print(f"  pooled  {_fmt(pooled)}   ({pooled['label']})")
+            print_interval(pooled, indent=10)
             print(f"  all training rows (out of fold)  {_fmt(oof_all)}")
 
     if "slices" in sets:

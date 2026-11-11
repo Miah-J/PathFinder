@@ -218,6 +218,39 @@ def test_evaluate_without_a_recipe_reports_early_career_as_not_run(tmp_path, mon
     assert (tmp_path / "toy.json").exists()
 
 
+def test_early_career_leads_with_each_year_newest_first_and_labels_the_pool(tmp_path, monkeypatch, capsys):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    monkeypatch.setattr(evaluate, "BOOTSTRAP_RESAMPLES", 50)
+    make = lambda X, y, years: LogisticRegression(max_iter=500).fit(X, y)
+    model = make(data.X.iloc[data.train_rows], data.y[data.train_rows], None)
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("early_career",), make_model=make)
+    early = report["sets"]["early_career"]
+    assert list(early) == ["by_year", "pooled"]
+    assert list(early["by_year"]) == ["2025", "2023"]
+    assert "pooled" in early["pooled"]["label"]
+    assert early["pooled"]["n"] == sum(m["n"] for m in early["by_year"].values())
+    printed = capsys.readouterr().out
+    assert printed.index("  2025 ") < printed.index("  2023 ") < printed.index("  pooled ")
+
+
+def test_option_fates_count_every_2026_option_and_the_model_options_it_offered(tmp_path):
+    path = tmp_path / "survey_2026.csv"
+    pd.DataFrame({"LanguagesHaveWorkedWith": ["Python;Nix", "Python", None],
+                  "CloudPlatHaveWorkedWith": ["Docker / Docker Compose", None, "Helm"]}).to_csv(path, index=False)
+    columns = ["LanguageHaveWorkedWith_Python", "LanguageHaveWorkedWith_Go", "PlatformHaveWorkedWith_Docker",
+               "PlatformHaveWorkedWith_Unity 3D", "MiscTechHaveWorkedWith_NumPy", "YearsCode"]
+    out = evaluate.option_fates(str(path), columns)
+    fates = {(f["question"], f["option"]): (f["ticks"], f["fate"]) for f in out["fates"]}
+    assert fates == {("LanguagesHaveWorkedWith", "Python"): (2, "LanguageHaveWorkedWith_Python"),
+                     ("LanguagesHaveWorkedWith", "Nix"): (1, "unmapped"),
+                     ("CloudPlatHaveWorkedWith", "Docker / Docker Compose"): (1, "PlatformHaveWorkedWith_Docker"),
+                     ("CloudPlatHaveWorkedWith", "Helm"): (1, "unmapped")}
+    assert out["by_question"]["LanguageHaveWorkedWith"] == {"model_options": 2, "offered": 1, "missing": 1}
+    assert out["by_question"]["PlatformHaveWorkedWith"] == {"model_options": 2, "offered": 1, "missing": 1}
+    assert out["by_question"]["MiscTechHaveWorkedWith"] == {"model_options": 1, "offered": 0, "missing": 1}
+
+
 def test_evaluate_reports_2026_as_not_run_without_the_file(tmp_path, monkeypatch):
     data = toy_dataset()
     monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))

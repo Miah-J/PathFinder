@@ -263,15 +263,41 @@ def test_2026_education_maps_to_the_2025_wording(tmp_path, raw, wording):
     assert df[EDU_COL].iloc[0] == wording
 
 
-def test_2026_renamed_options_land_in_the_model_columns(tmp_path):
-    path = write_2026(tmp_path, [row_2026(1, CloudPlatHaveWorkedWith="Docker / Docker Compose;Hetzner Cloud;OVHcloud;"
-                                                                     "Maven;Nix",
-                                          WebFrameworkHaveWorkedWith="SolidJS")])
+@pytest.mark.parametrize("question, name_2026, column", [
+    ("CloudPlatHaveWorkedWith", "Docker / Docker Compose", "PlatformHaveWorkedWith_Docker"),
+    ("CloudPlatHaveWorkedWith", "Hetzner Cloud", "PlatformHaveWorkedWith_Hetzner"),
+    ("CloudPlatHaveWorkedWith", "OVHcloud", "PlatformHaveWorkedWith_OVH"),
+    ("CloudPlatHaveWorkedWith", "Maven", "PlatformHaveWorkedWith_Maven (build tool)"),
+    ("WebFrameworkHaveWorkedWith", "SolidJS", "WebframeHaveWorkedWith_Solid.js"),
+])
+def test_2026_renamed_option_lands_in_its_model_column(tmp_path, question, name_2026, column):
+    path = write_2026(tmp_path, [row_2026(1, **{question: name_2026 + ";Nix"}), row_2026(2, **{question: "Nix"})])
     df, asked = load_survey(path, 2026)
-    columns = ["PlatformHaveWorkedWith_Docker", "PlatformHaveWorkedWith_Hetzner", "PlatformHaveWorkedWith_OVH",
-               "PlatformHaveWorkedWith_Maven (build tool)", "WebframeHaveWorkedWith_Solid.js", YEARS_COL]
-    X = build_all_questions_matrix(df, {2026: asked}, columns=columns)
-    assert X.iloc[0, :5].tolist() == [1.0] * 5
+    X = build_all_questions_matrix(df, {2026: asked}, columns=[column, YEARS_COL])
+    assert X[column].tolist() == [1.0, 0.0]
+
+
+def test_2023_to_2025_matrices_are_byte_identical_without_the_2026_rules(tmp_path, monkeypatch):
+    # Earlier years whose answers use the 2026 spellings must load as before: the 2026 maps apply to 2026 rows only.
+    import features
+    p25 = write_survey(tmp_path, "survey_2025.csv", [
+        row(1, PlatformHaveWorkedWith="Docker / Docker Compose;Hetzner Cloud;Maven;AWS", WebframeHaveWorkedWith="SolidJS",
+            **{EDU_COL: "Bachelor's degree (B.A., B.S., B.Eng., etc.)"}),
+        row(2, devtype="Developer, mobile", LanguageHaveWorkedWith="Kotlin", PlatformHaveWorkedWith="OVHcloud")])
+    p24 = write_survey(tmp_path, "survey_2024.csv", [
+        row(3, LanguageHaveWorkedWith="Python", MiscTechHaveWorkedWith="NumPy", ToolsTechHaveWorkedWith="Maven;Docker",
+            **{EDU_COL: "Other, please specify"})], extra_cols=["MiscTechHaveWorkedWith", "ToolsTechHaveWorkedWith"])
+    p23 = write_survey(tmp_path, "survey_2023.csv", [row(4, PlatformHaveWorkedWith="Hetzner;OVH")])
+
+    def build():
+        frames, asked = zip(*[load_survey(p, y) for p, y in ((p25, 2025), (p24, 2024), (p23, 2023))])
+        X = build_all_questions_matrix(pd.concat(frames, ignore_index=True), dict(zip((2025, 2024, 2023), asked)))
+        return list(X.columns), X.to_numpy().tobytes(), [list(f.columns) for f in frames]
+
+    with_rules = build()
+    for name in ("YEAR_COLUMN_RENAMES", "YEAR_EDU_RENAMES", "YEAR_OPTION_RENAMES", "YEAR_SECTIONS"):
+        monkeypatch.setattr(features, name, {})
+    assert build() == with_rules
 
 
 def test_2026_renames_leave_older_years_alone(tmp_path):

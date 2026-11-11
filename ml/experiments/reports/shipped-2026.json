@@ -250,6 +250,31 @@
       "baseline": 0.6786741542254485
      }
     },
+    "early_career": {
+     "n": 139,
+     "accuracy": 0.5827338129496403,
+     "macro_f1": 0.39697772657450076,
+     "top3": 0.9136690647482014,
+     "top5": 0.9928057553956835,
+     "log_loss": 1.1335115602833485,
+     "ece": 0.09428493430636221,
+     "majority": "Web Developer",
+     "baseline": 0.6187050359712231,
+     "interval95": {
+      "accuracy": [
+       0.5035971223021583,
+       0.6618705035971223
+      ],
+      "macro_f1": [
+       0.30019036539782035,
+       0.48201217160947774
+      ],
+      "top3": [
+       0.8633093525179856,
+       0.9568345323741008
+      ]
+     }
+    },
     "kenya": {
      "n": 30,
      "accuracy": 0.7333333333333333,
@@ -378,6 +403,31 @@
       "baseline": 0.6738073807380738
      }
     },
+    "early_career": {
+     "n": 312,
+     "accuracy": 0.40064102564102566,
+     "macro_f1": 0.27335807611084983,
+     "top3": 0.8493589743589743,
+     "top5": 0.9839743589743589,
+     "log_loss": 1.3359442028964676,
+     "ece": 0.07041326674082449,
+     "majority": "Web Developer",
+     "baseline": 0.5897435897435898,
+     "interval95": {
+      "accuracy": [
+       0.34615384615384615,
+       0.4551282051282051
+      ],
+      "macro_f1": [
+       0.20713145321278756,
+       0.3330261605561481
+      ],
+      "top3": [
+       0.8108974358974359,
+       0.8878205128205128
+      ]
+     }
+    },
     "kenya": {
      "n": 47,
      "accuracy": 0.7021276595744681,
@@ -396,6 +446,1075 @@
      "DevOps/Cloud": 1163,
      "Mobile Developer": 685,
      "Game/Graphics": 316
+    }
+   },
+   "options": {
+    "fates": [
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "JavaScript",
+      "ticks": 8742,
+      "fate": "LanguageHaveWorkedWith_JavaScript"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "SQL",
+      "ticks": 8237,
+      "fate": "LanguageHaveWorkedWith_SQL"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "HTML/CSS",
+      "ticks": 8211,
+      "fate": "LanguageHaveWorkedWith_HTML/CSS"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Python",
+      "ticks": 8182,
+      "fate": "LanguageHaveWorkedWith_Python"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Bash/Shell (all shells)",
+      "ticks": 7231,
+      "fate": "LanguageHaveWorkedWith_Bash/Shell (all shells)"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "TypeScript",
+      "ticks": 6169,
+      "fate": "LanguageHaveWorkedWith_TypeScript"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Java",
+      "ticks": 3884,
+      "fate": "LanguageHaveWorkedWith_Java"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "C#",
+      "ticks": 3818,
+      "fate": "LanguageHaveWorkedWith_C#"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "PowerShell",
+      "ticks": 3472,
+      "fate": "LanguageHaveWorkedWith_PowerShell"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "C++",
+      "ticks": 3425,
+      "fate": "LanguageHaveWorkedWith_C++"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "C",
+      "ticks": 3070,
+      "fate": "LanguageHaveWorkedWith_C"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Rust",
+      "ticks": 2540,
+      "fate": "LanguageHaveWorkedWith_Rust"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "PHP",
+      "ticks": 2490,
+      "fate": "LanguageHaveWorkedWith_PHP"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Go",
+      "ticks": 2328,
+      "fate": "LanguageHaveWorkedWith_Go"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Kotlin",
+      "ticks": 1524,
+      "fate": "LanguageHaveWorkedWith_Kotlin"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Lua",
+      "ticks": 1327,
+      "fate": "LanguageHaveWorkedWith_Lua"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Assembly",
+      "ticks": 1019,
+      "fate": "LanguageHaveWorkedWith_Assembly"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Swift",
+      "ticks": 827,
+      "fate": "LanguageHaveWorkedWith_Swift"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Other, please specify",
+      "ticks": 824,
+      "fate": "unmapped"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Ruby",
+      "ticks": 823,
+      "fate": "LanguageHaveWorkedWith_Ruby"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Dart",
+      "ticks": 694,
+      "fate": "LanguageHaveWorkedWith_Dart"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "R",
+      "ticks": 639,
+      "fate": "LanguageHaveWorkedWith_R"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Nix",
+      "ticks": 623,
+      "fate": "unmapped"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "GDScript",
+      "ticks": 571,
+      "fate": "LanguageHaveWorkedWith_GDScript"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Visual Basic (.Net)",
+      "ticks": 557,
+      "fate": "LanguageHaveWorkedWith_Visual Basic (.Net)"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "VBA",
+      "ticks": 551,
+      "fate": "LanguageHaveWorkedWith_VBA"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Groovy",
+      "ticks": 541,
+      "fate": "LanguageHaveWorkedWith_Groovy"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Perl",
+      "ticks": 538,
+      "fate": "LanguageHaveWorkedWith_Perl"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "MATLAB",
+      "ticks": 513,
+      "fate": "LanguageHaveWorkedWith_MATLAB"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Zig",
+      "ticks": 398,
+      "fate": "LanguageHaveWorkedWith_Zig"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "MicroPython",
+      "ticks": 384,
+      "fate": "LanguageHaveWorkedWith_MicroPython"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Lisp",
+      "ticks": 367,
+      "fate": "LanguageHaveWorkedWith_Lisp"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Elixir",
+      "ticks": 366,
+      "fate": "LanguageHaveWorkedWith_Elixir"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Objective-C",
+      "ticks": 357,
+      "fate": "LanguageHaveWorkedWith_Objective-C"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Haskell",
+      "ticks": 324,
+      "fate": "LanguageHaveWorkedWith_Haskell"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Scala",
+      "ticks": 309,
+      "fate": "LanguageHaveWorkedWith_Scala"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Delphi",
+      "ticks": 266,
+      "fate": "LanguageHaveWorkedWith_Delphi"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Fortran",
+      "ticks": 239,
+      "fate": "LanguageHaveWorkedWith_Fortran"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Erlang",
+      "ticks": 218,
+      "fate": "LanguageHaveWorkedWith_Erlang"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Julia",
+      "ticks": 210,
+      "fate": "LanguageHaveWorkedWith_Julia"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Clojure",
+      "ticks": 187,
+      "fate": "LanguageHaveWorkedWith_Clojure"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Gleam",
+      "ticks": 176,
+      "fate": "LanguageHaveWorkedWith_Gleam"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Ada",
+      "ticks": 172,
+      "fate": "LanguageHaveWorkedWith_Ada"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "F#",
+      "ticks": 172,
+      "fate": "LanguageHaveWorkedWith_F#"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "OCaml",
+      "ticks": 165,
+      "fate": "LanguageHaveWorkedWith_OCaml"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "COBOL",
+      "ticks": 150,
+      "fate": "LanguageHaveWorkedWith_COBOL"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Prolog",
+      "ticks": 129,
+      "fate": "LanguageHaveWorkedWith_Prolog"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Solidity",
+      "ticks": 118,
+      "fate": "LanguageHaveWorkedWith_Solidity"
+     },
+     {
+      "question": "LanguagesHaveWorkedWith",
+      "option": "Mojo",
+      "ticks": 82,
+      "fate": "LanguageHaveWorkedWith_Mojo"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "PostgreSQL",
+      "ticks": 6983,
+      "fate": "DatabaseHaveWorkedWith_PostgreSQL"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "SQLite",
+      "ticks": 5081,
+      "fate": "DatabaseHaveWorkedWith_SQLite"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "MySQL",
+      "ticks": 4235,
+      "fate": "DatabaseHaveWorkedWith_MySQL"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Redis",
+      "ticks": 3414,
+      "fate": "DatabaseHaveWorkedWith_Redis"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Microsoft SQL Server",
+      "ticks": 3270,
+      "fate": "DatabaseHaveWorkedWith_Microsoft SQL Server"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "MariaDB",
+      "ticks": 2446,
+      "fate": "DatabaseHaveWorkedWith_MariaDB"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "MongoDB",
+      "ticks": 2297,
+      "fate": "DatabaseHaveWorkedWith_MongoDB"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Elasticsearch",
+      "ticks": 1784,
+      "fate": "DatabaseHaveWorkedWith_Elasticsearch"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Oracle",
+      "ticks": 1133,
+      "fate": "DatabaseHaveWorkedWith_Oracle"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Dynamodb",
+      "ticks": 1116,
+      "fate": "DatabaseHaveWorkedWith_Dynamodb"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Supabase",
+      "ticks": 933,
+      "fate": "DatabaseHaveWorkedWith_Supabase"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "BigQuery",
+      "ticks": 809,
+      "fate": "DatabaseHaveWorkedWith_BigQuery"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "DuckDB",
+      "ticks": 690,
+      "fate": "DatabaseHaveWorkedWith_DuckDB"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Valkey",
+      "ticks": 603,
+      "fate": "DatabaseHaveWorkedWith_Valkey"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Other, please specify",
+      "ticks": 584,
+      "fate": "unmapped"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Cloud Firestore",
+      "ticks": 582,
+      "fate": "DatabaseHaveWorkedWith_Cloud Firestore"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "H2",
+      "ticks": 564,
+      "fate": "DatabaseHaveWorkedWith_H2"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Snowflake",
+      "ticks": 541,
+      "fate": "DatabaseHaveWorkedWith_Snowflake"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Cosmos DB",
+      "ticks": 513,
+      "fate": "DatabaseHaveWorkedWith_Cosmos DB"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Databricks SQL",
+      "ticks": 510,
+      "fate": "DatabaseHaveWorkedWith_Databricks SQL"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Firebase Realtime Database",
+      "ticks": 504,
+      "fate": "DatabaseHaveWorkedWith_Firebase Realtime Database"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Microsoft Access",
+      "ticks": 483,
+      "fate": "DatabaseHaveWorkedWith_Microsoft Access"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "InfluxDB",
+      "ticks": 432,
+      "fate": "DatabaseHaveWorkedWith_InfluxDB"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Clickhouse",
+      "ticks": 428,
+      "fate": "DatabaseHaveWorkedWith_Clickhouse"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Neo4J",
+      "ticks": 332,
+      "fate": "DatabaseHaveWorkedWith_Neo4J"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Cassandra",
+      "ticks": 300,
+      "fate": "DatabaseHaveWorkedWith_Cassandra"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "IBM DB2",
+      "ticks": 269,
+      "fate": "DatabaseHaveWorkedWith_IBM DB2"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Amazon Redshift",
+      "ticks": 268,
+      "fate": "DatabaseHaveWorkedWith_Amazon Redshift"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Pocketbase",
+      "ticks": 128,
+      "fate": "DatabaseHaveWorkedWith_Pocketbase"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Cockroachdb",
+      "ticks": 117,
+      "fate": "DatabaseHaveWorkedWith_Cockroachdb"
+     },
+     {
+      "question": "DatabasesHaveWorkedWith",
+      "option": "Datomic",
+      "ticks": 64,
+      "fate": "DatabaseHaveWorkedWith_Datomic"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Docker / Docker Compose",
+      "ticks": 6440,
+      "fate": "PlatformHaveWorkedWith_Docker"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "npm",
+      "ticks": 5945,
+      "fate": "PlatformHaveWorkedWith_npm"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "pip",
+      "ticks": 4587,
+      "fate": "PlatformHaveWorkedWith_Pip"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Amazon Web Services (AWS)",
+      "ticks": 4549,
+      "fate": "PlatformHaveWorkedWith_Amazon Web Services (AWS)"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Vite",
+      "ticks": 3059,
+      "fate": "PlatformHaveWorkedWith_Vite"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Homebrew",
+      "ticks": 2978,
+      "fate": "PlatformHaveWorkedWith_Homebrew"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Kubernetes",
+      "ticks": 2836,
+      "fate": "PlatformHaveWorkedWith_Kubernetes"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Microsoft Azure",
+      "ticks": 2737,
+      "fate": "PlatformHaveWorkedWith_Microsoft Azure"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Cloudflare",
+      "ticks": 2680,
+      "fate": "PlatformHaveWorkedWith_Cloudflare"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Google Cloud",
+      "ticks": 2663,
+      "fate": "PlatformHaveWorkedWith_Google Cloud"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "uv",
+      "ticks": 2534,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Make",
+      "ticks": 2479,
+      "fate": "PlatformHaveWorkedWith_Make"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "pnpm",
+      "ticks": 2065,
+      "fate": "PlatformHaveWorkedWith_pnpm"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "NuGet",
+      "ticks": 2026,
+      "fate": "PlatformHaveWorkedWith_NuGet"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Terraform",
+      "ticks": 1998,
+      "fate": "PlatformHaveWorkedWith_Terraform"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Yarn",
+      "ticks": 1823,
+      "fate": "PlatformHaveWorkedWith_Yarn"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "APT",
+      "ticks": 1811,
+      "fate": "PlatformHaveWorkedWith_APT"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Cargo",
+      "ticks": 1768,
+      "fate": "PlatformHaveWorkedWith_Cargo"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Maven",
+      "ticks": 1667,
+      "fate": "PlatformHaveWorkedWith_Maven (build tool)"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "CMake",
+      "ticks": 1626,
+      "fate": "PlatformHaveWorkedWith_CMake"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Gradle",
+      "ticks": 1611,
+      "fate": "PlatformHaveWorkedWith_Gradle"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Webpack",
+      "ticks": 1603,
+      "fate": "PlatformHaveWorkedWith_Webpack"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Podman",
+      "ticks": 1413,
+      "fate": "PlatformHaveWorkedWith_Podman"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Helm",
+      "ticks": 1352,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Ansible",
+      "ticks": 1302,
+      "fate": "PlatformHaveWorkedWith_Ansible"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Winget",
+      "ticks": 1300,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "MSBuild",
+      "ticks": 1286,
+      "fate": "PlatformHaveWorkedWith_MSBuild"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Firebase",
+      "ticks": 1204,
+      "fate": "PlatformHaveWorkedWith_Firebase"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Vercel",
+      "ticks": 1166,
+      "fate": "PlatformHaveWorkedWith_Vercel"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Chocolatey",
+      "ticks": 1052,
+      "fate": "PlatformHaveWorkedWith_Chocolatey"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "DigitalOcean",
+      "ticks": 1040,
+      "fate": "PlatformHaveWorkedWith_Digital Ocean"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Composer",
+      "ticks": 1002,
+      "fate": "PlatformHaveWorkedWith_Composer"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Pacman",
+      "ticks": 995,
+      "fate": "PlatformHaveWorkedWith_Pacman"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Bun",
+      "ticks": 949,
+      "fate": "PlatformHaveWorkedWith_Bun"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Hetzner Cloud",
+      "ticks": 849,
+      "fate": "PlatformHaveWorkedWith_Hetzner"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Poetry",
+      "ticks": 801,
+      "fate": "PlatformHaveWorkedWith_Poetry"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Supabase",
+      "ticks": 756,
+      "fate": "PlatformHaveWorkedWith_Supabase"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Conda",
+      "ticks": 721,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Nix",
+      "ticks": 622,
+      "fate": "PlatformHaveWorkedWith_Nix"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Netlify",
+      "ticks": 615,
+      "fate": "PlatformHaveWorkedWith_Netlify"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Ninja",
+      "ticks": 573,
+      "fate": "PlatformHaveWorkedWith_Ninja"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "RubyGems / Bundler",
+      "ticks": 503,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Rancher",
+      "ticks": 480,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Other, please specify",
+      "ticks": 467,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Heroku",
+      "ticks": 397,
+      "fate": "PlatformHaveWorkedWith_Heroku"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "OpenTofu",
+      "ticks": 388,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "OVHcloud",
+      "ticks": 361,
+      "fate": "PlatformHaveWorkedWith_OVH"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Fly.io",
+      "ticks": 352,
+      "fate": "PlatformHaveWorkedWith_Fly.io"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "OpenShift",
+      "ticks": 345,
+      "fate": "PlatformHaveWorkedWith_OpenShift"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Render",
+      "ticks": 330,
+      "fate": "PlatformHaveWorkedWith_Render"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Oracle Cloud Infrastructure (OCI)",
+      "ticks": 308,
+      "fate": "PlatformHaveWorkedWith_Oracle Cloud Infrastructure (OCI)"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Bazel",
+      "ticks": 291,
+      "fate": "unmapped"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Railway",
+      "ticks": 282,
+      "fate": "PlatformHaveWorkedWith_Railway"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Pulumi",
+      "ticks": 218,
+      "fate": "PlatformHaveWorkedWith_Pulumi"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Vultr",
+      "ticks": 170,
+      "fate": "PlatformHaveWorkedWith_Vultr"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "Scaleway",
+      "ticks": 151,
+      "fate": "PlatformHaveWorkedWith_Scaleway"
+     },
+     {
+      "question": "CloudPlatHaveWorkedWith",
+      "option": "IBM Cloud",
+      "ticks": 145,
+      "fate": "PlatformHaveWorkedWith_IBM Cloud"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Node.js",
+      "ticks": 4769,
+      "fate": "WebframeHaveWorkedWith_Node.js"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "React",
+      "ticks": 4263,
+      "fate": "WebframeHaveWorkedWith_React"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Next.js",
+      "ticks": 2117,
+      "fate": "WebframeHaveWorkedWith_Next.js"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "ASP.NET Core",
+      "ticks": 2045,
+      "fate": "WebframeHaveWorkedWith_ASP.NET Core"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "jQuery",
+      "ticks": 2028,
+      "fate": "WebframeHaveWorkedWith_jQuery"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "FastAPI",
+      "ticks": 1903,
+      "fate": "WebframeHaveWorkedWith_FastAPI"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Vue.js",
+      "ticks": 1773,
+      "fate": "WebframeHaveWorkedWith_Vue.js"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Angular",
+      "ticks": 1642,
+      "fate": "WebframeHaveWorkedWith_Angular"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Express",
+      "ticks": 1604,
+      "fate": "WebframeHaveWorkedWith_Express"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "ASP.NET",
+      "ticks": 1428,
+      "fate": "WebframeHaveWorkedWith_ASP.NET"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "WordPress",
+      "ticks": 1365,
+      "fate": "WebframeHaveWorkedWith_WordPress"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Spring Boot",
+      "ticks": 1314,
+      "fate": "WebframeHaveWorkedWith_Spring Boot"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Flask",
+      "ticks": 1284,
+      "fate": "WebframeHaveWorkedWith_Flask"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Django",
+      "ticks": 1160,
+      "fate": "WebframeHaveWorkedWith_Django"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Svelte",
+      "ticks": 802,
+      "fate": "WebframeHaveWorkedWith_Svelte"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Laravel",
+      "ticks": 785,
+      "fate": "WebframeHaveWorkedWith_Laravel"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Other, please specify",
+      "ticks": 726,
+      "fate": "unmapped"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Blazor",
+      "ticks": 692,
+      "fate": "WebframeHaveWorkedWith_Blazor"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Astro",
+      "ticks": 634,
+      "fate": "WebframeHaveWorkedWith_Astro"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "AngularJS",
+      "ticks": 612,
+      "fate": "WebframeHaveWorkedWith_AngularJS"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "NestJS",
+      "ticks": 600,
+      "fate": "WebframeHaveWorkedWith_NestJS"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Ruby on Rails",
+      "ticks": 583,
+      "fate": "WebframeHaveWorkedWith_Ruby on Rails"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "SvelteKit",
+      "ticks": 576,
+      "fate": "unmapped"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "htmx",
+      "ticks": 555,
+      "fate": "WebframeHaveWorkedWith_Htmx"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Nuxt.js",
+      "ticks": 454,
+      "fate": "WebframeHaveWorkedWith_Nuxt.js"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Deno",
+      "ticks": 416,
+      "fate": "WebframeHaveWorkedWith_Deno"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Symfony",
+      "ticks": 411,
+      "fate": "WebframeHaveWorkedWith_Symfony"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Axum",
+      "ticks": 371,
+      "fate": "WebframeHaveWorkedWith_Axum"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Fastify",
+      "ticks": 355,
+      "fate": "WebframeHaveWorkedWith_Fastify"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Hono",
+      "ticks": 285,
+      "fate": "unmapped"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Phoenix",
+      "ticks": 262,
+      "fate": "WebframeHaveWorkedWith_Phoenix"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Drupal",
+      "ticks": 206,
+      "fate": "WebframeHaveWorkedWith_Drupal"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Preact",
+      "ticks": 193,
+      "fate": "unmapped"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Remix",
+      "ticks": 177,
+      "fate": "WebframeHaveWorkedWith_Remix"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "SolidJS",
+      "ticks": 155,
+      "fate": "WebframeHaveWorkedWith_Solid.js"
+     },
+     {
+      "question": "WebFrameworkHaveWorkedWith",
+      "option": "Koa",
+      "ticks": 92,
+      "fate": "unmapped"
+     }
+    ],
+    "by_question": {
+     "LanguageHaveWorkedWith": {
+      "model_options": 55,
+      "offered": 47,
+      "missing": 8
+     },
+     "DatabaseHaveWorkedWith": {
+      "model_options": 38,
+      "offered": 30,
+      "missing": 8
+     },
+     "PlatformHaveWorkedWith": {
+      "model_options": 83,
+      "offered": 48,
+      "missing": 35
+     },
+     "WebframeHaveWorkedWith": {
+      "model_options": 39,
+      "offered": 31,
+      "missing": 8
+     },
+     "MiscTechHaveWorkedWith": {
+      "model_options": 41,
+      "offered": 0,
+      "missing": 41
+     }
     }
    }
   },

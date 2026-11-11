@@ -110,10 +110,6 @@
     "baseline": 0.7207495429616088
    }
   },
-  "2026": {
-   "status": "not run",
-   "reason": "survey_2026.csv is not present"
-  },
   "thinned": {
    "ks": [
     3,
@@ -322,67 +318,6 @@
    }
   },
   "early_career": {
-   "n": 3461,
-   "accuracy": 0.7613406529904652,
-   "macro_f1": 0.5084576319324139,
-   "top3": 0.9326784166425889,
-   "top5": 0.9872869112973129,
-   "log_loss": 0.750532801793372,
-   "ece": 0.07455526027108504,
-   "per_class": {
-    "Data/AI": {
-     "precision": 0.5246376811594203,
-     "recall": 0.565625,
-     "f1": 0.544360902255639,
-     "support": 320
-    },
-    "DevOps/Cloud": {
-     "precision": 0.4972067039106145,
-     "recall": 0.3662551440329218,
-     "f1": 0.4218009478672986,
-     "support": 243
-    },
-    "Game/Graphics": {
-     "precision": 0.31683168316831684,
-     "recall": 0.463768115942029,
-     "f1": 0.3764705882352941,
-     "support": 69
-    },
-    "Mobile Developer": {
-     "precision": 0.5240641711229946,
-     "recall": 0.5444444444444444,
-     "f1": 0.5340599455040872,
-     "support": 180
-    },
-    "Systems/Embedded": {
-     "precision": 0.40384615384615385,
-     "recall": 0.23863636363636365,
-     "f1": 0.3,
-     "support": 176
-    },
-    "Web Developer": {
-     "precision": 0.8616895874263262,
-     "recall": 0.8867771936918722,
-     "f1": 0.8740534077321642,
-     "support": 2473
-    }
-   },
-   "majority": "Web Developer",
-   "baseline": 0.7145333718578446,
-   "interval95": {
-    "accuracy": [
-     0.7468939612828662,
-     0.7746316093614563
-    ],
-    "macro_f1": [
-     0.48014852532307034,
-     0.5346574973116655
-    ],
-    "top3": [
-     0.9245810459404796,
-     0.9404796301646923
-    ]
-   },
    "by_year": {
     "2025": {
      "n": 531,
@@ -393,7 +328,21 @@
      "log_loss": 1.1085302776867894,
      "ece": 0.15341862620659322,
      "majority": "Web Developer",
-     "baseline": 0.6195856873822976
+     "baseline": 0.6195856873822976,
+     "interval95": {
+      "accuracy": [
+       0.5951035781544256,
+       0.6779661016949152
+      ],
+      "macro_f1": [
+       0.2917536498719307,
+       0.40192220821510394
+      ],
+      "top3": [
+       0.8512241054613936,
+       0.9040018832391711
+      ]
+     }
     },
     "2024": {
      "n": 1073,
@@ -404,7 +353,21 @@
      "log_loss": 0.7777470441898008,
      "ece": 0.0616397904026491,
      "majority": "Web Developer",
-     "baseline": 0.7110904007455732
+     "baseline": 0.7110904007455732,
+     "interval95": {
+      "accuracy": [
+       0.7260018639328985,
+       0.777260018639329
+      ],
+      "macro_f1": [
+       0.44214280781252185,
+       0.5341327274654152
+      ],
+      "top3": [
+       0.9030754892823858,
+       0.9356943150046598
+      ]
+     }
     },
     "2023": {
      "n": 1857,
@@ -415,8 +378,48 @@
      "log_loss": 0.6324404260309743,
      "ece": 0.06903222581029986,
      "majority": "Web Developer",
-     "baseline": 0.7436725901992461
+     "baseline": 0.7436725901992461,
+     "interval95": {
+      "accuracy": [
+       0.7851238556812062,
+       0.8201400107700593
+      ],
+      "macro_f1": [
+       0.5217627680120563,
+       0.6041836701367641
+      ],
+      "top3": [
+       0.9456112008616048,
+       0.9644588045234249
+      ]
+     }
     }
+   },
+   "pooled": {
+    "n": 3461,
+    "accuracy": 0.7613406529904652,
+    "macro_f1": 0.5084576319324139,
+    "top3": 0.9326784166425889,
+    "top5": 0.9872869112973129,
+    "log_loss": 0.750532801793372,
+    "ece": 0.07455526027108504,
+    "majority": "Web Developer",
+    "baseline": 0.7145333718578446,
+    "interval95": {
+     "accuracy": [
+      0.7468939612828662,
+      0.7746316093614563
+     ],
+     "macro_f1": [
+      0.48014852532307034,
+      0.5346574973116655
+     ],
+     "top3": [
+      0.9245810459404796,
+      0.9404796301646923
+     ]
+    },
+    "label": "all years pooled; 54% of its rows are 2023 rows"
    }
   },
   "out_of_fold_all": {
@@ -786,7 +789,7 @@
    }
   }
  },
- "command": "python evaluate.py --model models/pathfinder_model.joblib --recipe shipped --data-dir D:/Projects/PathFinder/ml --name shipped",
+ "command": "python evaluate.py --model models/pathfinder_model.joblib --recipe shipped --data-dir D:/Projects/PathFinder/ml --sets test thinned early_career slices --name shipped",
  "model_version": "2026-10-13-hgb-sqrt-2023-25-allq",
  "csv_sha256": {
   "survey_results_public.csv": "2d1f65308877282edfb4470520eabbc08cb499118432a3dcec6a66c086aa2baa",
