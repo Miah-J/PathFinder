@@ -316,3 +316,49 @@ def test_thinning_recomputes_count_columns():
     ticks = np.nansum(out[SKILLS].to_numpy(), axis=1)
     np.testing.assert_array_equal(out[COUNT_ALL].to_numpy(), ticks)
     assert (out[COUNT_ALL] <= 2).all() and (X[COUNT_ALL] > 2).any()
+
+
+
+def test_thinned_wants_leave_the_thinned_skills_exactly_as_without_wants():
+    X = skill_frame(n=120)
+    wants = [f"LanguageWantToWorkWith_W{i}" for i in range(6)]
+    for i, c in enumerate(wants):
+        X[c] = (np.random.default_rng(i).random(len(X)) < 0.7).astype(float)
+    rows = {2025: np.arange(60), 2024: np.arange(60, 120)}
+    pop = np.ones(len(SKILLS))
+    plain = thinned_sets(X, rows, SKILLS, pop)
+    with_w = thinned_sets(X, rows, SKILLS, pop, want_columns=wants)
+    for key in plain:
+        pd.testing.assert_frame_equal(with_w[key][SKILLS], plain[key][SKILLS])
+        k = key[0]
+        assert (with_w[key][wants].sum(axis=1) <= k).all()
+        assert not ((with_w[key][wants] == 1) & (X.iloc[rows[key[2]]][wants] != 1)).any().any()
+
+
+def test_short_profile_table_buckets_by_skills_ticked():
+    y, proba = toy_predictions(n=400)
+    n_skills = np.arange(400) % 20
+    table = evaluate.short_profile_table(y, proba, n_skills, CLASSES, "A")
+    assert list(table) == ["0-2", "3", "4-5", "6-8", "9-12", "13+"]
+    assert sum(m["n"] for m in table.values()) == 400
+    assert table["3"]["n"] == 20 and table["13+"]["n"] == 140
+    inside = n_skills == 3
+    assert table["3"]["n"] < 30 or abs(table["3"]["accuracy"] - (CLASSES[proba[inside].argmax(1)] == y[inside]).mean()) < 1e-12
+
+
+def test_bundle_recipe_carries_thin_copies_and_the_prior():
+    from adjust import PriorAdjusted
+    data = toy_dataset()
+    meta = {"older_weight": 1.0, "weights": "none", "thin_copies": 1}
+    seen = {}
+    real = evaluate.fit_model
+    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0):
+        seen.update(weights=weights, thin_copies=thin_copies)
+        return LogisticRegression(max_iter=300).fit(X, y)
+    evaluate.fit_model = spy
+    try:
+        make = evaluate.bundle_recipe({"meta": meta, "prior_adjust": {"log_prior": [0.0, 0.0, 0.0], "tau": 0.3}})
+        model = make(data.X.iloc[data.train_rows], data.y[data.train_rows], data.year[data.train_rows])
+    finally:
+        evaluate.fit_model = real
+    assert seen == {"weights": "none", "thin_copies": 1} and isinstance(model, PriorAdjusted)

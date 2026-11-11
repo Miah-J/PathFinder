@@ -41,7 +41,7 @@ from sklearn.model_selection import StratifiedKFold
 
 from adjust import PriorAdjusted
 from check_model import bootstrap_intervals, macro_f1_from_codes
-from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
+from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, WANT_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
                       mask_unasked_sections, role_mapper, with_counts)
 from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, file_sha256, fit_model, load_dataset, model_input,
@@ -49,7 +49,7 @@ from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, file_sha256
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT_DIR = os.path.join(HERE, "experiments", "reports")
-ALL_SETS = ("test", "2026", "thinned", "early_career", "slices")
+ALL_SETS = ("test", "2026", "thinned", "early_career", "slices", "skills")
 THIN_KS = (3, 5, 8, 12)
 THIN_MODES = ("random", "popular")
 THIN_SEED = 42
@@ -186,11 +186,39 @@ def thin(X, k, mode, rng, skill_columns, popularity):
     return with_counts(out)   # a model with count columns sees the thinned profile's own counts
 
 
-def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED):
-    """{(k, mode, year): thinned copy of that year's test rows}, drawn from one generator in a fixed order."""
+def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED,
+                 want_columns=()):
+    """{(k, mode, year): thinned copy of that year's test rows}, drawn from one generator in a fixed order.
+
+    want_columns: also keep at most the same k of each row's want answers, at random, from a second generator with
+    the same seed in the same order, so the thinned skills are exactly those of a model without wants.
+    """
     rng = np.random.default_rng(seed)
-    return {(k, mode, year): thin(X.iloc[test_rows[year]], k, mode, rng, skill_columns, popularity)
-            for k in ks for mode in modes for year in test_rows}
+    rng_want = np.random.default_rng(seed)
+    out = {}
+    for k in ks:
+        for mode in modes:
+            for year in test_rows:
+                X_thin = thin(X.iloc[test_rows[year]], k, mode, rng, skill_columns, popularity)
+                if len(want_columns):
+                    X_thin = thin(X_thin, k, "random", rng_want, want_columns, None)
+                out[(k, mode, year)] = X_thin
+    return out
+
+
+SKILL_BUCKETS = (("0-2", 0, 2), ("3", 3, 3), ("4-5", 4, 5), ("6-8", 6, 8), ("9-12", 9, 12), ("13+", 13, 10 ** 6))
+
+
+def short_profile_table(y, proba, n_skills, classes, majority):
+    """Accuracy and top-3 by how many of the model's have-skills a row actually ticked. The app needs at least 3, so
+    "0-2" is shown apart. Each bucket's baseline is the share of the majority family in it."""
+    y, proba, n_skills = np.asarray(y), np.asarray(proba), np.asarray(n_skills)
+    out = {}
+    for name, low, high in SKILL_BUCKETS:
+        inside = (n_skills >= low) & (n_skills <= high)
+        m = slice_metrics(y[inside], proba[inside], classes, majority)
+        out[name] = {key: m[key] for key in ("n", "accuracy", "top3", "macro_f1", "baseline") if key in m}
+    return out
 
 
 # --- cross-fitting -------------------------------------------------------------------------------------------------
@@ -421,7 +449,10 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
         print("\nShort profiles (test rows cut to at most k ticked skills; acc / macro F1 / top-3)")
         print(f"  {'k':>3} {'mode':<8} " + "".join(f"{yr:>26}" for yr in years))
         out = {}
-        for (k, mode, yr), X_thin in thinned_sets(data.X, test_rows, skills, popularity).items():
+        wants = [c for c in data.X.columns if c.split("_")[0] in WANT_COLS]
+        if wants:
+            print("  (want answers thinned too, at random to the same k, from their own generator)")
+        for (k, mode, yr), X_thin in thinned_sets(data.X, test_rows, skills, popularity, want_columns=wants).items():
             m = metrics(data.y[test_rows[yr]], prob(X_thin), classes, _majority(data, yr))
             m.pop("per_class")
             out.setdefault(f"{k}_{mode}", {})[str(yr)] = m
@@ -493,6 +524,18 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
                         d = paired[key]
                         print(f"    {key:<7} " + "   ".join(f"{m} {d[m]['diff']:+.4f} ({d[m]['low']:+.4f} to "
                                                          f"{d[m]['high']:+.4f})" for m in ("accuracy", "macro_f1", "top3")))
+
+    if "skills" in sets:
+        skills = _skill_columns(data.X)
+        print("\nBy number of skills ticked (held-out rows as they answered; n / acc / top-3 / baseline)")
+        out = {}
+        for key, (rows, majority_year) in sets_rows.items():
+            n_skills = np.nansum(data.X.iloc[rows][skills].to_numpy(dtype=float), axis=1)
+            out[key] = short_profile_table(data.y[rows], set_proba[key], n_skills, classes, _majority(data, majority_year))
+            cells = "  ".join(f"{b} {m['n']}" + (f"/{m['accuracy']:.3f}/{m['top3']:.3f}/{m['baseline']:.3f}"
+                                                 if "accuracy" in m else "") for b, m in out[key].items())
+            print(f"  {key:<10}  {cells}")
+        report["sets"]["skills"] = out
 
     if "slices" in sets:
         print(f"\nSlices of the test rows (fewer than {MIN_SLICE_ROWS} rows: n only)")
@@ -568,7 +611,8 @@ def bundle_recipe(bundle):
     """make_model for cross-fitting a bundle's own recipe: its class weights and older-year weight, then its stored
     prior adjustment (the bundle's tau and prior, not chosen again per fold)."""
     meta, pa = bundle["meta"], bundle.get("prior_adjust")
-    fit = lambda X, y, years: fit_model(X, y, years, meta["older_weight"], meta.get("weights", "sqrt"))
+    fit = lambda X, y, years: fit_model(X, y, years, meta["older_weight"], meta.get("weights", "sqrt"),
+                                        meta.get("thin_copies", 0))
     if pa is None:
         return fit
     return lambda X, y, years: PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
@@ -585,7 +629,9 @@ def same_rows(a, b):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model", help="a saved model bundle to score")
-    ap.add_argument("--recipe", choices=sorted(RECIPES), help="refit recipe for cross-fitting (early-career set)")
+    ap.add_argument("--recipe", choices=sorted(RECIPES) + ["bundle"],
+                    help="refit recipe for cross-fitting (early-career set); bundle = the --model bundle's own recipe "
+                         "(its weights, thinned copies and stored prior adjustment)")
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
     ap.add_argument("--name", help="report name (default: the model version or the recipe)")
     ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present); "
@@ -600,7 +646,9 @@ def main(argv=None):
         ap.error("give --model, --recipe or both")
 
     import joblib
-    make_model = RECIPES[args.recipe] if args.recipe else None
+    if args.recipe == "bundle" and not args.model:
+        ap.error("--recipe bundle needs --model")
+    make_model = RECIPES[args.recipe] if args.recipe in RECIPES else None
     extra = {"command": "python evaluate.py " + " ".join(argv if argv is not None else sys.argv[1:])}
     if args.model:
         bundle = joblib.load(args.model)   # a bundle this team trained
@@ -608,7 +656,9 @@ def main(argv=None):
         data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
         model = scorer(bundle)
         pa = bundle.get("prior_adjust")
-        if pa is not None and make_model is not None:
+        if args.recipe == "bundle":
+            make_model = bundle_recipe(bundle)
+        elif pa is not None and make_model is not None:
             fit = make_model
             make_model = lambda X, y, years: PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
         extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256,

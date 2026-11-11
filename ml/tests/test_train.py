@@ -496,3 +496,22 @@ def test_wants_add_want_columns_and_leave_the_have_columns_alone(tmp_path):
 def evaluate_same_rows(a, b):
     import evaluate
     return evaluate.same_rows(a, b)
+
+
+
+def test_thin_copies_change_the_fit_deterministically():
+    from train import fit_model
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame((rng.random((300, 20)) < 0.5).astype(float), columns=[f"LanguageHaveWorkedWith_L{i}" for i in range(20)])
+    y = np.array(["x", "y", "z"])[(X.iloc[:, :3].sum(axis=1).to_numpy() > 1).astype(int) + (X.iloc[:, 5].to_numpy() > 0)]
+    years = np.full(300, 2025)
+    a = fit_model(X, y, years, 1.0, "none", 1).predict_proba(X)
+    b = fit_model(X, y, years, 1.0, "none", 1).predict_proba(X)
+    c = fit_model(X, y, years, 1.0, "none").predict_proba(X)
+    np.testing.assert_array_equal(a, b)
+    assert not np.allclose(a, c)
+
+
+def test_parser_thin_copies_defaults_to_zero():
+    assert build_parser().parse_args(["--csv", "a.csv", "--version", "v"]).thin_copies == 0
+    assert build_parser().parse_args(["--csv", "a.csv", "--version", "v", "--thin-copies", "1"]).thin_copies == 1

@@ -39,6 +39,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
+from augment import thinned_copies
 from features import (ASKED_PREFIX, COUNT_COLS, QUESTION_COLS, TARGET_COL, WANT_COLS, YEAR_SECTIONS, YEARS_COL,
                       build_all_questions_matrix, count_cells, load_survey, mask_unasked_sections, role_mapper,
                       years_numeric)
@@ -156,14 +157,17 @@ def model_input(X, questions):
     return X.fillna(0.0) if questions == "2025" else X
 
 
-def fit_model(X, y, years, older_weight, weights="sqrt"):
+def fit_model(X, y, years, older_weight, weights="sqrt", thin_copies=0):
     """HistGradientBoosting with square-root class weights (weights="none": unweighted). X must already be passed
-    through model_input."""
-    return HistGradientBoostingClassifier(random_state=SEED).fit(
-        X, y, sample_weight=row_weights(y, years, older_weight, weights))
+    through model_input. thin_copies: add that many thinned copies of every row (augment.thinned_copies, generator
+    seeded with SEED per fit), so the model also sees short profiles."""
+    w = row_weights(y, years, older_weight, weights)
+    if thin_copies:
+        X, y, w = thinned_copies(X, y, w, thin_copies, np.random.default_rng(SEED))
+    return HistGradientBoostingClassifier(random_state=SEED).fit(X, y, sample_weight=w)
 
 
-def choose_prior_adjustment(data, older_weight):
+def choose_prior_adjustment(data, older_weight, thin_copies=0):
     """Cross-fit the unweighted model on the training rows only and choose tau on its out-of-fold predictions.
 
     Returns the bundle's "prior_adjust" entry: tau, the training prior (log, in sorted class order) and the tau table.
@@ -174,7 +178,7 @@ def choose_prior_adjustment(data, older_weight):
     train = data.train_rows
     classes = np.unique(data.y[train])
     log_prior = log_prior_of(data.y[train], classes)
-    oof = cross_fit(lambda X, y, years: fit_model(X, y, years, older_weight, "none"), data)
+    oof = cross_fit(lambda X, y, years: fit_model(X, y, years, older_weight, "none", thin_copies), data)
     table = tau_table(oof, data.y[train], classes, log_prior)
     tau = choose_tau(oof, data.y[train], classes, log_prior)
     print("\nPrior adjustment, out-of-fold over the training rows (tau: accuracy / macro F1)")
@@ -462,6 +466,8 @@ def build_parser():
     ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
     ap.add_argument("--weights", choices=["sqrt", "none"], default="sqrt",
                     help="class weights: sqrt (default, the shipped model) or none")
+    ap.add_argument("--thin-copies", type=int, default=0,
+                    help="add N thinned copies of every training row (short profiles; augment.py)")
     ap.add_argument("--counts", action="store_true", help="add ticks per question and in all (n_ columns)")
     ap.add_argument("--wants", action="store_true", help="add the 'want to work with' questions")
     ap.add_argument("--csv-2026", help="also train on the 2026 survey, holding out 20%% of its usable rows as a third "
@@ -475,7 +481,8 @@ def build_parser():
 
 
 def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES,
-        compare=False, weights="sqrt", adjust_prior=False, csv_2026=None, counts=False, wants=False):
+        compare=False, weights="sqrt", adjust_prior=False, csv_2026=None, counts=False, wants=False,
+        thin_copies=0):
     if adjust_prior and weights != "none":
         raise ValueError("--adjust-prior goes with --weights none (a weighted model is already adjusted)")
     if adjust_prior and compare:
@@ -484,7 +491,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
         raise ValueError(f"{DEFAULT_OUT} is the shipped model; write a candidate under models/candidates/")
     if csv_2026 and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
         raise ValueError(f"{DEFAULT_OUT} is the shipped model and never trains on 2026; write under models/candidates/")
-    if (counts or wants) and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
+    if (counts or wants or thin_copies) and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
         raise ValueError(f"{DEFAULT_OUT} is the shipped model; write a candidate under models/candidates/")
     data = load_dataset(csv, extra_csv, questions, min_positives, csv_2026=csv_2026, counts=counts, wants=wants)
     X, y = data.X, data.y
@@ -492,8 +499,9 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     print(f"\nFeatures: {X.shape[1]}   Train rows: {len(train):,}   "
           f"Test rows: {', '.join(f'{len(i):,} ({yr})' for yr, i in data.test_idx.items())}")
 
-    prior_adjust = choose_prior_adjustment(data, older_weight) if adjust_prior else None
-    model = fit_model(model_input(X.iloc[train], questions), y[train], data.year[train], older_weight, weights)
+    prior_adjust = choose_prior_adjustment(data, older_weight, thin_copies) if adjust_prior else None
+    model = fit_model(model_input(X.iloc[train], questions), y[train], data.year[train], older_weight, weights,
+                      thin_copies)
     print(f"Trained HistGradientBoosting: {model.n_iter_} boosting rounds x {len(model.classes_)} classes")
 
     metrics, detail = {}, {}
@@ -513,7 +521,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     share, lift = skill_share_and_lift(X.iloc[train][[c for c in X.columns if split_column(c)]], y[train])
     meta = {
         "model_version": version, "train_rows": int(len(train)), "rows": int(len(X)), "features": int(X.shape[1]),
-        "seed": SEED, "questions": questions, "older_weight": older_weight, "weights": weights, "counts": counts, "wants": wants,
+        "seed": SEED, "questions": questions, "older_weight": older_weight, "weights": weights, "counts": counts, "wants": wants, "thin_copies": thin_copies,
         "min_positives": min_positives,
         "data_files": {yr: os.path.basename(p) for yr, p in data.files.items()},
         "csv_sha256": data.csv_sha256,
@@ -548,7 +556,8 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics,
         compare=args.compare, weights=args.weights, adjust_prior=args.adjust_prior,
-        csv_2026=args.csv_2026, counts=args.counts, wants=args.wants)
+        csv_2026=args.csv_2026, counts=args.counts, wants=args.wants,
+        thin_copies=args.thin_copies)
 
 
 if __name__ == "__main__":
