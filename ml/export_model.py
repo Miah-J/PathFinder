@@ -200,6 +200,11 @@ def _skill_columns(columns):
 def family_facts(X_train, y_train, years, model_version, classes):
     """Per family: its training n, and for each option its share and lift among the training rows that were asked.
 
+    Key format: options are keyed by model column name, "<Question>_<Option>" (e.g. "LanguageHaveWorkedWith_Python"),
+    so an option asked under two questions (Supabase) has two entries; the engine combines an option's columns.
+    {"model_version", "survey_years": [2025, ...], "families": {label: {"train_n", "options": {column: {"share" (null
+    when the family had no asked row), "lift"}}}}}
+
     Share is the share of the family's asked rows that ticked the option; lift is that share minus everyone's share
     (train.skill_share_and_lift, the numbers the API's reasons use). A family with no asked row has share null, lift 0.
     """
@@ -220,7 +225,11 @@ def family_facts(X_train, y_train, years, model_version, classes):
 def skill_links(X_train, model_version):
     """For each option, up to 12 others most often ticked with it: lift at least 1.5 and at least 200 rows together,
     strongest (highest lift) first. Counted over training rows whose year asked both questions; the same option under
-    a second question (Supabase) is not a link."""
+    a second question (Supabase) is not a link.
+
+    Key format: keys and linked "column" values are model column names, "<Question>_<Option>", as in family_facts.
+    {"model_version", "min_lift", "min_rows", "links": {column: [{"column", "lift", "rows"}, ...]}}
+    """
     skills = _skill_columns(X_train.columns)
     M = X_train[skills].to_numpy(dtype=np.float64)
     asked = (~np.isnan(M)).astype(np.float64)
