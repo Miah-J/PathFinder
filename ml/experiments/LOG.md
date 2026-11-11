@@ -87,3 +87,76 @@ scoring. A re-run on 11 Nov with the early-career and option blocks added gave t
 
 Loader check: the 2023-2025 matrix built by this loader and by the one at e217697 has the same SHA-256 over columns,
 values, families and years (135,234 x 266).
+
+## 11 Nov 2026 - gate G2: no class weights, prior adjusted afterwards (PASSED)
+Candidate built without touching a test set (`train.py --adjust-prior` skips them):
+```
+python train.py --csv <dir>/survey_results_public.csv --extra-csv <dir>/survey_2024.csv <dir>/survey_2023.csv \
+    --questions all --older-weight 1.0 --weights none --adjust-prior \
+    --version 2026-11-11-hgb-plain-prior-2023-25-allq --out models/candidates/hgb-plain-prior.joblib
+```
+Same 120,450 training rows and 266 columns as the shipped model; 76 boosting rounds. tau chosen by
+`adjust.choose_tau` on 5-fold out-of-fold predictions of the training rows (StratifiedKFold seed 42), rule fixed
+before looking: highest out-of-fold macro F1 among taus whose out-of-fold accuracy is within 1.5 points of tau 0.
+
+| tau | 0.00 | 0.10 | 0.20 | 0.25 | **0.30** | 0.35 | 0.40 | 0.50 | 0.60 |
+|---|---|---|---|---|---|---|---|---|---|
+| OOF accuracy | 0.8066 | 0.8059 | 0.8038 | 0.8015 | **0.7984** | 0.7951 | 0.7908 | 0.7789 | 0.7638 |
+| OOF macro F1 | 0.5880 | 0.5978 | 0.6061 | 0.6082 | **0.6092** | 0.6089 | 0.6086 | 0.6025 | 0.5942 |
+Chosen tau 0.30 (every tau up to 0.45 was inside the accuracy slack). Stored in the bundle as `prior_adjust` with
+the training prior.
+
+Gate run (one look at the test sets):
+```
+python evaluate.py --model models/candidates/hgb-plain-prior.joblib --recipe plain \
+    --against models/pathfinder_model.joblib --data-dir <survey folder> \
+    --sets test thinned early_career slices --name gate-g2-plain-prior
+```
+Report: `reports/gate-g2-plain-prior.json`.
+
+| Test set | n | Shipped (sqrt weights) | Candidate (plain, tau 0.30) | ECE shipped / candidate |
+|---|---|---|---|---|
+| 2025 | 6,032 | 0.7260 / 0.4995 / 0.9372 | 0.7434 / 0.4888 / 0.9436 | 0.1191 / 0.0777 |
+| 2024 | 8,752 | 0.7828 / 0.6154 / 0.9738 | 0.8015 / 0.6184 / 0.9751 | 0.0526 / 0.0363 |
+
+Paired bootstrap, candidate minus shipped (2,000 resamples of the same rows, seed 42; 95% interval):
+| Test set | Accuracy | Macro F1 | Top-3 |
+|---|---|---|---|
+| 2025 | +0.0174 (+0.0114 to +0.0230) | -0.0107 (-0.0261 to +0.0032) | +0.0065 (+0.0025 to +0.0104) |
+| 2024 | +0.0187 (+0.0138 to +0.0240) | +0.0031 (-0.0079 to +0.0148) | +0.0013 (-0.0008 to +0.0033) |
+
+G2: accuracy interval above 0 on both sets (yes); macro F1 interval not wholly below 0 (yes, both include 0);
+top-3 not lower by more than 0.2 points (it is higher on both). **Passed.**
+Read with care: on 2025 the macro F1 point estimate is lower (-0.011, inside the noise), and Game/Graphics F1 on the
+2025 rows falls 0.272 to 0.216 (90 rows). Per-family F1, 2025 shipped / candidate: Web 0.836 / 0.848, Mobile 0.575 /
+0.588, Systems 0.470 / 0.470, Data/AI 0.458 / 0.449, DevOps 0.386 / 0.363, Game 0.272 / 0.216. Log loss falls on both
+sets (2025 0.8713 to 0.7977, 2024 0.6361 to 0.5916).
+
+Short profiles, candidate (acc / macro F1 / top-3; same draws as the shipped table above):
+| At most k | Mode | 2025 | 2024 |
+|---|---|---|---|
+| 3 | random | 0.6829 / 0.3327 / 0.9105 | 0.7035 / 0.3835 / 0.9370 |
+| 3 | popular | 0.7037 / 0.3025 / 0.8956 | 0.7450 / 0.2976 / 0.9138 |
+| 5 | random | 0.6902 / 0.3806 / 0.9166 | 0.7254 / 0.4522 / 0.9487 |
+| 5 | popular | 0.7105 / 0.3484 / 0.9063 | 0.7625 / 0.3889 / 0.9272 |
+| 8 | random | 0.7081 / 0.4231 / 0.9290 | 0.7437 / 0.5042 / 0.9548 |
+| 8 | popular | 0.7275 / 0.3919 / 0.9150 | 0.7772 / 0.4768 / 0.9436 |
+| 12 | random | 0.7256 / 0.4534 / 0.9360 | 0.7687 / 0.5535 / 0.9656 |
+| 12 | popular | 0.7369 / 0.4321 / 0.9247 | 0.7943 / 0.5561 / 0.9560 |
+| all | full | 0.7434 / 0.4888 / 0.9436 | 0.8015 / 0.6184 / 0.9751 |
+Accuracy is higher than the shipped model's in every cell; macro F1 is lower in most popular-mode cells (for
+example k 3 popular 2024: 0.2976 against 0.3360).
+
+Early career, candidate (training rows with at most 2 years of coding, out of fold, each fold model adjusted with the
+bundle's tau 0.30 and prior):
+| Rows | n | Accuracy (95% interval) | Macro F1 (95% interval) | Top-3 (95% interval) | Baseline | Shipped acc / F1 / top-3 |
+|---|---|---|---|---|---|---|
+| 2025 | 531 | 0.6554 (0.6139-0.6949) | 0.3574 (0.2880-0.4192) | 0.8870 (0.8606-0.9115) | 0.6196 | 0.6384 / 0.3503 / 0.8795 |
+| 2024 | 1,073 | 0.7726 (0.7483-0.7978) | 0.5002 (0.4507-0.5439) | 0.9143 (0.8975-0.9301) | 0.7111 | 0.7512 / 0.4907 / 0.9199 |
+| 2023 | 1,857 | 0.8271 (0.8104-0.8438) | 0.5973 (0.5534-0.6381) | 0.9564 (0.9472-0.9650) | 0.7437 | 0.8024 / 0.5643 / 0.9553 |
+| Pooled, mostly 2023 rows (54%) | 3,461 | 0.7839 (0.7697-0.7969) | 0.5300 (0.4984-0.5576) | 0.9327 (0.9243-0.9408) | 0.7145 | 0.7613 / 0.5085 / 0.9327 |
+All 120,450 training rows out of fold: 0.7984 / 0.6092 / 0.9709 (shipped 0.7811 / 0.6078 / 0.9696). These rows also
+chose tau, so they are not an independent check.
+
+Slices, 2025 + 2024 test rows: Kenya n 52 (2025: 20, n only), 0.7500 / 0.3484 / 0.9231, baseline 0.6923; Africa
+n 420, 0.7833 / 0.5128 / 0.9548, baseline 0.7381. Education levels: in the report.
