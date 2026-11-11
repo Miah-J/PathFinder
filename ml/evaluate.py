@@ -10,6 +10,10 @@ Usage (from ml/):
            older years weighted 1.0. Without a recipe the early-career set is reported as "not run".
 --data-dir the folder holding the survey CSVs (as in check_model.py).
 --name     the report name: ml/experiments/reports/<name>.json.
+--against  another saved bundle (normally the shipped model) to compare with on the same test rows: a paired bootstrap
+           (2,000 resamples, seed 42) of this model minus that one, for accuracy, macro F1 and top-3, per test year.
+A bundle that holds "prior_adjust" (train.py --adjust-prior) is scored through adjust.adjust with its stored tau and
+training prior, and so are the cross-fit models of its early-career set.
 
 What it scores (ALL_SETS):
   test          the held-out 2025 and 2024 rows, exactly train.py's split (train.load_dataset, train.split_by_year)
@@ -35,6 +39,7 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall_fscore_support, top_k_accuracy_score
 from sklearn.model_selection import StratifiedKFold
 
+from adjust import PriorAdjusted
 from check_model import bootstrap_intervals, macro_f1_from_codes
 from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
@@ -342,12 +347,14 @@ def option_fates(path, columns, year=FORWARD_YEAR):
     return {"fates": fates, "by_question": by_question}
 
 
-def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None):
+def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None,
+             against=None):
     """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
 
     predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
     scikit-learn model's predict_proba). make_model(X, y, years): a recipe that returns a fitted model, used for the
-    early-career set; without it that set is "not run".
+    early-career set; without it that set is "not run". against: (name, predict_proba) of a model to compare with on
+    the same test rows (paired bootstrap of this model minus that one).
     """
     classes = np.unique(data.y)
     years = [yr for yr in TEST_YEARS if yr in data.test_idx]
@@ -365,6 +372,17 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             out[str(yr)] = metrics(data.y[test_rows[yr]], full_proba[yr], classes, _majority(data, yr))
             print(f"  {yr}  {_fmt(out[str(yr)])}")
         report["sets"]["test"] = out
+
+    if against is not None:
+        against_name, against_proba = against
+        print(f"\nPaired against {against_name} on the same test rows (this model minus that one, 95% interval)")
+        out = {"against": against_name}
+        for yr in years:
+            other = np.asarray(against_proba(model_input(data.X.iloc[test_rows[yr]], data.questions)))
+            out[str(yr)] = paired_bootstrap(data.y[test_rows[yr]], other, full_proba[yr], classes)
+            print(f"  {yr}  " + "   ".join(f"{key} {out[str(yr)][key]['diff']:+.4f} ({out[str(yr)][key]['low']:+.4f} to "
+                                           f"{out[str(yr)][key]['high']:+.4f})" for key in ("accuracy", "macro_f1", "top3")))
+        report["sets"]["paired"] = out
 
     if "2026" in sets:
         path = csv_2026 or os.path.join(data_dir or ".", "survey_2026.csv")
@@ -459,7 +477,18 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
 
 # --- command line --------------------------------------------------------------------------------------------------
 
-RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0)}
+RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0),
+           "plain": lambda X, y, years: fit_model(X, y, years, 1.0, "none")}
+
+
+def scorer(bundle):
+    """The bundle's model, passed through its stored prior adjustment when it has one."""
+    pa = bundle.get("prior_adjust")
+    if pa is None:
+        return bundle["model"]
+    if pa["classes"] != [str(c) for c in bundle["model"].classes_]:
+        sys.exit("The stored prior is not in the model's class order.")
+    return PriorAdjusted(bundle["model"], pa["log_prior"], pa["tau"])
 DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
 
 
@@ -471,6 +500,7 @@ def main(argv=None):
     ap.add_argument("--name", help="report name (default: the model version or the recipe)")
     ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present)")
     ap.add_argument("--sets", nargs="+", choices=ALL_SETS, default=list(ALL_SETS))
+    ap.add_argument("--against", help="a saved bundle to compare with on the same test rows (paired bootstrap)")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # education labels use a curly apostrophe
@@ -491,8 +521,13 @@ def main(argv=None):
                      f"\n  found {data.csv_sha256}")
         if list(data.X.columns) != bundle["columns"]:
             sys.exit("The rebuilt feature columns differ from the saved model's columns.")
-        model = bundle["model"]
-        extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256)
+        model = scorer(bundle)
+        pa = bundle.get("prior_adjust")
+        if pa is not None and make_model is not None:
+            fit = make_model
+            make_model = lambda X, y, years: PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
+        extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256,
+                     **({"prior_adjust": {"tau": pa["tau"]}} if pa else {}))
         name = args.name or meta["model_version"]
     else:
         paths = {yr: os.path.join(args.data_dir, f) for yr, f in DATA_FILES.items()}
@@ -503,9 +538,18 @@ def main(argv=None):
         name = args.name or f"recipe-{args.recipe}"
     if list(model.classes_) != list(np.unique(data.y)):
         sys.exit("The model's classes are not the sorted family labels.")
+    against = None
+    if args.against:
+        import joblib
+        other = joblib.load(args.against)   # a bundle this team trained
+        if (other["columns"] != list(data.X.columns) or other["meta"]["csv_sha256"] != data.csv_sha256
+                or other["meta"]["questions"] != data.questions):
+            sys.exit("--against was trained on other columns or files; the paired comparison needs the same rows.")
+        against = (other["meta"]["model_version"], scorer(other).predict_proba)
+        extra.update(against=other["meta"]["model_version"])
     extra.update(recipe=args.recipe, train_rows=int(len(data.train_rows)))
     evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
-             extra=extra, csv_2026=args.csv_2026)
+             extra=extra, csv_2026=args.csv_2026, against=against)
 
 
 if __name__ == "__main__":

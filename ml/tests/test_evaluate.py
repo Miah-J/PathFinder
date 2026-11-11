@@ -264,3 +264,44 @@ def test_a_2026_file_with_another_hash_is_refused(tmp_path):
     path.write_text("ResponseId,Role\n1,Developer, back-end\n")
     with pytest.raises(SystemExit):
         evaluate.score_2026(str(path), None, toy_dataset(), CLASSES)
+
+
+# --- prior-adjusted bundles and the paired comparison -------------------------------------------------------------
+
+def test_a_bundle_with_a_prior_adjustment_is_scored_through_it():
+    from adjust import PriorAdjusted, adjust
+    data = toy_dataset()
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    assert evaluate.scorer({"model": model}) is model
+    labels = [str(c) for c in model.classes_]
+    lp = np.log([0.5, 0.3, 0.2])
+    wrapped = evaluate.scorer({"model": model, "prior_adjust": {"classes": labels, "log_prior": lp, "tau": 0.3}})
+    assert isinstance(wrapped, PriorAdjusted)
+    X = data.X.iloc[:5]
+    np.testing.assert_allclose(wrapped.predict_proba(X), adjust(model.predict_proba(X), lp, 0.3))
+    with pytest.raises(SystemExit):
+        evaluate.scorer({"model": model, "prior_adjust": {"classes": labels[::-1], "log_prior": lp, "tau": 0.3}})
+
+
+def test_paired_comparison_against_the_same_model_is_zero_per_test_year(tmp_path, monkeypatch, capsys):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("test",), against=("same", model.predict_proba))
+    paired = report["sets"]["paired"]
+    assert paired["against"] == "same"
+    for yr in report["sets"]["test"]:
+        for key in ("accuracy", "macro_f1", "top3"):
+            assert paired[yr][key] == {"diff": 0.0, "low": 0.0, "high": 0.0}
+    assert "Paired against same" in capsys.readouterr().out
+
+
+def test_without_against_there_is_no_paired_set(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    assert "paired" not in evaluate.evaluate("toy", model.predict_proba, data, sets=("test",))["sets"]
+
+
+def test_the_plain_recipe_is_registered():
+    assert set(evaluate.RECIPES) == {"shipped", "plain"}
