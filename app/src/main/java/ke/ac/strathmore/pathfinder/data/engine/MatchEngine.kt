@@ -82,7 +82,11 @@ class MatchEngine(
         return effects.sortedByDescending { it.points }
     }
 
-    /** What adding each unpicked candidate would do to [family]'s score, largest first, at most [limit]. */
+    /**
+     * What adding each unpicked candidate would do to [family]'s score, largest first, at most [limit]. Negative gains
+     * are included (a candidate can lower the score); callers filter them: [plan] stops under half a point, and screens
+     * show only positive gains.
+     */
     fun gains(profile: Profile, family: String, limit: Int = 12): List<SkillEffect> {
         val c = index(family)
         encoder.encode(profile, row)

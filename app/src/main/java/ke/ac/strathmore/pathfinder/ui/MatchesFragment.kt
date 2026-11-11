@@ -176,7 +176,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                     val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
                     MatchesModel(
                         ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null,
-                        failure = failureCopy(ui, online = vm.failedOnline)
+                        failure = failureCopy(ui, online = vm.failedOnline, modelDamaged = vm.failedModelDamaged)
                     )
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
                     .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
@@ -543,6 +543,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val (title, body) = when (copy) {
             FailureCopy.OFFLINE -> R.string.error_title to R.string.error_body
             FailureCopy.SERVER -> R.string.error_server_title to R.string.error_server_body
+            FailureCopy.MODEL -> ModelFailureCopy.title to ModelFailureCopy.body
         }
         if (b.errorTitle.text.toString() != getString(title)) {
             b.errorTitle.setText(title)

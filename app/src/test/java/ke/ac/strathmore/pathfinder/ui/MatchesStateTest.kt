@@ -254,5 +254,13 @@ class MatchesStateTest {
         // So a connection change on the results redraws nothing (the model stays equal).
         assertNull(failureCopy(MatchesUi.Shown, online = false))
         assertNull(failureCopy(MatchesUi.Loading(1), online = true))
+        assertNull(failureCopy(MatchesUi.Shown, online = true, modelDamaged = true))
+    }
+
+    @Test
+    fun aDamagedModelSaysSoWhateverTheConnection() {
+        for (online in listOf(true, false)) {
+            assertEquals(FailureCopy.MODEL, failureCopy(MatchesUi.Failed(hasEarlier = false), online, modelDamaged = true))
+        }
     }
 }

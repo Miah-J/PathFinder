@@ -55,7 +55,7 @@ class MatchRunner(
         emit(MatchState.Done)
     }.catch { e ->
         if (e is CancellationException) throw e
-        emit(MatchState.Failed(e.message ?: "Unknown error"))
+        emit(MatchState.Failed(e.message ?: "Unknown error", modelDamaged = e is ModelUnavailableException))
     }.onCompletion { committed = false }
 
     /** Cancels [job], the one collecting [run], unless the run has started saving. Returns false when it refused. */

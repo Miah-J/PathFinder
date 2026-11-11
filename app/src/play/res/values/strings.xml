@@ -2,4 +2,7 @@
 <resources>
     <!-- The launcher name of the public app in progress, so it can be told apart from the study app beside it. -->
     <string name="app_name">PathFinder dev</string>
+    <!-- Matches, when the on-device model file cannot be loaded. -->
+    <string name="error_model_title">PathFinder’s model couldn’t be opened</string>
+    <string name="error_model_body">PathFinder’s model file is damaged. Reinstall the app to fix it.</string>
 </resources>

@@ -43,6 +43,8 @@ android {
             // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it
             // the Profile screen has no study section and nothing is ever synced.
             buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
+            // Matches come from the model API (data/Matcher.kt, RemoteMatcher).
+            buildConfigField("String", "MATCHER", "\"remote\"")
         }
         create("play") {
             dimension = "audience"
@@ -50,6 +52,8 @@ android {
             versionName = "0.6.0-dev"
             // The public app never carries the study key, whatever local.properties says (checked below).
             buildConfigField("String", "STUDY_API_KEY", "\"\"")
+            // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
+            buildConfigField("String", "MATCHER", "\"local\"")
         }
     }
 
