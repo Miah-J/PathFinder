@@ -52,7 +52,7 @@ class FamilyFactsTest {
 
     @Test
     fun theExportedFileCoversEveryFamilyAndCatalogOption() {
-        val facts = FamilyFacts(File("src/main/assets/family_facts.json").readText())
+        val facts = FamilyFacts(File("src/play/assets/family_facts.json").readText())
         val catalog = SkillCatalog(File("src/main/assets/skill_catalog.json").readText())
         assertEquals(catalog.modelVersion, facts.modelVersion)
         assertEquals(listOf(2025, 2024, 2023), facts.surveyYears)

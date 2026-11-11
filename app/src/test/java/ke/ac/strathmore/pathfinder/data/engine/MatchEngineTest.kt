@@ -245,11 +245,11 @@ class MatchEngineTest {
 
     // --- the shipped model ---
 
-    private val realModel by lazy { TreeModel.read(File("src/main/assets/model.pfm").readBytes()) }
+    private val realModel by lazy { TreeModel.read(File("src/play/assets/model.pfm").readBytes()) }
     private val realCatalog by lazy { SkillCatalog(File("src/main/assets/skill_catalog.json").readText()) }
     private val realEngine by lazy {
         MatchEngine(realModel, ProfileEncoder(realModel.columns, realCatalog),
-            FamilyFacts(File("src/main/assets/family_facts.json").readText()),
+            FamilyFacts(File("src/play/assets/family_facts.json").readText()),
             Calibration(File("src/main/assets/calibration.json").readText()))
     }
     private val student = Profile("some", 2, linkedSetOf("Python", "SQL", "JavaScript", "HTML/CSS", "MySQL", "Git"))

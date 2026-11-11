@@ -7,8 +7,8 @@ gradlew text eol=lf
 *.png binary
 *.webp binary
 # Files ml/export_model.py generates: kept byte-exact, so a checkout equals the exporter's output
-app/src/main/assets/model.pfm binary
-app/src/main/assets/family_facts.json -text
-app/src/main/assets/skill_links.json -text
+app/src/play/assets/model.pfm binary
+app/src/play/assets/family_facts.json -text
+app/src/play/assets/skill_links.json -text
 app/src/test/resources/engine_golden.json -text
 app/src/test/resources/encoder_golden.json -text

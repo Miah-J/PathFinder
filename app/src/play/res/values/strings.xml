@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher name of the public app in progress, so it can be told apart from the study app beside it. -->
+    <string name="app_name">PathFinder dev</string>
+</resources>

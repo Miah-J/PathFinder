@@ -18,7 +18,7 @@ class TreeModelTest {
     private class Golden(val classes: List<String>, val columns: List<String>, val rows: List<Row>)
     private class Row(val kind: String, val x: List<Double?>, val p: List<Double>)
 
-    private val bytes = File("src/main/assets/model.pfm").readBytes()
+    private val bytes = File("src/play/assets/model.pfm").readBytes()
     private val model = TreeModel.read(bytes)
     private val golden = Gson().fromJson(File("src/test/resources/engine_golden.json").readText(), Golden::class.java)
 

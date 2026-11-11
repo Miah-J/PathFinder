@@ -108,7 +108,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
 
     private val studyPrefs = StudyPrefs(app)
     /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
-    val studyAvailable = BuildConfig.STUDY_API_KEY.isNotEmpty()
+    val studyAvailable = StudyFeature.available
     private val _studyCode = MutableStateFlow(studyPrefs.participantCode)
     /** The study code this student joined with, or null when they are not taking part. */
     val studyCode: StateFlow<String?> = _studyCode.asStateFlow()

@@ -31,7 +31,7 @@ class ProfileEncoderTest {
         val ignored: List<String>
     )
 
-    private val model = TreeModel.read(File("src/main/assets/model.pfm").readBytes())
+    private val model = TreeModel.read(File("src/play/assets/model.pfm").readBytes())
     private val catalog = SkillCatalog(File("src/main/assets/skill_catalog.json").readText())
     private val golden = Gson().fromJson(File("src/test/resources/encoder_golden.json").readText(), Golden::class.java)
     private val encoder = ProfileEncoder(model.columns, catalog)
