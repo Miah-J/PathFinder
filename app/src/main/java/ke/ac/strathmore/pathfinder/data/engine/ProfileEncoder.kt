@@ -12,7 +12,7 @@ import ke.ac.strathmore.pathfinder.data.SkillCatalog
  * an error. Education is EdLevel_<survey value>, or EdLevel_Unknown when there is none or the model lacks it. Years are
  * clipped to 0-50. A model column this encoder does not recognise fails at construction, never silently as 0.
  */
-class ProfileEncoder(private val columns: List<String>, private val catalog: SkillCatalog) {
+class ProfileEncoder(private val columns: List<String>, internal val catalog: SkillCatalog) {
 
     private val skillIndex = HashMap<String, Int>()      // "<Question>_<Option>" -> position
     private val educationIndex = HashMap<String, Int>()  // EdLevel value -> position
@@ -58,7 +58,7 @@ class ProfileEncoder(private val columns: List<String>, private val catalog: Ski
      * features.encode_profile: names match exactly; blank names are skipped; the first EdLevel entry the model knows
      * wins and the others are ignored.
      */
-    fun encodeAnswers(answers: Map<String, List<String>>, yearsCode: Double, out: DoubleArray): List<String> {
+    internal fun encodeAnswers(answers: Map<String, List<String>>, yearsCode: Double, out: DoubleArray): List<String> {
         require(out.size == columns.size) { "out needs ${columns.size} slots, not ${out.size}" }
         out.fill(0.0)
         val ignored = LinkedHashSet<String>()
