@@ -226,3 +226,33 @@ Every accuracy, macro F1, top-3, log loss and ECE on 2025, 2024, 2026 and 2026_a
 and interval, equals `reports/gate-m10-with-2026.json` exactly (checked in Python, not by eye). The shipped model
 through `evaluate.py --sets test` still gives 0.7260 / 0.4995 / 0.9372 and 0.7828 / 0.6154 / 0.9738, equal to
 `reports/shipped.json`.
+
+## 11 Nov 2026 - gate G3a: counts per question (FAILED, not adopted)
+Base: `hgb-plain-prior-2026.joblib` (2023 to 2026, plain, tau 0.30). Candidate: the same recipe plus
+`n_<question>` for the five have questions and `n_all` (ticks over the model's own options; missing where the
+question was not asked, per year and per 2026 respondent; thinned test rows get their own counts). 272 columns.
+```
+python train.py --csv <dir>/survey_results_public.csv --extra-csv <dir>/survey_2024.csv <dir>/survey_2023.csv \
+    --csv-2026 <path>/survey_2026.csv --questions all --older-weight 1.0 --weights none --adjust-prior --counts \
+    --version 2026-11-11-hgb-plain-prior-2023-26-allq-counts --out models/candidates/hgb-plain-prior-2026-counts.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-counts.joblib --recipe plain \
+    --against models/candidates/hgb-plain-prior-2026.joblib --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv \
+    --sets test thinned early_career slices --name gate-g3a-counts
+```
+tau chosen out of fold: 0.35 (OOF accuracy 0.7875, macro F1 0.5948; tau 0 0.7987 / 0.5705).
+Rule (fixed before the run): adopt if out-of-fold log loss falls and no test-set accuracy, macro F1 or top-3 on 2025
+or 2024 drops by more than 0.2 points (point difference); 2026 reported, not gated.
+
+| Set | Base | Counts | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7455 / 0.5010 / 0.9423 | 0.7435 / 0.5020 / 0.9423 | -0.0020 (-0.0076 to +0.0031) | +0.0010 (-0.0168 to +0.0175) | +0.0000 (-0.0031 to +0.0031) |
+| 2024 | 0.8019 / 0.6195 / 0.9761 | 0.8028 / 0.6231 / 0.9752 | +0.0009 (-0.0041 to +0.0056) | +0.0035 (-0.0085 to +0.0156) | -0.0009 (-0.0027 to +0.0010) |
+| 2026 | 0.7198 / 0.4587 / 0.9242 | 0.7163 / 0.4649 / 0.9266 | -0.0035 (-0.0109 to +0.0038) | +0.0062 (-0.0074 to +0.0200) | +0.0024 (-0.0027 to +0.0071) |
+| 2026 asked | 0.7516 / 0.5668 / 0.9549 | 0.7501 / 0.5722 / 0.9564 | -0.0014 (-0.0120 to +0.0096) | +0.0054 (-0.0127 to +0.0238) | +0.0014 (-0.0048 to +0.0077) |
+Out-of-fold log loss over the 134,013 training rows, each model at its own tau: base 0.6367, counts **0.6476 (rises)**.
+Test-set drops are all within 0.2 points (largest: 2025 accuracy -0.199 points).
+**G3a failed** on log loss. The counts candidate bundle was not kept.
+
+Early career, counts minus base (out of fold, same folds; accuracy): 2026 n 243 +0.0041 (-0.0288 to +0.0370),
+2025 n 531 -0.0019 (-0.0188 to +0.0151), 2024 n 1,073 -0.0028, 2023 n 1,857 -0.0022, pooled n 3,704 -0.0019
+(-0.0086 to +0.0049). Short profiles and slices: `reports/gate-g3a-counts.json`.
