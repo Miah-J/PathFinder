@@ -1,0 +1,218 @@
+"""Tests for evaluate.py on synthetic data only (CI has no survey files).
+Run from ml/:  .venv/Scripts/python -m pytest tests/test_evaluate.py -v
+"""
+import os
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, log_loss, top_k_accuracy_score
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import evaluate
+from evaluate import (AFRICA, MIN_SLICE_ROWS, THIN_KS, THIN_MODES, cross_fit, expected_calibration_error,
+                      in_africa, metrics, paired_bootstrap, thin, thinned_sets)
+
+CLASSES = np.array(["A", "B", "C", "D"])
+
+
+def toy_predictions(n=400, seed=0):
+    rng = np.random.default_rng(seed)
+    y = CLASSES[rng.integers(0, len(CLASSES), n)]
+    proba = rng.dirichlet(np.ones(len(CLASSES)), n)
+    right = rng.random(n) < 0.6          # make the model right more often than chance
+    proba[right, np.searchsorted(CLASSES, y[right])] += 1.0
+    return y, proba / proba.sum(axis=1, keepdims=True)
+
+
+def skill_frame(n=200, seed=3):
+    """A survey-shaped matrix: two questions, one of them not asked for some rows (NaN), education and years."""
+    rng = np.random.default_rng(seed)
+    lang = (rng.random((n, 6)) < 0.5).astype(float)
+    misc = (rng.random((n, 4)) < 0.4).astype(float)
+    misc[: n // 2] = np.nan                                  # the first half's year did not ask this question
+    X = pd.DataFrame(np.hstack([lang, misc]),
+                     columns=[f"LanguageHaveWorkedWith_L{i}" for i in range(6)]
+                     + [f"MiscTechHaveWorkedWith_M{i}" for i in range(4)])
+    X["EdLevel_Bachelor"] = (rng.random(n) < 0.5).astype(float)
+    X["YearsCode"] = rng.integers(0, 30, n).astype(float)
+    return X
+
+
+SKILLS = [f"LanguageHaveWorkedWith_L{i}" for i in range(6)] + [f"MiscTechHaveWorkedWith_M{i}" for i in range(4)]
+
+
+# --- metrics --------------------------------------------------------------------------------------------------------
+
+def test_metrics_agree_with_scikit_learn():
+    y, proba = toy_predictions()
+    m = metrics(y, proba, CLASSES, "A")
+    pred = CLASSES[proba.argmax(axis=1)]
+    assert m["n"] == len(y)
+    assert m["accuracy"] == pytest.approx(accuracy_score(y, pred))
+    assert m["macro_f1"] == pytest.approx(f1_score(y, pred, average="macro", zero_division=0))
+    assert m["top3"] == pytest.approx(top_k_accuracy_score(y, proba, k=3, labels=CLASSES))
+    assert m["log_loss"] == pytest.approx(log_loss(y, proba, labels=CLASSES))
+    assert m["baseline"] == pytest.approx((y == "A").mean())
+    assert set(m["per_class"]) == set(CLASSES)
+    assert m["per_class"]["B"]["support"] == int((y == "B").sum())
+
+
+def test_metrics_with_fewer_than_five_classes_reports_top5_as_one():
+    y, proba = toy_predictions()
+    assert metrics(y, proba, CLASSES, "A")["top5"] == 1.0
+
+
+def test_calibration_error_is_zero_for_perfectly_calibrated_predictions():
+    # 10 rows at confidence 0.8 of which exactly 8 are right, 10 rows at 0.6 of which 6 are right
+    conf = np.r_[np.full(10, 0.8), np.full(10, 0.6)]
+    right = np.r_[np.ones(8), np.zeros(2), np.ones(6), np.zeros(4)].astype(bool)
+    assert expected_calibration_error(conf, right) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_calibration_error_of_an_overconfident_model():
+    conf = np.full(10, 0.9)
+    right = np.r_[np.ones(5), np.zeros(5)].astype(bool)
+    assert expected_calibration_error(conf, right) == pytest.approx(0.4)
+
+
+def test_calibration_error_puts_confidence_one_in_the_last_bin():
+    assert expected_calibration_error(np.array([1.0, 1.0]), np.array([True, True])) == pytest.approx(0.0)
+
+
+# --- paired bootstrap ------------------------------------------------------------------------------------------------
+
+def test_paired_bootstrap_of_a_model_against_itself_is_exactly_zero():
+    y, proba = toy_predictions()
+    result = paired_bootstrap(y, proba, proba.copy(), CLASSES, resamples=200)
+    for metric in ("accuracy", "macro_f1", "top3"):
+        assert result[metric] == {"diff": 0.0, "low": 0.0, "high": 0.0}
+
+
+def test_paired_bootstrap_sees_a_clearly_better_model():
+    y, proba = toy_predictions(n=600)
+    perfect = np.eye(len(CLASSES))[np.searchsorted(CLASSES, y)] * 0.9 + 0.1 / len(CLASSES)
+    result = paired_bootstrap(y, proba, perfect, CLASSES, resamples=300)
+    a = metrics(y, proba, CLASSES, "A")
+    assert result["accuracy"]["diff"] == pytest.approx(1.0 - a["accuracy"])
+    assert 0 < result["accuracy"]["low"] <= result["accuracy"]["diff"] <= result["accuracy"]["high"]
+    assert result["resamples"] == 300
+
+
+def test_paired_bootstrap_is_repeatable_with_the_same_seed():
+    y, proba = toy_predictions()
+    _, other = toy_predictions(seed=9)
+    assert paired_bootstrap(y, proba, other, CLASSES, resamples=100) == \
+        paired_bootstrap(y, proba, other, CLASSES, resamples=100)
+
+
+# --- thinning ---------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("mode", THIN_MODES)
+@pytest.mark.parametrize("k", [0, 1, 3, 5])
+def test_thin_keeps_at_most_k_ticks_only_removes_and_leaves_missing_cells_alone(k, mode):
+    X = skill_frame()
+    popularity = np.arange(len(SKILLS), dtype=float)
+    original = X.copy()
+    out = thin(X, k, mode, np.random.default_rng(1), SKILLS, popularity)
+    before, after = X[SKILLS].to_numpy(), out[SKILLS].to_numpy()
+    assert (np.nansum(after, axis=1) <= k).all()
+    assert (np.nansum(after, axis=1) == np.minimum(np.nansum(before, axis=1), k)).all()   # keeps as many as it can
+    assert np.array_equal(np.isnan(before), np.isnan(after))                               # NaN stays NaN
+    ticked_after = np.nan_to_num(after) == 1
+    assert not (ticked_after & (np.nan_to_num(before) != 1)).any()                         # never adds a tick
+    assert out.drop(columns=SKILLS).equals(X.drop(columns=SKILLS))                         # other columns untouched
+    assert X.equals(original)                                                              # input not modified
+
+
+def test_thin_popular_keeps_the_most_common_skills():
+    X = pd.DataFrame([[1.0, 1.0, 1.0, 0.0]], columns=["Q_a", "Q_b", "Q_c", "Q_d"])
+    out = thin(X, 2, "popular", np.random.default_rng(0), ["Q_a", "Q_b", "Q_c", "Q_d"], np.array([5., 50., 20., 99.]))
+    assert out.iloc[0].tolist() == [0.0, 1.0, 1.0, 0.0]
+
+
+def test_thin_rejects_an_unknown_mode():
+    with pytest.raises(ValueError):
+        thin(skill_frame(), 3, "alphabetical", np.random.default_rng(0), SKILLS, np.ones(len(SKILLS)))
+
+
+def test_thinned_sets_are_identical_on_every_call():
+    X = skill_frame()
+    rows = {2025: np.arange(0, 100), 2024: np.arange(100, 200)}
+    first = thinned_sets(X, rows, SKILLS, np.ones(len(SKILLS)))
+    second = thinned_sets(X, rows, SKILLS, np.ones(len(SKILLS)))
+    assert list(first) == [(k, mode, year) for k in THIN_KS for mode in THIN_MODES for year in (2025, 2024)]
+    for key in first:
+        assert first[key].equals(second[key])
+
+
+# --- cross-fitting -----------------------------------------------------------------------------------------------------
+
+def toy_dataset(n=300, seed=5):
+    rng = np.random.default_rng(seed)
+    X = pd.DataFrame(rng.normal(size=(n, 3)), columns=["a", "b", "YearsCode"])
+    y = np.where(X["a"] > 0.3, "A", np.where(X["b"] > 0, "B", "C"))
+    year = np.where(np.arange(n) < n // 2, 2025, 2023)
+    train_idx = {2025: np.arange(0, n // 2 - 30), 2023: np.arange(n // 2, n)}
+    test_idx = {2025: np.arange(n // 2 - 30, n // 2)}
+    return SimpleNamespace(X=X, y=y, year=year, train_idx=train_idx, test_idx=test_idx, questions="all",
+                           country=np.full(n, "Kenya"),
+                           train_rows=np.concatenate([train_idx[2025], train_idx[2023]]))
+
+
+def test_cross_fit_never_fits_on_a_row_it_predicts_and_never_sees_test_rows():
+    data = toy_dataset()
+    seen = []
+
+    def make_model(X, y, years):
+        seen.append(set(X.index))
+        return LogisticRegression(max_iter=500).fit(X, y)
+
+    proba = cross_fit(make_model, data, folds=5)
+    train = data.train_rows
+    assert proba.shape == (len(train), 3)
+    assert np.allclose(proba.sum(axis=1), 1.0)
+    assert len(seen) == 5
+    test = set(np.concatenate(list(data.test_idx.values())))
+    for fitted_on in seen:
+        assert not fitted_on & test
+    # every training row is predicted by exactly one fold whose model did not see it
+    assert set().union(*[set(train) - s for s in seen]) == set(train)
+
+
+def test_cross_fit_is_repeatable():
+    data = toy_dataset()
+    make = lambda X, y, years: LogisticRegression(max_iter=500).fit(X, y)
+    assert np.array_equal(cross_fit(make, data), cross_fit(make, data))
+
+
+# --- slices ------------------------------------------------------------------------------------------------------------
+
+def test_kenya_is_in_africa_and_the_survey_spellings_match():
+    assert "Kenya" in AFRICA
+    assert in_africa(np.array(["Kenya", "United Republic of Tanzania", "C�te d'Ivoire", "Côte d'Ivoire",
+                               "Congo, Republic of the...", "India", "", None], dtype=object)).tolist() == \
+        [True, True, True, True, True, False, False, False]
+
+
+def test_a_small_slice_reports_its_size_only():
+    y, proba = toy_predictions(n=MIN_SLICE_ROWS - 1)
+    assert evaluate.slice_metrics(y, proba, CLASSES, "A") == {"n": MIN_SLICE_ROWS - 1}
+    y, proba = toy_predictions(n=MIN_SLICE_ROWS)
+    assert evaluate.slice_metrics(y, proba, CLASSES, "A")["accuracy"] >= 0
+
+
+# --- evaluate end to end on a toy dataset -------------------------------------------------------------------------------
+
+def test_evaluate_without_a_recipe_reports_early_career_as_not_run(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("test", "early_career"))
+    assert report["sets"]["early_career"] == {"status": "not run", "reason": "no recipe (make_model) was given"}
+    assert report["sets"]["test"]["2025"]["n"] == 30
+    assert (tmp_path / "toy.json").exists()

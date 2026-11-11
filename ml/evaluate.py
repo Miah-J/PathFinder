@@ -1,0 +1,388 @@
+"""One evaluation harness for every PathFinder model: the same rows, the same thinned profiles, the same slices.
+
+Usage (from ml/):
+    python evaluate.py --model models/pathfinder_model.joblib --recipe shipped --data-dir . --name shipped
+
+--model    a saved bundle to score (joblib is pickle: only load a bundle your own team trained). Without it, --recipe is
+           fitted once on all training rows and that model is scored.
+--recipe   how to refit a model: needed for the early-career set, which is scored from 5-fold cross-fitting over the
+           training rows (stratified on family, seed 42; test rows never included). "shipped" = train.fit_model with
+           older years weighted 1.0. Without a recipe the early-career set is reported as "not run".
+--data-dir the folder holding the survey CSVs (as in check_model.py).
+--name     the report name: ml/experiments/reports/<name>.json.
+
+What it scores (ALL_SETS):
+  test          the held-out 2025 and 2024 rows, exactly train.py's split (train.load_dataset, train.split_by_year)
+  2026          the 2026 rows when survey_2026.csv is present (not built yet: reported as "not run")
+  thinned       both test years with each row cut to at most k = 3, 5, 8, 12 ticked skills, at random or keeping the
+                respondent's most common skills ("popular"). Drawn once per run from default_rng(42) in a fixed order,
+                so every model sees identical rows. Thinning only removes ticks and never touches a missing cell.
+  early_career  training rows with at most 2 years of coding, from out-of-fold predictions
+  slices        each education level, Kenya and Africa, on the test rows of each year and of both together. A slice
+                with fewer than 30 rows reports its n only.
+Metrics: accuracy, macro F1, top-3, top-5, log loss, top-label expected calibration error (15 equal-width bins),
+per-class precision/recall/F1, and the majority baseline (the majority family of that year's training rows).
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall_fscore_support, top_k_accuracy_score
+from sklearn.model_selection import StratifiedKFold
+
+from check_model import bootstrap_intervals, macro_f1_from_codes
+from features import EDU_COL, YEARS_COL
+from train import PRIMARY_YEAR, SEED, TEST_YEARS, fit_model, load_dataset, model_input, split_column
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPORT_DIR = os.path.join(HERE, "experiments", "reports")
+ALL_SETS = ("test", "2026", "thinned", "early_career", "slices")
+THIN_KS = (3, 5, 8, 12)
+THIN_MODES = ("random", "popular")
+THIN_SEED = 42
+ECE_BINS = 15
+EARLY_CAREER_MAX_YEARS = 2
+MIN_SLICE_ROWS = 30
+BOOTSTRAP_RESAMPLES = 2000
+
+# African countries as the 2023 to 2025 surveys spell them (checked against every Country answer, 10 Nov 2026), plus
+# the rest of the continent in plain names so a later year's respondents are not missed. Côte d'Ivoire is matched by
+# in_africa() even when the file's encoding mangles the ô.
+AFRICA = frozenset({
+    "Algeria", "Angola", "Benin", "Botswana", "Burkina Faso", "Burundi", "Cameroon", "Cape Verde", "Cabo Verde",
+    "Central African Republic", "Chad", "Comoros", "Congo, Republic of the...", "Côte d'Ivoire",
+    "Democratic Republic of the Congo", "Djibouti", "Egypt", "Equatorial Guinea", "Eritrea", "Eswatini", "Ethiopia",
+    "Gabon", "Gambia", "Ghana", "Guinea", "Guinea-Bissau", "Kenya", "Lesotho", "Liberia", "Libya",
+    "Libyan Arab Jamahiriya", "Madagascar", "Malawi", "Mali", "Mauritania", "Mauritius", "Morocco", "Mozambique",
+    "Namibia", "Niger", "Nigeria", "Rwanda", "Sao Tome and Principe", "Senegal", "Seychelles", "Sierra Leone",
+    "Somalia", "South Africa", "South Sudan", "Sudan", "Swaziland", "Togo", "Tunisia", "Uganda",
+    "United Republic of Tanzania", "Tanzania", "Zambia", "Zimbabwe",
+})
+
+
+def in_africa(countries):
+    """Boolean array: is each Country answer an African country?"""
+    def one(name):
+        if not isinstance(name, str):
+            return False
+        return name in AFRICA or (name.startswith("C") and name.endswith("te d'Ivoire") and len(name) <= 14)
+    return np.array([one(c) for c in countries], dtype=bool)
+
+
+# --- metrics ---------------------------------------------------------------------------------------------------------
+
+def expected_calibration_error(confidence, right, bins=ECE_BINS):
+    """Top-label ECE: rows binned by the top probability into equal-width bins on [0, 1] (1.0 goes in the last bin);
+    the gap between accuracy and mean confidence in each bin, weighted by the bin's share of rows."""
+    confidence, right = np.asarray(confidence, dtype=float), np.asarray(right, dtype=float)
+    which = np.minimum((confidence * bins).astype(int), bins - 1)
+    n = np.bincount(which, minlength=bins)
+    gap = np.abs(np.bincount(which, right, minlength=bins) - np.bincount(which, confidence, minlength=bins))
+    return float(gap.sum() / len(confidence))
+
+
+def metrics(y, proba, classes, majority):
+    """Every number we report for one set of rows. proba columns are in the order of classes."""
+    y, proba, classes = np.asarray(y), np.asarray(proba, dtype=float), np.asarray(classes)
+    pred = classes[proba.argmax(axis=1)]
+    k = len(classes)
+    precision, recall, f1, support = precision_recall_fscore_support(y, pred, labels=classes, zero_division=0)
+    return {
+        "n": int(len(y)),
+        "accuracy": float(accuracy_score(y, pred)),
+        "macro_f1": float(f1_score(y, pred, labels=classes, average="macro", zero_division=0)),
+        "top3": float(top_k_accuracy_score(y, proba, k=3, labels=classes)) if k > 3 else 1.0,
+        "top5": float(top_k_accuracy_score(y, proba, k=5, labels=classes)) if k > 5 else 1.0,
+        "log_loss": float(log_loss(y, proba, labels=classes)),
+        "ece": expected_calibration_error(proba.max(axis=1), pred == y),
+        "per_class": {str(c): {"precision": float(p), "recall": float(r), "f1": float(f), "support": int(s)}
+                      for c, p, r, f, s in zip(classes, precision, recall, f1, support)},
+        "majority": str(majority),
+        "baseline": float((y == majority).mean()),
+    }
+
+
+def slice_metrics(y, proba, classes, majority):
+    """metrics() for a slice, or only its n when it has fewer than MIN_SLICE_ROWS rows."""
+    if len(y) < MIN_SLICE_ROWS:
+        return {"n": int(len(y))}
+    m = metrics(y, proba, classes, majority)
+    m.pop("per_class")
+    return m
+
+
+def paired_bootstrap(y, proba_a, proba_b, classes, resamples=BOOTSTRAP_RESAMPLES, seed=SEED):
+    """Is model b better than model a on the same rows? Both are scored on the same resamples; returns the point
+    difference b - a and its 95% interval for accuracy, macro F1 and top-3."""
+    classes = np.asarray(classes)
+    code = {c: i for i, c in enumerate(classes)}
+    true = np.array([code[v] for v in np.asarray(y)])
+    k = len(classes)
+
+    def per_row(proba):
+        proba = np.asarray(proba, dtype=float)
+        pred = proba.argmax(axis=1)
+        hit3 = (np.argsort(-proba, axis=1, kind="stable")[:, :3] == true[:, None]).any(axis=1)
+        return pred, pred == true, hit3
+
+    pred_a, hit_a, top_a = per_row(proba_a)
+    pred_b, hit_b, top_b = per_row(proba_b)
+
+    def diffs(i):
+        return {"accuracy": hit_b[i].mean() - hit_a[i].mean(),
+                "macro_f1": macro_f1_from_codes(true[i], pred_b[i], k) - macro_f1_from_codes(true[i], pred_a[i], k),
+                "top3": top_b[i].mean() - top_a[i].mean()}
+
+    point = diffs(np.arange(len(true)))
+    rng = np.random.default_rng(seed)
+    draws = {name: np.empty(resamples) for name in point}
+    for r in range(resamples):
+        d = diffs(rng.integers(0, len(true), len(true)))
+        for name in point:
+            draws[name][r] = d[name]
+    result = {}
+    for name in point:
+        low, high = np.percentile(draws[name], [2.5, 97.5])
+        result[name] = {"diff": float(point[name]), "low": float(low), "high": float(high)}
+    result["resamples"] = resamples
+    return result
+
+
+# --- short profiles ------------------------------------------------------------------------------------------------
+
+def thin(X, k, mode, rng, skill_columns, popularity):
+    """A copy of X in which every row keeps at most k of its ticked skills.
+
+    mode "random" keeps k ticks at random; "popular" keeps the row's k most common skills (popularity, one number per
+    skill column, e.g. tick counts on the training rows; ties broken at random). Only ticks (1) are turned to 0: a 0
+    stays 0, a missing cell (NaN, the question was not asked that year) stays missing, other columns are untouched.
+    """
+    if mode not in THIN_MODES:
+        raise ValueError(f"mode must be one of {THIN_MODES}, not {mode!r}")
+    out = X.copy()
+    skills = out[list(skill_columns)].to_numpy(dtype=float, copy=True)
+    ticked = skills == 1
+    noise = rng.random(skills.shape)
+    score = noise if mode == "random" else np.asarray(popularity, dtype=float)[None, :] + noise
+    score = np.where(ticked, score, -np.inf)
+    rank = np.argsort(np.argsort(-score, axis=1, kind="stable"), axis=1, kind="stable")
+    skills[ticked & (rank >= k)] = 0.0
+    out[list(skill_columns)] = skills
+    return out
+
+
+def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED):
+    """{(k, mode, year): thinned copy of that year's test rows}, drawn from one generator in a fixed order."""
+    rng = np.random.default_rng(seed)
+    return {(k, mode, year): thin(X.iloc[test_rows[year]], k, mode, rng, skill_columns, popularity)
+            for k in ks for mode in modes for year in test_rows}
+
+
+# --- cross-fitting -------------------------------------------------------------------------------------------------
+
+def cross_fit(make_model, data, folds=5, seed=SEED):
+    """Out-of-fold class probabilities for every training row (in data.train_rows order).
+
+    The training rows are cut into stratified folds on family; each fold is predicted by make_model(X, y, years)
+    fitted on the other folds. Test rows are never part of a fit. Columns follow the sorted family labels.
+    """
+    train = np.asarray(data.train_rows)
+    classes = np.unique(data.y[train])
+    proba = np.zeros((len(train), len(classes)))
+    splitter = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    for f, (fit_part, held) in enumerate(splitter.split(train, data.y[train])):
+        rows = train[fit_part]
+        model = make_model(model_input(data.X.iloc[rows], data.questions), data.y[rows], data.year[rows])
+        p = model.predict_proba(model_input(data.X.iloc[train[held]], data.questions))
+        order = np.searchsorted(classes, np.asarray(getattr(model, "classes_", classes)))
+        proba[np.ix_(held, order)] = p
+        print(f"   cross-fit fold {f + 1}/{folds} done", file=sys.stderr, flush=True)
+    return proba
+
+
+# --- evaluate ------------------------------------------------------------------------------------------------------
+
+def _majority(data, year=None):
+    rows = data.train_idx[year] if year is not None else data.train_rows
+    return pd.Series(data.y[rows]).value_counts().idxmax()
+
+
+def _skill_columns(X):
+    return [c for c in X.columns if split_column(c)]
+
+
+def _fmt(m):
+    if "accuracy" not in m:
+        return f"n={m['n']:>6,}  (too few rows to score)"
+    return (f"n={m['n']:>6,}  acc {m['accuracy']:.4f}  macroF1 {m['macro_f1']:.4f}  top3 {m['top3']:.4f}  "
+            f"ece {m['ece']:.4f}  baseline {m['baseline']:.4f}")
+
+
+def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None):
+    """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
+
+    predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
+    scikit-learn model's predict_proba). make_model(X, y, years): a recipe that returns a fitted model, used for the
+    early-career set; without it that set is "not run".
+    """
+    classes = np.unique(data.y)
+    years = [yr for yr in TEST_YEARS if yr in data.test_idx]
+    test_rows = {yr: data.test_idx[yr] for yr in years}
+    prob = lambda X: np.asarray(predict_proba(model_input(X, data.questions)))
+    report = {"name": name, "date": dt.date.today().isoformat(), "classes": [str(c) for c in classes], "sets": {}}
+    report.update(extra or {})
+    print(f"\n=== {name} ===")
+
+    full_proba = {yr: prob(data.X.iloc[test_rows[yr]]) for yr in years}
+    if "test" in sets:
+        print("\nFull profiles (held-out test rows)")
+        out = {}
+        for yr in years:
+            out[str(yr)] = metrics(data.y[test_rows[yr]], full_proba[yr], classes, _majority(data, yr))
+            print(f"  {yr}  {_fmt(out[str(yr)])}")
+        report["sets"]["test"] = out
+
+    if "2026" in sets:
+        path = os.path.join(data_dir or ".", "survey_2026.csv")
+        reason = ("survey_2026.csv is present but its loader is not built yet" if os.path.exists(path)
+                  else "survey_2026.csv is not present")
+        report["sets"]["2026"] = {"status": "not run", "reason": reason}
+        print(f"\n2026 rows: not run ({reason})")
+
+    if "thinned" in sets:
+        skills = _skill_columns(data.X)
+        popularity = np.nan_to_num(data.X.iloc[data.train_rows][skills].to_numpy(dtype=float)).sum(axis=0)
+        print("\nShort profiles (test rows cut to at most k ticked skills; acc / macro F1 / top-3)")
+        print(f"  {'k':>3} {'mode':<8} " + "".join(f"{yr:>26}" for yr in years))
+        out = {}
+        for (k, mode, yr), X_thin in thinned_sets(data.X, test_rows, skills, popularity).items():
+            m = metrics(data.y[test_rows[yr]], prob(X_thin), classes, _majority(data, yr))
+            m.pop("per_class")
+            out.setdefault(f"{k}_{mode}", {})[str(yr)] = m
+        for key, by_year in out.items():
+            k, mode = key.split("_")
+            cells = "".join(f"{by_year[str(yr)]['accuracy']:>10.4f} {by_year[str(yr)]['macro_f1']:.4f} "
+                            f"{by_year[str(yr)]['top3']:.4f}" for yr in years)
+            print(f"  {k:>3} {mode:<8} {cells}")
+        if "test" in report["sets"]:
+            cells = "".join(f"{report['sets']['test'][str(yr)]['accuracy']:>10.4f} "
+                            f"{report['sets']['test'][str(yr)]['macro_f1']:.4f} "
+                            f"{report['sets']['test'][str(yr)]['top3']:.4f}" for yr in years)
+            print(f"  {'all':>3} {'full':<8} {cells}")
+        report["sets"]["thinned"] = {"ks": list(THIN_KS), "modes": list(THIN_MODES), "seed": THIN_SEED, "by": out}
+
+    if "early_career" in sets:
+        if make_model is None:
+            report["sets"]["early_career"] = {"status": "not run", "reason": "no recipe (make_model) was given"}
+            print("\nEarly career: not run (no recipe was given; pass --recipe)")
+        else:
+            print("\nEarly career (training rows with at most 2 years of coding, 5-fold out-of-fold predictions)")
+            train = np.asarray(data.train_rows)
+            oof = cross_fit(make_model, data)
+            early = data.X.iloc[train][YEARS_COL].to_numpy() <= EARLY_CAREER_MAX_YEARS
+            y_early = data.y[train][early]
+            m = metrics(y_early, oof[early], classes, _majority(data))
+            code = {c: i for i, c in enumerate(classes)}
+            low_high = bootstrap_intervals(np.array([code[v] for v in y_early]), oof[early],
+                                           np.random.default_rng(SEED), resamples=BOOTSTRAP_RESAMPLES)
+            m["interval95"] = {key: [float(a), float(b)] for key, (a, b) in low_high.items()}
+            # The pool mixes survey years, whose early-career rows differ (2023 has the most), so each year is shown too.
+            year_early = data.year[train][early]
+            m["by_year"] = {str(yr): slice_metrics(y_early[year_early == yr], oof[early][year_early == yr], classes,
+                                                   _majority(data, yr))
+                            for yr in sorted(data.train_idx, reverse=True)}
+            oof_all = metrics(data.y[train], oof, classes, _majority(data))
+            oof_all.pop("per_class")
+            report["sets"]["early_career"] = m
+            report["sets"]["out_of_fold_all"] = oof_all
+            print(f"  early career  {_fmt(m)}")
+            for key in ("accuracy", "macro_f1", "top3"):
+                print(f"      {key:<9} 95% interval {m['interval95'][key][0]:.4f} to {m['interval95'][key][1]:.4f}")
+            for yr, by_year in m["by_year"].items():
+                print(f"    {yr}  {_fmt(by_year)}")
+            print(f"  all training rows (out of fold)  {_fmt(oof_all)}")
+
+    if "slices" in sets:
+        print(f"\nSlices of the test rows (fewer than {MIN_SLICE_ROWS} rows: n only)")
+        groups = {**{yr: test_rows[yr] for yr in years}, "both": np.concatenate([test_rows[yr] for yr in years])}
+        group_proba = {**full_proba, "both": np.vstack([full_proba[yr] for yr in years])}
+        edu_cols = [c for c in data.X.columns if c.startswith(EDU_COL + "_")]
+        masks = {c[len(EDU_COL) + 1:]: (lambda rows, c=c: data.X.iloc[rows][c].to_numpy() == 1) for c in edu_cols}
+        masks["Kenya"] = lambda rows: np.asarray(data.country)[rows] == "Kenya"
+        masks["Africa"] = lambda rows: in_africa(np.asarray(data.country)[rows])
+        out = {}
+        for slice_name, mask_of in masks.items():
+            out[slice_name] = {}
+            print(f"  {slice_name}")
+            for group, rows in groups.items():
+                inside = mask_of(rows)
+                majority = _majority(data, group) if group != "both" else _majority(data)
+                m = slice_metrics(data.y[rows][inside], group_proba[group][inside], classes, majority)
+                out[slice_name][str(group)] = m
+                print(f"    {str(group):>5}  {_fmt(m)}")
+        report["sets"]["slices"] = out
+
+    os.makedirs(REPORT_DIR, exist_ok=True)
+    path = os.path.join(REPORT_DIR, f"{name}.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=1, ensure_ascii=False)
+    print(f"\nReport written to {path}")
+    return report
+
+
+# --- command line --------------------------------------------------------------------------------------------------
+
+RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0)}
+DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--model", help="a saved model bundle to score")
+    ap.add_argument("--recipe", choices=sorted(RECIPES), help="refit recipe for cross-fitting (early-career set)")
+    ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
+    ap.add_argument("--name", help="report name (default: the model version or the recipe)")
+    ap.add_argument("--sets", nargs="+", choices=ALL_SETS, default=list(ALL_SETS))
+    args = ap.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")   # education labels use a curly apostrophe
+    if not args.model and not args.recipe:
+        ap.error("give --model, --recipe or both")
+
+    make_model = RECIPES[args.recipe] if args.recipe else None
+    extra = {"command": "python evaluate.py " + " ".join(argv if argv is not None else sys.argv[1:])}
+    if args.model:
+        import joblib
+        bundle = joblib.load(args.model)   # a bundle this team trained
+        meta = bundle["meta"]
+        paths = {int(yr): os.path.join(args.data_dir, f) for yr, f in meta["data_files"].items()}
+        data = load_dataset(paths[PRIMARY_YEAR], [p for yr, p in paths.items() if yr != PRIMARY_YEAR],
+                            meta["questions"], meta.get("min_positives", 50), verbose=False)
+        if data.csv_sha256 != meta["csv_sha256"]:
+            sys.exit(f"The survey files differ from the ones the model was trained on:\n  saved {meta['csv_sha256']}"
+                     f"\n  found {data.csv_sha256}")
+        if list(data.X.columns) != bundle["columns"]:
+            sys.exit("The rebuilt feature columns differ from the saved model's columns.")
+        model = bundle["model"]
+        extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256)
+        name = args.name or meta["model_version"]
+    else:
+        paths = {yr: os.path.join(args.data_dir, f) for yr, f in DATA_FILES.items()}
+        data = load_dataset(paths[PRIMARY_YEAR], [p for yr, p in paths.items() if yr != PRIMARY_YEAR], verbose=False)
+        train = data.train_rows
+        model = make_model(model_input(data.X.iloc[train], data.questions), data.y[train], data.year[train])
+        extra.update(model_version=f"recipe:{args.recipe}", csv_sha256=data.csv_sha256)
+        name = args.name or f"recipe-{args.recipe}"
+    if list(model.classes_) != list(np.unique(data.y)):
+        sys.exit("The model's classes are not the sorted family labels.")
+    extra.update(recipe=args.recipe, train_rows=int(len(data.train_rows)))
+    evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
+             extra=extra)
+
+
+if __name__ == "__main__":
+    main()
