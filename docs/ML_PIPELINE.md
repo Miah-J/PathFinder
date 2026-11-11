@@ -73,7 +73,7 @@ The test for training data is strict: person-level rows that combine a **role la
 |---|---|---|
 | **Stack Overflow 2023 + 2024** (official archive, ODbL) | **Training – adopted** (§4d–4e) | Same single-choice role question and skill questions; adds the game-engine and library questions |
 | Stack Overflow 2021 + 2022 (official archive, ODbL) | Tested in §4d (variant D), **not adopted** | Same column names, but the role question is multi-select, so only respondents whose roles all map to one family are kept (this favours specialists). Result: no gain on the 2024 test rows (macro F1 −0.007) and 0.6 pt lower 2025 accuracy |
-| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – planned, not run** | A newer year never seen in training is the strongest check that the model generalises. The archive index (`packages/archive/index.json`) still lists the 2026 `data` as null on 13 Oct 2026, so there is nothing to score. If the raw data lands before 6 Nov, score the shipped model on all usable 2026 rows (asked = the 2026 questions, the rest NaN) and report it as a later-year test. Never train on it this semester |
+| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – run 11 Nov 2026 (§4e)** | A newer year never seen in training is the strongest check that the model generalises. The archive index still listed the 2026 `data` as null on 13 Oct 2026; the raw data was there on 10 Nov and was scored on 11 Nov. Never train on it this semester |
 | **O\*NET 31.0 Technology Skills** (US Dept of Labor, CC BY 4.0) | Complement – optional (plan Task E1) | Per occupation, which technologies are "Hot" or "In demand", from US job postings. It can order "Skills to build next" by demand, a first step towards Godwin's job-market request (US signal, say so). Families map to SOC codes 15-1254, 15-2051, 15-1244, 17-2061 and 15-1255.01; Mobile sits inside 15-1252 |
 | ESCO v1.2.1 + Kenya's KeSCO 2022 (labourmarket.go.ke) | Complement – report only | ISCO-08 codes link our families to Kenya's official occupation list; cite it in the report |
 | GitHub Innovation Graph – Kenya (CC0) | Complement – report only | What Kenyan developers use (languages and topics): context for the local-relevance discussion, not demand |
@@ -296,7 +296,42 @@ baseline 65.6%). Far too few to say anything about Kenya, which is why Phase 2 e
   60–80% 79%; 40–60% 60%; under 40% 59%. 2024 rows: 96%, 89%, 77%, 57%, 48%. High scores can be taken roughly at face
   value; low scores understate (sqrt weights pull probability toward small families). Still present them as resemblance,
   not odds.
-- **Stack Overflow 2026 external test:** not run; its raw data is not in the archive yet (§3b).
+- **Stack Overflow 2026 external test** (11 Nov 2026, the shipped model scored, nothing trained):
+  ```
+  python evaluate.py --model models/pathfinder_model.joblib --data-dir <survey folder> \
+      --csv-2026 <path>/survey_2026.csv --sets test 2026 thinned slices --name shipped-2026
+  ```
+  File: `survey_2026.csv` from the archive (`packages/archive/2026/survey_results_public.csv`), 122,407,316 bytes,
+  SHA-256 `ad520b4d…15fc2c`, 30,903 rows × 212 columns. 16,954 rows map to a family with the keyword rules unchanged.
+  The other years' numbers do not move with the 2026 loader (re-scored to the digit). Report:
+  `ml/experiments/reports/shipped-2026.json`.
+
+  | 2026 rows | n | Accuracy (95% interval) | Macro F1 (95% interval) | Top-3 (95% interval) | Majority baseline (Web Developer) |
+  |---|---|---|---|---|---|
+  | Asked at least one technology question (headline) | 10,360 | 71.6% (70.7–72.4) | 0.535 (0.519–0.549) | 95.3% (94.9–95.7) | 67.9% |
+  | All usable rows | 16,954 | 65.3% (64.6–66.0) | 0.429 (0.416–0.441) | 91.2% (90.7–91.6) | 67.5% |
+
+  | Years coding | Headline n | Accuracy | Top-3 | Band baseline | All usable n | Accuracy | Top-3 | Band baseline |
+  |---|---|---|---|---|---|---|---|---|
+  | 0–2 | 139 | 58.3% | 91.4% | 61.9% | 312 | 40.1% | 84.9% | 59.0% |
+  | 3–5 | 778 | 71.0% | 94.2% | 67.9% | 1,623 | 45.1% | 90.6% | 68.5% |
+  | 6–10 | 2,142 | 71.8% | 94.9% | 68.2% | 3,909 | 65.6% | 89.3% | 68.2% |
+  | 11+ | 7,301 | 71.8% | 95.6% | 67.9% | 11,110 | 68.9% | 92.1% | 67.4% |
+  Kenya: 30 headline rows (73.3%, baseline 80.0%), 47 usable rows. Too few to say anything about Kenya.
+
+  What differs from earlier years, so the row is read correctly:
+  - Respondents chose which technology sections to answer (`TechDropDown`). A question counts as asked of a respondent
+    who answered it or whose chooser names its section; an unticked option is then 0. A skipped section is missing,
+    not "none". 6,594 usable rows were asked none of the four questions; they are in "all usable rows" only.
+  - No library question and no game engines: those columns are missing for every 2026 row, as libraries are for 2025.
+    Options the model knows but 2026 did not offer are missing too (the per-year rule).
+  - Renamed and mapped to the earlier names, for 2026 rows only: columns (`Role`, `Education`,
+    `LanguagesHaveWorkedWith`, `DatabasesHaveWorkedWith`, `CloudPlatHaveWorkedWith`, `WebFrameworkHaveWorkedWith`),
+    three education values (straight apostrophes, "Other, please specify") and five options ("Docker / Docker Compose",
+    "Hetzner Cloud", "OVHcloud", "Maven", "SolidJS").
+  - New role names stay out of the six families: "Software engineer" (219), "Solutions engineer, implementation
+    engineer, or forward-deployed engineer" (244), "Platform engineer" (37), "Educator or instructor" (175).
+  - The baseline is the most common family in each 2026 set (Web Developer); 2026 has no training rows.
 
 ### 4f. Levers tested before choosing the shipped model (13 Oct 2026, exploratory)
 Scripts: `ml/experiments/prototypes/` (`accuracy_levers.py`, `multiyear.py`, `union_vocab.py`). Same model type as the

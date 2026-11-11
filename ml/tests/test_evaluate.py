@@ -216,3 +216,18 @@ def test_evaluate_without_a_recipe_reports_early_career_as_not_run(tmp_path, mon
     assert report["sets"]["early_career"] == {"status": "not run", "reason": "no recipe (make_model) was given"}
     assert report["sets"]["test"]["2025"]["n"] == 30
     assert (tmp_path / "toy.json").exists()
+
+
+def test_evaluate_reports_2026_as_not_run_without_the_file(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("2026",), data_dir=str(tmp_path))
+    assert report["sets"]["2026"]["status"] == "not run"
+
+
+def test_a_2026_file_with_another_hash_is_refused(tmp_path):
+    path = tmp_path / "survey_2026.csv"
+    path.write_text("ResponseId,Role\n1,Developer, back-end\n")
+    with pytest.raises(SystemExit):
+        evaluate.score_2026(str(path), None, toy_dataset(), CLASSES)

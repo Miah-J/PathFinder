@@ -13,7 +13,8 @@ Usage (from ml/):
 
 What it scores (ALL_SETS):
   test          the held-out 2025 and 2024 rows, exactly train.py's split (train.load_dataset, train.split_by_year)
-  2026          the 2026 rows when survey_2026.csv is present (not built yet: reported as "not run")
+  2026          the 2026 survey (--csv-2026, checked against its SHA-256): the usable rows asked at least one
+                technology question (headline) and all usable rows. Scored only; nothing is trained on 2026.
   thinned       both test years with each row cut to at most k = 3, 5, 8, 12 ticked skills, at random or keeping the
                 respondent's most common skills ("popular"). Drawn once per run from default_rng(42) in a fixed order,
                 so every model sees identical rows. Thinning only removes ticks and never touches a missing cell.
@@ -35,8 +36,10 @@ from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall
 from sklearn.model_selection import StratifiedKFold
 
 from check_model import bootstrap_intervals, macro_f1_from_codes
-from features import EDU_COL, YEARS_COL
-from train import PRIMARY_YEAR, SEED, TEST_YEARS, fit_model, load_dataset, model_input, split_column
+from features import (ASKED_PREFIX, EDU_COL, YEAR_SECTIONS, YEARS_COL, build_all_questions_matrix, load_survey,
+                      mask_unasked_sections, role_mapper)
+from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, file_sha256, fit_model, load_dataset, model_input,
+                   split_column)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT_DIR = os.path.join(HERE, "experiments", "reports")
@@ -48,6 +51,8 @@ ECE_BINS = 15
 EARLY_CAREER_MAX_YEARS = 2
 MIN_SLICE_ROWS = 30
 BOOTSTRAP_RESAMPLES = 2000
+FORWARD_YEAR = 2026   # scored only, never trained on this semester
+SURVEY_2026_SHA256 = "ad520b4d5d71f240141e63f0d6f81a3b1898cbdc69efe9ea985496533b15fc2c"   # official archive file
 
 # African countries as the 2023 to 2025 surveys spell them (checked against every Country answer, 10 Nov 2026), plus
 # the rest of the continent in plain names so a later year's respondents are not missed. Côte d'Ivoire is matched by
@@ -222,7 +227,70 @@ def _fmt(m):
             f"ece {m['ece']:.4f}  baseline {m['baseline']:.4f}")
 
 
-def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None):
+def load_2026(path, data):
+    """The 2026 survey's usable rows, encoded with the model's columns.
+
+    Same code path as the other years (features.load_survey and build_all_questions_matrix), plus the 2026 rule that a
+    technology question a respondent was not asked is missing for them (features.mask_unasked_sections). A blank
+    YearsCode takes the training rows' median, as at serve time. Returns (X, frame, asked_any, unused_roles).
+    """
+    frame, asked = load_survey(path, FORWARD_YEAR)
+    X = mask_unasked_sections(
+        build_all_questions_matrix(frame, {FORWARD_YEAR: asked}, columns=list(data.X.columns),
+                                   years_median=data.years_median), frame)
+    four = [ASKED_PREFIX + q for q in YEAR_SECTIONS[FORWARD_YEAR]]
+    asked_any = frame[four].any(axis=1).to_numpy()
+    roles = pd.read_csv(path, usecols=["Role"], low_memory=False)["Role"]
+    unused = roles[roles.map(role_mapper(FORWARD_YEAR)).isna()].fillna("<blank>").value_counts()
+    return X, frame, asked_any, unused
+
+
+def score_2026(path, prob, data, classes):
+    """Score a model on the 2026 rows: the headline set (asked at least one technology question) and all usable rows."""
+    digest = file_sha256(path)
+    if digest != SURVEY_2026_SHA256:
+        sys.exit(f"{path} is not the 2026 file this harness was checked against (sha256 {digest}).")
+    X, frame, asked_any, unused = load_2026(path, data)
+    y = frame["family"].to_numpy()
+    country = frame["Country"].to_numpy() if "Country" in frame.columns else np.full(len(frame), "")
+    proba = prob(X)
+    code = {c: i for i, c in enumerate(classes)}
+    print(f"\n2026 rows ({os.path.basename(path)}, sha256 {digest[:12]}...): {len(frame):,} usable, "
+          f"{int(asked_any.sum()):,} asked at least one technology question")
+    print("  Role answers not used (review this list):")
+    print("    " + unused.to_string().replace("\n", "\n    "))
+    out = {"file": os.path.basename(path), "sha256": digest, "unused_roles": {str(k): int(v) for k, v in unused.items()},
+           "note": "2026 respondents chose which technology sections to answer; a section they skipped is missing, "
+                   "not 'none'. 2026 has no library question and no game engines, so those columns are missing for "
+                   "every 2026 row. Majority baseline = the most common family in the set itself."}
+    for set_name, inside in (("asked", asked_any), ("all_usable", np.ones(len(frame), dtype=bool))):
+        y_set, p_set = y[inside], proba[inside]
+        majority = pd.Series(y_set).value_counts().idxmax()
+        m = metrics(y_set, p_set, classes, majority)
+        low_high = bootstrap_intervals(np.array([code[v] for v in y_set]), p_set, np.random.default_rng(SEED),
+                                       resamples=BOOTSTRAP_RESAMPLES)
+        m["interval95"] = {key: [float(a), float(b)] for key, (a, b) in low_high.items()}
+        years = X.loc[inside, YEARS_COL].to_numpy()
+        m["bands"] = {}
+        for band, low, high in BANDS:
+            in_band = (years > low) & (years <= high)
+            m["bands"][band] = slice_metrics(y_set[in_band], p_set[in_band], classes, majority)
+        kenya = country[inside] == "Kenya"
+        m["kenya"] = slice_metrics(y_set[kenya], p_set[kenya], classes, majority)
+        m["family_counts"] = {str(k): int(v) for k, v in pd.Series(y_set).value_counts().items()}
+        out[set_name] = m
+        label = "asked at least one technology question (headline)" if set_name == "asked" else "all usable rows"
+        print(f"  {label}")
+        print(f"    {_fmt(m)}")
+        for key in ("accuracy", "macro_f1", "top3"):
+            print(f"      {key:<9} 95% interval {m['interval95'][key][0]:.4f} to {m['interval95'][key][1]:.4f}")
+        for band, bm in m["bands"].items():
+            print(f"      {band:>5} yrs  {_fmt(bm)}")
+        print(f"      Kenya     {_fmt(m['kenya'])}")
+    return out
+
+
+def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None):
     """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
 
     predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
@@ -247,11 +315,12 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
         report["sets"]["test"] = out
 
     if "2026" in sets:
-        path = os.path.join(data_dir or ".", "survey_2026.csv")
-        reason = ("survey_2026.csv is present but its loader is not built yet" if os.path.exists(path)
-                  else "survey_2026.csv is not present")
-        report["sets"]["2026"] = {"status": "not run", "reason": reason}
-        print(f"\n2026 rows: not run ({reason})")
+        path = csv_2026 or os.path.join(data_dir or ".", "survey_2026.csv")
+        if os.path.exists(path):
+            report["sets"]["2026"] = score_2026(path, prob, data, classes)
+        else:
+            report["sets"]["2026"] = {"status": "not run", "reason": "no 2026 survey file (pass --csv-2026)"}
+            print("\n2026 rows: not run (no 2026 survey file; pass --csv-2026)")
 
     if "thinned" in sets:
         skills = _skill_columns(data.X)
@@ -346,6 +415,7 @@ def main(argv=None):
     ap.add_argument("--recipe", choices=sorted(RECIPES), help="refit recipe for cross-fitting (early-career set)")
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
     ap.add_argument("--name", help="report name (default: the model version or the recipe)")
+    ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present)")
     ap.add_argument("--sets", nargs="+", choices=ALL_SETS, default=list(ALL_SETS))
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -381,7 +451,7 @@ def main(argv=None):
         sys.exit("The model's classes are not the sorted family labels.")
     extra.update(recipe=args.recipe, train_rows=int(len(data.train_rows)))
     evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
-             extra=extra)
+             extra=extra, csv_2026=args.csv_2026)
 
 
 if __name__ == "__main__":

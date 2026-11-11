@@ -44,3 +44,25 @@ Slices of the test rows, 2025 + 2024 together (per-year rows in the report):
 | Kenya | 52 | 0.7115 | 0.3870 | 0.9423 | 0.6923 |
 | Africa | 420 | 0.7619 | 0.4738 | 0.9524 | 0.7381 |
 Kenya 2025 has 20 rows (n only); education levels are in the report.
+
+## 11 Nov 2026 - shipped model on the 2026 survey (forward test, nothing trained)
+```
+python evaluate.py --model models/pathfinder_model.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --sets test 2026 thinned slices --name shipped-2026
+```
+2026 file SHA-256 ad520b4d...15fc2c. Report: `reports/shipped-2026.json`. The 2025 and 2024 test, thinned and slice
+results equal `reports/shipped.json` exactly, so the 2026 loader leaves the earlier years alone.
+
+| 2026 rows | n | Accuracy (95% interval) | Macro F1 (95% interval) | Top-3 (95% interval) | ECE | Baseline |
+|---|---|---|---|---|---|---|
+| Asked at least one technology question | 10,360 | 0.7155 (0.7072-0.7240) | 0.5348 (0.5194-0.5489) | 0.9528 (0.9488-0.9567) | 0.0689 | 0.6785 |
+| All usable rows | 16,954 | 0.6529 (0.6457-0.6601) | 0.4291 (0.4162-0.4412) | 0.9117 (0.9073-0.9158) | 0.1214 | 0.6752 |
+
+Years bands (n / accuracy / top-3 / band baseline):
+| Band | Asked at least one | All usable |
+|---|---|---|
+| 0-2 | 139 / 0.5827 / 0.9137 / 0.6187 | 312 / 0.4006 / 0.8494 / 0.5897 |
+| 3-5 | 778 / 0.7095 / 0.9422 / 0.6787 | 1,623 / 0.4510 / 0.9063 / 0.6845 |
+| 6-10 | 2,142 / 0.7180 / 0.9486 / 0.6816 | 3,909 / 0.6557 / 0.8928 / 0.6823 |
+| 11+ | 7,301 / 0.7180 / 0.9559 / 0.6787 | 11,110 / 0.6885 / 0.9209 / 0.6738 |
+Kenya: 30 headline rows (0.7333, baseline 0.8000), 47 usable rows (0.7021, baseline 0.7447).

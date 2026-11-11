@@ -37,6 +37,18 @@
    The 2021 and 2022 files (same URL pattern, `2022` and `2021` in place of `2024`) are only read by variant D of
    `experiments/all_questions.py --with-2021-2022`. Each size and hash is the one in the archive's Git LFS pointer file
    (`https://raw.githubusercontent.com/StackExchange/Survey/main/packages/archive/<year>/results.csv`).
+
+   **2026, for scoring only** (never trained on; ML_PIPELINE 4e). Its archive file has a different name. Keep it outside
+   the repository and pass its path to `evaluate.py --csv-2026`, which refuses any other hash:
+   ```bash
+   curl -L -o survey_2026.csv https://media.githubusercontent.com/media/StackExchange/Survey/main/packages/archive/2026/survey_results_public.csv
+   ```
+   | File | Size (bytes) | SHA-256 |
+   |---|---|---|
+   | `survey_2026.csv` | 122,407,316 | `ad520b4d5d71f240141e63f0d6f81a3b1898cbdc69efe9ea985496533b15fc2c` |
+
+   30,903 rows x 212 columns. Columns and some values are renamed and respondents chose which technology sections to
+   answer; `features.py` maps both (`YEAR_COLUMN_RENAMES`, `YEAR_SECTIONS`).
 3. Train the shipped model (about a minute). `--csv` is the 2025 file, `--extra-csv` the earlier years from the table above:
    ```bash
    python train.py --csv survey_results_public.csv --extra-csv survey_2024.csv survey_2023.csv \
