@@ -306,3 +306,65 @@ Short profiles (acc / macro F1 / top-3), base from a reporting run (`reports/bas
 | 12 | random | 0.7261 / 0.4621 / 0.9348 | 0.7344 / 0.4853 / 0.9398 | 0.7673 / 0.5529 / 0.9646 | 0.7844 / 0.5977 / 0.9735 |
 Read with care: thinning cuts only the have answers and leaves every want answer in place, so these rows are
 "few skills, full wants". A student with few skills may also tick few wants; this was not tested.
+
+## 12 Nov 2026 - gate G4: thinned training copies for short profiles (PASSED)
+Base: `hgb-plain-prior-2026.joblib`. Candidate: the same recipe with `--thin-copies 1`. Each training row gets
+one copy that keeps at most k of its ticked have-skills, k uniform from 3 to 15 per row. A random half of the rows
+keep k at random and the other half keep their most common skills, by tick counts of the fit's own rows. Copies are
+made inside every fit, so inside each cross-fit fold from that fold's rows only (tested). Labels and weights are
+copied. tau is chosen on out-of-fold predictions of the original rows: **0.30** (OOF 0.7898 / 0.5932).
+```
+python train.py ... --csv-2026 <path>/survey_2026.csv --weights none --adjust-prior --thin-copies 1 \
+    --version 2026-11-12-hgb-plain-prior-2023-26-allq-thin1 --out models/candidates/hgb-plain-prior-2026-thin1.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-thin1.joblib --recipe bundle \
+    --against models/candidates/hgb-plain-prior-2026.joblib --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv \
+    --sets test thinned early_career slices skills --name gate-g4-thin1
+```
+Base short-profile figures: `reports/base-2026-thinned.json`, the same thinned rows; it was re-run on 12 Nov with
+the new code and equals itself exactly.
+Rule (fixed before the run):
+- adopt if macro F1 on the 12 short sets (k 3, 5, 8 x random, popular x 2025, 2024) rises by at least 0.015 on
+  average (point differences);
+- and full-profile accuracy falls by no more than 0.5 points on 2025 and on 2024.
+- 2026 is reported, not gated.
+
+Short sets, base -> candidate (accuracy / macro F1):
+| k | Mode | 2025 | 2024 |
+|---|---|---|---|
+| 3 | random | 0.6805 / 0.3297 -> 0.6981 / 0.3494 | 0.7029 / 0.3835 -> 0.7277 / 0.4165 |
+| 3 | popular | 0.7067 / 0.3113 -> 0.7109 / 0.3094 | 0.7463 / 0.3011 -> 0.7494 / 0.3341 |
+| 5 | random | 0.6916 / 0.3900 -> 0.7077 / 0.4009 | 0.7251 / 0.4571 -> 0.7457 / 0.4872 |
+| 5 | popular | 0.7125 / 0.3563 -> 0.7198 / 0.3668 | 0.7613 / 0.3791 -> 0.7647 / 0.4254 |
+| 8 | random | 0.7092 / 0.4330 -> 0.7182 / 0.4430 | 0.7422 / 0.5080 -> 0.7593 / 0.5252 |
+| 8 | popular | 0.7291 / 0.4012 -> 0.7301 / 0.4130 | 0.7764 / 0.4803 -> 0.7769 / 0.5067 |
+| 12 | random | 0.7261 / 0.4621 -> 0.7308 / 0.4642 | 0.7673 / 0.5529 -> 0.7775 / 0.5698 |
+| 12 | popular | 0.7389 / 0.4424 -> 0.7379 / 0.4497 | 0.7924 / 0.5531 -> 0.7960 / 0.5740 |
+Mean change over the 12 k<=8 sets: macro F1 **+0.0206**, accuracy +0.0104.
+
+Full profiles, paired (candidate minus base):
+| Set | Base | Candidate | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7455 / 0.5010 / 0.9423 | 0.7415 / 0.4914 / 0.9425 | -0.0040 (-0.0088 to +0.0008) | -0.0096 (-0.0282 to +0.0078) | +0.0002 (-0.0030 to +0.0036) |
+| 2024 | 0.8019 / 0.6195 / 0.9761 | 0.8012 / 0.6191 / 0.9763 | -0.0007 (-0.0051 to +0.0034) | -0.0004 (-0.0117 to +0.0108) | +0.0002 (-0.0019 to +0.0025) |
+| 2026 | 0.7198 / 0.4587 / 0.9242 | 0.7175 / 0.4589 / 0.9316 | -0.0024 (-0.0083 to +0.0041) | +0.0002 (-0.0148 to +0.0150) | +0.0074 (+0.0024 to +0.0127) |
+| 2026 asked | 0.7516 / 0.5668 / 0.9549 | 0.7458 / 0.5649 / 0.9592 | -0.0058 (-0.0163 to +0.0043) | -0.0020 (-0.0222 to +0.0184) | +0.0043 (-0.0019 to +0.0110) |
+**G4 passed:** short-set macro F1 +0.0206 on average (at least 0.015), and full-profile accuracy falls -0.40 points
+on 2025 and -0.07 on 2024 (each within 0.5). The candidate is kept as the G4 winner. Out-of-fold log loss: base
+0.6367, candidate 0.6402. The 100-round cap was hit (noted for M6).
+
+Early career, candidate minus base (out of fold, same folds; accuracy): 2026 n 243 -0.0123 (-0.0453 to +0.0206);
+2025 n 531 +0.0056 (-0.0113 to +0.0226); 2024 n 1,073 -0.0075 (-0.0214 to +0.0065); 2023 n 1,857 +0.0043;
+pooled n 3,704 +0.0000 (-0.0073 to +0.0070). Candidate early career: 2025 0.6704 (0.6309-0.7062), baseline 0.6196.
+
+short_profile_table, the G4 winner (test rows by how many model skills they ticked; n / accuracy / top-3 / baseline):
+| Skills | 2025 | 2024 | 2026 asked |
+|---|---|---|---|
+| 0-2 (app needs 3) | 1,718 / 0.675 / 0.878 / 0.661 | 351 / 0.704 / 0.892 / 0.613 | 109 / 0.578 / 0.890 / 0.532 |
+| 3 | 87 / 0.701 / 0.943 / 0.310 | 99 / 0.778 / 0.980 / 0.434 | 55 / 0.691 / 0.927 / 0.400 |
+| 4-5 | 218 / 0.711 / 0.945 / 0.459 | 351 / 0.738 / 0.957 / 0.473 | 131 / 0.656 / 0.954 / 0.511 |
+| 6-8 | 465 / 0.712 / 0.953 / 0.568 | 762 / 0.769 / 0.976 / 0.601 | 251 / 0.721 / 0.968 / 0.574 |
+| 9-12 | 691 / 0.753 / 0.965 / 0.630 | 1,458 / 0.807 / 0.983 / 0.693 | 374 / 0.733 / 0.949 / 0.642 |
+| 13+ | 2,853 / 0.788 / 0.974 / 0.769 | 5,731 / 0.814 / 0.981 / 0.770 | 1,165 / 0.784 / 0.969 / 0.756 |
+Read with care: rows that ticked few skills are other people, not thinned copies (their family mix differs, see each
+bucket's baseline). On 2025, 1,718 of 6,032 test rows tick 0-2 model options. The thinned sets above are the
+second view.
