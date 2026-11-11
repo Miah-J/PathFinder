@@ -256,3 +256,53 @@ Test-set drops are all within 0.2 points (largest: 2025 accuracy -0.199 points).
 Early career, counts minus base (out of fold, same folds; accuracy): 2026 n 243 +0.0041 (-0.0288 to +0.0370),
 2025 n 531 -0.0019 (-0.0188 to +0.0151), 2024 n 1,073 -0.0028, 2023 n 1,857 -0.0022, pooled n 3,704 -0.0019
 (-0.0086 to +0.0049). Short profiles and slices: `reports/gate-g3a-counts.json`.
+
+## 12 Nov 2026 - gate G3b: "want to work with" questions (FAILED, not adopted)
+Base as for G3a. Candidate: the base recipe plus the want questions every year asked (languages, databases,
+platforms with 2023-24 tools folded in, web frameworks) and libraries for 2023-24; 2026 columns and options renamed
+as for the have questions; a 2026 want section is asked of a respondent who answered it or whose chooser names the
+section (the have masking unchanged). 522 columns (256 want options kept by the 50-tick rule).
+```
+python train.py ... --csv-2026 <path>/survey_2026.csv --weights none --adjust-prior --wants \
+    --version 2026-11-11-hgb-plain-prior-2023-26-allq-wants --out models/candidates/hgb-plain-prior-2026-wants.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-wants.joblib --recipe plain \
+    --against models/candidates/hgb-plain-prior-2026.joblib --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv \
+    --sets test thinned early_career slices --name gate-g3b-wants
+```
+tau chosen out of fold: 0.40 (OOF accuracy 0.7889, macro F1 0.6056; tau 0 0.8022 / 0.5803).
+Rule (fixed before the run): adopt if, on both 2025 and 2024, the point gain is at least +0.5 points of accuracy or
++0.01 macro F1; and pooled early-career out-of-fold accuracy (all training years, same folds) is not lower; and the
+2025 early-career paired accuracy interval does not lie wholly below 0.
+
+| Set | Base | Wants | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7455 / 0.5010 / 0.9423 | 0.7455 / 0.5106 / 0.9460 | +0.0000 (-0.0055 to +0.0060) | +0.0096 (-0.0066 to +0.0260) | +0.0036 (+0.0002 to +0.0071) |
+| 2024 | 0.8019 / 0.6195 / 0.9761 | 0.7999 / 0.6311 / 0.9761 | -0.0019 (-0.0071 to +0.0030) | +0.0116 (+0.0001 to +0.0232) | +0.0000 (-0.0022 to +0.0023) |
+| 2026 | 0.7198 / 0.4587 / 0.9242 | 0.7172 / 0.4727 / 0.9295 | -0.0027 (-0.0106 to +0.0050) | +0.0140 (-0.0037 to +0.0306) | +0.0053 (+0.0003 to +0.0106) |
+| 2026 asked | 0.7516 / 0.5668 / 0.9549 | 0.7496 / 0.5778 / 0.9592 | -0.0019 (-0.0139 to +0.0096) | +0.0109 (-0.0113 to +0.0340) | +0.0043 (-0.0024 to +0.0110) |
+
+Early career, wants minus base (out of fold, same folds):
+| Rows | n | Accuracy (95% interval) | Macro F1 (95% interval) |
+|---|---|---|---|
+| 2026 | 243 | -0.0206 (-0.0536 to +0.0123) | +0.0239 (-0.0287 to +0.0787) |
+| 2025 | 531 | -0.0075 (-0.0264 to +0.0132) | +0.0086 (-0.0413 to +0.0642) |
+| 2024 | 1,073 | -0.0186 (-0.0345 to -0.0028) | -0.0042 (-0.0372 to +0.0311) |
+| 2023 | 1,857 | +0.0005 (-0.0097 to +0.0113) | +0.0186 (-0.0144 to +0.0515) |
+| Pooled | 3,704 | -0.0076 (-0.0154 to +0.0000) | +0.0052 (-0.0151 to +0.0255) |
+Out-of-fold log loss: base 0.6367, wants 0.6481.
+
+Verdict: 2025 gain +0.0000 accuracy and +0.0096 macro F1 (below both bars); 2024 passes (+0.0116 macro F1);
+pooled early-career accuracy falls (-0.0076); the 2025 early-career interval includes 0. **G3b failed** on two of
+three conditions. The wants candidate bundle was not kept. Per-family F1 on 2025 rows rises for the small families
+(Data/AI 0.460 to 0.498, DevOps 0.356 to 0.399, Mobile 0.591 to 0.598); on 2024, DevOps 0.445 to 0.492.
+
+Short profiles (acc / macro F1 / top-3), base from a reporting run (`reports/base-2026-thinned.json`, not a gate):
+| At most k | Mode | 2025 base | 2025 wants | 2024 base | 2024 wants |
+|---|---|---|---|---|---|
+| 3 | random | 0.6805 / 0.3297 / 0.9100 | 0.7071 / 0.4086 / 0.9310 | 0.7029 / 0.3835 / 0.9397 | 0.7611 / 0.5114 / 0.9649 |
+| 3 | popular | 0.7067 / 0.3113 / 0.8987 | 0.7225 / 0.3660 / 0.9267 | 0.7463 / 0.3011 / 0.9154 | 0.7828 / 0.4533 / 0.9557 |
+| 5 | random | 0.6916 / 0.3900 / 0.9151 | 0.7135 / 0.4329 / 0.9312 | 0.7251 / 0.4571 / 0.9487 | 0.7690 / 0.5459 / 0.9673 |
+| 8 | random | 0.7092 / 0.4330 / 0.9285 | 0.7268 / 0.4737 / 0.9368 | 0.7422 / 0.5080 / 0.9549 | 0.7756 / 0.5744 / 0.9690 |
+| 12 | random | 0.7261 / 0.4621 / 0.9348 | 0.7344 / 0.4853 / 0.9398 | 0.7673 / 0.5529 / 0.9646 | 0.7844 / 0.5977 / 0.9735 |
+Read with care: thinning cuts only the have answers and leaves every want answer in place, so these rows are
+"few skills, full wants". A student with few skills may also tick few wants; this was not tested.

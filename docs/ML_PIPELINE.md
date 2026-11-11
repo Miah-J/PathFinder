@@ -421,6 +421,19 @@ Reading it (the §4e bootstrap bands are about ±1.2 pts of accuracy and ±0.02 
 - Because of the 0 imputation, LR cannot tell "not asked" from "not ticked"; HGB and RF can. Its scores here are what it
   reaches under that limit.
 
+### 4h. Inputs tested for candidate models (11 to 12 Nov 2026, gated; the shipped model is unchanged)
+Candidates only (`ml/models/candidates/`); each gate is one run, logged in `ml/experiments/LOG.md` with its paired
+intervals. Base for both rows: HGB without class weights, prior adjusted afterwards (tau chosen out of fold),
+trained on 2023 to 2026 with 20% of the 2026 rows held out. Cells are the paired change, candidate minus base.
+| Input | Gate | 2025 test | 2024 test | Early career, pooled OOF accuracy | Verdict |
+|---|---|---|---|---|---|
+| Ticks per question and in all (`--counts`) | OOF log loss falls; no test metric drops over 0.2 points | acc -0.0020, macro F1 +0.0010 | acc +0.0009, macro F1 +0.0035 | -0.0019 | Rejected: OOF log loss rises (0.6367 to 0.6476) |
+| "Want to work with" questions (`--wants`) | +0.5 points accuracy or +0.01 macro F1 on both sets; early career not lower | acc +0.0000, macro F1 +0.0096 | acc -0.0019, macro F1 +0.0116 | -0.0076 | Rejected: 2025 gain below both bars, and early career falls |
+Wants help short profiles that keep every want answer (2025, 3 random skills: accuracy 0.681 to 0.707, macro F1
+0.330 to 0.409), but that case was not gated.
+Rejected earlier on the probes (10 Nov, ML_PIPELINE plan evidence table): embedded tools (2024 only), how you
+learned and coding activities gave no gain (2025 test 72.7 / 0.497 and 72.6 / 0.499 against 72.6 / 0.4995).
+
 ## 5. Family mapping (final, checked against the 2025, 2024 and 2023 DevType strings, 13 Oct 2026)
 `to_family` in `ml/features.py` uses keyword rules, so the same rules serve all three years. Role names that exist in
 only some years are marked. Usable rows are 2025 · 2024 · 2023; the 2025 column is what §4a used.
