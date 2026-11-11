@@ -28,7 +28,9 @@ and the 2023 survey only trains (§4d). Full SHA-256 and download commands are i
 | 2023 `survey_2023.csv` | 89,184 × 84 | 61,315 | `828874a3…410c` |
 
 The 2021 and 2022 surveys were also downloaded and tested as a stretch variant (§4d); they are not used. The 2026
-survey was published on 6 Oct 2026 but its raw data is not in the archive yet (13 Oct), and it is never trained on (§3b).
+survey was published on 6 Oct 2026; its raw data reached the archive by 10 Nov. The shipped model and the semester's
+numbers stay on 2023 to 2025. Since 11 Nov 2026 candidate models (under `ml/models/candidates/`, not served) may also
+train on 2026, with 20% of its usable rows held out as a third test set (§3b).
 
 Columns used:
 | Column | Meaning | Use |
@@ -73,7 +75,7 @@ The test for training data is strict: person-level rows that combine a **role la
 |---|---|---|
 | **Stack Overflow 2023 + 2024** (official archive, ODbL) | **Training – adopted** (§4d–4e) | Same single-choice role question and skill questions; adds the game-engine and library questions |
 | Stack Overflow 2021 + 2022 (official archive, ODbL) | Tested in §4d (variant D), **not adopted** | Same column names, but the role question is multi-select, so only respondents whose roles all map to one family are kept (this favours specialists). Result: no gain on the 2024 test rows (macro F1 −0.007) and 0.6 pt lower 2025 accuracy |
-| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – run 11 Nov 2026 (§4e)** | A newer year never seen in training is the strongest check that the model generalises. The archive index still listed the 2026 `data` as null on 13 Oct 2026; the raw data was there on 10 Nov and was scored on 11 Nov. Never train on it this semester |
+| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – run 11 Nov 2026 (§4e)** | A newer year never seen in training is the strongest check that the model generalises. The archive index still listed the 2026 `data` as null on 13 Oct 2026; the raw data was there on 10 Nov and was scored on 11 Nov. The shipped model never trains on it; since 11 Nov candidate models may, with 20% of the 2026 usable rows held out (stratified on family, seed 42) and the 2025 and 2024 test rows unchanged |
 | **O\*NET 31.0 Technology Skills** (US Dept of Labor, CC BY 4.0) | Complement – optional (plan Task E1) | Per occupation, which technologies are "Hot" or "In demand", from US job postings. It can order "Skills to build next" by demand, a first step towards Godwin's job-market request (US signal, say so). Families map to SOC codes 15-1254, 15-2051, 15-1244, 17-2061 and 15-1255.01; Mobile sits inside 15-1252 |
 | ESCO v1.2.1 + Kenya's KeSCO 2022 (labourmarket.go.ke) | Complement – report only | ISCO-08 codes link our families to Kenya's official occupation list; cite it in the report |
 | GitHub Innovation Graph – Kenya (CC0) | Complement – report only | What Kenyan developers use (languages and topics): context for the local-relevance discussion, not demand |
