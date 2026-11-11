@@ -429,11 +429,11 @@ trained on 2023 to 2026 with 20% of the 2026 rows held out. Cells are the paired
 |---|---|---|---|---|---|
 | Ticks per question and in all (`--counts`) | OOF log loss falls; no test metric drops over 0.2 points | acc -0.0020, macro F1 +0.0010 | acc +0.0009, macro F1 +0.0035 | -0.0019 | Rejected: OOF log loss rises (0.6367 to 0.6476) |
 | "Want to work with" questions (`--wants`) | +0.5 points accuracy or +0.01 macro F1 on both sets; early career not lower | acc +0.0000, macro F1 +0.0096 | acc -0.0019, macro F1 +0.0116 | -0.0076 | Rejected: 2025 gain below both bars, and early career falls |
-| Thinned training copies (, gate G4) | k<=8 short sets mean macro F1 +0.015; full-profile accuracy within -0.5 points | acc -0.0040, macro F1 -0.0096 | acc -0.0007, macro F1 -0.0004 | +0.0000 | **Adopted**: short sets macro F1 +0.0206, accuracy +0.0104 on average |
+| Thinned training copies (`--thin-copies 1`, gate G4) | k<=8 short sets mean macro F1 +0.015; full-profile accuracy within -0.5 points | acc -0.0040, macro F1 -0.0096 | acc -0.0007, macro F1 -0.0004 | +0.0000 | **Adopted**: short sets macro F1 +0.0206, accuracy +0.0104 on average |
 | Wants on top of thinned copies, wants thinned too (gate G4b, against G4) | k<=8 mean macro F1 +0.02 and accuracy not lower; full accuracy within -0.5 points; 2025 early-career interval not wholly below 0, pooled down by at most 0.01 | acc +0.0126 (+0.0070 to +0.0184), macro F1 +0.0183 | acc +0.0026, macro F1 +0.0087 | +0.0000 | **Adopted**: short sets macro F1 +0.0395, accuracy +0.0119 on average |
 Wants alone failed (G3b). Trained with thinned copies, in which the want answers are thinned too, they pass G4b; the
-current candidate is  (tau 0.30). It needs the app to ask what the student
-wants to work with (Track X task X4). Accuracy by number of skills ticked: , gate G4b.
+current candidate is `hgb-plain-prior-2026-thin1-wants.joblib` (tau 0.30). It needs the app to ask what the student
+wants to work with (Track X task X4). Accuracy by number of skills ticked: `ml/experiments/LOG.md`, gate G4b.
 Rejected earlier on the probes (10 Nov, ML_PIPELINE plan evidence table): embedded tools (2024 only), how you
 learned and coding activities gave no gain (2025 test 72.7 / 0.497 and 72.6 / 0.499 against 72.6 / 0.4995).
 
