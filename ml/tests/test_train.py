@@ -515,3 +515,42 @@ def test_thin_copies_change_the_fit_deterministically():
 def test_parser_thin_copies_defaults_to_zero():
     assert build_parser().parse_args(["--csv", "a.csv", "--version", "v"]).thin_copies == 0
     assert build_parser().parse_args(["--csv", "a.csv", "--version", "v", "--thin-copies", "1"]).thin_copies == 1
+
+
+
+def test_no_cross_fit_fold_trains_on_a_copy_of_a_row_it_predicts(monkeypatch):
+    # Thinned copies are made inside each fold's fit, from that fold's training rows only. Every row carries a unique
+    # id in YearsCode (thinning never touches it), so a copy of a held-out row would show up by its id.
+    import types
+    import evaluate
+    import train
+    rng = np.random.default_rng(0)
+    n = 300
+    X = pd.DataFrame((rng.random((n, 10)) < 0.6).astype(float),
+                     columns=[f"LanguageHaveWorkedWith_L{i}" for i in range(10)])
+    X[YEARS_COL] = np.arange(n, dtype=float)
+    y = np.array(["a", "b", "c"])[rng.integers(0, 3, n)]
+    data = types.SimpleNamespace(X=X, y=y, year=np.full(n, 2025), questions="all",
+                                 train_rows=np.arange(n), train_idx={2025: np.arange(n)}, test_idx={})
+    fits, predicts = [], []
+
+    class Recorder:
+        def __init__(self, random_state=None):
+            pass
+
+        def fit(self, X, y, sample_weight=None):
+            fits.append(set(X[YEARS_COL].astype(int)))
+            assert len(X) == 2 * len(fits[-1])           # one copy per fold row
+            self.classes_ = np.unique(y)
+            return self
+
+        def predict_proba(self, X):
+            predicts.append(set(X[YEARS_COL].astype(int)))
+            return np.full((len(X), len(self.classes_)), 1 / len(self.classes_))
+
+    monkeypatch.setattr(train, "HistGradientBoostingClassifier", Recorder)
+    evaluate.cross_fit(lambda Xf, yf, yrs: train.fit_model(Xf, yf, yrs, 1.0, "none", 1), data)
+    assert len(fits) == len(predicts) == 5
+    for fitted, predicted in zip(fits, predicts):
+        assert not fitted & predicted
+    assert set().union(*predicts) == set(range(n))
