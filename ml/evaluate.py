@@ -43,7 +43,7 @@ from adjust import PriorAdjusted
 from check_model import bootstrap_intervals, macro_f1_from_codes
 from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
-                      mask_unasked_sections, role_mapper)
+                      mask_unasked_sections, role_mapper, with_counts)
 from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, file_sha256, fit_model, load_dataset, model_input,
                    split_column)
 
@@ -183,7 +183,7 @@ def thin(X, k, mode, rng, skill_columns, popularity):
     rank = np.argsort(np.argsort(-score, axis=1, kind="stable"), axis=1, kind="stable")
     skills[ticked & (rank >= k)] = 0.0
     out[list(skill_columns)] = skills
-    return out
+    return with_counts(out)   # a model with count columns sees the thinned profile's own counts
 
 
 def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED):
@@ -541,7 +541,7 @@ DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: 
 
 def feature_options(meta):
     """The load_dataset options a bundle was trained with, beyond its survey files."""
-    return {}
+    return {"counts": bool(meta.get("counts", False)), "wants": bool(meta.get("wants", False))}
 
 
 def bundle_dataset(bundle, data_dir, csv_2026=None):

@@ -305,3 +305,14 @@ def test_without_against_there_is_no_paired_set(tmp_path, monkeypatch):
 
 def test_the_plain_recipe_is_registered():
     assert set(evaluate.RECIPES) == {"shipped", "plain"}
+
+
+
+def test_thinning_recomputes_count_columns():
+    from features import COUNT_ALL, count_cells
+    X = skill_frame()
+    X = pd.concat([X, pd.DataFrame(count_cells(X), index=X.index)], axis=1)
+    out = thin(X, 2, "random", np.random.default_rng(0), SKILLS, np.ones(len(SKILLS)))
+    ticks = np.nansum(out[SKILLS].to_numpy(), axis=1)
+    np.testing.assert_array_equal(out[COUNT_ALL].to_numpy(), ticks)
+    assert (out[COUNT_ALL] <= 2).all() and (X[COUNT_ALL] > 2).any()

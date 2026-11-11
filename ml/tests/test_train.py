@@ -449,3 +449,50 @@ def test_a_2026_trained_bundle_reloads_through_evaluate(with_2026, tmp_path):
     with pytest.raises(ValueError, match="never trains on 2026"):
         run(**kwargs, version="c", out=os.path.join("models", "pathfinder_model.joblib"),
             csv_2026=str(folder / "survey_2026.csv"))
+
+
+# --- counts and wants through load_dataset ------------------------------------------------------------------------
+
+def test_counts_append_n_columns_and_leave_every_other_column_alone(with_2026):
+    from features import COUNT_ALL, COUNT_COLS, COUNT_PREFIX
+    _, both, folder = with_2026
+    args = (str(folder / "survey_results_public.csv"), [str(folder / "survey_2024.csv"), str(folder / "survey_2023.csv")])
+    counted = load_dataset(*args, min_positives=1, verbose=False, csv_2026=str(folder / "survey_2026.csv"), counts=True)
+    assert list(counted.X.columns) == list(both.X.columns) + COUNT_COLS
+    pd.testing.assert_frame_equal(counted.X[list(both.X.columns)], both.X)
+    assert evaluate_same_rows(counted, both)
+    rows_2026 = np.flatnonzero(both.year == 2026)
+    lang = counted.X[COUNT_PREFIX + "LanguageHaveWorkedWith"].to_numpy()
+    asked_lang = both.X[[c for c in both.X.columns if c.startswith("LanguageHaveWorkedWith_")]].notna().any(axis=1)
+    np.testing.assert_array_equal(np.isnan(lang), ~asked_lang.to_numpy())   # missing exactly where not asked
+    np.testing.assert_array_equal(np.isnan(counted.X[COUNT_ALL].to_numpy()[rows_2026]), ~both.asked_any[rows_2026])
+
+
+def test_wants_add_want_columns_and_leave_the_have_columns_alone(tmp_path):
+    from features import WANT_COLS
+    def write(path, year, n):
+        rows = []
+        for i in range(n):
+            for family, (devtype, langs, platform, web, misc) in PROFILES.items():
+                rows.append({"ResponseId": len(rows) + 1, "DevType": devtype, EDU_COL: "Something else",
+                             YEARS_COL: 3, "Country": "Kenya", "LanguageHaveWorkedWith": langs,
+                             "PlatformHaveWorkedWith": platform, "WebframeHaveWorkedWith": web,
+                             "LanguageWantToWorkWith": "Rust" if i % 2 else "Go",
+                             **({"MiscTechHaveWorkedWith": misc, "MiscTechWantToWorkWith": "PyTorch",
+                                 "ToolsTechWantToWorkWith": "Docker"} if year < 2025 else {})})
+        pd.DataFrame(rows).to_csv(path, index=False)
+    for name, year in (("survey_results_public.csv", 2025), ("survey_2024.csv", 2024), ("survey_2023.csv", 2023)):
+        write(tmp_path / name, year, 10)
+    args = (str(tmp_path / "survey_results_public.csv"), [str(tmp_path / "survey_2024.csv"), str(tmp_path / "survey_2023.csv")])
+    plain = load_dataset(*args, min_positives=1, verbose=False)
+    wants = load_dataset(*args, min_positives=1, verbose=False, wants=True)
+    want_cols = [c for c in wants.X.columns if c.split("_")[0] in WANT_COLS]
+    assert {"LanguageWantToWorkWith_Rust", "PlatformWantToWorkWith_Docker", "MiscTechWantToWorkWith_PyTorch"} <= set(want_cols)
+    pd.testing.assert_frame_equal(wants.X[list(plain.X.columns)], plain.X)
+    assert wants.X.loc[wants.year == 2025, "MiscTechWantToWorkWith_PyTorch"].isna().all()   # 2025 did not ask
+    assert evaluate_same_rows(wants, plain)
+
+
+def evaluate_same_rows(a, b):
+    import evaluate
+    return evaluate.same_rows(a, b)
