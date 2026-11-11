@@ -440,3 +440,37 @@ n / accuracy / top-3 / bucket baseline):
 | 13+ | 2,853 / 0.804 / 0.978 / 0.769 | 5,731 / 0.817 / 0.981 / 0.770 | 1,165 / 0.784 / 0.969 / 0.756 |
 Rows that ticked few skills are different people from those who ticked many (see each bucket's baseline); the
 thinned sets above are the second view. The 3-skill buckets hold 87, 99 and 55 rows, so their figures are rough.
+
+## 12 Nov 2026 - check: how to encode a skipped Interests step (evaluation only, no gate)
+```
+python experiments/skip_check.py --model models/candidates/hgb-plain-prior-2026-thin1-wants.joblib \
+    --base models/candidates/hgb-plain-prior-2026.joblib --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv
+```
+Report: `reports/skip-check.json`. Test rows with full skills; the wants model is scored under three want patterns,
+each compared with the no-wants base on the same rows (paired, 2,000 resamples).
+| Set | Want pattern | Accuracy / macro F1 / top-3 | Minus base: accuracy | Minus base: macro F1 |
+|---|---|---|---|---|
+| 2025 (6,032) | base, no wants | 0.7455 / 0.5010 / 0.9423 | | |
+| | real wants | 0.7541 / 0.5098 / 0.9465 | +0.0086 (+0.0025 to +0.0146) | +0.0088 (-0.0096 to +0.0259) |
+| | all 0 | 0.7095 / 0.4569 / 0.9415 | -0.0360 (-0.0438 to -0.0280) | -0.0441 (-0.0627 to -0.0256) |
+| | all missing | 0.7256 / 0.4582 / 0.9418 | -0.0199 (-0.0265 to -0.0133) | -0.0428 (-0.0619 to -0.0241) |
+| 2024 (8,752) | base, no wants | 0.8019 / 0.6195 / 0.9761 | | |
+| | real wants | 0.8038 / 0.6278 / 0.9767 | +0.0019 (-0.0037 to +0.0073) | +0.0083 (-0.0050 to +0.0214) |
+| | all 0 | 0.8051 / 0.6115 / 0.9738 | +0.0032 (-0.0018 to +0.0078) | -0.0080 (-0.0206 to +0.0049) |
+| | all missing | 0.7547 / 0.5365 / 0.9602 | -0.0472 (-0.0539 to -0.0404) | -0.0830 (-0.1016 to -0.0660) |
+| 2026 asked (2,085) | base, no wants | 0.7516 / 0.5668 / 0.9549 | | |
+| | real wants | 0.7544 / 0.5641 / 0.9597 | +0.0029 (-0.0086 to +0.0144) | -0.0027 (-0.0263 to +0.0218) |
+| | all 0 | 0.7367 / 0.5338 / 0.9564 | -0.0149 (-0.0269 to -0.0029) | -0.0331 (-0.0592 to -0.0069) |
+| | all missing | 0.7353 / 0.5284 / 0.9544 | -0.0163 (-0.0293 to -0.0034) | -0.0384 (-0.0653 to -0.0111) |
+Both skip patterns are clearly worse than the no-wants base on 2025 and 2026 asked (accuracy and macro F1 intervals
+wholly below 0). "All 0" is level on 2024; "all missing" is clearly worse on all three.
+
+Test rows ticking fewer than 3 of the model's have options (per question: not asked / asked, none ticked / ticked):
+| Set | 0 skills | 1 skill | 2 skills |
+|---|---|---|---|
+| 2025 (6,032) | 1,601: every have question "asked, none ticked" (libraries not asked) | 49 | 68 |
+| 2024 (8,752) | 266: every question "asked, none ticked" | 26 | 59 |
+| 2026 (3,391) | 1,326: about 1,313 not asked any question (chooser), about 13 asked and ticked none | 45 | 44 |
+2025 and 2024 have no section chooser, so a respondent who left the whole technology section blank counts as "asked,
+none ticked" in every question. These 1,601 2025 rows (26.5% of the 2025 test set) are almost all such blanks.
+Per-question counts for 1 and 2 skills are in the report.
