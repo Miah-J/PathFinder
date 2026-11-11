@@ -160,3 +160,53 @@ chose tau, so they are not an independent check.
 
 Slices, 2025 + 2024 test rows: Kenya n 52 (2025: 20, n only), 0.7500 / 0.3484 / 0.9231, baseline 0.6923; Africa
 n 420, 0.7833 / 0.5128 / 0.9548, baseline 0.7381. Education levels: in the report.
+
+## 11 Nov 2026 - gate M10: the G2 candidate's recipe trained with 2026 (ADOPTED)
+Decided by the user on 11 Nov ("Also train with 2026 data now"); rulings set by the controller before any 2026 row
+was trained on. The 2026 usable rows (16,954) get their own stratified 80/20 split on family, seed 42: 13,563 train,
+3,391 test (2,085 of them asked at least one technology question). 2026 rows keep their skipped sections missing, and
+model options 2026 did not offer stay missing for 2026 rows. Same 266 columns as the G2 candidate (no 2026-only
+options). The 2025 and 2024 test rows are unchanged (SHA-256 over their ResponseIds checked before and after:
+2025 bdd1852d..., 2024 f02fa4cf...).
+```
+python experiments/train_with_2026.py --base models/candidates/hgb-plain-prior.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --version 2026-11-11-hgb-plain-prior-2023-26-allq \
+    --out models/candidates/hgb-plain-prior-2026.joblib --name gate-m10-with-2026
+```
+Report: `reports/gate-m10-with-2026.json`. Run twice: the first run had a row-order bug in the "asked at least one"
+2026 block only (the 2026 test rows were sorted in one place and not in another). Fixed (`np.sort` once after the
+split) and re-run with the same command; every other number came out identical, and nothing was retuned.
+
+**Forward number first** (G2 candidate, trained on 2023 to 2025, on the 2026 test share; baseline = Web Developer):
+| 2026 test rows | n | Accuracy (95% interval) | Macro F1 (95% interval) | Top-3 (95% interval) | Baseline |
+|---|---|---|---|---|---|
+| All usable | 3,391 | 0.7157 (0.7007-0.7311) | 0.4265 (0.4006-0.4505) | 0.9171 (0.9080-0.9266) | 0.6753 |
+| Asked at least one | 2,085 | 0.7429 (0.7242-0.7621) | 0.5309 (0.5003-0.5597) | 0.9472 (0.9372-0.9568) | 0.6772 |
+
+tau chosen again out of fold over the 134,013 new training rows, same rule: **0.30** (OOF accuracy 0.7912 against
+0.7982 at tau 0; OOF macro F1 0.5946, the highest; 0.35 gives 0.5945).
+
+Gate (with-2026 model minus the G2 candidate, paired bootstrap, 2,000 resamples, seed 42):
+| Test set | n | G2 candidate | With 2026 | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|---|
+| 2025 | 6,032 | 0.7434 / 0.4888 / 0.9436 | 0.7455 / 0.5010 / 0.9423 | +0.0022 (-0.0025 to +0.0066) | +0.0122 (-0.0009 to +0.0271) | -0.0013 (-0.0045 to +0.0018) |
+| 2024 | 8,752 | 0.8015 / 0.6184 / 0.9751 | 0.8019 / 0.6195 / 0.9761 | +0.0003 (-0.0037 to +0.0045) | +0.0011 (-0.0086 to +0.0101) | +0.0010 (-0.0007 to +0.0029) |
+| 2026 all usable | 3,391 | 0.7157 / 0.4265 / 0.9171 | 0.7198 / 0.4587 / 0.9242 | +0.0041 (-0.0035 to +0.0124) | +0.0322 (+0.0133 to +0.0535) | +0.0071 (+0.0009 to +0.0127) |
+| 2026 asked at least one | 2,085 | 0.7429 / 0.5309 / 0.9472 | 0.7516 / 0.5668 / 0.9549 | +0.0086 (-0.0029 to +0.0206) | +0.0359 (+0.0106 to +0.0603) | +0.0077 (+0.0014 to +0.0144) |
+With-2026 intervals: 2025 accuracy 0.7346-0.7568, macro F1 0.4787-0.5227; 2024 0.7930-0.8103, 0.5992-0.6375;
+2026 all usable 0.7045-0.7352, 0.4293-0.4863.
+Gate: on 2025 and 2024 no accuracy or macro F1 interval lies wholly below 0. **Adopted** as the next candidate. On
+2025 and 2024 the change is inside the noise; on the 2026 hold-out macro F1 and top-3 rise beyond it.
+
+F1 per family, G2 candidate / with 2026 (test rows per family in brackets):
+| Family | 2025 | 2024 | 2026 all usable | 2026 asked |
+|---|---|---|---|---|
+| Web Developer | 0.848 / 0.848 (4,156) | 0.886 / 0.885 (6,308) | 0.829 / 0.831 (2,290) | 0.848 / 0.852 |
+| Systems/Embedded | 0.470 / 0.483 (639) | 0.537 / 0.546 (863) | 0.409 / 0.439 (381) | 0.516 / 0.539 |
+| Data/AI | 0.449 / 0.460 (474) | 0.643 / 0.645 (533) | 0.385 / 0.407 (287) | 0.536 / 0.562 |
+| DevOps/Cloud | 0.363 / 0.356 (395) | 0.448 / 0.445 (503) | 0.362 / 0.364 (233) | 0.484 / 0.483 |
+| Mobile Developer | 0.588 / 0.591 (278) | 0.688 / 0.697 (404) | 0.477 / 0.447 (137) | 0.675 / 0.632 |
+| Game/Graphics | 0.216 / 0.268 (90) | 0.509 / 0.498 (141) | 0.098 / 0.265 (63) | 0.127 / 0.333 |
+Game/Graphics on 2025 rows recovers most of what G2 lost (shipped 0.272); on 2026 rows the G2 candidate barely finds
+the family (0.098) and the with-2026 model does (0.265). Mobile drops on 2026 rows (137 rows). Small n everywhere
+outside Web.
