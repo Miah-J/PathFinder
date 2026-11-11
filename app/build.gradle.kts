@@ -59,8 +59,20 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and renames the code and drops unused resources. Classes Gson reads by field name are kept
+            // in proguard-rules.pro; a class missing there fails only in a minified build.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // The release build as users get it, signed with the debug key so it installs for checks and benchmarks.
+        // Its ".bench" suffix keeps it beside the study and play installs; profileable comes from src/benchmark.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".bench"
+            isDebuggable = false
         }
     }
     buildFeatures {
