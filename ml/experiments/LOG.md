@@ -368,3 +368,75 @@ short_profile_table, the G4 winner (test rows by how many model skills they tick
 Read with care: rows that ticked few skills are other people, not thinned copies (their family mix differs, see each
 bucket's baseline). On 2025, 1,718 of 6,032 test rows tick 0-2 model options. The thinned sets above are the
 second view.
+
+## 12 Nov 2026 - gate G4b: wants on short profiles, both thinned (PASSED)
+Rule set by the controller on 12 Nov, before any run. Candidate: G4's recipe (`--thin-copies 1`) plus the want
+questions (as in G3b); in each training copy the want answers are also thinned, at random and independently, to at
+most the same k. Test short sets: the M0 thinned sets (same have-thinned rows as G4), with each row's wants also cut
+at random to at most the same k from a second default_rng(42). Compared against the G4 winner. Adopt only if all hold:
+- a. on the k<=8 short sets, mean macro F1 rises by at least 0.02 and mean accuracy does not fall;
+- b. full-profile accuracy on 2025 and 2024 falls by no more than 0.5 points;
+- c. the 2025 early-career paired interval (out of fold) is not wholly below 0, and the pooled early-career point
+  estimate falls by no more than 0.01.
+The previous session ended during the first training run (4 of 5 folds, nothing saved). It was restarted from
+scratch with the same command; every fit is seeded, and nothing had been scored.
+```
+python train.py ... --csv-2026 <path>/survey_2026.csv --weights none --adjust-prior --thin-copies 1 --wants \
+    --version 2026-11-12-hgb-plain-prior-2023-26-allq-thin1-wants \
+    --out models/candidates/hgb-plain-prior-2026-thin1-wants.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --recipe bundle \
+    --against models/candidates/hgb-plain-prior-2026-thin1.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --sets test thinned early_career slices skills --name gate-g4b-thin1-wants
+```
+tau out of fold: 0.30 (OOF 0.7944 / 0.6043). 522 columns.
+
+Short sets, G4 winner -> candidate (accuracy / macro F1; the candidate's rows also have thinned wants):
+| k | Mode | 2025 | 2024 |
+|---|---|---|---|
+| 3 | random | 0.6981 / 0.3494 -> 0.7039 / 0.3827 | 0.7277 / 0.4165 -> 0.7385 / 0.4430 |
+| 3 | popular | 0.7109 / 0.3094 -> 0.7187 / 0.3387 | 0.7494 / 0.3341 -> 0.7667 / 0.4177 |
+| 5 | random | 0.7077 / 0.4009 -> 0.7140 / 0.4202 | 0.7457 / 0.4872 -> 0.7546 / 0.5040 |
+| 5 | popular | 0.7198 / 0.3668 -> 0.7313 / 0.4055 | 0.7647 / 0.4254 -> 0.7824 / 0.5074 |
+| 8 | random | 0.7182 / 0.4430 -> 0.7294 / 0.4580 | 0.7593 / 0.5252 -> 0.7734 / 0.5536 |
+| 8 | popular | 0.7301 / 0.4130 -> 0.7444 / 0.4484 | 0.7769 / 0.5067 -> 0.7938 / 0.5717 |
+| 12 | random | 0.7308 / 0.4642 -> 0.7387 / 0.4724 | 0.7775 / 0.5698 -> 0.7823 / 0.5798 |
+| 12 | popular | 0.7379 / 0.4497 -> 0.7525 / 0.4818 | 0.7960 / 0.5740 -> 0.8020 / 0.5946 |
+a. Mean over the 12 k<=8 sets: macro F1 **+0.0395**, accuracy **+0.0119**. Holds.
+
+Full profiles, paired (candidate minus G4 winner):
+| Set | G4 winner | Candidate | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7415 / 0.4914 / 0.9425 | 0.7541 / 0.5098 / 0.9465 | +0.0126 (+0.0070 to +0.0184) | +0.0183 (+0.0018 to +0.0352) | +0.0040 (+0.0005 to +0.0073) |
+| 2024 | 0.8012 / 0.6191 / 0.9763 | 0.8038 / 0.6278 / 0.9767 | +0.0026 (-0.0029 to +0.0079) | +0.0087 (-0.0047 to +0.0216) | +0.0003 (-0.0019 to +0.0027) |
+| 2026 | 0.7175 / 0.4589 / 0.9316 | 0.7222 / 0.4571 / 0.9304 | +0.0047 (-0.0024 to +0.0118) | -0.0017 (-0.0189 to +0.0154) | -0.0012 (-0.0056 to +0.0029) |
+| 2026 asked | 0.7458 / 0.5649 / 0.9592 | 0.7544 / 0.5641 / 0.9597 | +0.0086 (-0.0029 to +0.0201) | -0.0007 (-0.0234 to +0.0207) | +0.0005 (-0.0058 to +0.0072) |
+b. Full-profile accuracy rises on both sets. Holds.
+
+Early career, candidate minus G4 winner (out of fold, same folds):
+| Rows | n | Candidate accuracy (95% interval) | Paired accuracy | Paired macro F1 |
+|---|---|---|---|---|
+| 2026 | 243 | 0.5926 (0.5309-0.6543) | +0.0165 (-0.0247 to +0.0535) | +0.0130 (-0.0618 to +0.0841) |
+| 2025 | 531 | 0.6629 (0.6234-0.7006) | -0.0075 (-0.0301 to +0.0151) | -0.0221 (-0.0636 to +0.0162) |
+| 2024 | 1,073 | 0.7819 (0.7577-0.8062) | +0.0103 (-0.0056 to +0.0261) | +0.0288 (-0.0121 to +0.0677) |
+| 2023 | 1,857 | 0.8207 (0.8045-0.8384) | -0.0059 (-0.0183 to +0.0059) | +0.0016 (-0.0301 to +0.0305) |
+| Pooled | 3,704 | 0.7719 | +0.0000 (-0.0081 to +0.0084) | +0.0045 (-0.0161 to +0.0264) |
+c. The 2025 interval includes 0, and the pooled point change is 0.0000. Holds.
+
+**G4b passed** on all three conditions, so wants are adopted together with the thinned copies. Out-of-fold log loss:
+G4 winner 0.6402, candidate 0.6257. The 100-round cap was hit (noted for M6). Per-family F1 on 2025, G4 winner ->
+candidate: Data/AI 0.456 -> 0.499, DevOps 0.362 -> 0.409, Systems 0.464 -> 0.482, Web 0.845 -> 0.854, Mobile 0.589 ->
+0.590, Game 0.233 -> 0.225. On 2024 and 2026 Game/Graphics falls (0.510 -> 0.469; 0.273 -> 0.218).
+Slices, 2025 + 2024: Kenya n 52 0.7115; Africa n 420 0.7881.
+
+short_profile_table, the winning model (test rows by how many model skills they ticked, wants as answered;
+n / accuracy / top-3 / bucket baseline):
+| Skills | 2025 | 2024 | 2026 asked |
+|---|---|---|---|
+| 0-2 (app needs 3) | 1,718 / 0.676 / 0.879 / 0.661 | 351 / 0.712 / 0.900 / 0.613 | 109 / 0.587 / 0.890 / 0.532 |
+| 3 | 87 / 0.724 / 0.954 / 0.310 | 99 / 0.758 / 0.980 / 0.434 | 55 / 0.655 / 0.945 / 0.400 |
+| 4-5 | 218 / 0.720 / 0.950 / 0.459 | 351 / 0.744 / 0.963 / 0.473 | 131 / 0.710 / 0.954 / 0.511 |
+| 6-8 | 465 / 0.735 / 0.963 / 0.568 | 762 / 0.770 / 0.975 / 0.601 | 251 / 0.737 / 0.964 / 0.574 |
+| 9-12 | 691 / 0.770 / 0.970 / 0.630 | 1,458 / 0.808 / 0.983 / 0.693 | 374 / 0.754 / 0.952 / 0.642 |
+| 13+ | 2,853 / 0.804 / 0.978 / 0.769 | 5,731 / 0.817 / 0.981 / 0.770 | 1,165 / 0.784 / 0.969 / 0.756 |
+Rows that ticked few skills are different people from those who ticked many (see each bucket's baseline); the
+thinned sets above are the second view. The 3-skill buckets hold 87, 99 and 55 rows, so their figures are rough.
