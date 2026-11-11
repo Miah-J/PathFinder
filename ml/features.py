@@ -289,3 +289,62 @@ def build_all_questions_matrix(df, asked, columns=None, years_median=None):
     cells[YEARS_COL] = y_code.fillna(years_median).clip(0, 50).to_numpy(dtype=np.float32)
 
     return pd.DataFrame({name: cells[name] for name in columns}, index=df.index)
+
+
+# --- one app request -> one model row (the API and the phone's golden file both use this) -------------------------
+
+MAX_YEARS_MODEL = 50    # the model's own range for YearsCode
+UNKNOWN_EDU = "Unknown"
+_ENCODER_MAPS = {}      # tuple(columns) -> (skill positions, education positions, years position)
+
+
+def _encoder_maps(columns):
+    key = tuple(columns)
+    if key not in _ENCODER_MAPS:
+        skill, edu = {}, {}
+        for i, name in enumerate(columns):
+            question, _, option = name.partition("_")   # question names hold no underscore
+            if question in QUESTION_COLS:
+                skill[(question, option)] = i
+            elif question == EDU_COL:
+                edu[option] = i
+        if UNKNOWN_EDU not in edu:
+            raise RuntimeError("The model columns have no EdLevel_Unknown column")
+        _ENCODER_MAPS[key] = (skill, edu, list(columns).index(YEARS_COL))
+    return _ENCODER_MAPS[key]
+
+
+def encode_profile(answers, years_code, columns):
+    """Turn an app request into one model row and the option names the model does not know.
+
+    Returns (DataFrame with one row and exactly the given columns, in order; ignored option names in request order,
+    without repeats). The app asks about every option, so every skill column is "asked": 1 if sent under that
+    question, else 0, never NaN (training leaves a question NaN only for years that did not ask it). Names are
+    matched exactly and case-sensitively against the survey wording; a name that is no column of the question it was
+    sent under (an old spelling, a typo, a name from another question) is ignored, never an error. EdLevel is single
+    choice: the first entry that is a model value is used and the others are ignored; with none, education is
+    EdLevel_Unknown, the value training gave rows without an answer. Blank names are skipped. years_code is clipped
+    to 0-50.
+    """
+    skill_column, edu_column, years_position = _encoder_maps(columns)
+    row = np.zeros(len(columns), dtype=np.float32)
+    ignored = {}                                    # insertion-ordered set
+    education = UNKNOWN_EDU
+
+    for question, options in answers.items():
+        entries = [option for option in options if option.strip()]
+        if question == EDU_COL:
+            known = next((e for e in entries if e in edu_column), None)
+            education = known or UNKNOWN_EDU
+            ignored.update(dict.fromkeys(e for e in entries if e != known))
+            continue
+        for option in entries:
+            position = skill_column.get((question, option))
+            if position is None:
+                ignored[option] = None
+            else:
+                row[position] = 1.0
+
+    row[edu_column[education]] = 1.0
+    row[years_position] = min(max(float(years_code), 0.0), float(MAX_YEARS_MODEL))
+    return pd.DataFrame(row.reshape(1, -1), columns=list(columns)), list(ignored)
