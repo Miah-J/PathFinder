@@ -285,3 +285,64 @@ def test_parser_has_an_optional_compare_flag():
     parser = build_parser()
     assert parser.parse_args(["--csv", "a.csv", "--version", "v1"]).compare is False
     assert parser.parse_args(["--csv", "a.csv", "--version", "v1", "--compare"]).compare is True
+
+
+# --- unweighted training with a prior adjustment -------------------------------------------------------------------
+
+def test_parser_weights_default_to_sqrt_and_adjust_prior_is_off():
+    args = build_parser().parse_args(["--csv", "a.csv", "--version", "v1"])
+    assert (args.weights, args.adjust_prior) == ("sqrt", False)
+    args = build_parser().parse_args(["--csv", "a.csv", "--version", "v1", "--weights", "none", "--adjust-prior"])
+    assert (args.weights, args.adjust_prior) == ("none", True)
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--csv", "a.csv", "--version", "v1", "--weights", "inverse"])
+
+
+def test_fit_model_without_weights_equals_a_plain_fit():
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from train import fit_model
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.random((120, 4)), columns=list("abcd"))
+    y = np.array(["x"] * 90 + ["y"] * 30)
+    years = np.array([2025] * 60 + [2024] * 60)
+    plain = HistGradientBoostingClassifier(random_state=SEED).fit(X, y)
+    np.testing.assert_allclose(fit_model(X, y, years, 1.0, "none").predict_proba(X), plain.predict_proba(X))
+    assert not np.allclose(fit_model(X, y, years, 1.0).predict_proba(X), plain.predict_proba(X))   # sqrt differs
+
+
+def survey_folder(tmp_path):
+    write_synthetic_survey(tmp_path / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2024.csv", 2024, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2023.csv", 2023, per_family=6)
+    return dict(csv=str(tmp_path / "survey_results_public.csv"),
+                extra_csv=[str(tmp_path / "survey_2024.csv"), str(tmp_path / "survey_2023.csv")],
+                questions="all", older_weight=1.0, metrics_path=str(tmp_path / "metrics.json"), min_positives=1)
+
+
+def test_adjust_prior_stores_tau_and_the_training_prior_and_skips_the_test_sets(tmp_path, capsys):
+    from adjust import TAU_GRID, adjust
+    out = tmp_path / "models" / "candidates" / "c.joblib"
+    run(**survey_folder(tmp_path), version="cand", out=str(out), weights="none", adjust_prior=True)
+    bundle = joblib.load(out)   # trained just above
+    pa = bundle["prior_adjust"]
+    assert pa["tau"] in [float(t) for t in TAU_GRID]
+    assert pa["classes"] == bundle["classes"] == sorted(FAMILIES)
+    assert np.isclose(np.exp(pa["log_prior"]).sum(), 1.0)
+    assert len(pa["out_of_fold"]) == len(TAU_GRID)
+    assert bundle["meta"]["weights"] == "none"
+    assert bundle["meta"]["metrics"] == {}          # no test set was scored
+    printed = capsys.readouterr().out
+    assert "test set" not in printed and "Prior adjustment" in printed
+    row = pd.DataFrame(np.zeros((1, len(bundle["columns"]))), columns=bundle["columns"])
+    p = adjust(bundle["model"].predict_proba(row), pa["log_prior"], pa["tau"])
+    assert np.isclose(p.sum(), 1.0)
+
+
+def test_a_candidate_cannot_overwrite_the_shipped_model_and_flags_must_agree(tmp_path):
+    kwargs = survey_folder(tmp_path)
+    with pytest.raises(ValueError, match="shipped model"):
+        run(**kwargs, version="c", out=os.path.join("models", "pathfinder_model.joblib"), weights="none")
+    with pytest.raises(ValueError, match="weights none"):
+        run(**kwargs, version="c", out=str(tmp_path / "c.joblib"), adjust_prior=True)
+    with pytest.raises(ValueError, match="gate"):
+        run(**kwargs, version="c", out=str(tmp_path / "c.joblib"), weights="none", adjust_prior=True, compare=True)
