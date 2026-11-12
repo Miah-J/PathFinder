@@ -445,7 +445,7 @@ def option_fates(path, columns, year=FORWARD_YEAR):
 
 
 def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None,
-             against=None, role_proba=None):
+             against=None, role_proba=None, save_oof=None):
     """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
 
     predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
@@ -534,6 +534,10 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             print("\nEarly career (training rows with at most 2 years of coding, 5-fold out-of-fold predictions)")
             train = np.asarray(data.train_rows)
             oof = cross_fit(make_model, data)
+            if save_oof:
+                os.makedirs(save_oof, exist_ok=True)
+                np.savez_compressed(os.path.join(save_oof, f"{name}.npz"), rows=train, oof=oof,
+                                    classes=np.unique(data.y))
             early = data.X.iloc[train][YEARS_COL].to_numpy() <= EARLY_CAREER_MAX_YEARS
             y_early, p_early, year_early = data.y[train][early], oof[early], data.year[train][early]
             # Lead with each survey year, newest first: the years' early-career rows differ (2023 has the most rows and
@@ -561,6 +565,9 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             if against_make is not None:
                 # The other model cross-fitted on the same rows and folds: a paired comparison of early-career rows.
                 other_all = cross_fit(against_make, against_data)
+                if save_oof:
+                    np.savez_compressed(os.path.join(save_oof, f"{name}.against.npz"), rows=train, oof=other_all,
+                                        classes=np.unique(data.y))
                 other = other_all[early]
                 other_oof = metrics(data.y[train], other_all, classes, _majority(data))
                 other_oof.pop("per_class")
@@ -707,6 +714,8 @@ def main(argv=None):
     ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present); "
                                        "required to load a bundle that trains on 2026")
     ap.add_argument("--sets", nargs="+", choices=ALL_SETS, default=list(ALL_SETS))
+    ap.add_argument("--save-oof", help="a folder to save the out-of-fold predictions of the early-career set in "
+                                        "(<name>.npz, and <name>.against.npz for --against)")
     ap.add_argument("--against", help="a saved bundle to compare with on the same rows (paired bootstrap; with "
                                       "early_career and --recipe, its own recipe is cross-fitted on the same folds)")
     args = ap.parse_args(argv)
@@ -761,7 +770,8 @@ def main(argv=None):
     role_proba = (RoleSummed(bundle["model"], bundle["role_family"]).role_proba
                   if args.model and bundle.get("role_family") else None)
     evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
-             extra=extra, csv_2026=args.csv_2026, against=against, role_proba=role_proba)
+             extra=extra, csv_2026=args.csv_2026, against=against, role_proba=role_proba,
+             save_oof=args.save_oof)
 
 
 if __name__ == "__main__":
