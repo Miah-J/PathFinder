@@ -474,3 +474,47 @@ Test rows ticking fewer than 3 of the model's have options (per question: not as
 2025 and 2024 have no section chooser, so a respondent who left the whole technology section blank counts as "asked,
 none ticked" in every question. These 1,601 2025 rows (26.5% of the 2025 test set) are almost all such blanks.
 Per-question counts for 1 and 2 skills are in the report.
+
+## 13 Nov 2026 - gate G5: the 15 roles as the target, summed into families (FAILED, not adopted)
+Base: `hgb-plain-prior-2026-thin1-wants.joblib`. Candidate: the same recipe (plain, thinned copies with wants, tau out
+of fold) trained on 15 roles (`features.ROLE_FAMILY`; AI/ML engineer joins data scientist, as 2023-24 asked them as
+one role), with each family's probability the sum of its roles'. The prior adjustment is applied to the family sums.
+```
+python train.py ... --csv-2026 <path>/survey_2026.csv --weights none --adjust-prior --thin-copies 1 --wants \
+    --target role --version 2026-11-13-hgb-plain-prior-2023-26-allq-thin1-wants-roles \
+    --out models/candidates/hgb-plain-prior-2026-thin1-wants-roles.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-thin1-wants-roles.joblib --recipe bundle \
+    --against models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --sets test thinned early_career slices skills roles --name gate-g5-roles
+```
+tau out of fold: 0.35 (OOF 0.7888 / 0.5990, against the base's 0.7944 / 0.6043); 86 boosting rounds.
+Rule (G3b's, with the 2025 interval rule): adopt if, on both 2025 and 2024, accuracy rises by at least +0.5 points
+or macro F1 by at least +0.01; and pooled early-career OOF accuracy is not lower; and the 2025 early-career paired
+interval is not wholly below 0.
+
+| Set | Base | Roles | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7541 / 0.5098 / 0.9465 | 0.7492 / 0.5091 / 0.9478 | -0.0050 (-0.0106 to +0.0003) | -0.0007 (-0.0158 to +0.0147) | +0.0013 (-0.0025 to +0.0051) |
+| 2024 | 0.8038 / 0.6278 / 0.9767 | 0.8002 / 0.6255 / 0.9752 | -0.0037 (-0.0085 to +0.0016) | -0.0023 (-0.0134 to +0.0097) | -0.0015 (-0.0038 to +0.0008) |
+| 2026 | 0.7222 / 0.4571 / 0.9304 | 0.7128 / 0.4600 / 0.9272 | -0.0094 (-0.0171 to -0.0015) | +0.0029 (-0.0146 to +0.0206) | -0.0032 (-0.0080 to +0.0015) |
+| 2026 asked | 0.7544 / 0.5641 / 0.9597 | 0.7391 / 0.5619 / 0.9549 | -0.0153 (-0.0278 to -0.0024) | -0.0023 (-0.0254 to +0.0206) | -0.0048 (-0.0115 to +0.0019) |
+Early career, roles minus base (accuracy): 2026 n 243 -0.0206 (-0.0535 to +0.0123); 2025 n 531 -0.0038
+(-0.0226 to +0.0132); 2024 n 1,073 -0.0196 (-0.0336 to -0.0065); 2023 n 1,857 -0.0086; pooled n 3,704 **-0.0119
+(-0.0192 to -0.0046)**. OOF log loss: base 0.6257, roles 0.6602. Short sets, k<=8 mean change: macro F1 +0.0006,
+accuracy -0.0035.
+**G5 failed**: no gain on either set, and pooled early career falls. The candidate bundle was not kept.
+F1 per family, base -> roles, 2025: Data/AI 0.499 -> 0.491, DevOps 0.409 -> 0.396, Game 0.225 -> 0.253, Mobile 0.590
+-> 0.589, Systems 0.482 -> 0.474, Web 0.854 -> 0.851; 2024 Game 0.469 -> 0.493; 2026 Game 0.218 -> 0.243.
+
+Per-family role gate for the app (Track X task X5), from the same run: within the true family, the role with the
+highest probability against always naming that family's most common training role.
+| Family | 2025: best role / most common (role) / gain | 2024 | 2026 (reported) | Gate |
+|---|---|---|---|---|
+| Data/AI | 0.6076 / 0.5316 (data-scientist) / +0.0759 | 0.7092 / 0.3471 / +0.3621 | 0.5436 / 0.4808 / +0.0627 | show roles |
+| DevOps/Cloud | 0.5873 / 0.5063 (devops) / +0.0810 | 0.5030 / 0.3837 / +0.1193 | 0.4850 / 0.4378 / +0.0472 | show roles |
+| Systems/Embedded | 0.7559 / 0.6025 (desktop) / +0.1534 | 0.7740 / 0.5643 / +0.2097 | 0.6352 / 0.5118 / +0.1234 | show roles |
+| Web Developer | 0.6858 / 0.5917 (full-stack) / +0.0941 | 0.7349 / 0.5847 / +0.1503 | 0.6900 / 0.6188 / +0.0712 | show roles |
+| Mobile Developer, Game/Graphics | one role each | | | keep the static list |
+Role top-1 / top-3 / majority: 2025 0.5333 / 0.8345 / 0.4077; 2024 0.6098 / 0.8905 / 0.4214; 2026 0.4990 / 0.7883 /
+0.4179. These role figures come from the role model that failed G5; using roles in the app would need that model
+next to the family models.
