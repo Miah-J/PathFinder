@@ -124,3 +124,17 @@ def test_the_same_generator_seed_gives_the_same_copies_and_zero_copies_returns_t
     pd.testing.assert_frame_equal(a, b)
     same, y0, w0 = thinned_copies(X, y, w, 0, np.random.default_rng(7))
     assert same is X and y0 is y and w0 is w
+
+
+
+def test_skip_wants_blanks_the_wants_of_that_share_of_copy_rows_only():
+    X, y, w = frame(n=2000, wants=True)
+    out, _, _ = thinned_copies(X, y, w, 1, np.random.default_rng(5), skip_wants=0.5)
+    copy = copies_of(X, out, 1, 0)
+    blank = copy[WANT].isna().all(axis=1)
+    assert 0.45 < blank.mean() < 0.55
+    pd.testing.assert_frame_equal(out.iloc[: len(X)].reset_index(drop=True), X.reset_index(drop=True))
+    assert not copy.loc[blank, HAVE].isna().all(axis=1).all()      # skills stay
+    same, _, _ = thinned_copies(X, y, w, 1, np.random.default_rng(5))
+    plain, _, _ = thinned_copies(X, y, w, 1, np.random.default_rng(5), skip_wants=0.0)
+    pd.testing.assert_frame_equal(same, plain)

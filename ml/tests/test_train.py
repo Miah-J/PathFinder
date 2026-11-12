@@ -588,7 +588,7 @@ def test_cross_fit_gives_a_role_recipe_roles_and_a_family_recipe_families(monkey
                                  train_rows=np.arange(n), train_idx={2025: np.arange(n)}, test_idx={})
     seen = []
 
-    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0):
+    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0, hgb=None, skip_wants=0.0):
         seen.append(set(y))
         from sklearn.linear_model import LogisticRegression
         return LogisticRegression(max_iter=200).fit(X, y)
@@ -624,3 +624,59 @@ def test_a_role_bundle_stores_its_roles_and_scores_as_families(tmp_path):
         run(csv=str(tmp_path / "survey_results_public.csv"), extra_csv=[], questions="all", older_weight=1.0,
             version="r", out=os.path.join("models", "pathfinder_model.joblib"), metrics_path=str(tmp_path / "m.json"),
             target="role")
+
+
+# --- tuned HistGradientBoosting and the skip-aware copies -----------------------------------------------------------
+
+def test_tuned_fit_keeps_validation_rows_and_their_copies_out_of_the_fit(monkeypatch):
+    import train
+    rng = np.random.default_rng(0)
+    n = 400
+    X = pd.DataFrame((rng.random((n, 10)) < 0.6).astype(float),
+                     columns=[f"LanguageHaveWorkedWith_L{i}" for i in range(10)])
+    X[YEARS_COL] = np.arange(n, dtype=float)          # a unique id that thinning never touches
+    y = np.array(["a", "b"])[rng.integers(0, 2, n)]
+    seen = {}
+
+    class Recorder:
+        def __init__(self, **kwargs):
+            seen["kwargs"] = kwargs
+
+        def fit(self, X, y, sample_weight=None, X_val=None, y_val=None, sample_weight_val=None):
+            seen["fit"], seen["val"] = set(X[YEARS_COL].astype(int)), set(X_val[YEARS_COL].astype(int))
+            seen["sizes"] = (len(X), len(X_val))
+            return self
+
+    monkeypatch.setattr(train, "HistGradientBoostingClassifier", Recorder)
+    train.fit_model(X, y, np.full(n, 2025), 1.0, "none", 1, hgb={"learning_rate": 0.05, "max_iter": 1000})
+    assert not seen["fit"] & seen["val"]
+    assert len(seen["val"]) == round(n * train.HGB_INNER_VALIDATION)
+    assert seen["sizes"] == (2 * len(seen["fit"]), 2 * len(seen["val"]))   # each part has its own copies
+    assert seen["kwargs"]["early_stopping"] is True and seen["kwargs"]["max_iter"] == 1000
+    assert seen["kwargs"]["n_iter_no_change"] == train.HGB_NO_CHANGE
+
+
+def test_without_hgb_settings_the_fit_is_unchanged():
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from augment import thinned_copies
+    from train import fit_model
+    rng = np.random.default_rng(1)
+    X = pd.DataFrame((rng.random((300, 12)) < 0.5).astype(float),
+                     columns=[f"LanguageHaveWorkedWith_L{i}" for i in range(12)])
+    y = np.array(["x", "y", "z"])[(X.iloc[:, :3].sum(axis=1) > 1).astype(int) + (X.iloc[:, 5] > 0).astype(int)]
+    Xa, ya, wa = thinned_copies(X, y, np.ones(300), 1, np.random.default_rng(SEED))
+    plain = HistGradientBoostingClassifier(random_state=SEED).fit(Xa, ya, sample_weight=wa)
+    np.testing.assert_array_equal(fit_model(X, y, np.full(300, 2025), 1.0, "none", 1).predict_proba(X),
+                                  plain.predict_proba(X))
+
+
+def test_parser_and_guards_for_hgb_and_skip_wants(tmp_path):
+    args = build_parser().parse_args(["--csv", "a.csv", "--version", "v", "--hgb", '{"max_iter": 500}',
+                                      "--skip-wants", "0.5"])
+    assert json.loads(args.hgb) == {"max_iter": 500} and args.skip_wants == 0.5
+    kwargs = dict(csv=str(tmp_path / "none.csv"), extra_csv=[], questions="all", older_weight=1.0, version="v",
+                  metrics_path=str(tmp_path / "m.json"))
+    with pytest.raises(ValueError, match="shipped model"):
+        run(**kwargs, out=os.path.join("models", "pathfinder_model.joblib"), hgb={"max_iter": 500})
+    with pytest.raises(ValueError, match="skip-wants"):
+        run(**kwargs, out=str(tmp_path / "c.joblib"), skip_wants=0.5)

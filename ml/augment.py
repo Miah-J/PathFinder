@@ -29,8 +29,12 @@ def keep_at_most(cells, k, scores):
     return cells
 
 
-def thinned_copies(X, y, weights, n_copies, rng, k_range=K_RANGE):
-    """(X, y, weights) followed by n_copies thinned copies of every row (see the module docstring)."""
+def thinned_copies(X, y, weights, n_copies, rng, k_range=K_RANGE, skip_wants=0.0):
+    """(X, y, weights) followed by n_copies thinned copies of every row (see the module docstring).
+
+    skip_wants: in that share of each copy's rows (chosen at random), every want column is set to missing, as for a
+    student who skipped the Interests step.
+    """
     if n_copies <= 0:
         return X, y, weights
     have, want = _columns(X, QUESTION_COLS), _columns(X, WANT_COLS)
@@ -49,6 +53,9 @@ def thinned_copies(X, y, weights, n_copies, rng, k_range=K_RANGE):
         copy[have] = keep_at_most(base_have, k, scores)
         if want:
             copy[want] = keep_at_most(base_want, k, rng.random(base_want.shape))
+            if skip_wants > 0:
+                skipped = rng.random(n) < skip_wants
+                copy.loc[copy.index[skipped], want] = np.nan
         copies.append(with_counts(copy))
     out = pd.concat([X, *copies], ignore_index=True)
     return out, np.tile(np.asarray(y), n_copies + 1), np.tile(np.asarray(weights), n_copies + 1)

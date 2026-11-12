@@ -353,7 +353,7 @@ def test_bundle_recipe_carries_thin_copies_and_the_prior():
     seen = {}
     import train
     real = train.fit_model
-    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0):
+    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0, hgb=None, skip_wants=0.0):
         seen.update(weights=weights, thin_copies=thin_copies)
         return LogisticRegression(max_iter=300).fit(X, y)
     train.fit_model = spy

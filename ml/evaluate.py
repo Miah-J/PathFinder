@@ -678,7 +678,7 @@ def bundle_recipe(bundle):
     prior adjustment (the bundle's tau and prior, not chosen again per fold)."""
     meta, pa = bundle["meta"], bundle.get("prior_adjust")
     fit = recipe(meta["older_weight"], meta.get("weights", "sqrt"), meta.get("thin_copies", 0),
-                 meta.get("target", "family"))
+                 meta.get("target", "family"), meta.get("hgb"), meta.get("skip_wants", 0.0))
     if pa is None:
         return fit
 

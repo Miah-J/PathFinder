@@ -157,14 +157,39 @@ def model_input(X, questions):
     return X.fillna(0.0) if questions == "2025" else X
 
 
-def fit_model(X, y, years, older_weight, weights="sqrt", thin_copies=0):
+HGB_INNER_VALIDATION = 0.1   # share of a fit's own rows held back for early stopping when hgb settings are given
+HGB_NO_CHANGE = 20           # rounds without improvement before stopping
+
+
+def fit_model(X, y, years, older_weight, weights="sqrt", thin_copies=0, hgb=None, skip_wants=0.0):
     """HistGradientBoosting with square-root class weights (weights="none": unweighted). X must already be passed
     through model_input. thin_copies: add that many thinned copies of every row (augment.thinned_copies, generator
-    seeded with SEED per fit), so the model also sees short profiles."""
+    seeded with SEED per fit), so the model also sees short profiles; skip_wants: the share of copy rows whose wants
+    are set to missing.
+
+    hgb: settings for HistGradientBoosting (learning_rate, max_leaf_nodes, max_depth, l2_regularization,
+    min_samples_leaf, max_iter). With them, early stopping uses an inner validation split of HGB_INNER_VALIDATION of
+    the fit's own original rows, stratified, made before any copies: copies of a validation row are only ever in the
+    validation set. Without them the fit is exactly what it always was (scikit-learn's own split).
+    """
     w = row_weights(y, years, older_weight, weights)
-    if thin_copies:
-        X, y, w = thinned_copies(X, y, w, thin_copies, np.random.default_rng(SEED))
-    return HistGradientBoostingClassifier(random_state=SEED).fit(X, y, sample_weight=w)
+    if hgb is None:
+        if thin_copies:
+            X, y, w = thinned_copies(X, y, w, thin_copies, np.random.default_rng(SEED), skip_wants=skip_wants)
+        return HistGradientBoostingClassifier(random_state=SEED).fit(X, y, sample_weight=w)
+    y = np.asarray(y)
+    fit_rows, val_rows = train_test_split(np.arange(len(y)), test_size=HGB_INNER_VALIDATION, stratify=y,
+                                          random_state=SEED)
+    parts = []
+    for rows, seed in ((fit_rows, SEED), (val_rows, SEED + 1)):
+        Xp, yp, wp = X.iloc[rows], y[rows], w[rows]
+        if thin_copies:
+            Xp, yp, wp = thinned_copies(Xp, yp, wp, thin_copies, np.random.default_rng(seed), skip_wants=skip_wants)
+        parts.append((Xp, yp, wp))
+    (Xf, yf, wf), (Xv, yv, wv) = parts
+    model = HistGradientBoostingClassifier(random_state=SEED, early_stopping=True, n_iter_no_change=HGB_NO_CHANGE,
+                                           **hgb)
+    return model.fit(Xf, yf, sample_weight=wf, X_val=Xv, y_val=yv, sample_weight_val=wv)
 
 
 class RoleSummed:
@@ -185,20 +210,21 @@ class RoleSummed:
         return self.model.predict_proba(X) @ self._sum
 
 
-def recipe(older_weight, weights="none", thin_copies=0, target="family"):
+def recipe(older_weight, weights="none", thin_copies=0, target="family", hgb=None, skip_wants=0.0):
     """make_model(X, labels, years) for cross-fitting. With target "role" the labels are roles (evaluate.cross_fit
     passes data.role when the function's target attribute says role) and the fitted model reads as families."""
     if target == "role":
         def make(X, labels, years):
-            return RoleSummed(fit_model(X, labels, years, older_weight, weights, thin_copies), ROLE_FAMILY)
+            return RoleSummed(fit_model(X, labels, years, older_weight, weights, thin_copies, hgb, skip_wants),
+                              ROLE_FAMILY)
     else:
         def make(X, labels, years):
-            return fit_model(X, labels, years, older_weight, weights, thin_copies)
+            return fit_model(X, labels, years, older_weight, weights, thin_copies, hgb, skip_wants)
     make.target = target
     return make
 
 
-def choose_prior_adjustment(data, older_weight, thin_copies=0, target="family"):
+def choose_prior_adjustment(data, older_weight, thin_copies=0, target="family", hgb=None, skip_wants=0.0):
     """Cross-fit the unweighted model on the training rows only and choose tau on its out-of-fold predictions.
 
     Returns the bundle's "prior_adjust" entry: tau, the training prior (log, in sorted class order) and the tau table.
@@ -209,7 +235,7 @@ def choose_prior_adjustment(data, older_weight, thin_copies=0, target="family"):
     train = data.train_rows
     classes = np.unique(data.y[train])
     log_prior = log_prior_of(data.y[train], classes)
-    oof = cross_fit(recipe(older_weight, "none", thin_copies, target), data)
+    oof = cross_fit(recipe(older_weight, "none", thin_copies, target, hgb, skip_wants), data)
     table = tau_table(oof, data.y[train], classes, log_prior)
     tau = choose_tau(oof, data.y[train], classes, log_prior)
     print("\nPrior adjustment, out-of-fold over the training rows (tau: accuracy / macro F1)")
@@ -500,6 +526,10 @@ def build_parser():
     ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
     ap.add_argument("--weights", choices=["sqrt", "none"], default="sqrt",
                     help="class weights: sqrt (default, the shipped model) or none")
+    ap.add_argument("--hgb", help='HistGradientBoosting settings as JSON, e.g. {"learning_rate": 0.05, "max_iter": 1000}; '
+                                  "early stopping then uses an inner split of each fit's own rows")
+    ap.add_argument("--skip-wants", type=float, default=0.0,
+                    help="share of thinned copies whose wants are set to missing (a skipped Interests step)")
     ap.add_argument("--target", choices=["family", "role"], default="family",
                     help="role = train on the 15 roles and sum their probabilities into families")
     ap.add_argument("--thin-copies", type=int, default=0,
@@ -518,7 +548,11 @@ def build_parser():
 
 def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES,
         compare=False, weights="sqrt", adjust_prior=False, csv_2026=None, counts=False, wants=False,
-        thin_copies=0, target="family"):
+        thin_copies=0, target="family", hgb=None, skip_wants=0.0):
+    if (hgb or skip_wants) and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
+        raise ValueError(f"{DEFAULT_OUT} is the shipped model; write a candidate under models/candidates/")
+    if skip_wants and not (wants and thin_copies):
+        raise ValueError("--skip-wants needs --wants and --thin-copies (it acts on the copies)")
     if target == "role" and compare:
         raise ValueError("--compare fits family models only")
     if target != "family" and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
@@ -539,10 +573,11 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     print(f"\nFeatures: {X.shape[1]}   Train rows: {len(train):,}   "
           f"Test rows: {', '.join(f'{len(i):,} ({yr})' for yr, i in data.test_idx.items())}")
 
-    prior_adjust = choose_prior_adjustment(data, older_weight, thin_copies, target) if adjust_prior else None
+    prior_adjust = (choose_prior_adjustment(data, older_weight, thin_copies, target, hgb, skip_wants)
+                    if adjust_prior else None)
     labels = data.role if target == "role" else y
     model = fit_model(model_input(X.iloc[train], questions), labels[train], data.year[train], older_weight, weights,
-                      thin_copies)
+                      thin_copies, hgb, skip_wants)
     print(f"Trained HistGradientBoosting: {model.n_iter_} boosting rounds x {len(model.classes_)} classes")
     family_model = RoleSummed(model, ROLE_FAMILY) if target == "role" else model
 
@@ -564,6 +599,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     meta = {
         "model_version": version, "train_rows": int(len(train)), "rows": int(len(X)), "features": int(X.shape[1]),
         "seed": SEED, "questions": questions, "older_weight": older_weight, "weights": weights, "counts": counts, "wants": wants, "thin_copies": thin_copies, "target": target,
+        "hgb": hgb, "skip_wants": skip_wants,
         "min_positives": min_positives,
         "data_files": {yr: os.path.basename(p) for yr, p in data.files.items()},
         "csv_sha256": data.csv_sha256,
@@ -601,7 +637,8 @@ def main(argv=None):
     run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics,
         compare=args.compare, weights=args.weights, adjust_prior=args.adjust_prior,
         csv_2026=args.csv_2026, counts=args.counts, wants=args.wants,
-        thin_copies=args.thin_copies, target=args.target)
+        thin_copies=args.thin_copies, target=args.target, hgb=json.loads(args.hgb) if args.hgb else None,
+        skip_wants=args.skip_wants)
 
 
 if __name__ == "__main__":
