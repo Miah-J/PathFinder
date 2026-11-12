@@ -44,12 +44,13 @@ from check_model import bootstrap_intervals, macro_f1_from_codes
 from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, WANT_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
                       mask_unasked_sections, role_mapper, with_counts)
-from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, file_sha256, fit_model, load_dataset, model_input,
+from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, RoleSummed, file_sha256, recipe, fit_model, load_dataset, model_input,
                    split_column)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT_DIR = os.path.join(HERE, "experiments", "reports")
-ALL_SETS = ("test", "2026", "thinned", "early_career", "slices", "skills")
+ALL_SETS = ("test", "2026", "thinned", "early_career", "slices", "skills", "roles")
+ROLE_GATE_MARGIN = 0.05   # a family shows roles only if its best role beats naming its most common role by this
 THIN_KS = (3, 5, 8, 12)
 THIN_MODES = ("random", "popular")
 THIN_SEED = 42
@@ -233,9 +234,10 @@ def cross_fit(make_model, data, folds=5, seed=SEED):
     classes = np.unique(data.y[train])
     proba = np.zeros((len(train), len(classes)))
     splitter = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    labels = data.role if getattr(make_model, "target", "family") == "role" else data.y
     for f, (fit_part, held) in enumerate(splitter.split(train, data.y[train])):
         rows = train[fit_part]
-        model = make_model(model_input(data.X.iloc[rows], data.questions), data.y[rows], data.year[rows])
+        model = make_model(model_input(data.X.iloc[rows], data.questions), labels[rows], data.year[rows])
         p = model.predict_proba(model_input(data.X.iloc[train[held]], data.questions))
         order = np.searchsorted(classes, np.asarray(getattr(model, "classes_", classes)))
         proba[np.ix_(held, order)] = p
@@ -244,6 +246,62 @@ def cross_fit(make_model, data, folds=5, seed=SEED):
 
 
 # --- evaluate ------------------------------------------------------------------------------------------------------
+
+def role_scores(true_family, true_role, role_keys, role_p, role_family, common_role):
+    """Per family, on its own rows: how often the most likely role inside that family is the true role, against always
+    naming the family's most common training role. A family with one role has nothing to choose."""
+    role_keys = np.asarray(role_keys)
+    out = {}
+    for family in sorted(set(role_family.values())):
+        inside = np.asarray(true_family) == family
+        own = [j for j, r in enumerate(role_keys) if role_family[str(r)] == family]
+        if len(own) < 2:
+            out[family] = {"n": int(inside.sum()), "single_role": True}
+            continue
+        pick = role_keys[own][np.asarray(role_p)[inside][:, own].argmax(axis=1)]
+        truth = np.asarray(true_role)[inside]
+        accuracy, baseline = float((pick == truth).mean()), float((truth == common_role[family]).mean())
+        out[family] = {"n": int(inside.sum()), "accuracy": accuracy, "baseline": baseline,
+                       "baseline_role": common_role[family], "gain": accuracy - baseline}
+    return out
+
+
+def role_report(data, sets_rows, role_proba):
+    """Role-level scores of a role model and the per-family gate for showing roles in the app."""
+    from features import ROLE_FAMILY
+    train = np.asarray(data.train_rows)
+    common = {f: pd.Series(data.role[train][data.y[train] == f]).value_counts().idxmax()
+              for f in set(ROLE_FAMILY.values())}
+    out = {"margin": ROLE_GATE_MARGIN, "sets": {}}
+    print("\nRoles: per family, best role inside the true family vs always naming its most common role")
+    for key in [k for k in ("2025", "2024", "2026", "2026_asked") if k in sets_rows]:
+        rows, _ = sets_rows[key]
+        keys, p = role_proba(model_input(data.X.iloc[rows], data.questions))
+        keys = np.asarray(keys)
+        truth = data.role[rows]
+        order = np.argsort(-np.asarray(p), axis=1, kind="stable")
+        top1 = float((keys[order[:, 0]] == truth).mean())
+        top3 = float((keys[order[:, :3]] == truth[:, None]).any(axis=1).mean())
+        fams = role_scores(data.y[rows], truth, keys, p, ROLE_FAMILY, common)
+        out["sets"][key] = {"n": int(len(rows)), "role_top1": top1, "role_top3": top3,
+                            "role_majority": float(pd.Series(truth).value_counts(normalize=True).iloc[0]),
+                            "families": fams}
+        print(f"  {key:<10} role top-1 {top1:.4f}  top-3 {top3:.4f}  majority {out['sets'][key]['role_majority']:.4f}")
+        for f, m in fams.items():
+            print(f"    {f:<18} " + ("one role" if m.get("single_role") else
+                                     f"n {m['n']:>5}  best role {m['accuracy']:.4f}  vs {m['baseline_role']} "
+                                     f"{m['baseline']:.4f}  gain {m['gain']:+.4f}"))
+    gate = {}
+    for f in sorted(set(ROLE_FAMILY.values())):
+        by = [out["sets"][k]["families"][f] for k in ("2025", "2024") if k in out["sets"]]
+        if any(m.get("single_role") for m in by):
+            gate[f] = "single role: keep the static role list"
+        else:
+            gate[f] = "show roles" if all(m["gain"] >= ROLE_GATE_MARGIN for m in by) else "keep the static role list"
+    out["gate"] = gate
+    print("  Gate (gain at least 5 points on 2025 and 2024): " + "; ".join(f"{f}: {v}" for f, v in gate.items()))
+    return out
+
 
 def scored_sets(data):
     """{name: (row positions, year whose training majority is the baseline)}: the 2025 and 2024 test rows and, when
@@ -387,7 +445,7 @@ def option_fates(path, columns, year=FORWARD_YEAR):
 
 
 def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None,
-             against=None):
+             against=None, role_proba=None):
     """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
 
     predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
@@ -525,6 +583,13 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
                         print(f"    {key:<7} " + "   ".join(f"{m} {d[m]['diff']:+.4f} ({d[m]['low']:+.4f} to "
                                                          f"{d[m]['high']:+.4f})" for m in ("accuracy", "macro_f1", "top3")))
 
+    if "roles" in sets:
+        if role_proba is None or getattr(data, "role", None) is None:
+            report["sets"]["roles"] = {"status": "not run", "reason": "the model was not trained on roles"}
+            print("\nRoles: not run (the model was not trained on roles)")
+        else:
+            report["sets"]["roles"] = role_report(data, sets_rows, role_proba)
+
     if "skills" in sets:
         skills = _skill_columns(data.X)
         print("\nBy number of skills ticked (held-out rows as they answered; n / acc / top-3 / baseline)")
@@ -574,11 +639,12 @@ RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0),
 def scorer(bundle):
     """The bundle's model, passed through its stored prior adjustment when it has one."""
     pa = bundle.get("prior_adjust")
+    model = RoleSummed(bundle["model"], bundle["role_family"]) if bundle.get("role_family") else bundle["model"]
     if pa is None:
-        return bundle["model"]
-    if pa["classes"] != [str(c) for c in bundle["model"].classes_]:
+        return model
+    if pa["classes"] != [str(c) for c in model.classes_]:
         sys.exit("The stored prior is not in the model's class order.")
-    return PriorAdjusted(bundle["model"], pa["log_prior"], pa["tau"])
+    return PriorAdjusted(model, pa["log_prior"], pa["tau"])
 DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
 
 
@@ -611,11 +677,15 @@ def bundle_recipe(bundle):
     """make_model for cross-fitting a bundle's own recipe: its class weights and older-year weight, then its stored
     prior adjustment (the bundle's tau and prior, not chosen again per fold)."""
     meta, pa = bundle["meta"], bundle.get("prior_adjust")
-    fit = lambda X, y, years: fit_model(X, y, years, meta["older_weight"], meta.get("weights", "sqrt"),
-                                        meta.get("thin_copies", 0))
+    fit = recipe(meta["older_weight"], meta.get("weights", "sqrt"), meta.get("thin_copies", 0),
+                 meta.get("target", "family"))
     if pa is None:
         return fit
-    return lambda X, y, years: PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
+
+    def make(X, y, years):
+        return PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
+    make.target = fit.target
+    return make
 
 
 def same_rows(a, b):
@@ -688,8 +758,10 @@ def main(argv=None):
         against = (other["meta"]["model_version"], scorer(other).predict_proba, other_data, other_make)
         extra.update(against=other["meta"]["model_version"])
     extra.update(recipe=args.recipe, train_rows=int(len(data.train_rows)))
+    role_proba = (RoleSummed(bundle["model"], bundle["role_family"]).role_proba
+                  if args.model and bundle.get("role_family") else None)
     evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
-             extra=extra, csv_2026=args.csv_2026, against=against)
+             extra=extra, csv_2026=args.csv_2026, against=against, role_proba=role_proba)
 
 
 if __name__ == "__main__":

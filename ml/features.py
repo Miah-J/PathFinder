@@ -63,6 +63,43 @@ def to_family(devtype):
     return None
 
 
+# The 15 roles inside the six families (optional training target, train.py --target role). Every role belongs to
+# exactly one family. AI/ML engineer (2025 on) joins data scientist because 2023 and 2024 asked "Data scientist or
+# machine learning specialist" as one role. Hardware and site reliability exist in 2023, 2024 and 2026, not 2025.
+ROLE_FAMILY = {
+    "full-stack": "Web Developer", "back-end": "Web Developer", "front-end": "Web Developer",
+    "desktop": "Systems/Embedded", "embedded": "Systems/Embedded", "hardware": "Systems/Embedded",
+    "mobile": "Mobile Developer", "game": "Game/Graphics",
+    "devops": "DevOps/Cloud", "sysadmin": "DevOps/Cloud", "cloud": "DevOps/Cloud", "sre": "DevOps/Cloud",
+    "data-engineer": "Data/AI", "data-scientist": "Data/AI", "analyst": "Data/AI",
+}
+_ROLE_OF = {   # lower-case wording, any year 2023 to 2026 -> role
+    "developer, full-stack": "full-stack", "developer, back-end": "back-end", "developer, front-end": "front-end",
+    "developer, desktop or enterprise applications": "desktop", "developer, embedded applications or devices": "embedded",
+    "hardware engineer": "hardware", "developer, mobile": "mobile", "developer, game or graphics": "game",
+    "devops engineer or professional": "devops", "devops specialist": "devops", "system administrator": "sysadmin",
+    "cloud infrastructure engineer": "cloud", "engineer, site reliability": "sre", "site reliability engineer": "sre",
+    "data engineer": "data-engineer", "engineer, data": "data-engineer", "data scientist": "data-scientist",
+    "data scientist or machine learning specialist": "data-scientist", "ai/ml engineer": "data-scientist",
+    "data or business analyst": "analyst",
+}
+
+
+def to_role(devtype, year):
+    """The role key of a single-choice DevType answer whose family is one of the six, else None.
+
+    Raises if a wording maps to a family but has no role, or to a role of another family, so a new survey wording
+    cannot slip into the wrong role unnoticed.
+    """
+    family = role_mapper(year)(devtype) if year > ROLE_MULTISELECT_THROUGH else None
+    if family is None:
+        return None
+    role = _ROLE_OF.get(devtype.split(";")[0].strip().lower())
+    if role is None or ROLE_FAMILY[role] != family:
+        raise ValueError(f"No role for {devtype!r} ({year}) in family {family}")
+    return role
+
+
 def to_family_multiselect(devtype):
     """Family of a respondent who could tick several roles (2021, 2022), or None.
 
@@ -225,6 +262,8 @@ def load_survey(path, year, wants=False):
     df["family"] = df[TARGET_COL].map(role_mapper(year))
     df = df[df["family"].notna()].reset_index(drop=True)
     df["year"] = year
+    if year > ROLE_MULTISELECT_THROUGH:
+        df["role"] = df[TARGET_COL].map(lambda answer: to_role(answer, year))
     return df, asked
 
 

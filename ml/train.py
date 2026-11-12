@@ -40,7 +40,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
 from augment import thinned_copies
-from features import (ASKED_PREFIX, COUNT_COLS, QUESTION_COLS, TARGET_COL, WANT_COLS, YEAR_SECTIONS, YEARS_COL,
+from features import (ASKED_PREFIX, COUNT_COLS, ROLE_FAMILY, QUESTION_COLS, TARGET_COL, WANT_COLS, YEAR_SECTIONS, YEARS_COL,
                       build_all_questions_matrix, count_cells, load_survey, mask_unasked_sections, role_mapper,
                       years_numeric)
 
@@ -167,7 +167,38 @@ def fit_model(X, y, years, older_weight, weights="sqrt", thin_copies=0):
     return HistGradientBoostingClassifier(random_state=SEED).fit(X, y, sample_weight=w)
 
 
-def choose_prior_adjustment(data, older_weight, thin_copies=0):
+class RoleSummed:
+    """A model fitted on roles (features.ROLE_FAMILY), read as families: each family's probability is the sum of its
+    roles' probabilities. classes_ are the families in sorted order, as for a family model."""
+
+    def __init__(self, model, role_family):
+        self.model, self.role_family = model, dict(role_family)
+        self.classes_ = np.array(sorted(set(self.role_family[str(r)] for r in model.classes_)))
+        self._sum = np.array([[self.role_family[str(r)] == f for f in self.classes_] for r in model.classes_],
+                             dtype=float)
+
+    def role_proba(self, X):
+        """(role keys in the model's order, their probabilities)."""
+        return np.asarray(self.model.classes_), self.model.predict_proba(X)
+
+    def predict_proba(self, X):
+        return self.model.predict_proba(X) @ self._sum
+
+
+def recipe(older_weight, weights="none", thin_copies=0, target="family"):
+    """make_model(X, labels, years) for cross-fitting. With target "role" the labels are roles (evaluate.cross_fit
+    passes data.role when the function's target attribute says role) and the fitted model reads as families."""
+    if target == "role":
+        def make(X, labels, years):
+            return RoleSummed(fit_model(X, labels, years, older_weight, weights, thin_copies), ROLE_FAMILY)
+    else:
+        def make(X, labels, years):
+            return fit_model(X, labels, years, older_weight, weights, thin_copies)
+    make.target = target
+    return make
+
+
+def choose_prior_adjustment(data, older_weight, thin_copies=0, target="family"):
     """Cross-fit the unweighted model on the training rows only and choose tau on its out-of-fold predictions.
 
     Returns the bundle's "prior_adjust" entry: tau, the training prior (log, in sorted class order) and the tau table.
@@ -178,7 +209,7 @@ def choose_prior_adjustment(data, older_weight, thin_copies=0):
     train = data.train_rows
     classes = np.unique(data.y[train])
     log_prior = log_prior_of(data.y[train], classes)
-    oof = cross_fit(lambda X, y, years: fit_model(X, y, years, older_weight, "none", thin_copies), data)
+    oof = cross_fit(recipe(older_weight, "none", thin_copies, target), data)
     table = tau_table(oof, data.y[train], classes, log_prior)
     tau = choose_tau(oof, data.y[train], classes, log_prior)
     print("\nPrior adjustment, out-of-fold over the training rows (tau: accuracy / macro F1)")
@@ -298,6 +329,7 @@ class Dataset:
     files: dict              # {year: path}
     csv_sha256: dict         # {file name: SHA-256}
     asked_any: np.ndarray = None   # per row: asked at least one technology question (False only for some 2026 rows)
+    role: np.ndarray = None        # per row: one of features.ROLE_FAMILY's 15 roles
 
     @property
     def train_rows(self):
@@ -361,7 +393,8 @@ def load_dataset(csv, extra_csv=(), questions="all", min_positives=MIN_POSITIVES
     country = df["Country"].to_numpy() if "Country" in df.columns else np.full(len(df), "")
     data = Dataset(X=X, y=y, year=year, country=country, asked=asked, train_idx=train_idx, test_idx=test_idx,
                    years_median=years_median, questions=questions, min_positives=min_positives, files=files,
-                   csv_sha256=hashes, asked_any=np.ones(len(X), dtype=bool))
+                   csv_sha256=hashes, asked_any=np.ones(len(X), dtype=bool),
+                   role=df["role"].to_numpy() if "role" in df.columns else None)
     return add_2026(data, csv_2026, log) if csv_2026 else data
 
 
@@ -385,7 +418,8 @@ def add_2026(data, path, log=lambda *a, **k: None):
                    years_median=data.years_median, questions=data.questions, min_positives=data.min_positives,
                    files={**data.files, YEAR_2026: path},
                    csv_sha256={**data.csv_sha256, os.path.basename(path): file_sha256(path)},
-                   asked_any=np.concatenate([data.asked_any, asked_any]))
+                   asked_any=np.concatenate([data.asked_any, asked_any]),
+                   role=None if data.role is None else np.concatenate([data.role, frame["role"].to_numpy()]))
 
 
 # --- scoring -------------------------------------------------------------------------------------------------------
@@ -466,6 +500,8 @@ def build_parser():
     ap.add_argument("--metrics", default="metrics.json", help="where to write the machine-readable results (gitignored)")
     ap.add_argument("--weights", choices=["sqrt", "none"], default="sqrt",
                     help="class weights: sqrt (default, the shipped model) or none")
+    ap.add_argument("--target", choices=["family", "role"], default="family",
+                    help="role = train on the 15 roles and sum their probabilities into families")
     ap.add_argument("--thin-copies", type=int, default=0,
                     help="add N thinned copies of every training row (short profiles; augment.py)")
     ap.add_argument("--counts", action="store_true", help="add ticks per question and in all (n_ columns)")
@@ -482,7 +518,11 @@ def build_parser():
 
 def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min_positives=MIN_POSITIVES,
         compare=False, weights="sqrt", adjust_prior=False, csv_2026=None, counts=False, wants=False,
-        thin_copies=0):
+        thin_copies=0, target="family"):
+    if target == "role" and compare:
+        raise ValueError("--compare fits family models only")
+    if target != "family" and os.path.abspath(out) == os.path.abspath(DEFAULT_OUT):
+        raise ValueError(f"{DEFAULT_OUT} is the shipped model; write a candidate under models/candidates/")
     if adjust_prior and weights != "none":
         raise ValueError("--adjust-prior goes with --weights none (a weighted model is already adjusted)")
     if adjust_prior and compare:
@@ -499,10 +539,12 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     print(f"\nFeatures: {X.shape[1]}   Train rows: {len(train):,}   "
           f"Test rows: {', '.join(f'{len(i):,} ({yr})' for yr, i in data.test_idx.items())}")
 
-    prior_adjust = choose_prior_adjustment(data, older_weight, thin_copies) if adjust_prior else None
-    model = fit_model(model_input(X.iloc[train], questions), y[train], data.year[train], older_weight, weights,
+    prior_adjust = choose_prior_adjustment(data, older_weight, thin_copies, target) if adjust_prior else None
+    labels = data.role if target == "role" else y
+    model = fit_model(model_input(X.iloc[train], questions), labels[train], data.year[train], older_weight, weights,
                       thin_copies)
     print(f"Trained HistGradientBoosting: {model.n_iter_} boosting rounds x {len(model.classes_)} classes")
+    family_model = RoleSummed(model, ROLE_FAMILY) if target == "role" else model
 
     metrics, detail = {}, {}
     for year in data.test_idx:
@@ -510,7 +552,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
             continue
         rows = data.test_idx[year]
         majority = pd.Series(y[data.train_idx[year]]).value_counts().idxmax()   # that year's own training rows
-        metrics[year], detail[year] = report_test_set(year, model, model_input(X.iloc[rows], questions), y[rows],
+        metrics[year], detail[year] = report_test_set(year, family_model, model_input(X.iloc[rows], questions), y[rows],
                                                       data.country[rows], majority)
 
     comparison = None
@@ -521,7 +563,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     share, lift = skill_share_and_lift(X.iloc[train][[c for c in X.columns if split_column(c)]], y[train])
     meta = {
         "model_version": version, "train_rows": int(len(train)), "rows": int(len(X)), "features": int(X.shape[1]),
-        "seed": SEED, "questions": questions, "older_weight": older_weight, "weights": weights, "counts": counts, "wants": wants, "thin_copies": thin_copies,
+        "seed": SEED, "questions": questions, "older_weight": older_weight, "weights": weights, "counts": counts, "wants": wants, "thin_copies": thin_copies, "target": target,
         "min_positives": min_positives,
         "data_files": {yr: os.path.basename(p) for yr, p in data.files.items()},
         "csv_sha256": data.csv_sha256,
@@ -533,7 +575,7 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
     bundle = {
         "model": model,
         "columns": list(X.columns),
-        "classes": [str(c) for c in model.classes_],
+        "classes": [str(c) for c in family_model.classes_],
         "years_median": data.years_median,
         "lift": lift,                  # family x option: share of the family minus everyone's share, over asked rows
         "family_share": share,         # family x option: share of the family that ticked it, over asked rows
@@ -541,6 +583,8 @@ def run(csv, extra_csv, questions, older_weight, version, out, metrics_path, min
         "option_counts": count_options(X.iloc[train]),   # {question column: {option: ticks in the training rows}}
         "meta": meta,
     }
+    if target == "role":
+        bundle["role_family"] = {str(r): ROLE_FAMILY[str(r)] for r in model.classes_}   # model = the role model
     if prior_adjust:
         bundle["prior_adjust"] = prior_adjust   # apply with adjust.adjust(proba, log_prior, tau)
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -557,7 +601,7 @@ def main(argv=None):
     run(args.csv, args.extra_csv, args.questions, args.older_weight, args.version, args.out, args.metrics,
         compare=args.compare, weights=args.weights, adjust_prior=args.adjust_prior,
         csv_2026=args.csv_2026, counts=args.counts, wants=args.wants,
-        thin_copies=args.thin_copies)
+        thin_copies=args.thin_copies, target=args.target)
 
 
 if __name__ == "__main__":

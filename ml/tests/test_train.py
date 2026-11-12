@@ -554,3 +554,73 @@ def test_no_cross_fit_fold_trains_on_a_copy_of_a_row_it_predicts(monkeypatch):
     for fitted, predicted in zip(fits, predicts):
         assert not fitted & predicted
     assert set().union(*predicts) == set(range(n))
+
+
+# --- roles as the training target ---------------------------------------------------------------------------------
+
+def test_role_summed_adds_each_familys_roles():
+    from train import RoleSummed
+
+    class Fixed:
+        classes_ = np.array(["back-end", "data-scientist", "front-end"])
+
+        def predict_proba(self, X):
+            return np.array([[0.2, 0.5, 0.3], [0.6, 0.1, 0.3]])
+
+    m = RoleSummed(Fixed(), {"back-end": "Web Developer", "front-end": "Web Developer", "data-scientist": "Data/AI"})
+    assert list(m.classes_) == ["Data/AI", "Web Developer"]
+    np.testing.assert_allclose(m.predict_proba(None), [[0.5, 0.5], [0.1, 0.9]])
+    keys, p = m.role_proba(None)
+    assert list(keys) == list(Fixed.classes_) and p.shape == (2, 3)
+
+
+def test_cross_fit_gives_a_role_recipe_roles_and_a_family_recipe_families(monkeypatch):
+    import types
+    import evaluate
+    import train
+    from train import recipe
+    rng = np.random.default_rng(0)
+    n = 200
+    X = pd.DataFrame(rng.random((n, 3)), columns=["a", "b", YEARS_COL])
+    roles = np.array(["back-end", "front-end", "data-scientist", "analyst"])[rng.integers(0, 4, n)]
+    fam = np.array([{"back-end": "Web Developer", "front-end": "Web Developer"}.get(r, "Data/AI") for r in roles])
+    data = types.SimpleNamespace(X=X, y=fam, role=roles, year=np.full(n, 2025), questions="all",
+                                 train_rows=np.arange(n), train_idx={2025: np.arange(n)}, test_idx={})
+    seen = []
+
+    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0):
+        seen.append(set(y))
+        from sklearn.linear_model import LogisticRegression
+        return LogisticRegression(max_iter=200).fit(X, y)
+
+    monkeypatch.setattr(train, "fit_model", spy)
+    p_role = evaluate.cross_fit(recipe(1.0, "none", 0, "role"), data)
+    assert all(s <= set(roles) for s in seen) and p_role.shape == (n, 2)
+    np.testing.assert_allclose(p_role.sum(axis=1), 1.0)
+    seen.clear()
+    evaluate.cross_fit(recipe(1.0, "none", 0, "family"), data)
+    assert all(s <= set(fam) for s in seen)
+
+
+def test_a_role_bundle_stores_its_roles_and_scores_as_families(tmp_path):
+    import evaluate
+    write_synthetic_survey(tmp_path / "survey_results_public.csv", 2025, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2024.csv", 2024, per_family=12)
+    write_synthetic_survey(tmp_path / "survey_2023.csv", 2023, per_family=6)
+    out = tmp_path / "r.joblib"
+    run(csv=str(tmp_path / "survey_results_public.csv"),
+        extra_csv=[str(tmp_path / "survey_2024.csv"), str(tmp_path / "survey_2023.csv")], questions="all",
+        older_weight=1.0, version="roles", out=str(out), metrics_path=str(tmp_path / "m.json"), min_positives=1,
+        weights="none", target="role")
+    bundle = joblib.load(out)   # trained just above
+    assert bundle["meta"]["target"] == "role" and bundle["classes"] == sorted(FAMILIES)
+    assert set(bundle["role_family"].values()) <= set(FAMILIES)
+    scorer = evaluate.scorer(bundle)
+    data = evaluate.bundle_dataset(bundle, str(tmp_path))
+    p = scorer.predict_proba(data.X.iloc[:5])
+    assert p.shape == (5, len(FAMILIES)) and np.allclose(p.sum(axis=1), 1.0)
+    assert evaluate.bundle_recipe(bundle).target == "role"
+    with pytest.raises(ValueError, match="shipped model"):
+        run(csv=str(tmp_path / "survey_results_public.csv"), extra_csv=[], questions="all", older_weight=1.0,
+            version="r", out=os.path.join("models", "pathfinder_model.joblib"), metrics_path=str(tmp_path / "m.json"),
+            target="role")

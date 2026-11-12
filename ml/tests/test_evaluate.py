@@ -351,14 +351,38 @@ def test_bundle_recipe_carries_thin_copies_and_the_prior():
     data = toy_dataset()
     meta = {"older_weight": 1.0, "weights": "none", "thin_copies": 1}
     seen = {}
-    real = evaluate.fit_model
+    import train
+    real = train.fit_model
     def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0):
         seen.update(weights=weights, thin_copies=thin_copies)
         return LogisticRegression(max_iter=300).fit(X, y)
-    evaluate.fit_model = spy
+    train.fit_model = spy
     try:
         make = evaluate.bundle_recipe({"meta": meta, "prior_adjust": {"log_prior": [0.0, 0.0, 0.0], "tau": 0.3}})
         model = make(data.X.iloc[data.train_rows], data.y[data.train_rows], data.year[data.train_rows])
     finally:
-        evaluate.fit_model = real
+        train.fit_model = real
     assert seen == {"weights": "none", "thin_copies": 1} and isinstance(model, PriorAdjusted)
+
+
+def test_role_scores_compare_the_best_role_with_the_familys_most_common_role():
+    role_family = {"back-end": "Web", "front-end": "Web", "full-stack": "Web", "mobile": "Mobile"}
+    keys = ["back-end", "front-end", "full-stack", "mobile"]
+    fam = np.array(["Web", "Web", "Web", "Web", "Mobile"])
+    truth = np.array(["back-end", "front-end", "front-end", "full-stack", "mobile"])
+    p = np.array([[0.5, 0.2, 0.2, 0.1],     # picks back-end: right
+                  [0.1, 0.6, 0.2, 0.1],     # front-end: right
+                  [0.6, 0.1, 0.2, 0.1],     # back-end: wrong
+                  [0.1, 0.1, 0.1, 0.7],     # mobile is outside Web, so the pick inside Web is a tie broken to back-end
+                  [0.1, 0.1, 0.1, 0.7]])
+    out = evaluate.role_scores(fam, truth, keys, p, role_family, {"Web": "front-end", "Mobile": "mobile"})
+    assert out["Mobile"] == {"n": 1, "single_role": True}
+    assert out["Web"]["accuracy"] == 0.5 and out["Web"]["baseline"] == 0.5 and out["Web"]["gain"] == 0.0
+
+
+def test_roles_set_is_not_run_for_a_family_model(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("roles",))
+    assert report["sets"]["roles"]["status"] == "not run"

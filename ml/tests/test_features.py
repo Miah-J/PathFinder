@@ -506,3 +506,44 @@ def test_encode_profile_wants_are_missing_unless_asked():
     assert r_rust.loc[0, COUNT_ALL] == 0                      # wants never count as skills
     _, ignored = encode_profile({"LanguageWantToWorkWith": ["Rust"]}, 3, ENCODER_COLUMNS, wants={})
     assert ignored == ["Rust"]                                # wants go in their own argument
+
+
+
+# --- roles: the 15 roles inside the six families -----------------------------------------------------------------
+
+from features import FAMILIES, ROLE_FAMILY, to_role   # noqa: E402
+
+ROLE_WORDINGS = {   # every wording 2023 to 2026 uses for a mapped role -> its role key
+    "Developer, full-stack": "full-stack", "Developer, back-end": "back-end", "Developer, front-end": "front-end",
+    "Developer, desktop or enterprise applications": "desktop", "Developer, embedded applications or devices": "embedded",
+    "Hardware Engineer": "hardware", "Hardware engineer": "hardware", "Developer, mobile": "mobile",
+    "Developer, game or graphics": "game", "DevOps engineer or professional": "devops", "DevOps specialist": "devops",
+    "System administrator": "sysadmin", "Cloud infrastructure engineer": "cloud", "Engineer, site reliability": "sre",
+    "Site reliability engineer": "sre", "Data engineer": "data-engineer", "Engineer, data": "data-engineer",
+    "Data scientist": "data-scientist", "Data scientist or machine learning specialist": "data-scientist",
+    "AI/ML engineer": "data-scientist", "Data or business analyst": "analyst",
+}
+
+
+def test_there_are_15_roles_and_each_belongs_to_one_family():
+    assert len(ROLE_FAMILY) == 15
+    assert set(ROLE_FAMILY.values()) == set(FAMILIES)
+
+
+@pytest.mark.parametrize("wording, role", sorted(ROLE_WORDINGS.items()))
+def test_every_years_wording_maps_to_its_role_and_the_roles_family(wording, role):
+    for year in (2023, 2024, 2025, 2026):
+        assert to_role(wording, year) == role
+        assert ROLE_FAMILY[role] == to_family(wording)
+
+
+def test_roles_cover_exactly_the_rows_with_a_family():
+    for wording in ["Developer, QA or test", "Student", "Developer, AI", "Applied scientist", None, ""]:
+        assert to_role(wording, 2025) is None
+    for wording in ROLES_2026_USED:
+        assert to_role(wording, 2026) is not None
+
+
+def test_load_survey_adds_the_role_column(survey_2024):
+    df, _ = load_survey(survey_2024, 2024)
+    assert df["role"].tolist() == ["back-end", "back-end"]
