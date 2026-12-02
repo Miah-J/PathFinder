@@ -2,8 +2,8 @@
 
 PathFinder is an Android app that looks at what you have actually worked with (languages, databases, tools,
 frameworks), how long you have been coding and how far you are in your education, and tells you which families of
-technology careers your skills most resemble. It was built by three third-year Computer Science students at
-Strathmore University in Nairobi, for computing students choosing a specialisation and for the Careers Office that
+technology careers your skills most resemble. I built it as a third-year Computer Science student at Strathmore
+University in Nairobi, for computing students choosing a specialisation and for the Careers Office that
 advises them.
 
 Version 0.5.0 is the build for the student evaluation in November 2026.
@@ -14,16 +14,16 @@ Version 0.5.0 is the build for the student evaluation in November 2026.
   <img src="docs/readme/career-family.png" width="200" alt="Career family screen for Data and AI with its common roles">
 </p>
 
-## Why we built it
+## Why I built it
 
-We started by interviewing Godwin, the Careers Office Administrator at Strathmore. Computing students often come to
+The project started with an interview with Godwin, the Careers Office Administrator at Strathmore. Computing students often come to
 the office asking which specialisation to pursue, and the office helps them by talking it through: what do you want
 to do, and where are you starting from. There is no questionnaire or assessment behind that conversation. The office
 records a student's name, year and course, and has no structured way to relate a student's skills to the roles that
 exist in the job market. Students who look for work-based learning guidance late can miss the placements that would
 have suited them.
 
-PathFinder is our attempt at a structured starting point for that conversation. It doesn't replace an adviser, and the
+PathFinder is my attempt at a structured starting point for that conversation. It doesn't replace an adviser, and the
 app says so: the scores are meant to start a conversation with the Careers Office, not to close one.
 
 ## How it works
@@ -59,18 +59,18 @@ On the held-out rows:
 | 2025 respondents | 6,032 | 93.7% | 72.6% | 0.499 | 68.9% |
 | 2024 respondents | 8,752 | 97.4% | 78.3% | 0.615 | 72.1% |
 
-Top-3 is the number we lead with, because the app shows a ranked list rather than a single answer. Accuracy only sits
+Top-3 is the number I lead with, because the app shows a ranked list rather than a single answer. Accuracy only sits
 a few points above the baseline, because most developers in the survey are web developers and that is hard to beat on
 a single guess. The weighting gives up a little accuracy so the smaller families (game, DevOps, data) get found more
 often.
 
 The weakest group matters most for this project. On the 2025 test rows, people with 0 to 2 years of coding are matched
 correctly 59.0% of the time against a 53.8% baseline, with 87.2% top-3, on only 117 rows. Most students sit in that
-band. The model learned from working developers, so for beginners its suggestions are a rough guide, and we report it
+band. The model learned from working developers, so for beginners its suggestions are a rough guide, and I report it
 that way. Only 20 Kenyan respondents landed in the 2025 test set, far too few to say anything about Kenya, which is why
 the second phase of the project asks Strathmore students to judge their own recommendations.
 
-The full story, including the ten datasets we tried and rejected, every experiment and the robustness checks, is in
+The full story, including the ten datasets I tried and rejected, every experiment and the robustness checks, is in
 [docs/ML_PIPELINE.md](docs/ML_PIPELINE.md).
 
 ## A tour of the app
@@ -174,7 +174,7 @@ above. `python -m pytest` runs the tests.
 The API runs on Azure App Service (B1, Linux, South Africa North) and the study database on Azure Database for
 PostgreSQL. A push to `main` that changes the server's files in `ml/` deploys it through
 `.github/workflows/deploy-api.yml`, which signs in to Azure with OpenID Connect and keeps no password. The first
-automatic deploy succeeded on 5 November 2026, after we added a second federated credential for the ID-based subject
+automatic deploy succeeded on 5 November 2026, after I added a second federated credential for the ID-based subject
 that GitHub now puts in its tokens. Manual deploys, resource names and costs are in [ml/README.md](ml/README.md),
 "Azure deploy". Avoid pushing `ml/` changes to `main` during a study session: a deploy restarts the site and new
 matches fail for a minute or two.
@@ -182,7 +182,7 @@ matches fail for a minute or two.
 ## The student study
 
 The second phase of the project asks 20 to 30 Strathmore computing students whether their recommendations feel right.
-Only participants share anything. A participant enters a study code (`P01` to `P30`; `P00` is our test code) on the
+Only participants share anything. A participant enters a study code (`P01` to `P30`; `P00` is the test code) on the
 Profile screen, and from then on their runs and "Does this match feel right?" answers are sent in the background to
 the API's `POST /study/sync` and stored under that code. Nothing made before joining, and nothing from anyone without a
 code, leaves the phone. Names and contact details are never sent. The contract is in
@@ -212,7 +212,7 @@ rebuild; an APK with the old key gets HTTP 401 and stops syncing), and when clea
 ### Running a study session
 
 Before the session, build the participant APK with the key and check it end to end. A wrong key fails quietly: the
-phone just keeps retrying, so you would not notice during a session. Install that exact APK on a team phone, join with
+phone just keeps retrying, so you would not notice during a session. Install that exact APK on a test phone, join with
 `P00`, build a profile, open a family and answer the feedback question. Then open the database to your own IP and look
 for the `P00` rows with the "who has synced" query (both are in [ml/README.md](ml/README.md), "Read the study data" and
 "Study sync"). Delete the test rows afterwards, one statement per table, reading the code in each `WHERE` before you run
@@ -240,7 +240,7 @@ With each participant:
    retry and sends straight away, and the rows made under that code are still on the phone until the server accepts
    them.
 
-After the sessions, the team reads the rows in the Azure PostgreSQL database. It only accepts connections from Azure,
+After the sessions, read the rows in the Azure PostgreSQL database. It only accepts connections from Azure,
 so open the firewall to your own IP for the check and close it again afterwards (commands in
 [ml/README.md](ml/README.md)). Delete any leftover `P00` rows with the statements above. Before analysing, read
 "Analysing the feedback" in the same file: a student who stopped sharing right after changing an answer can leave the
@@ -257,25 +257,24 @@ earlier answer on the server.
 - `ml/` has training, checks and the API.
 - `docs/` has the project context, the ML write-up, the design spec and the roadmap.
 
-## Team
+## Author
 
-- Khillon Jayesh Makwana (183870) leads stakeholder engagement and research.
-- Suraj Kumar Menariya (193428) leads the machine learning model and data.
-- Nehemiah Joel Wanjala (191608) leads the mobile app.
+Built by Nehemiah Joel Wanjala: the Android app, the machine learning model and its data pipeline, the API and its
+deployment.
 
-PathFinder is our capstone for ICS 3202 Artificial Intelligence and ICS 3102 Mobile Application Development, and the
-subject of our Research Methodology team assessments, in the BSc Computer Science at Strathmore University. Our thanks
-to Godwin at the Careers Office, who gave time for the interview and is helping us find student evaluators.
+PathFinder is my capstone for ICS 3202 Artificial Intelligence and ICS 3102 Mobile Application Development in the BSc
+Informatics and Computer Science at Strathmore University. Thanks to Godwin at the Careers Office, who gave time for the
+interview and is helping find student evaluators.
 
 ## Credits
 
 - Skill data: the Stack Overflow Developer Survey 2023, 2024 and 2025, under the Open Database License (ODbL).
-- In-demand labels: O\*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted by the
-  PathFinder team and not endorsed by USDOL/ETA. O\*NET is a trademark of USDOL/ETA.
+- In-demand labels: O\*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted for
+  PathFinder and not endorsed by USDOL/ETA. O\*NET is a trademark of USDOL/ETA.
 - Fonts: Space Grotesk and DM Sans, both under the SIL Open Font License (DM Sans's licence text is in `docs/licenses/`).
 
 ## A note on AI assistance
 
-We used AI coding tools while building this project. Our course treats submitting generative-AI output as your own
-work as a serious offence, so we treat everything here as material we have to understand, run and be able to explain
-ourselves. Report text is written by the team in our own words, and we declare our AI use as the course guidance asks.
+I used AI coding tools while building this project. My course treats submitting generative-AI output as your own
+work as a serious offence, so I treat everything here as material I have to understand, run and be able to explain
+myself. Report text is written in my own words, and I declare my AI use as the course guidance asks.
