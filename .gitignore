@@ -28,3 +28,6 @@ docs/ui-review/latest/
 .superpowers/
 docs/motion-reference/.hyperframes/
 docs/motion-reference/.thumbnails/
+
+# Local assistant notes
+/CLAUDE.md
