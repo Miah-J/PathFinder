@@ -9,7 +9,7 @@
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
 | 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Frozen as 0.4.0 on 4 Nov (versionCode 2; PR #4 merged `ui-world-class` into `ui-polish`; local tag `phase2-ui-freeze`) |
-| 7 Nov | Participant build 0.5.0 (Profile, Saved and the layout fixes; plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`) | In progress (4 Nov): layout fixes merged into `study-ui`; Profile and Saved built and in review |
+| 7 Nov | Participant build 0.5.0 (Profile, Saved and the layout fixes) | In progress (4 Nov): layout fixes merged into `study-ui`; Profile and Saved built and in review |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -23,14 +23,14 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
 ## Where we are (4 Nov 2026)
-The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
+The accuracy, remote model and study data work
 has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`
 and from there into `ui-polish`, and the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
 recommender is gone. The UI and motion plan shipped as 0.4.0 on 4 Nov (PR #4 into `ui-polish`, tag
 `phase2-ui-freeze`). Work now runs on `study-ui` towards the 0.5.0 participant build on 7 Nov: Profile (a status row
 instead of a disabled button, tappable answer rows, every pick in place, About PathFinder), Saved (latest scores on
 saved families, earlier runs in a sheet, movement on the timeline, an edge pass) and two layout fixes from the phone
-check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`. Remaining:
+check (merged). Remaining:
 - End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
   changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off). The
   first phone pass (4 Nov) covered a live match, Saved, Career family, feedback, Profile and 200% text; joining with
@@ -45,7 +45,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
    walk every screen and state on an emulator and a real phone against the Azure API (empty, loading, error, offline,
    saved, feedback, share, study card).
-2. **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
+2. **UI and motion plan** (worked on branch
    `ui-world-class`). Merged: the motion tokens, springs and haptics, Material transitions with predictive back, scores
    that explain themselves, results tied to the run that made them, the large-text floor (A0 to A5); the route
    decoration (B1), Matching as the loading state of Matches with the route drawing itself (B2), Skills chips and tray
@@ -75,8 +75,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 
    The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 17:
    it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.
-   **Next: the 0.5.0 participant build** (plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`,
-   branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
+   **Next: the 0.5.0 participant build** (branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
    the user's checklist walk, then the participant build with the study key on 7 Nov.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
@@ -98,8 +97,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 
 ## Open decisions
 - **Research question, gap and problem statement still say "offline" (raised 13 Oct 2026).** The model now runs on
-  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README,
-  CLAUDE.md). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
+  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
   phone that works offline" or "through an offline Android app", that the study develops "an offline Android
   application", and that the gap includes "no reviewed system reports offline mobile delivery". Revise the research
   question, the gap sentence and the problem statement to match, or defend the wording, before Deliverable 3; Phase 2
