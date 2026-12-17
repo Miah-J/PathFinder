@@ -143,7 +143,7 @@ only as "too small to evaluate", which is exactly why Phase 2 exists.
   60–80% → 74%; 40–60% → 62%; under 40% → 51%. High scores can be taken roughly at face value; low scores
   understate (sqrt weights pull probability toward small families). Still present them as resemblance, not odds.
 
-### 4c. Exploratory runs (Claude chats, Kaggle copy, included Age – history only, do not report as results)
+### 4c. Exploratory runs (early informal runs, Kaggle copy, included Age – history only, do not report as results)
 | Setup | Rows | Accuracy | Baseline | Macro F1 | Top-3 |
 |---|---|---|---|---|---|
 | 21 raw roles, RF | 36,453 | 41.4% | 33.9% | – | – |
