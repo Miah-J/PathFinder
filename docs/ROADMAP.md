@@ -56,8 +56,8 @@ check (merged). Remaining:
    its fixes, and a note for every skill under "Skills to build next", were merged on 4 Nov. **Frozen as 0.4.0 on
    4 Nov** (versionCode 2, PR #4 merged into `ui-polish`, local tag `phase2-ui-freeze`). The phase C items wait until
    after the evaluation, so every participant sees the same build.
-   **Device checks run on the user's Galaxy SM-A566B (Android 17) since 4 Nov**, not the emulator: the APK is
-   installed over the user's app with `adb install -r` (data kept), under the shared phone lock, and settings changed
+   **Device checks run on my Galaxy SM-A566B (Android 17) since 4 Nov**, not the emulator: the APK is
+   installed over my installed app with `adb install -r` (data kept), and settings changed
    for a check are put back. First phone check (4 Nov, 0.4.0 candidate, dark mode, font 0.9):
    - frame timing (`gfxinfo`): picking skills 465 frames, 4.5% janky, p50 7 ms / p90 11 ms / p99 18 ms (73% janky on
      the emulator); "Find my matches" loading state and reveal 452 frames, 0.9% janky, 5 / 11 / 17 ms; scrolling
@@ -67,23 +67,23 @@ check (merged). Remaining:
      disabled Update with its reason), 200% text (Explore this route wraps in a taller button);
    - two findings, both fixed and checked on the phone on 4 Nov (merged into `study-ui`): at 200% the Matches top card
      broke "Data" / "& AI", and on Career family the status icons drew over Back and Save when scrolled about 160 px.
-   Checked on 5 Nov on the 0.5.0 build: the user walked the TalkBack and haptics checklist (`L3`, all 25 steps right);
+   Checked on 5 Nov on the 0.5.0 build: I walked the TalkBack and haptics checklist (`L3`, all 25 steps right);
    over a USB cable, Saved offline (banner, disabled update), the Matches error state at 200% (offline copy, both
    buttons on screen) and a match tapped 4 s after airplane mode went off (results about 8 s later, no error) passed.
-   Not checked on the phone: the first match after a fresh install (it would wipe the user's data) and the online
+   Not checked on the phone: the first match after a fresh install (it would wipe my data) and the online
    "couldn't reach its server" copy (checked on the emulator in October).
 
    The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 17:
-   it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.
+   it needs an API 28/29 emulator image, a download of about 1 GB.
    **Next: the 0.5.0 participant build** (branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
-   the user's checklist walk, then the participant build with the study key on 7 Nov.
+   my checklist walk, then the participant build with the study key on 7 Nov.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
    `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
 4. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
    the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
-   A live match from the user's phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
+   A live match from my phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
    are").
 5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
@@ -138,7 +138,7 @@ check (merged). Remaining:
   with the result's shape, then draws the route. Cancel or back while loading shows the earlier results with "Update
   cancelled. These are your earlier matches.", or returns to Skills on a first run. The separate Matching screen is
   removed. Built (B2).
-- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11, approved by the user). One line from "You" to each
+- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11). One line from "You" to each
   career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
   The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
 - 13 Oct 2026 - **The first match warms the API up and retries once** (UI and motion plan, part of B9). A first match
@@ -151,7 +151,7 @@ check (merged). Remaining:
   copy is chosen by connectivity when the run fails: offline it asks for a connection, online it says PathFinder
   could not reach its server, so it never blames the student's internet when the phone is online. No server change.
   Built.
-- 4 Nov 2026 - **Welcome opens on every start** (asked by the user). Returning users no longer skip it: their button
+- 4 Nov 2026 - **Welcome opens on every start**. Returning users no longer skip it: their button
   reads "See my matches" and opens their earlier results (offline too), and the "Takes about a minute" note is hidden.
   New users see Welcome as before.
 
@@ -163,8 +163,8 @@ check (merged). Remaining:
 - Try `LanguageWantToWorkWith` as an aspiration signal for students.
 
 ## Other artefacts from earlier work (outside this repo)
-- Claude design canvas with Drafts 1–3 (claude.ai artifact "PathFinder – App UI/UX").
+- HTML design prototype with Drafts 1–3 ("PathFinder – App UI/UX").
 - Figma file "PathFinder – Draft 3 (Route map)": https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ
-  (pre-polish snapshot of Draft 3; Figma Starter plan has a monthly MCP call limit).
+  (pre-polish snapshot of Draft 3).
 - Earlier Figma files "PathFinder – App Designs" (teal v1) and "PathFinder v2" (tokens/components only).
 - Research Methodology deliverables: slides, one-page problem brief (Word), synthesis matrix (Word).
