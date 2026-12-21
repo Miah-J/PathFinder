@@ -557,3 +557,27 @@ Stage 2, full out-of-fold over all 134,013 training rows, each at its own tau (t
 t37 is the tuned setting. The tuned wants model (`train.py ... --wants --hgb <t37>`) finished on 12 Nov: tau 0.25,
 258 rounds, 193,500 nodes. Its PFM1 file is 5,248,114 bytes (5.0 MiB), against 1,008,022 bytes (0.96 MiB) for the
 current wants model and 999,674 for the current no-wants model; the budget is 1 MB per model.
+
+## 22 Dec 2026 - gate G6: the tuned HGB setting (t37) for the pair (FAILED)
+Rule (plan, with the controller's size budget of 22 Dec): replace the current pair only if each side gains at least
++0.5 points of accuracy or +0.01 macro F1 on both the 2025 and 2024 test sets, AND exports to PFM1 with exact parity,
+AND each phone file stays under 1 MB.
+```
+python evaluate.py --model models/candidates/hgb-tuned-2026-thin1-wants.joblib \
+    --against models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv --sets test thinned skills --name gate-g6-wants-side
+```
+Wants side, tuned minus current (paired, 2,000 resamples):
+| Set | Current | Tuned | Paired acc | Paired macro F1 | Paired top-3 |
+|---|---|---|---|---|---|
+| 2025 | 0.7541 / 0.5098 / 0.9465 | 0.7563 / 0.5159 / 0.9503 | +0.0022 (-0.0028 to +0.0075) | +0.0061 (-0.0096 to +0.0234) | +0.0038 (+0.0005 to +0.0073) |
+| 2024 | 0.8038 / 0.6278 / 0.9767 | 0.8112 / 0.6433 / 0.9771 | +0.0074 (+0.0026 to +0.0120) | +0.0155 (+0.0027 to +0.0278) | +0.0005 (-0.0015 to +0.0024) |
+| 2026 | 0.7222 / 0.4571 / 0.9304 | 0.7316 / 0.4755 / 0.9298 | +0.0094 (+0.0029 to +0.0159) | +0.0184 (+0.0017 to +0.0350) | -0.0006 (-0.0056 to +0.0044) |
+| 2026 asked | 0.7544 / 0.5641 / 0.9597 | 0.7683 / 0.5935 / 0.9612 | +0.0139 (+0.0033 to +0.0240) | +0.0294 (+0.0078 to +0.0519) | +0.0014 (-0.0043 to +0.0072) |
+Parity: the tuned model written to PFM1 and read back gives the same probabilities as scikit-learn on all 20,260
+test rows (largest difference 4.4e-16, same top family on every row). Size: 5,248,114 bytes (5.0 MiB), 258 rounds,
+193,500 nodes, five times the 1 MB budget (current wants model: 1,008,022 bytes).
+**G6 failed** on two counts: the 2025 gain is below both bars (+0.0022 accuracy, +0.0061 macro F1), and the file is
+over the size budget. 2024 and 2026 gain beyond the noise. The no-wants side was not trained with t37: the pair
+cannot pass once one side fails. The tuned wants bundle (11.3 MB joblib) is kept out of git at
+`ml/models/candidates/hgb-tuned-2026-thin1-wants.joblib`.
