@@ -618,3 +618,10 @@ Early career, out of fold (accuracy): 2025 n 531 answered -0.0075 (-0.0245 to +0
 2023 n 1,857 +0.0054 and -0.0027; pooled n 3,704 -0.0040 and -0.0038.
 **Failed**: three intervals lie wholly below 0 (2025 answered accuracy; 2024 skipped accuracy and macro F1). The pair
 stays. The bundle is kept out of git at `ml/models/candidates/hgb-plain-prior-2026-thin1-wants-skip.joblib`.
+
+## 22 Dec 2026 - M6 part B environment
+Installed with Nehemiah's approval (12 Nov, relayed by the controller), in a separate environment `ml/.venv-m6`
+(git-ignored by `ml/.venv-*/`), from Python 3.12.10. Base packages are pinned to `ml/.venv`: numpy 2.5.4, pandas 3.0.6,
+scikit-learn 1.9.1, joblib 1.6.0, scipy 1.18.1, threadpoolctl 3.7.0. Libraries, current stable from PyPI:
+**LightGBM 4.7.0, CatBoost 1.2.10, XGBoost 3.5.0**. Nothing was installed into `ml/.venv`, nor added to
+requirements.txt. Search script: `experiments/library_search.py` (plan in its docstring, fixed before any trial).
