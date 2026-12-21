@@ -437,6 +437,19 @@ wants to work with (Track X task X4). Accuracy by number of skills ticked: `ml/e
 Rejected earlier on the probes (10 Nov, ML_PIPELINE plan evidence table): embedded tools (2024 only), how you
 learned and coding activities gave no gain (2025 test 72.7 / 0.497 and 72.6 / 0.499 against 72.6 / 0.4995).
 
+### 4i. Learner settings and the skip-aware model (M6 part A, 12 Nov to 22 Dec 2026; candidates only)
+Base: the current pair, `hgb-plain-prior-2026-thin1-wants` (Interests answered) and `hgb-plain-prior-2026-thin1`
+(skipped). Search and gates in `ml/experiments/LOG.md`. Out-of-fold (OOF) figures are over the 134,013 training rows,
+each at its own tau; test cells are paired changes against the current model.
+| Candidate | OOF log loss | 2025 test, acc / macro F1 change | 2024 test | Phone file | Verdict |
+|---|---|---|---|---|---|
+| Current wants model (100-round cap) | 0.6257 | | | 0.96 MiB | kept |
+| HGB tuned, t37: lr 0.05, 63 leaves, L2 10, min leaf 100, early stopping (gate G6) | 0.6002 | +0.0022 / +0.0061 | +0.0074 / +0.0155 | 5.0 MiB | Rejected: 2025 gain below the bars, and over the 1 MB budget |
+| One model with half the copies' wants set to missing, in place of the pair | not measured (OOF accuracy 0.7916, macro F1 0.6074 at tau 0.35) | answered -0.0073 / -0.0039; skipped -0.0043 / -0.0087 | answered -0.0037 / +0.0008; skipped -0.0103 / -0.0180 | 0.96 MiB | Rejected: three intervals wholly below 0 |
+The search scored 40 settings on one fold and confirmed the best three on all five; lifting the 100-round cap alone
+made the model worse. Other libraries (LightGBM, CatBoost, XGBoost, logistic regression, a small network) follow in
+part B under the same gate and size budget.
+
 ## 5. Family mapping (final, checked against the 2025, 2024 and 2023 DevType strings, 13 Oct 2026)
 `to_family` in `ml/features.py` uses keyword rules, so the same rules serve all three years. Role names that exist in
 only some years are marked. Usable rows are 2025 · 2024 · 2023; the 2025 column is what §4a used.
