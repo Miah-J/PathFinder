@@ -581,3 +581,40 @@ test rows (largest difference 4.4e-16, same top family on every row). Size: 5,24
 over the size budget. 2024 and 2026 gain beyond the noise. The no-wants side was not trained with t37: the pair
 cannot pass once one side fails. The tuned wants bundle (11.3 MB joblib) is kept out of git at
 `ml/models/candidates/hgb-tuned-2026-thin1-wants.joblib`.
+
+## 22 Dec 2026 - gate: one skip-aware model in place of the pair (FAILED, the pair stays)
+Rule (set by the controller on 12 Nov, before training): the single model replaces the pair only if, against each side
+on that side's own inputs, no accuracy or macro F1 interval on 2025 or 2024 lies wholly below 0, and the 2025
+early-career accuracy interval (out of fold) does not either. "Answered": the single model with real wants against the
+wants model (`hgb-plain-prior-2026-thin1-wants`). "Skipped": the single model with every want cell missing against the
+no-wants model (`hgb-plain-prior-2026-thin1`). Settings: the default recipe, since no tuned setting won G6; a random
+half of each training copy's rows have their wants set to missing (`--skip-wants 0.5`, fixed before training).
+```
+python train.py ... --csv-2026 <path>/survey_2026.csv --weights none --adjust-prior --thin-copies 1 --wants \
+    --skip-wants 0.5 --version 2026-12-22-hgb-plain-prior-2023-26-allq-thin1-wants-skip \
+    --out models/candidates/hgb-plain-prior-2026-thin1-wants-skip.joblib
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --recipe bundle \
+    --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv --sets early_career --save-oof <dir> --name oof-current-wants
+python evaluate.py --model models/candidates/hgb-plain-prior-2026-thin1.joblib --recipe bundle ... --name oof-current-nowants
+python experiments/skip_gate.py --skip models/candidates/hgb-plain-prior-2026-thin1-wants-skip.joblib \
+    --wants-side models/candidates/hgb-plain-prior-2026-thin1-wants.joblib \
+    --nowants-side models/candidates/hgb-plain-prior-2026-thin1.joblib \
+    --oof-wants <dir>/oof-current-wants.npz --oof-nowants <dir>/oof-current-nowants.npz --data-dir <survey folder> \
+    --csv-2026 <path>/survey_2026.csv
+```
+tau out of fold: 0.35 (OOF 0.7916 / 0.6074); 100 rounds. Report: `reports/gate-skip-aware.json`. The first gate run
+stopped at the early-career step: `evaluate.py --save-oof` stored the class labels as an object array, which needs
+pickle to load. Labels are now stored as strings; the two saved files were converted once and the gate re-run with
+the same command (its test-set lines were identical in both runs).
+
+| Set | Answered: single minus wants model, acc | macro F1 | Skipped: single minus no-wants model, acc | macro F1 |
+|---|---|---|---|---|
+| 2025 | **-0.0073 (-0.0121 to -0.0025)** | -0.0039 (-0.0161 to +0.0089) | -0.0043 (-0.0090 to +0.0000) | -0.0087 (-0.0233 to +0.0047) |
+| 2024 | -0.0037 (-0.0080 to +0.0008) | +0.0008 (-0.0102 to +0.0112) | **-0.0103 (-0.0145 to -0.0059)** | **-0.0180 (-0.0296 to -0.0072)** |
+| 2026 | -0.0071 (-0.0133 to -0.0009) | -0.0043 (-0.0144 to +0.0061) | -0.0071 (-0.0133 to -0.0009) | +0.0037 (-0.0102 to +0.0173) |
+| 2026 asked | -0.0110 (-0.0206 to -0.0014) | -0.0106 (-0.0249 to +0.0035) | -0.0091 (-0.0187 to +0.0000) | +0.0007 (-0.0184 to +0.0181) |
+Early career, out of fold (accuracy): 2025 n 531 answered -0.0075 (-0.0245 to +0.0094), skipped +0.0019
+(-0.0132 to +0.0188); 2024 n 1,073 answered -0.0177 (-0.0308 to -0.0047), skipped -0.0075; 2026 n 243 -0.0082 both;
+2023 n 1,857 +0.0054 and -0.0027; pooled n 3,704 -0.0040 and -0.0038.
+**Failed**: three intervals lie wholly below 0 (2025 answered accuracy; 2024 skipped accuracy and macro F1). The pair
+stays. The bundle is kept out of git at `ml/models/candidates/hgb-plain-prior-2026-thin1-wants-skip.joblib`.

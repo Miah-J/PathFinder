@@ -537,7 +537,7 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             if save_oof:
                 os.makedirs(save_oof, exist_ok=True)
                 np.savez_compressed(os.path.join(save_oof, f"{name}.npz"), rows=train, oof=oof,
-                                    classes=np.unique(data.y))
+                                    classes=np.unique(data.y).astype(str))
             early = data.X.iloc[train][YEARS_COL].to_numpy() <= EARLY_CAREER_MAX_YEARS
             y_early, p_early, year_early = data.y[train][early], oof[early], data.year[train][early]
             # Lead with each survey year, newest first: the years' early-career rows differ (2023 has the most rows and
@@ -567,7 +567,7 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
                 other_all = cross_fit(against_make, against_data)
                 if save_oof:
                     np.savez_compressed(os.path.join(save_oof, f"{name}.against.npz"), rows=train, oof=other_all,
-                                        classes=np.unique(data.y))
+                                        classes=np.unique(data.y).astype(str))
                 other = other_all[early]
                 other_oof = metrics(data.y[train], other_all, classes, _majority(data))
                 other_oof.pop("per_class")
