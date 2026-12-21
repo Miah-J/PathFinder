@@ -10,6 +10,10 @@ Usage (from ml/):
            older years weighted 1.0. Without a recipe the early-career set is reported as "not run".
 --data-dir the folder holding the survey CSVs (as in check_model.py).
 --name     the report name: ml/experiments/reports/<name>.json.
+--against  another saved bundle (normally the shipped model) to compare with on the same test rows: a paired bootstrap
+           (2,000 resamples, seed 42) of this model minus that one, for accuracy, macro F1 and top-3, per test year.
+A bundle that holds "prior_adjust" (train.py --adjust-prior) is scored through adjust.adjust with its stored tau and
+training prior, and so are the cross-fit models of its early-career set.
 
 What it scores (ALL_SETS):
   test          the held-out 2025 and 2024 rows, exactly train.py's split (train.load_dataset, train.split_by_year)
@@ -35,16 +39,18 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall_fscore_support, top_k_accuracy_score
 from sklearn.model_selection import StratifiedKFold
 
+from adjust import PriorAdjusted
 from check_model import bootstrap_intervals, macro_f1_from_codes
-from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
+from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, WANT_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
-                      mask_unasked_sections, role_mapper)
-from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, file_sha256, fit_model, load_dataset, model_input,
+                      mask_unasked_sections, role_mapper, with_counts)
+from train import (BANDS, PRIMARY_YEAR, SEED, TEST_YEARS, YEAR_2026, RoleSummed, file_sha256, recipe, fit_model, load_dataset, model_input,
                    split_column)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORT_DIR = os.path.join(HERE, "experiments", "reports")
-ALL_SETS = ("test", "2026", "thinned", "early_career", "slices")
+ALL_SETS = ("test", "2026", "thinned", "early_career", "slices", "skills", "roles")
+ROLE_GATE_MARGIN = 0.05   # a family shows roles only if its best role beats naming its most common role by this
 THIN_KS = (3, 5, 8, 12)
 THIN_MODES = ("random", "popular")
 THIN_SEED = 42
@@ -178,14 +184,42 @@ def thin(X, k, mode, rng, skill_columns, popularity):
     rank = np.argsort(np.argsort(-score, axis=1, kind="stable"), axis=1, kind="stable")
     skills[ticked & (rank >= k)] = 0.0
     out[list(skill_columns)] = skills
+    return with_counts(out)   # a model with count columns sees the thinned profile's own counts
+
+
+def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED,
+                 want_columns=()):
+    """{(k, mode, year): thinned copy of that year's test rows}, drawn from one generator in a fixed order.
+
+    want_columns: also keep at most the same k of each row's want answers, at random, from a second generator with
+    the same seed in the same order, so the thinned skills are exactly those of a model without wants.
+    """
+    rng = np.random.default_rng(seed)
+    rng_want = np.random.default_rng(seed)
+    out = {}
+    for k in ks:
+        for mode in modes:
+            for year in test_rows:
+                X_thin = thin(X.iloc[test_rows[year]], k, mode, rng, skill_columns, popularity)
+                if len(want_columns):
+                    X_thin = thin(X_thin, k, "random", rng_want, want_columns, None)
+                out[(k, mode, year)] = X_thin
     return out
 
 
-def thinned_sets(X, test_rows, skill_columns, popularity, ks=THIN_KS, modes=THIN_MODES, seed=THIN_SEED):
-    """{(k, mode, year): thinned copy of that year's test rows}, drawn from one generator in a fixed order."""
-    rng = np.random.default_rng(seed)
-    return {(k, mode, year): thin(X.iloc[test_rows[year]], k, mode, rng, skill_columns, popularity)
-            for k in ks for mode in modes for year in test_rows}
+SKILL_BUCKETS = (("0-2", 0, 2), ("3", 3, 3), ("4-5", 4, 5), ("6-8", 6, 8), ("9-12", 9, 12), ("13+", 13, 10 ** 6))
+
+
+def short_profile_table(y, proba, n_skills, classes, majority):
+    """Accuracy and top-3 by how many of the model's have-skills a row actually ticked. The app needs at least 3, so
+    "0-2" is shown apart. Each bucket's baseline is the share of the majority family in it."""
+    y, proba, n_skills = np.asarray(y), np.asarray(proba), np.asarray(n_skills)
+    out = {}
+    for name, low, high in SKILL_BUCKETS:
+        inside = (n_skills >= low) & (n_skills <= high)
+        m = slice_metrics(y[inside], proba[inside], classes, majority)
+        out[name] = {key: m[key] for key in ("n", "accuracy", "top3", "macro_f1", "baseline") if key in m}
+    return out
 
 
 # --- cross-fitting -------------------------------------------------------------------------------------------------
@@ -200,9 +234,10 @@ def cross_fit(make_model, data, folds=5, seed=SEED):
     classes = np.unique(data.y[train])
     proba = np.zeros((len(train), len(classes)))
     splitter = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    labels = data.role if getattr(make_model, "target", "family") == "role" else data.y
     for f, (fit_part, held) in enumerate(splitter.split(train, data.y[train])):
         rows = train[fit_part]
-        model = make_model(model_input(data.X.iloc[rows], data.questions), data.y[rows], data.year[rows])
+        model = make_model(model_input(data.X.iloc[rows], data.questions), labels[rows], data.year[rows])
         p = model.predict_proba(model_input(data.X.iloc[train[held]], data.questions))
         order = np.searchsorted(classes, np.asarray(getattr(model, "classes_", classes)))
         proba[np.ix_(held, order)] = p
@@ -211,6 +246,73 @@ def cross_fit(make_model, data, folds=5, seed=SEED):
 
 
 # --- evaluate ------------------------------------------------------------------------------------------------------
+
+def role_scores(true_family, true_role, role_keys, role_p, role_family, common_role):
+    """Per family, on its own rows: how often the most likely role inside that family is the true role, against always
+    naming the family's most common training role. A family with one role has nothing to choose."""
+    role_keys = np.asarray(role_keys)
+    out = {}
+    for family in sorted(set(role_family.values())):
+        inside = np.asarray(true_family) == family
+        own = [j for j, r in enumerate(role_keys) if role_family[str(r)] == family]
+        if len(own) < 2:
+            out[family] = {"n": int(inside.sum()), "single_role": True}
+            continue
+        pick = role_keys[own][np.asarray(role_p)[inside][:, own].argmax(axis=1)]
+        truth = np.asarray(true_role)[inside]
+        accuracy, baseline = float((pick == truth).mean()), float((truth == common_role[family]).mean())
+        out[family] = {"n": int(inside.sum()), "accuracy": accuracy, "baseline": baseline,
+                       "baseline_role": common_role[family], "gain": accuracy - baseline}
+    return out
+
+
+def role_report(data, sets_rows, role_proba):
+    """Role-level scores of a role model and the per-family gate for showing roles in the app."""
+    from features import ROLE_FAMILY
+    train = np.asarray(data.train_rows)
+    common = {f: pd.Series(data.role[train][data.y[train] == f]).value_counts().idxmax()
+              for f in set(ROLE_FAMILY.values())}
+    out = {"margin": ROLE_GATE_MARGIN, "sets": {}}
+    print("\nRoles: per family, best role inside the true family vs always naming its most common role")
+    for key in [k for k in ("2025", "2024", "2026", "2026_asked") if k in sets_rows]:
+        rows, _ = sets_rows[key]
+        keys, p = role_proba(model_input(data.X.iloc[rows], data.questions))
+        keys = np.asarray(keys)
+        truth = data.role[rows]
+        order = np.argsort(-np.asarray(p), axis=1, kind="stable")
+        top1 = float((keys[order[:, 0]] == truth).mean())
+        top3 = float((keys[order[:, :3]] == truth[:, None]).any(axis=1).mean())
+        fams = role_scores(data.y[rows], truth, keys, p, ROLE_FAMILY, common)
+        out["sets"][key] = {"n": int(len(rows)), "role_top1": top1, "role_top3": top3,
+                            "role_majority": float(pd.Series(truth).value_counts(normalize=True).iloc[0]),
+                            "families": fams}
+        print(f"  {key:<10} role top-1 {top1:.4f}  top-3 {top3:.4f}  majority {out['sets'][key]['role_majority']:.4f}")
+        for f, m in fams.items():
+            print(f"    {f:<18} " + ("one role" if m.get("single_role") else
+                                     f"n {m['n']:>5}  best role {m['accuracy']:.4f}  vs {m['baseline_role']} "
+                                     f"{m['baseline']:.4f}  gain {m['gain']:+.4f}"))
+    gate = {}
+    for f in sorted(set(ROLE_FAMILY.values())):
+        by = [out["sets"][k]["families"][f] for k in ("2025", "2024") if k in out["sets"]]
+        if any(m.get("single_role") for m in by):
+            gate[f] = "single role: keep the static role list"
+        else:
+            gate[f] = "show roles" if all(m["gain"] >= ROLE_GATE_MARGIN for m in by) else "keep the static role list"
+    out["gate"] = gate
+    print("  Gate (gain at least 5 points on 2025 and 2024): " + "; ".join(f"{f}: {v}" for f, v in gate.items()))
+    return out
+
+
+def scored_sets(data):
+    """{name: (row positions, year whose training majority is the baseline)}: the 2025 and 2024 test rows and, when
+    2026 trains the model, its held-out rows ("2026") and those of them asked at least one question ("2026_asked")."""
+    out = {str(yr): (data.test_idx[yr], yr) for yr in TEST_YEARS if yr in data.test_idx}
+    if YEAR_2026 in data.test_idx:
+        rows = data.test_idx[YEAR_2026]
+        out[str(YEAR_2026)] = (rows, YEAR_2026)
+        out[f"{YEAR_2026}_asked"] = (rows[np.asarray(data.asked_any)[rows]], YEAR_2026)
+    return out
+
 
 def _majority(data, year=None):
     rows = data.train_idx[year] if year is not None else data.train_rows
@@ -342,31 +444,56 @@ def option_fates(path, columns, year=FORWARD_YEAR):
     return {"fates": fates, "by_question": by_question}
 
 
-def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None):
+def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir=None, extra=None, csv_2026=None,
+             against=None, role_proba=None, save_oof=None):
     """Score one model on every set, print a table and write ml/experiments/reports/<name>.json.
 
     predict_proba: takes a model-input frame and returns probabilities with columns in sorted family order (a fitted
     scikit-learn model's predict_proba). make_model(X, y, years): a recipe that returns a fitted model, used for the
-    early-career set; without it that set is "not run".
+    early-career set; without it that set is "not run". against: (name, predict_proba[, its data[, its make_model]]) of
+    a model to compare with on the same rows (paired bootstrap of this model minus that one). Its data, when given, is
+    the same rows encoded with that model's own columns; its make_model adds a paired early-career comparison.
+    When 2026 trains the model, its held-out rows are the test sets "2026" and "2026_asked" (asked at least one
+    technology question).
     """
     classes = np.unique(data.y)
-    years = [yr for yr in TEST_YEARS if yr in data.test_idx]
+    years = [yr for yr in TEST_YEARS if yr in data.test_idx]   # thinned profiles and slices: 2025 and 2024 only
     test_rows = {yr: data.test_idx[yr] for yr in years}
+    sets_rows = scored_sets(data)
     prob = lambda X: np.asarray(predict_proba(model_input(X, data.questions)))
     report = {"name": name, "date": dt.date.today().isoformat(), "classes": [str(c) for c in classes], "sets": {}}
     report.update(extra or {})
     print(f"\n=== {name} ===")
 
-    full_proba = {yr: prob(data.X.iloc[test_rows[yr]]) for yr in years}
+    set_proba = {key: prob(data.X.iloc[rows]) for key, (rows, _) in sets_rows.items()}
+    full_proba = {yr: set_proba[str(yr)] for yr in years}
     if "test" in sets:
         print("\nFull profiles (held-out test rows)")
         out = {}
-        for yr in years:
-            out[str(yr)] = metrics(data.y[test_rows[yr]], full_proba[yr], classes, _majority(data, yr))
-            print(f"  {yr}  {_fmt(out[str(yr)])}")
+        for key, (rows, majority_year) in sets_rows.items():
+            out[key] = metrics(data.y[rows], set_proba[key], classes, _majority(data, majority_year))
+            if key not in {str(yr) for yr in TEST_YEARS}:
+                out[key] = with_interval(out[key], data.y[rows], set_proba[key], classes)
+            print(f"  {key:<10}  {_fmt(out[key])}")
         report["sets"]["test"] = out
 
-    if "2026" in sets:
+    against_name, against_proba, against_data, against_make = (tuple(against or ()) + (None,) * 4)[:4]
+    if against is not None:
+        against_data = against_data if against_data is not None else data
+        print(f"\nPaired against {against_name} on the same test rows (this model minus that one, 95% interval)")
+        out = {"against": against_name}
+        for key, (rows, _) in sets_rows.items():
+            other = np.asarray(against_proba(model_input(against_data.X.iloc[rows], against_data.questions)))
+            out[key] = paired_bootstrap(data.y[rows], other, set_proba[key], classes)
+            print(f"  {key:<10}  " + "   ".join(f"{m} {out[key][m]['diff']:+.4f} ({out[key][m]['low']:+.4f} to "
+                                              f"{out[key][m]['high']:+.4f})" for m in ("accuracy", "macro_f1", "top3")))
+        report["sets"]["paired"] = out
+
+    if "2026" in sets and YEAR_2026 in data.train_idx:
+        report["sets"]["2026"] = {"status": "not run",
+                                  "reason": "2026 trains this model; its held-out rows are scored as test sets"}
+        print("\n2026 forward set: not run (2026 trains this model; its held-out rows are scored as test sets)")
+    elif "2026" in sets:
         path = csv_2026 or os.path.join(data_dir or ".", "survey_2026.csv")
         if os.path.exists(path):
             report["sets"]["2026"] = score_2026(path, prob, data, classes)
@@ -380,7 +507,10 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
         print("\nShort profiles (test rows cut to at most k ticked skills; acc / macro F1 / top-3)")
         print(f"  {'k':>3} {'mode':<8} " + "".join(f"{yr:>26}" for yr in years))
         out = {}
-        for (k, mode, yr), X_thin in thinned_sets(data.X, test_rows, skills, popularity).items():
+        wants = [c for c in data.X.columns if c.split("_")[0] in WANT_COLS]
+        if wants:
+            print("  (want answers thinned too, at random to the same k, from their own generator)")
+        for (k, mode, yr), X_thin in thinned_sets(data.X, test_rows, skills, popularity, want_columns=wants).items():
             m = metrics(data.y[test_rows[yr]], prob(X_thin), classes, _majority(data, yr))
             m.pop("per_class")
             out.setdefault(f"{k}_{mode}", {})[str(yr)] = m
@@ -404,6 +534,10 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             print("\nEarly career (training rows with at most 2 years of coding, 5-fold out-of-fold predictions)")
             train = np.asarray(data.train_rows)
             oof = cross_fit(make_model, data)
+            if save_oof:
+                os.makedirs(save_oof, exist_ok=True)
+                np.savez_compressed(os.path.join(save_oof, f"{name}.npz"), rows=train, oof=oof,
+                                    classes=np.unique(data.y).astype(str))
             early = data.X.iloc[train][YEARS_COL].to_numpy() <= EARLY_CAREER_MAX_YEARS
             y_early, p_early, year_early = data.y[train][early], oof[early], data.year[train][early]
             # Lead with each survey year, newest first: the years' early-career rows differ (2023 has the most rows and
@@ -428,6 +562,52 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
             print(f"  pooled  {_fmt(pooled)}   ({pooled['label']})")
             print_interval(pooled, indent=10)
             print(f"  all training rows (out of fold)  {_fmt(oof_all)}")
+            if against_make is not None:
+                # The other model cross-fitted on the same rows and folds: a paired comparison of early-career rows.
+                other_all = cross_fit(against_make, against_data)
+                if save_oof:
+                    np.savez_compressed(os.path.join(save_oof, f"{name}.against.npz"), rows=train, oof=other_all,
+                                        classes=np.unique(data.y).astype(str))
+                other = other_all[early]
+                other_oof = metrics(data.y[train], other_all, classes, _majority(data))
+                other_oof.pop("per_class")
+                report["sets"]["out_of_fold_all_against"] = other_oof
+                print(f"  {against_name}, all training rows (out of fold)  {_fmt(other_oof)}   "
+                      f"log loss {other_oof['log_loss']:.4f} against this model's {oof_all['log_loss']:.4f}")
+                paired = {"against": against_name,
+                          "pooled": paired_bootstrap(y_early, other, p_early, classes),
+                          "pooled_accuracy": {"this": float((classes[p_early.argmax(1)] == y_early).mean()),
+                                              "against": float((classes[other.argmax(1)] == y_early).mean())}}
+                for yr in by_year:
+                    inside = year_early == int(yr)
+                    if inside.sum() >= MIN_SLICE_ROWS:
+                        paired[yr] = paired_bootstrap(y_early[inside], other[inside], p_early[inside], classes)
+                report["sets"]["early_career"]["paired"] = paired
+                print(f"  paired against {against_name} (this minus that, 95% interval)")
+                for key in [*by_year, "pooled"]:
+                    if key in paired:
+                        d = paired[key]
+                        print(f"    {key:<7} " + "   ".join(f"{m} {d[m]['diff']:+.4f} ({d[m]['low']:+.4f} to "
+                                                         f"{d[m]['high']:+.4f})" for m in ("accuracy", "macro_f1", "top3")))
+
+    if "roles" in sets:
+        if role_proba is None or getattr(data, "role", None) is None:
+            report["sets"]["roles"] = {"status": "not run", "reason": "the model was not trained on roles"}
+            print("\nRoles: not run (the model was not trained on roles)")
+        else:
+            report["sets"]["roles"] = role_report(data, sets_rows, role_proba)
+
+    if "skills" in sets:
+        skills = _skill_columns(data.X)
+        print("\nBy number of skills ticked (held-out rows as they answered; n / acc / top-3 / baseline)")
+        out = {}
+        for key, (rows, majority_year) in sets_rows.items():
+            n_skills = np.nansum(data.X.iloc[rows][skills].to_numpy(dtype=float), axis=1)
+            out[key] = short_profile_table(data.y[rows], set_proba[key], n_skills, classes, _majority(data, majority_year))
+            cells = "  ".join(f"{b} {m['n']}" + (f"/{m['accuracy']:.3f}/{m['top3']:.3f}/{m['baseline']:.3f}"
+                                                 if "accuracy" in m else "") for b, m in out[key].items())
+            print(f"  {key:<10}  {cells}")
+        report["sets"]["skills"] = out
 
     if "slices" in sets:
         print(f"\nSlices of the test rows (fewer than {MIN_SLICE_ROWS} rows: n only)")
@@ -459,40 +639,109 @@ def evaluate(name, predict_proba, data, sets=ALL_SETS, make_model=None, data_dir
 
 # --- command line --------------------------------------------------------------------------------------------------
 
-RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0)}
+RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0),
+           "plain": lambda X, y, years: fit_model(X, y, years, 1.0, "none")}
+
+
+def scorer(bundle):
+    """The bundle's model, passed through its stored prior adjustment when it has one."""
+    pa = bundle.get("prior_adjust")
+    model = RoleSummed(bundle["model"], bundle["role_family"]) if bundle.get("role_family") else bundle["model"]
+    if pa is None:
+        return model
+    if pa["classes"] != [str(c) for c in model.classes_]:
+        sys.exit("The stored prior is not in the model's class order.")
+    return PriorAdjusted(model, pa["log_prior"], pa["tau"])
 DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
+
+
+def feature_options(meta):
+    """The load_dataset options a bundle was trained with, beyond its survey files."""
+    return {"counts": bool(meta.get("counts", False)), "wants": bool(meta.get("wants", False))}
+
+
+def bundle_dataset(bundle, data_dir, csv_2026=None):
+    """Rebuild the rows and columns a bundle was trained on, checked against its SHA-256 and column list."""
+    meta = bundle["meta"]
+    files = {int(yr): f for yr, f in meta["data_files"].items()}
+    path_2026 = None
+    if YEAR_2026 in files:
+        if not csv_2026:
+            sys.exit(f"{meta['model_version']} trains on 2026: pass --csv-2026 with the 2026 survey file.")
+        path_2026 = csv_2026
+    paths = {yr: os.path.join(data_dir, f) for yr, f in files.items() if yr != YEAR_2026}
+    data = load_dataset(paths[PRIMARY_YEAR], [p for yr, p in paths.items() if yr != PRIMARY_YEAR], meta["questions"],
+                        meta.get("min_positives", 50), verbose=False, csv_2026=path_2026, **feature_options(meta))
+    if data.csv_sha256 != meta["csv_sha256"]:
+        sys.exit(f"The survey files differ from the ones {meta['model_version']} was trained on:\n"
+                 f"  saved {meta['csv_sha256']}\n  found {data.csv_sha256}")
+    if list(data.X.columns) != bundle["columns"]:
+        sys.exit(f"The rebuilt feature columns differ from {meta['model_version']}'s columns.")
+    return data
+
+
+def bundle_recipe(bundle):
+    """make_model for cross-fitting a bundle's own recipe: its class weights and older-year weight, then its stored
+    prior adjustment (the bundle's tau and prior, not chosen again per fold)."""
+    meta, pa = bundle["meta"], bundle.get("prior_adjust")
+    fit = recipe(meta["older_weight"], meta.get("weights", "sqrt"), meta.get("thin_copies", 0),
+                 meta.get("target", "family"), meta.get("hgb"), meta.get("skip_wants", 0.0))
+    if pa is None:
+        return fit
+
+    def make(X, y, years):
+        return PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
+    make.target = fit.target
+    return make
+
+
+def same_rows(a, b):
+    """Do two datasets hold the same rows in the same order, split the same way?"""
+    return (np.array_equal(a.y, b.y) and np.array_equal(a.year, b.year) and list(a.train_idx) == list(b.train_idx)
+            and all(np.array_equal(a.train_idx[k], b.train_idx[k]) for k in a.train_idx)
+            and list(a.test_idx) == list(b.test_idx)
+            and all(np.array_equal(a.test_idx[k], b.test_idx[k]) for k in a.test_idx))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--model", help="a saved model bundle to score")
-    ap.add_argument("--recipe", choices=sorted(RECIPES), help="refit recipe for cross-fitting (early-career set)")
+    ap.add_argument("--recipe", choices=sorted(RECIPES) + ["bundle"],
+                    help="refit recipe for cross-fitting (early-career set); bundle = the --model bundle's own recipe "
+                         "(its weights, thinned copies and stored prior adjustment)")
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs (default: current folder)")
     ap.add_argument("--name", help="report name (default: the model version or the recipe)")
-    ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present)")
+    ap.add_argument("--csv-2026", help="the 2026 survey file (default: survey_2026.csv in --data-dir, if present); "
+                                       "required to load a bundle that trains on 2026")
     ap.add_argument("--sets", nargs="+", choices=ALL_SETS, default=list(ALL_SETS))
+    ap.add_argument("--save-oof", help="a folder to save the out-of-fold predictions of the early-career set in "
+                                        "(<name>.npz, and <name>.against.npz for --against)")
+    ap.add_argument("--against", help="a saved bundle to compare with on the same rows (paired bootstrap; with "
+                                      "early_career and --recipe, its own recipe is cross-fitted on the same folds)")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # education labels use a curly apostrophe
     if not args.model and not args.recipe:
         ap.error("give --model, --recipe or both")
 
-    make_model = RECIPES[args.recipe] if args.recipe else None
+    import joblib
+    if args.recipe == "bundle" and not args.model:
+        ap.error("--recipe bundle needs --model")
+    make_model = RECIPES[args.recipe] if args.recipe in RECIPES else None
     extra = {"command": "python evaluate.py " + " ".join(argv if argv is not None else sys.argv[1:])}
     if args.model:
-        import joblib
         bundle = joblib.load(args.model)   # a bundle this team trained
         meta = bundle["meta"]
-        paths = {int(yr): os.path.join(args.data_dir, f) for yr, f in meta["data_files"].items()}
-        data = load_dataset(paths[PRIMARY_YEAR], [p for yr, p in paths.items() if yr != PRIMARY_YEAR],
-                            meta["questions"], meta.get("min_positives", 50), verbose=False)
-        if data.csv_sha256 != meta["csv_sha256"]:
-            sys.exit(f"The survey files differ from the ones the model was trained on:\n  saved {meta['csv_sha256']}"
-                     f"\n  found {data.csv_sha256}")
-        if list(data.X.columns) != bundle["columns"]:
-            sys.exit("The rebuilt feature columns differ from the saved model's columns.")
-        model = bundle["model"]
-        extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256)
+        data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
+        model = scorer(bundle)
+        pa = bundle.get("prior_adjust")
+        if args.recipe == "bundle":
+            make_model = bundle_recipe(bundle)
+        elif pa is not None and make_model is not None:
+            fit = make_model
+            make_model = lambda X, y, years: PriorAdjusted(fit(X, y, years), pa["log_prior"], pa["tau"])
+        extra.update(model_version=meta["model_version"], csv_sha256=data.csv_sha256,
+                     **({"prior_adjust": {"tau": pa["tau"]}} if pa else {}))
         name = args.name or meta["model_version"]
     else:
         paths = {yr: os.path.join(args.data_dir, f) for yr, f in DATA_FILES.items()}
@@ -503,9 +752,26 @@ def main(argv=None):
         name = args.name or f"recipe-{args.recipe}"
     if list(model.classes_) != list(np.unique(data.y)):
         sys.exit("The model's classes are not the sorted family labels.")
+    against = None
+    if args.against:
+        other = joblib.load(args.against)   # a bundle this team trained
+        # Same columns and options: the other model reads these very rows (it may have trained on fewer of them, for
+        # example without 2026; its early-career recipe is then cross-fitted on this model's training rows).
+        same_columns = (args.model and other["columns"] == bundle["columns"]
+                        and other["meta"]["questions"] == bundle["meta"]["questions"]
+                        and feature_options(other["meta"]) == feature_options(bundle["meta"]))
+        other_data = data if same_columns else bundle_dataset(other, args.data_dir, args.csv_2026)
+        if not same_rows(data, other_data):
+            sys.exit("--against was trained on other rows or another split; the paired comparison needs the same rows.")
+        other_make = bundle_recipe(other) if make_model is not None and "early_career" in args.sets else None
+        against = (other["meta"]["model_version"], scorer(other).predict_proba, other_data, other_make)
+        extra.update(against=other["meta"]["model_version"])
     extra.update(recipe=args.recipe, train_rows=int(len(data.train_rows)))
+    role_proba = (RoleSummed(bundle["model"], bundle["role_family"]).role_proba
+                  if args.model and bundle.get("role_family") else None)
     evaluate(name, model.predict_proba, data, sets=tuple(args.sets), make_model=make_model, data_dir=args.data_dir,
-             extra=extra, csv_2026=args.csv_2026)
+             extra=extra, csv_2026=args.csv_2026, against=against, role_proba=role_proba,
+             save_oof=args.save_oof)
 
 
 if __name__ == "__main__":

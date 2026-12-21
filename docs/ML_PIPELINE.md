@@ -28,7 +28,9 @@ and the 2023 survey only trains (§4d). Full SHA-256 and download commands are i
 | 2023 `survey_2023.csv` | 89,184 × 84 | 61,315 | `828874a3…410c` |
 
 The 2021 and 2022 surveys were also downloaded and tested as a stretch variant (§4d); they are not used. The 2026
-survey was published on 6 Oct 2026 but its raw data is not in the archive yet (13 Oct), and it is never trained on (§3b).
+survey was published on 6 Oct 2026; its raw data reached the archive by 10 Nov. The shipped model and the semester's
+numbers stay on 2023 to 2025. Since 11 Nov 2026 candidate models (under `ml/models/candidates/`, not served) may also
+train on 2026, with 20% of its usable rows held out as a third test set (§3b).
 
 Columns used:
 | Column | Meaning | Use |
@@ -73,7 +75,7 @@ The test for training data is strict: person-level rows that combine a **role la
 |---|---|---|
 | **Stack Overflow 2023 + 2024** (official archive, ODbL) | **Training – adopted** (§4d–4e) | Same single-choice role question and skill questions; adds the game-engine and library questions |
 | Stack Overflow 2021 + 2022 (official archive, ODbL) | Tested in §4d (variant D), **not adopted** | Same column names, but the role question is multi-select, so only respondents whose roles all map to one family are kept (this favours specialists). Result: no gain on the 2024 test rows (macro F1 −0.007) and 0.6 pt lower 2025 accuracy |
-| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – run 11 Nov 2026 (§4e)** | A newer year never seen in training is the strongest check that the model generalises. The archive index still listed the 2026 `data` as null on 13 Oct 2026; the raw data was there on 10 Nov and was scored on 11 Nov. Never train on it this semester |
+| **Stack Overflow 2026** (results published 6 Oct 2026) | **External test set – run 11 Nov 2026 (§4e)** | A newer year never seen in training is the strongest check that the model generalises. The archive index still listed the 2026 `data` as null on 13 Oct 2026; the raw data was there on 10 Nov and was scored on 11 Nov. The shipped model never trains on it; since 11 Nov candidate models may, with 20% of the 2026 usable rows held out (stratified on family, seed 42) and the 2025 and 2024 test rows unchanged |
 | **O\*NET 31.0 Technology Skills** (US Dept of Labor, CC BY 4.0) | Complement – optional (plan Task E1) | Per occupation, which technologies are "Hot" or "In demand", from US job postings. It can order "Skills to build next" by demand, a first step towards Godwin's job-market request (US signal, say so). Families map to SOC codes 15-1254, 15-2051, 15-1244, 17-2061 and 15-1255.01; Mobile sits inside 15-1252 |
 | ESCO v1.2.1 + Kenya's KeSCO 2022 (labourmarket.go.ke) | Complement – report only | ISCO-08 codes link our families to Kenya's official occupation list; cite it in the report |
 | GitHub Innovation Graph – Kenya (CC0) | Complement – report only | What Kenyan developers use (languages and topics): context for the local-relevance discussion, not demand |
@@ -418,6 +420,35 @@ Reading it (the §4e bootstrap bands are about ±1.2 pts of accuracy and ±0.02 
   not rank them on accuracy; RF's macro F1 (0.369) is clearly the lowest.
 - Because of the 0 imputation, LR cannot tell "not asked" from "not ticked"; HGB and RF can. Its scores here are what it
   reaches under that limit.
+
+### 4h. Inputs tested for candidate models (11 to 12 Nov 2026, gated; the shipped model is unchanged)
+Candidates only (`ml/models/candidates/`); each gate is one run, logged in `ml/experiments/LOG.md` with its paired
+intervals. Base for both rows: HGB without class weights, prior adjusted afterwards (tau chosen out of fold),
+trained on 2023 to 2026 with 20% of the 2026 rows held out. Cells are the paired change, candidate minus base.
+| Input | Gate | 2025 test | 2024 test | Early career, pooled OOF accuracy | Verdict |
+|---|---|---|---|---|---|
+| Ticks per question and in all (`--counts`) | OOF log loss falls; no test metric drops over 0.2 points | acc -0.0020, macro F1 +0.0010 | acc +0.0009, macro F1 +0.0035 | -0.0019 | Rejected: OOF log loss rises (0.6367 to 0.6476) |
+| "Want to work with" questions (`--wants`) | +0.5 points accuracy or +0.01 macro F1 on both sets; early career not lower | acc +0.0000, macro F1 +0.0096 | acc -0.0019, macro F1 +0.0116 | -0.0076 | Rejected: 2025 gain below both bars, and early career falls |
+| Thinned training copies (`--thin-copies 1`, gate G4) | k<=8 short sets mean macro F1 +0.015; full-profile accuracy within -0.5 points | acc -0.0040, macro F1 -0.0096 | acc -0.0007, macro F1 -0.0004 | +0.0000 | **Adopted**: short sets macro F1 +0.0206, accuracy +0.0104 on average |
+| Wants on top of thinned copies, wants thinned too (gate G4b, against G4) | k<=8 mean macro F1 +0.02 and accuracy not lower; full accuracy within -0.5 points; 2025 early-career interval not wholly below 0, pooled down by at most 0.01 | acc +0.0126 (+0.0070 to +0.0184), macro F1 +0.0183 | acc +0.0026, macro F1 +0.0087 | +0.0000 | **Adopted**: short sets macro F1 +0.0395, accuracy +0.0119 on average |
+Wants alone failed (G3b). Trained with thinned copies, in which the want answers are thinned too, they pass G4b; the
+current candidate is `hgb-plain-prior-2026-thin1-wants.joblib` (tau 0.30). It needs the app to ask what the student
+wants to work with (Track X task X4). Accuracy by number of skills ticked: `ml/experiments/LOG.md`, gate G4b.
+Rejected earlier on the probes (10 Nov, ML_PIPELINE plan evidence table): embedded tools (2024 only), how you
+learned and coding activities gave no gain (2025 test 72.7 / 0.497 and 72.6 / 0.499 against 72.6 / 0.4995).
+
+### 4i. Learner settings and the skip-aware model (M6 part A, 12 Nov to 22 Dec 2026; candidates only)
+Base: the current pair, `hgb-plain-prior-2026-thin1-wants` (Interests answered) and `hgb-plain-prior-2026-thin1`
+(skipped). Search and gates in `ml/experiments/LOG.md`. Out-of-fold (OOF) figures are over the 134,013 training rows,
+each at its own tau; test cells are paired changes against the current model.
+| Candidate | OOF log loss | 2025 test, acc / macro F1 change | 2024 test | Phone file | Verdict |
+|---|---|---|---|---|---|
+| Current wants model (100-round cap) | 0.6257 | | | 0.96 MiB | kept |
+| HGB tuned, t37: lr 0.05, 63 leaves, L2 10, min leaf 100, early stopping (gate G6) | 0.6002 | +0.0022 / +0.0061 | +0.0074 / +0.0155 | 5.0 MiB | Rejected: 2025 gain below the bars, and over the 1 MB budget |
+| One model with half the copies' wants set to missing, in place of the pair | not measured (OOF accuracy 0.7916, macro F1 0.6074 at tau 0.35) | answered -0.0073 / -0.0039; skipped -0.0043 / -0.0087 | answered -0.0037 / +0.0008; skipped -0.0103 / -0.0180 | 0.96 MiB | Rejected: three intervals wholly below 0 |
+The search scored 40 settings on one fold and confirmed the best three on all five; lifting the 100-round cap alone
+made the model worse. Other libraries (LightGBM, CatBoost, XGBoost, logistic regression, a small network) follow in
+part B under the same gate and size budget.
 
 ## 5. Family mapping (final, checked against the 2025, 2024 and 2023 DevType strings, 13 Oct 2026)
 `to_family` in `ml/features.py` uses keyword rules, so the same rules serve all three years. Role names that exist in

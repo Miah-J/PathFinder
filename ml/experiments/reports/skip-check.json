@@ -1,0 +1,589 @@
+{
+ "model": "2026-11-12-hgb-plain-prior-2023-26-allq-thin1-wants",
+ "base": "2026-11-11-hgb-plain-prior-2023-26-allq",
+ "command": "python experiments/skip_check.py --model models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --base models/candidates/hgb-plain-prior-2026.joblib --data-dir D:/Projects/PathFinder/ml --csv-2026 D:/Projects/PathFinder-worktrees/data/survey-2026/survey_2026.csv",
+ "want_columns": 256,
+ "patterns": {
+  "2025": {
+   "base": {
+    "n": 6032,
+    "accuracy": 0.7455238726790451,
+    "macro_f1": 0.5010033923336671,
+    "top3": 0.9423076923076923,
+    "top5": 0.9927055702917772,
+    "log_loss": 0.7921505026076184,
+    "ece": 0.07432550349416113,
+    "majority": "Web Developer",
+    "baseline": 0.6889920424403183
+   },
+   "real": {
+    "n": 6032,
+    "accuracy": 0.7541445623342176,
+    "macro_f1": 0.5097677024570966,
+    "top3": 0.9464522546419099,
+    "top5": 0.9930371352785146,
+    "log_loss": 0.7767178573398794,
+    "ece": 0.08200370478198683,
+    "majority": "Web Developer",
+    "baseline": 0.6889920424403183,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": 0.008620689655172487,
+      "low": 0.0024867374005305143,
+      "high": 0.01458885941644561
+     },
+     "macro_f1": {
+      "diff": 0.008764310123429486,
+      "low": -0.009592608644546969,
+      "high": 0.025895458835164715
+     },
+     "top3": {
+      "diff": 0.004144562334217561,
+      "low": 0.0,
+      "high": 0.00828912466843501
+     },
+     "resamples": 2000
+    }
+   },
+   "zeros": {
+    "n": 6032,
+    "accuracy": 0.7095490716180372,
+    "macro_f1": 0.45688452324319084,
+    "top3": 0.9414787798408488,
+    "top5": 0.9941976127320955,
+    "log_loss": 0.9054137311071215,
+    "ece": 0.12553943337165335,
+    "majority": "Web Developer",
+    "baseline": 0.6889920424403183,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": -0.03597480106100792,
+      "low": -0.04377072281167105,
+      "high": -0.028017241379310387
+     },
+     "macro_f1": {
+      "diff": -0.04411886909047624,
+      "low": -0.06266232732896755,
+      "high": -0.025620681755669266
+     },
+     "top3": {
+      "diff": -0.0008289124668434678,
+      "low": -0.006133952254641864,
+      "high": 0.004310344827586188
+     },
+     "resamples": 2000
+    }
+   },
+   "missing": {
+    "n": 6032,
+    "accuracy": 0.7256299734748011,
+    "macro_f1": 0.45819479799107193,
+    "top3": 0.9418103448275862,
+    "top5": 0.9922082228116711,
+    "log_loss": 0.8624995933264652,
+    "ece": 0.11261521706177342,
+    "majority": "Web Developer",
+    "baseline": 0.6889920424403183,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": -0.019893899204244003,
+      "low": -0.02652519893899208,
+      "high": -0.01326259946949604
+     },
+     "macro_f1": {
+      "diff": -0.04280859434259515,
+      "low": -0.06185861816730665,
+      "high": -0.024119246095596333
+     },
+     "top3": {
+      "diff": -0.0004973474801061029,
+      "low": -0.004314489389920515,
+      "high": 0.003315649867374093
+     },
+     "resamples": 2000
+    }
+   }
+  },
+  "2024": {
+   "base": {
+    "n": 8752,
+    "accuracy": 0.801873857404022,
+    "macro_f1": 0.6195219605802875,
+    "top3": 0.9761197440585009,
+    "top5": 0.9979433272394881,
+    "log_loss": 0.5879621498669593,
+    "ece": 0.03401741217340856,
+    "majority": "Web Developer",
+    "baseline": 0.7207495429616088
+   },
+   "real": {
+    "n": 8752,
+    "accuracy": 0.8038162705667276,
+    "macro_f1": 0.6278228826876545,
+    "top3": 0.976691042047532,
+    "top5": 0.9978290676416819,
+    "log_loss": 0.5724982296440421,
+    "ece": 0.02891576936310946,
+    "majority": "Web Developer",
+    "baseline": 0.7207495429616088,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": 0.001942413162705603,
+      "low": -0.003656307129798919,
+      "high": 0.007312614259597838
+     },
+     "macro_f1": {
+      "diff": 0.008300922107366993,
+      "low": -0.005019819328278446,
+      "high": 0.02138566782284196
+     },
+     "top3": {
+      "diff": 0.0005712979890311054,
+      "low": -0.0017138939670933162,
+      "high": 0.0030850091407678137
+     },
+     "resamples": 2000
+    }
+   },
+   "zeros": {
+    "n": 8752,
+    "accuracy": 0.805073126142596,
+    "macro_f1": 0.611484989639984,
+    "top3": 0.9738345521023766,
+    "top5": 0.9981718464351006,
+    "log_loss": 0.5982907671085472,
+    "ece": 0.06573734371199817,
+    "majority": "Web Developer",
+    "baseline": 0.7207495429616088,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": 0.0031992687385740126,
+      "low": -0.001828153564899404,
+      "high": 0.007769652650822634
+     },
+     "macro_f1": {
+      "diff": -0.008036970940303534,
+      "low": -0.020581829202826384,
+      "high": 0.004862600945960363
+     },
+     "top3": {
+      "diff": -0.0022851919561243106,
+      "low": -0.00468464351005482,
+      "high": 0.00023137568555764537
+     },
+     "resamples": 2000
+    }
+   },
+   "missing": {
+    "n": 8752,
+    "accuracy": 0.7546846435100548,
+    "macro_f1": 0.5365374598919556,
+    "top3": 0.9602376599634369,
+    "top5": 0.9976005484460695,
+    "log_loss": 0.7386823716313632,
+    "ece": 0.09930724534157956,
+    "majority": "Web Developer",
+    "baseline": 0.7207495429616088,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": -0.04718921389396713,
+      "low": -0.05393053016453386,
+      "high": -0.0404478976234004
+     },
+     "macro_f1": {
+      "diff": -0.08298450068833196,
+      "low": -0.1015528354896109,
+      "high": -0.06601791164979329
+     },
+     "top3": {
+      "diff": -0.015882084095063975,
+      "low": -0.019766910420475292,
+      "high": -0.011997257769652658
+     },
+     "resamples": 2000
+    }
+   }
+  },
+  "2026_asked": {
+   "base": {
+    "n": 2085,
+    "accuracy": 0.7515587529976019,
+    "macro_f1": 0.5668436028682261,
+    "top3": 0.954916067146283,
+    "top5": 0.996642685851319,
+    "log_loss": 0.7313951381230529,
+    "ece": 0.05576456980405894,
+    "majority": "Web Developer",
+    "baseline": 0.6772182254196643
+   },
+   "real": {
+    "n": 2085,
+    "accuracy": 0.7544364508393285,
+    "macro_f1": 0.5641327479773439,
+    "top3": 0.9597122302158273,
+    "top5": 0.996642685851319,
+    "log_loss": 0.7300733600586387,
+    "ece": 0.05954439701542172,
+    "majority": "Web Developer",
+    "baseline": 0.6772182254196643,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": 0.0028776978417266452,
+      "low": -0.008633093525179825,
+      "high": 0.014388489208633115
+     },
+     "macro_f1": {
+      "diff": -0.002710854890882186,
+      "low": -0.0263012882891576,
+      "high": 0.02175239086555143
+     },
+     "top3": {
+      "diff": 0.004796163069544335,
+      "low": -0.0019184652278178005,
+      "high": 0.01151079136690647
+     },
+     "resamples": 2000
+    }
+   },
+   "zeros": {
+    "n": 2085,
+    "accuracy": 0.7366906474820144,
+    "macro_f1": 0.5337582486337146,
+    "top3": 0.9563549160671463,
+    "top5": 0.9942446043165467,
+    "log_loss": 0.7786737303243872,
+    "ece": 0.08228773669215993,
+    "majority": "Web Developer",
+    "baseline": 0.6772182254196643,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": -0.014868105515587482,
+      "low": -0.02685851318944854,
+      "high": -0.002877697841726534
+     },
+     "macro_f1": {
+      "diff": -0.03308535423451153,
+      "low": -0.05916818903958976,
+      "high": -0.006874534238268607
+     },
+     "top3": {
+      "diff": 0.0014388489208633226,
+      "low": -0.006235011990407657,
+      "high": 0.009112709832134303
+     },
+     "resamples": 2000
+    }
+   },
+   "missing": {
+    "n": 2085,
+    "accuracy": 0.7352517985611511,
+    "macro_f1": 0.5284135055073045,
+    "top3": 0.9544364508393285,
+    "top5": 0.9937649880095923,
+    "log_loss": 0.8022690190737095,
+    "ece": 0.09457238967249727,
+    "majority": "Web Developer",
+    "baseline": 0.6772182254196643,
+    "paired_vs_base": {
+     "accuracy": {
+      "diff": -0.016306954436450805,
+      "low": -0.029256594724220597,
+      "high": -0.003357314148681123
+     },
+     "macro_f1": {
+      "diff": -0.03843009736092162,
+      "low": -0.06527816652591133,
+      "high": -0.011093791287097289
+     },
+     "top3": {
+      "diff": -0.0004796163069544779,
+      "low": -0.008153477218225458,
+      "high": 0.00767386091127098
+     },
+     "resamples": 2000
+    }
+   }
+  }
+ },
+ "few_skills": {
+  "2025": {
+   "n": 6032,
+   "0": {
+    "n": 1601,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 1601,
+      "ticked": 0
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 1601,
+      "ticked": 0
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 1601,
+      "ticked": 0
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 1601,
+      "ticked": 0
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 1601,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   },
+   "1": {
+    "n": 49,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 10,
+      "ticked": 39
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 43,
+      "ticked": 6
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 49,
+      "ticked": 0
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 45,
+      "ticked": 4
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 49,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   },
+   "2": {
+    "n": 68,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 5,
+      "ticked": 63
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 51,
+      "ticked": 17
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 60,
+      "ticked": 8
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 64,
+      "ticked": 4
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 68,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   }
+  },
+  "2024": {
+   "n": 8752,
+   "0": {
+    "n": 266,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 266,
+      "ticked": 0
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 266,
+      "ticked": 0
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 266,
+      "ticked": 0
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 266,
+      "ticked": 0
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 266,
+      "ticked": 0
+     }
+    }
+   },
+   "1": {
+    "n": 26,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 6,
+      "ticked": 20
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 24,
+      "ticked": 2
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 23,
+      "ticked": 3
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 25,
+      "ticked": 1
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 26,
+      "ticked": 0
+     }
+    }
+   },
+   "2": {
+    "n": 59,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 3,
+      "ticked": 56
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 49,
+      "ticked": 10
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 43,
+      "ticked": 16
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 57,
+      "ticked": 2
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 0,
+      "asked_none": 52,
+      "ticked": 7
+     }
+    }
+   }
+  },
+  "2026": {
+   "n": 3391,
+   "0": {
+    "n": 1326,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 1312,
+      "asked_none": 14,
+      "ticked": 0
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 1313,
+      "asked_none": 13,
+      "ticked": 0
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 1315,
+      "asked_none": 11,
+      "ticked": 0
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 1316,
+      "asked_none": 10,
+      "ticked": 0
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 1326,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   },
+   "1": {
+    "n": 45,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 18,
+      "asked_none": 2,
+      "ticked": 25
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 30,
+      "asked_none": 2,
+      "ticked": 13
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 37,
+      "asked_none": 3,
+      "ticked": 5
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 40,
+      "asked_none": 3,
+      "ticked": 2
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 45,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   },
+   "2": {
+    "n": 44,
+    "questions": {
+     "LanguageHaveWorkedWith": {
+      "not_asked": 15,
+      "asked_none": 1,
+      "ticked": 28
+     },
+     "DatabaseHaveWorkedWith": {
+      "not_asked": 23,
+      "asked_none": 6,
+      "ticked": 15
+     },
+     "PlatformHaveWorkedWith": {
+      "not_asked": 37,
+      "asked_none": 0,
+      "ticked": 7
+     },
+     "WebframeHaveWorkedWith": {
+      "not_asked": 34,
+      "asked_none": 4,
+      "ticked": 6
+     },
+     "MiscTechHaveWorkedWith": {
+      "not_asked": 44,
+      "asked_none": 0,
+      "ticked": 0
+     }
+    }
+   }
+  }
+ }
+}

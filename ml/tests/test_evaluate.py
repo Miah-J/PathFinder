@@ -264,3 +264,125 @@ def test_a_2026_file_with_another_hash_is_refused(tmp_path):
     path.write_text("ResponseId,Role\n1,Developer, back-end\n")
     with pytest.raises(SystemExit):
         evaluate.score_2026(str(path), None, toy_dataset(), CLASSES)
+
+
+# --- prior-adjusted bundles and the paired comparison -------------------------------------------------------------
+
+def test_a_bundle_with_a_prior_adjustment_is_scored_through_it():
+    from adjust import PriorAdjusted, adjust
+    data = toy_dataset()
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    assert evaluate.scorer({"model": model}) is model
+    labels = [str(c) for c in model.classes_]
+    lp = np.log([0.5, 0.3, 0.2])
+    wrapped = evaluate.scorer({"model": model, "prior_adjust": {"classes": labels, "log_prior": lp, "tau": 0.3}})
+    assert isinstance(wrapped, PriorAdjusted)
+    X = data.X.iloc[:5]
+    np.testing.assert_allclose(wrapped.predict_proba(X), adjust(model.predict_proba(X), lp, 0.3))
+    with pytest.raises(SystemExit):
+        evaluate.scorer({"model": model, "prior_adjust": {"classes": labels[::-1], "log_prior": lp, "tau": 0.3}})
+
+
+def test_paired_comparison_against_the_same_model_is_zero_per_test_year(tmp_path, monkeypatch, capsys):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("test",), against=("same", model.predict_proba))
+    paired = report["sets"]["paired"]
+    assert paired["against"] == "same"
+    for yr in report["sets"]["test"]:
+        for key in ("accuracy", "macro_f1", "top3"):
+            assert paired[yr][key] == {"diff": 0.0, "low": 0.0, "high": 0.0}
+    assert "Paired against same" in capsys.readouterr().out
+
+
+def test_without_against_there_is_no_paired_set(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    assert "paired" not in evaluate.evaluate("toy", model.predict_proba, data, sets=("test",))["sets"]
+
+
+def test_the_plain_recipe_is_registered():
+    assert set(evaluate.RECIPES) == {"shipped", "plain"}
+
+
+
+def test_thinning_recomputes_count_columns():
+    from features import COUNT_ALL, count_cells
+    X = skill_frame()
+    X = pd.concat([X, pd.DataFrame(count_cells(X), index=X.index)], axis=1)
+    out = thin(X, 2, "random", np.random.default_rng(0), SKILLS, np.ones(len(SKILLS)))
+    ticks = np.nansum(out[SKILLS].to_numpy(), axis=1)
+    np.testing.assert_array_equal(out[COUNT_ALL].to_numpy(), ticks)
+    assert (out[COUNT_ALL] <= 2).all() and (X[COUNT_ALL] > 2).any()
+
+
+
+def test_thinned_wants_leave_the_thinned_skills_exactly_as_without_wants():
+    X = skill_frame(n=120)
+    wants = [f"LanguageWantToWorkWith_W{i}" for i in range(6)]
+    for i, c in enumerate(wants):
+        X[c] = (np.random.default_rng(i).random(len(X)) < 0.7).astype(float)
+    rows = {2025: np.arange(60), 2024: np.arange(60, 120)}
+    pop = np.ones(len(SKILLS))
+    plain = thinned_sets(X, rows, SKILLS, pop)
+    with_w = thinned_sets(X, rows, SKILLS, pop, want_columns=wants)
+    for key in plain:
+        pd.testing.assert_frame_equal(with_w[key][SKILLS], plain[key][SKILLS])
+        k = key[0]
+        assert (with_w[key][wants].sum(axis=1) <= k).all()
+        assert not ((with_w[key][wants] == 1) & (X.iloc[rows[key[2]]][wants] != 1)).any().any()
+
+
+def test_short_profile_table_buckets_by_skills_ticked():
+    y, proba = toy_predictions(n=400)
+    n_skills = np.arange(400) % 20
+    table = evaluate.short_profile_table(y, proba, n_skills, CLASSES, "A")
+    assert list(table) == ["0-2", "3", "4-5", "6-8", "9-12", "13+"]
+    assert sum(m["n"] for m in table.values()) == 400
+    assert table["3"]["n"] == 20 and table["13+"]["n"] == 140
+    inside = n_skills == 3
+    assert table["3"]["n"] < 30 or abs(table["3"]["accuracy"] - (CLASSES[proba[inside].argmax(1)] == y[inside]).mean()) < 1e-12
+
+
+def test_bundle_recipe_carries_thin_copies_and_the_prior():
+    from adjust import PriorAdjusted
+    data = toy_dataset()
+    meta = {"older_weight": 1.0, "weights": "none", "thin_copies": 1}
+    seen = {}
+    import train
+    real = train.fit_model
+    def spy(X, y, years, older_weight, weights="sqrt", thin_copies=0, hgb=None, skip_wants=0.0):
+        seen.update(weights=weights, thin_copies=thin_copies)
+        return LogisticRegression(max_iter=300).fit(X, y)
+    train.fit_model = spy
+    try:
+        make = evaluate.bundle_recipe({"meta": meta, "prior_adjust": {"log_prior": [0.0, 0.0, 0.0], "tau": 0.3}})
+        model = make(data.X.iloc[data.train_rows], data.y[data.train_rows], data.year[data.train_rows])
+    finally:
+        train.fit_model = real
+    assert seen == {"weights": "none", "thin_copies": 1} and isinstance(model, PriorAdjusted)
+
+
+def test_role_scores_compare_the_best_role_with_the_familys_most_common_role():
+    role_family = {"back-end": "Web", "front-end": "Web", "full-stack": "Web", "mobile": "Mobile"}
+    keys = ["back-end", "front-end", "full-stack", "mobile"]
+    fam = np.array(["Web", "Web", "Web", "Web", "Mobile"])
+    truth = np.array(["back-end", "front-end", "front-end", "full-stack", "mobile"])
+    p = np.array([[0.5, 0.2, 0.2, 0.1],     # picks back-end: right
+                  [0.1, 0.6, 0.2, 0.1],     # front-end: right
+                  [0.6, 0.1, 0.2, 0.1],     # back-end: wrong
+                  [0.1, 0.1, 0.1, 0.7],     # mobile is outside Web, so the pick inside Web is a tie broken to back-end
+                  [0.1, 0.1, 0.1, 0.7]])
+    out = evaluate.role_scores(fam, truth, keys, p, role_family, {"Web": "front-end", "Mobile": "mobile"})
+    assert out["Mobile"] == {"n": 1, "single_role": True}
+    assert out["Web"]["accuracy"] == 0.5 and out["Web"]["baseline"] == 0.5 and out["Web"]["gain"] == 0.0
+
+
+def test_roles_set_is_not_run_for_a_family_model(tmp_path, monkeypatch):
+    data = toy_dataset()
+    monkeypatch.setattr(evaluate, "REPORT_DIR", str(tmp_path))
+    model = LogisticRegression(max_iter=500).fit(data.X.iloc[data.train_rows], data.y[data.train_rows])
+    report = evaluate.evaluate("toy", model.predict_proba, data, sets=("roles",))
+    assert report["sets"]["roles"]["status"] == "not run"
