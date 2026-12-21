@@ -23,6 +23,8 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
 ## Where we are (4 Nov 2026)
+Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
+Azure student credit ran out. The app now calls Render by default, and the Azure API stays up as a backup.
 The accuracy, remote model and study data work
 has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`
 and from there into `ui-polish`, and the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
