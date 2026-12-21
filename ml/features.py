@@ -120,6 +120,35 @@ EDU_RENAMES = {  # older wording -> 2025 wording
 ROLE_MULTISELECT_THROUGH = 2022  # the role question allowed several answers up to and including this year
 _READ_COLS = {"ResponseId", "Country", TARGET_COL, EDU_COL, YEARS_COL, TOOLS_COL, *QUESTION_COLS}
 
+# 2026 renamed the columns, reworded some values and let respondents choose which technology sections to answer.
+# Each rename below applies to its year only, so earlier years load exactly as before. Checked against the 2026 file
+# on 11 Nov 2026. 2026 has no library question and no game engines among its options.
+YEAR_COLUMN_RENAMES = {2026: {
+    "Role": TARGET_COL, "Education": EDU_COL,
+    "LanguagesHaveWorkedWith": "LanguageHaveWorkedWith", "DatabasesHaveWorkedWith": "DatabaseHaveWorkedWith",
+    "CloudPlatHaveWorkedWith": "PlatformHaveWorkedWith", "WebFrameworkHaveWorkedWith": "WebframeHaveWorkedWith",
+}}
+YEAR_EDU_RENAMES = {2026: {
+    "Bachelor's degree (B.A., B.S., B.Eng., etc.)": "Bachelor’s degree (B.A., B.S., B.Eng., etc.)",
+    "Master's degree (M.A., M.S., M.Eng., MBA, etc.)": "Master’s degree (M.A., M.S., M.Eng., MBA, etc.)",
+    "Other, please specify": "Other (please specify):",
+}}
+YEAR_OPTION_RENAMES = {2026: {   # 2026 name -> the name earlier years used for the same option
+    "Docker / Docker Compose": "Docker",
+    "Hetzner Cloud": "Hetzner",
+    "OVHcloud": "OVH",
+    "Maven": "Maven (build tool)",
+    "SolidJS": "Solid.js",
+}}
+SECTION_CHOOSER_COL = "TechDropDown"
+YEAR_SECTIONS = {2026: {   # model question -> the chooser answer that opens it
+    "LanguageHaveWorkedWith": "I used a programming, scripting, or markup language for any reason",
+    "DatabaseHaveWorkedWith": "I used a database for storage, querying, deployment",
+    "PlatformHaveWorkedWith": "I used a cloud platform or any tools related to cloud technologies",
+    "WebframeHaveWorkedWith": "I built, maintained or learned about web technologies",
+}}
+ASKED_PREFIX = "asked:"   # per-respondent "was this question asked of them?" columns, for years with a chooser
+
 
 def role_mapper(year):
     """The function that turns one respondent's DevType answer into a family, for that survey year."""
@@ -144,7 +173,10 @@ def load_survey(path, year):
     2021-2024 asked tools (Docker, npm, Unity...) separately; they are folded into the platform question, as the 2025
     survey does itself. 2021 and 2022 let respondents tick several roles, so they use to_family_multiselect.
     """
-    df = pd.read_csv(path, usecols=lambda c: c in _READ_COLS, low_memory=False)
+    renames = YEAR_COLUMN_RENAMES.get(year, {})
+    sections = YEAR_SECTIONS.get(year, {})
+    wanted = _READ_COLS | set(renames) | ({SECTION_CHOOSER_COL} if sections else set())
+    df = pd.read_csv(path, usecols=lambda c: c in wanted, low_memory=False).rename(columns=renames)
     if TOOLS_COL in df.columns:
         df["PlatformHaveWorkedWith"] = (df["PlatformHaveWorkedWith"].fillna("") + ";" + df[TOOLS_COL].fillna("")
                                         ).str.strip(";")
@@ -152,7 +184,17 @@ def load_survey(path, year):
         if col not in df.columns:
             df[col] = ""
         df[col] = df[col].fillna("")
-    df[EDU_COL] = df[EDU_COL].replace(EDU_RENAMES)
+    df[EDU_COL] = df[EDU_COL].replace(EDU_RENAMES).replace(YEAR_EDU_RENAMES.get(year, {}))
+    option_renames = YEAR_OPTION_RENAMES.get(year)
+    if option_renames:
+        for col in QUESTION_COLS:
+            df[col] = df[col].map(lambda a: ";".join(option_renames.get(o, o) for o in _split_options(a)))
+    if sections:
+        # A question was asked of a respondent who answered it or whose chooser names its section (2026 ruling 1).
+        chooser = df[SECTION_CHOOSER_COL].fillna("").map(lambda a: set(_split_options(a)))
+        for col in QUESTION_COLS:
+            opened = chooser.map(lambda chosen, text=sections.get(col): text is not None and text in chosen)
+            df[ASKED_PREFIX + col] = opened | df[col].ne("")
 
     # "Asked" is read from every respondent, including those dropped below: they saw the same question.
     asked = {col: {o for answer in df[col] for o in _split_options(answer)} for col in QUESTION_COLS}
@@ -161,6 +203,25 @@ def load_survey(path, year):
     df = df[df["family"].notna()].reset_index(drop=True)
     df["year"] = year
     return df, asked
+
+
+def mask_unasked_sections(X, df):
+    """Set every option of a question to missing (NaN) for the rows of df that were not asked it.
+
+    Only years with a section chooser (2026) carry the per-respondent columns load_survey adds; for every other year
+    X is returned unchanged. Education and years are never masked. X and df share their row order.
+    """
+    asked_cols = [c for c in df.columns if c.startswith(ASKED_PREFIX)]
+    if not asked_cols:
+        return X
+    X = X.copy()
+    for col in asked_cols:
+        question = col[len(ASKED_PREFIX):]
+        skipped = ~df[col].to_numpy(dtype=bool)
+        options = [c for c in X.columns if c.startswith(question + "_")]
+        if options and skipped.any():
+            X.loc[skipped, options] = np.nan
+    return X
 
 
 def build_all_questions_matrix(df, asked, columns=None, years_median=None):
@@ -228,3 +289,62 @@ def build_all_questions_matrix(df, asked, columns=None, years_median=None):
     cells[YEARS_COL] = y_code.fillna(years_median).clip(0, 50).to_numpy(dtype=np.float32)
 
     return pd.DataFrame({name: cells[name] for name in columns}, index=df.index)
+
+
+# --- one app request -> one model row (the API and the phone's golden file both use this) -------------------------
+
+MAX_YEARS_MODEL = 50    # the model's own range for YearsCode
+UNKNOWN_EDU = "Unknown"
+_ENCODER_MAPS = {}      # tuple(columns) -> (skill positions, education positions, years position)
+
+
+def _encoder_maps(columns):
+    key = tuple(columns)
+    if key not in _ENCODER_MAPS:
+        skill, edu = {}, {}
+        for i, name in enumerate(columns):
+            question, _, option = name.partition("_")   # question names hold no underscore
+            if question in QUESTION_COLS:
+                skill[(question, option)] = i
+            elif question == EDU_COL:
+                edu[option] = i
+        if UNKNOWN_EDU not in edu:
+            raise RuntimeError("The model columns have no EdLevel_Unknown column")
+        _ENCODER_MAPS[key] = (skill, edu, list(columns).index(YEARS_COL))
+    return _ENCODER_MAPS[key]
+
+
+def encode_profile(answers, years_code, columns):
+    """Turn an app request into one model row and the option names the model does not know.
+
+    Returns (DataFrame with one row and exactly the given columns, in order; ignored option names in request order,
+    without repeats). The app asks about every option, so every skill column is "asked": 1 if sent under that
+    question, else 0, never NaN (training leaves a question NaN only for years that did not ask it). Names are
+    matched exactly and case-sensitively against the survey wording; a name that is no column of the question it was
+    sent under (an old spelling, a typo, a name from another question) is ignored, never an error. EdLevel is single
+    choice: the first entry that is a model value is used and the others are ignored; with none, education is
+    EdLevel_Unknown, the value training gave rows without an answer. Blank names are skipped. years_code is clipped
+    to 0-50.
+    """
+    skill_column, edu_column, years_position = _encoder_maps(columns)
+    row = np.zeros(len(columns), dtype=np.float32)
+    ignored = {}                                    # insertion-ordered set
+    education = UNKNOWN_EDU
+
+    for question, options in answers.items():
+        entries = [option for option in options if option.strip()]
+        if question == EDU_COL:
+            known = next((e for e in entries if e in edu_column), None)
+            education = known or UNKNOWN_EDU
+            ignored.update(dict.fromkeys(e for e in entries if e != known))
+            continue
+        for option in entries:
+            position = skill_column.get((question, option))
+            if position is None:
+                ignored[option] = None
+            else:
+                row[position] = 1.0
+
+    row[edu_column[education]] = 1.0
+    row[years_position] = min(max(float(years_code), 0.0), float(MAX_YEARS_MODEL))
+    return pd.DataFrame(row.reshape(1, -1), columns=list(columns)), list(ignored)

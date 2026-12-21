@@ -29,6 +29,12 @@ class Calibration(json: String) {
     val bands: List<Band>
     /** Test rows with two years of coding or fewer ([Band.max] is the years). Null when the file has no such figure. */
     val earlyCareer: Band?
+    /**
+     * The share of probability the close set of families must cover (0.9 for a 90% set), from "set_threshold". Null
+     * when the file has none or the value is not a share above 0 and at most 1; the engine then falls back to the
+     * top family plus the next one when it is a close call.
+     */
+    val setThreshold: Double?
 
     init {
         // This runs when the app starts, so whatever is wrong with the file, the app must still open: any failure
@@ -41,6 +47,7 @@ class Calibration(json: String) {
         modelVersion = parsed.modelVersion
         bands = parsed.bands
         earlyCareer = parsed.earlyCareer
+        setThreshold = parsed.setThreshold
     }
 
     /** The band the top family's score falls in, or null when the file has no figure for it. */
@@ -53,12 +60,18 @@ class Calibration(json: String) {
     fun bandForRun(topScore: Int, runModelVersion: String?): Band? =
         if (runModelVersion != null && runModelVersion == modelVersion) band(topScore) else null
 
-    private class Parsed(val modelVersion: String?, val bands: List<Band>, val earlyCareer: Band?)
+    private class Parsed(
+        val modelVersion: String?,
+        val bands: List<Band>,
+        val earlyCareer: Band?,
+        val setThreshold: Double? = null
+    )
 
     private class FileShape(
         @SerializedName("model_version") val modelVersion: String?,
         val bands: List<BandShape?>?,
-        @SerializedName("early_career") val earlyCareer: EarlyShape?
+        @SerializedName("early_career") val earlyCareer: EarlyShape?,
+        @SerializedName("set_threshold") val setThreshold: Double?
     )
 
     private class BandShape(
@@ -92,7 +105,8 @@ class Calibration(json: String) {
                 if (years == null || share == null || n == null || n <= 0 || share !in 0.0..1.0) null
                 else Band(0, years, share, n)
             }
-            return Parsed(file.modelVersion, bands, earlyCareer)
+            val setThreshold = file.setThreshold?.takeIf { it > 0.0 && it <= 1.0 }
+            return Parsed(file.modelVersion, bands, earlyCareer, setThreshold)
         }
 
         /** Reads assets/calibration.json; an absent or unreadable file gives an empty calibration. */

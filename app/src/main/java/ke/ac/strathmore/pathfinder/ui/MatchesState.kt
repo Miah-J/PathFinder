@@ -147,7 +147,10 @@ enum class FailureCopy {
     OFFLINE,
 
     /** The phone was online but PathFinder's server could not be reached: nothing about the student's internet. */
-    SERVER
+    SERVER,
+
+    /** The on-device model file could not be loaded (play flavour): reinstalling fixes it. */
+    MODEL
 }
 
 /**
@@ -156,8 +159,9 @@ enum class FailureCopy {
  * error), and telling the student to check their internet would send them looking for a fault they don't have.
  * Null unless the run failed.
  */
-fun failureCopy(ui: MatchesUi, online: Boolean): FailureCopy? = when {
+fun failureCopy(ui: MatchesUi, online: Boolean, modelDamaged: Boolean = false): FailureCopy? = when {
     ui !is MatchesUi.Failed -> null
+    modelDamaged -> FailureCopy.MODEL
     online -> FailureCopy.SERVER
     else -> FailureCopy.OFFLINE
 }

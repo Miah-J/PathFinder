@@ -32,15 +32,47 @@ android {
         // the API on Azure. For local development set it to http://10.0.2.2:8000/ (your computer, seen from the
         // Android emulator) or to a laptop's Wi-Fi IP for a real phone, and run `uvicorn serve:app` from ml/.
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it the
-        // Saved screen has no study section and nothing is ever synced.
-        buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
+    }
+
+    // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
+    // public app in progress; its id suffix lets it install beside a study install until decision U1 sets its own id.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("study") {
+            dimension = "audience"
+            // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it
+            // the Profile screen has no study section and nothing is ever synced.
+            buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
+            // Matches come from the model API (data/Matcher.kt, RemoteMatcher).
+            buildConfigField("String", "MATCHER", "\"remote\"")
+        }
+        create("play") {
+            dimension = "audience"
+            applicationIdSuffix = ".play"
+            versionName = "0.6.0-dev"
+            // The public app never carries the study key, whatever local.properties says (checked below).
+            buildConfigField("String", "STUDY_API_KEY", "\"\"")
+            // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
+            buildConfigField("String", "MATCHER", "\"local\"")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and renames the code and drops unused resources. Classes Gson reads by field name are kept
+            // in proguard-rules.pro; a class missing there fails only in a minified build.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // The release build as users get it, signed with the debug key so it installs for checks and benchmarks.
+        // Its ".bench" suffix keeps it beside the study and play installs; profileable comes from src/benchmark.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".bench"
+            isDebuggable = false
         }
     }
     buildFeatures {
@@ -57,6 +89,27 @@ android {
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
         getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
+    }
+}
+
+// A play release must never carry the study key: its build stops if any change (a flavour, a build type, a
+// default) ever gives it one. The value is the variant's final BuildConfig field, read when the build runs.
+androidComponents {
+    onVariants(selector().withFlavor("audience" to "play").withBuildType("release")) { variant ->
+        val fields = variant.buildConfigFields
+        val check = tasks.register("check${variant.name.replaceFirstChar { it.uppercase() }}HasNoStudyKey") {
+            doLast {
+                val key = fields?.get()?.get("STUDY_API_KEY")?.value?.toString()
+                if (key != "\"\"") {
+                    throw GradleException(
+                        "The ${variant.name} build would carry a study key (STUDY_API_KEY = $key). The play flavour " +
+                            "must set it to the empty string: participant keys belong in study builds only."
+                    )
+                }
+            }
+        }
+        tasks.matching { it.name == "pre${variant.name.replaceFirstChar { c -> c.uppercase() }}Build" }
+            .configureEach { dependsOn(check) }
     }
 }
 

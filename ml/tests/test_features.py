@@ -216,3 +216,160 @@ def test_options_renamed_since_2022_share_one_column(tmp_path):
                    "LanguageHaveWorkedWith_Bash/Shell (all shells)"):
         assert X[column].tolist() == [1.0, 1.0], column
     assert not [c for c in X.columns if c.endswith(("_AWS", "_React.js", "_Bash/Shell"))]
+
+
+# --- 2026: renamed columns and values, and sections respondents chose (docs/ML_PIPELINE.md 4e) --------------------
+
+from features import SECTION_CHOOSER_COL, YEAR_SECTIONS, mask_unasked_sections
+
+SECTION = YEAR_SECTIONS[2026]   # {model question: the TechDropDown text that opens it}
+COLUMNS_2026 = ["ResponseId", "Role", "Education", "YearsCode", "Country", SECTION_CHOOSER_COL,
+                "LanguagesHaveWorkedWith", "DatabasesHaveWorkedWith", "CloudPlatHaveWorkedWith",
+                "WebFrameworkHaveWorkedWith"]
+
+
+def write_2026(tmp_path, rows):
+    path = tmp_path / "survey_2026.csv"
+    pd.DataFrame(rows, columns=COLUMNS_2026).to_csv(path, index=False)
+    return str(path)
+
+
+def row_2026(rid, role="Developer, back-end", sections=(), **answers):
+    base = {"ResponseId": rid, "Role": role, "Education": "Bachelor's degree (B.A., B.S., B.Eng., etc.)",
+            "YearsCode": 5, "Country": "Kenya", SECTION_CHOOSER_COL: ";".join(SECTION[q] for q in sections) or None}
+    base.update(answers)
+    return base
+
+
+def test_2026_columns_map_to_the_model_questions(tmp_path):
+    path = write_2026(tmp_path, [row_2026(1, LanguagesHaveWorkedWith="Python;SQL", DatabasesHaveWorkedWith="Redis",
+                                          CloudPlatHaveWorkedWith="Amazon Web Services (AWS)",
+                                          WebFrameworkHaveWorkedWith="Django")])
+    df, asked = load_survey(path, 2026)
+    r = df.iloc[0]
+    assert (r["LanguageHaveWorkedWith"], r["DatabaseHaveWorkedWith"], r["PlatformHaveWorkedWith"],
+            r["WebframeHaveWorkedWith"]) == ("Python;SQL", "Redis", "Amazon Web Services (AWS)", "Django")
+    assert r["family"] == "Web Developer" and r["year"] == 2026
+    assert asked["MiscTechHaveWorkedWith"] == set()   # 2026 has no library question
+
+
+@pytest.mark.parametrize("raw, wording", [
+    ("Bachelor's degree (B.A., B.S., B.Eng., etc.)", "Bachelor’s degree (B.A., B.S., B.Eng., etc.)"),
+    ("Master's degree (M.A., M.S., M.Eng., MBA, etc.)", "Master’s degree (M.A., M.S., M.Eng., MBA, etc.)"),
+    ("Other, please specify", "Other (please specify):"),
+])
+def test_2026_education_maps_to_the_2025_wording(tmp_path, raw, wording):
+    df, _ = load_survey(write_2026(tmp_path, [row_2026(1, Education=raw)]), 2026)
+    assert df[EDU_COL].iloc[0] == wording
+
+
+@pytest.mark.parametrize("question, name_2026, column", [
+    ("CloudPlatHaveWorkedWith", "Docker / Docker Compose", "PlatformHaveWorkedWith_Docker"),
+    ("CloudPlatHaveWorkedWith", "Hetzner Cloud", "PlatformHaveWorkedWith_Hetzner"),
+    ("CloudPlatHaveWorkedWith", "OVHcloud", "PlatformHaveWorkedWith_OVH"),
+    ("CloudPlatHaveWorkedWith", "Maven", "PlatformHaveWorkedWith_Maven (build tool)"),
+    ("WebFrameworkHaveWorkedWith", "SolidJS", "WebframeHaveWorkedWith_Solid.js"),
+])
+def test_2026_renamed_option_lands_in_its_model_column(tmp_path, question, name_2026, column):
+    path = write_2026(tmp_path, [row_2026(1, **{question: name_2026 + ";Nix"}), row_2026(2, **{question: "Nix"})])
+    df, asked = load_survey(path, 2026)
+    X = build_all_questions_matrix(df, {2026: asked}, columns=[column, YEARS_COL])
+    assert X[column].tolist() == [1.0, 0.0]
+
+
+def test_2023_to_2025_matrices_are_byte_identical_without_the_2026_rules(tmp_path, monkeypatch):
+    # Earlier years whose answers use the 2026 spellings must load as before: the 2026 maps apply to 2026 rows only.
+    import features
+    p25 = write_survey(tmp_path, "survey_2025.csv", [
+        row(1, PlatformHaveWorkedWith="Docker / Docker Compose;Hetzner Cloud;Maven;AWS", WebframeHaveWorkedWith="SolidJS",
+            **{EDU_COL: "Bachelor's degree (B.A., B.S., B.Eng., etc.)"}),
+        row(2, devtype="Developer, mobile", LanguageHaveWorkedWith="Kotlin", PlatformHaveWorkedWith="OVHcloud")])
+    p24 = write_survey(tmp_path, "survey_2024.csv", [
+        row(3, LanguageHaveWorkedWith="Python", MiscTechHaveWorkedWith="NumPy", ToolsTechHaveWorkedWith="Maven;Docker",
+            **{EDU_COL: "Other, please specify"})], extra_cols=["MiscTechHaveWorkedWith", "ToolsTechHaveWorkedWith"])
+    p23 = write_survey(tmp_path, "survey_2023.csv", [row(4, PlatformHaveWorkedWith="Hetzner;OVH")])
+
+    def build():
+        frames, asked = zip(*[load_survey(p, y) for p, y in ((p25, 2025), (p24, 2024), (p23, 2023))])
+        X = build_all_questions_matrix(pd.concat(frames, ignore_index=True), dict(zip((2025, 2024, 2023), asked)))
+        return list(X.columns), X.to_numpy().tobytes(), [list(f.columns) for f in frames]
+
+    with_rules = build()
+    for name in ("YEAR_COLUMN_RENAMES", "YEAR_EDU_RENAMES", "YEAR_OPTION_RENAMES", "YEAR_SECTIONS"):
+        monkeypatch.setattr(features, name, {})
+    assert build() == with_rules
+
+
+def test_2026_renames_leave_older_years_alone(tmp_path):
+    # the 2026 renames apply to 2026 only: an older year's answer is read exactly as before
+    path = write_survey(tmp_path, "survey_2025.csv", [row(1, PlatformHaveWorkedWith="Hetzner Cloud;Docker")])
+    df, _ = load_survey(path, 2025)
+    assert df["PlatformHaveWorkedWith"].iloc[0] == "Hetzner Cloud;Docker"
+    assert not any(c.startswith("asked:") for c in df.columns)
+
+
+def test_2026_skipped_section_is_missing_and_opened_but_empty_is_zero(tmp_path):
+    path = write_2026(tmp_path, [
+        # opened Languages and Databases, ticked a language, no database; never opened Cloud or Web
+        row_2026(1, sections=["LanguageHaveWorkedWith", "DatabaseHaveWorkedWith"], LanguagesHaveWorkedWith="Python"),
+        # chooser blank, but answered the cloud question: answering counts as asked
+        row_2026(2, CloudPlatHaveWorkedWith="Docker / Docker Compose"),
+        # chose nothing and answered nothing
+        row_2026(3),
+    ])
+    df, asked = load_survey(path, 2026)
+    columns = ["LanguageHaveWorkedWith_Python", "LanguageHaveWorkedWith_Go", "DatabaseHaveWorkedWith_Redis",
+               "PlatformHaveWorkedWith_Docker", "WebframeHaveWorkedWith_Django", "MiscTechHaveWorkedWith_NumPy",
+               YEARS_COL]
+    asked = {2026: {**asked, "LanguageHaveWorkedWith": {"Python", "Go"}, "DatabaseHaveWorkedWith": {"Redis"},
+                    "WebframeHaveWorkedWith": {"Django"}}}   # options the year offered (other respondents ticked them)
+    X = mask_unasked_sections(build_all_questions_matrix(df, asked, columns=columns), df)
+    nan = np.nan
+    expected = [[1.0, 0.0, 0.0, nan, nan, nan],
+                [nan, nan, nan, 1.0, nan, nan],
+                [nan, nan, nan, nan, nan, nan]]
+    assert np.array_equal(X.iloc[:, :6].to_numpy(), np.array(expected), equal_nan=True)
+    assert X[YEARS_COL].tolist() == [5.0, 5.0, 5.0]     # years and education are never masked
+
+
+def test_mask_unasked_sections_leaves_older_years_alone(survey_2025):
+    df, asked = load_survey(survey_2025, 2025)
+    X = build_all_questions_matrix(df, {2025: asked})
+    assert mask_unasked_sections(X, df).equals(X)
+
+
+# Every Role answer in the 2026 file (41 values plus blank, checked 11 Nov 2026), with the family the keyword rules
+# give it. Roles mapped as their earlier wording was; the rest were reviewed and stay out of the six families.
+ROLES_2026_USED = {
+    "Developer, full-stack": "Web Developer", "Developer, back-end": "Web Developer",
+    "Developer, front-end": "Web Developer",
+    "Developer, desktop or enterprise applications": "Systems/Embedded",
+    "Developer, embedded applications or devices": "Systems/Embedded", "Hardware engineer": "Systems/Embedded",
+    "Developer, mobile": "Mobile Developer", "Developer, game or graphics": "Game/Graphics",
+    "DevOps engineer or professional": "DevOps/Cloud", "System administrator": "DevOps/Cloud",
+    "Cloud infrastructure engineer": "DevOps/Cloud", "Site reliability engineer": "DevOps/Cloud",
+    "AI/ML engineer": "Data/AI", "Data engineer": "Data/AI", "Data scientist": "Data/AI",
+    "Data or business analyst": "Data/AI",
+}
+ROLES_2026_NOT_USED = [
+    # excluded on purpose, as in 2025 (docs/ML_PIPELINE.md 5)
+    "Architect, software or solutions", "Developer, QA or test", "Cybersecurity or InfoSec professional",
+    "Developer, AI apps or physical AI", "Applied scientist", "Database administrator or engineer",
+    # outside the six families, as in earlier years
+    "Student", "Academic researcher", "Engineering manager", "Other", "Senior executive (C-suite, VP, etc.)",
+    "Founder or entrepreneur", "Retired", "Project manager", "Product manager", "Support engineer or analyst",
+    "UX, research, or UI design professional", "Developer advocate or developer relations professional",
+    "Financial analyst or engineer", "Technical writer or documentation professional", "Marketing/Sales professional",
+    # new in 2026, left out of the families for this forward test (ruling 3)
+    "Software engineer", "Solutions engineer, implementation engineer, or forward-deployed engineer",
+    "Platform engineer", "Educator or instructor",
+]
+
+
+def test_every_2026_role_is_mapped_as_before_or_reviewed_as_not_used():
+    assert len(ROLES_2026_USED) + len(ROLES_2026_NOT_USED) == 41
+    for role, family in ROLES_2026_USED.items():
+        assert to_family(role) == family, role
+    for role in ROLES_2026_NOT_USED:
+        assert to_family(role) is None, role
+    assert to_family(None) is None

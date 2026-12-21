@@ -18,6 +18,8 @@ import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
 import ke.ac.strathmore.pathfinder.data.StudyPrefs
 import ke.ac.strathmore.pathfinder.data.SyncWorker
 import ke.ac.strathmore.pathfinder.data.WarmUpGate
+import ke.ac.strathmore.pathfinder.data.matchingIsLocal
+import ke.ac.strathmore.pathfinder.data.minStepMsFor
 import ke.ac.strathmore.pathfinder.ui.isOnline
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -56,7 +58,8 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         data object Idle : MatchState
         data class Running(val step: Int) : MatchState
         data object Done : MatchState
-        data class Failed(val message: String) : MatchState
+        /** [modelDamaged]: the on-device model could not be loaded (play flavour), so the error says so. */
+        data class Failed(val message: String, val modelDamaged: Boolean = false) : MatchState
     }
 
     val matchState = MutableStateFlow<MatchState>(MatchState.Idle)
@@ -77,11 +80,16 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
      */
     var failedOnline = false
         private set
+    /** Whether the last run failed because the on-device model could not be loaded (play flavour only). */
+    var failedModelDamaged = false
+        private set
     private var matchJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
         save = { profile, result -> saveRun(profile, result) },
         online = { getApplication<Application>().isOnline() },
+        // On the phone a match takes milliseconds: its steps are not held on screen (data/Matcher.kt).
+        minStepMs = minStepMsFor(matchingIsLocal),
         now = SystemClock::elapsedRealtime
     )
     private val warmUpGate = WarmUpGate(now = SystemClock::elapsedRealtime)
@@ -108,7 +116,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
 
     private val studyPrefs = StudyPrefs(app)
     /** False in builds made without a study key: the study section is hidden and nothing is ever synced. */
-    val studyAvailable = BuildConfig.STUDY_API_KEY.isNotEmpty()
+    val studyAvailable = StudyFeature.available
     private val _studyCode = MutableStateFlow(studyPrefs.participantCode)
     /** The study code this student joined with, or null when they are not taking part. */
     val studyCode: StateFlow<String?> = _studyCode.asStateFlow()
@@ -158,7 +166,10 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         matchJob = viewModelScope.launch {
             runner.replace(previous)
             runner.run(profile).collect {
-                if (it is MatchState.Failed) failedOnline = getApplication<Application>().isOnline()
+                if (it is MatchState.Failed) {
+                    failedOnline = getApplication<Application>().isOnline()
+                    failedModelDamaged = it.modelDamaged
+                }
                 matchState.value = it
             }
         }
@@ -170,6 +181,7 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
      * offline or when one ran in the last few minutes.
      */
     fun warmUp() {
+        if (matchingIsLocal) return // matches are worked out on the phone: there is no server to wake
         if (!warmUpGate.tryStart(getApplication<Application>().isOnline())) return
         viewModelScope.launch {
             try {
