@@ -11,6 +11,7 @@
 .cxx/
 # ML artefacts
 ml/.venv/
+ml/.venv-*/
 ml/*.joblib
 !ml/models/*.joblib
 ml/*.csv
