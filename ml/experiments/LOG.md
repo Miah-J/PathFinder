@@ -518,3 +518,42 @@ highest probability against always naming that family's most common training rol
 Role top-1 / top-3 / majority: 2025 0.5333 / 0.8345 / 0.4077; 2024 0.6098 / 0.8905 / 0.4214; 2026 0.4990 / 0.7883 /
 0.4179. These role figures come from the role model that failed G5; using roles in the app would need that model
 next to the family models.
+
+## 12 Nov 2026 - HistGradientBoosting search on the thin1-wants recipe (no test rows; plan fixed before trial 1)
+`experiments/hgb_search.py` (commit 7328cd6); results `reports/hgb-search.json`. Base recipe: plain, thinned copies,
+wants, tau out of fold. Settings tried: learning rate {0.03, 0.05, 0.1, 0.2}, leaves {15, 31, 63, 127}, depth
+{None, 6, 10}, L2 {0, 0.1, 1, 10}, min samples per leaf {20, 50, 100, 200}, max_iter 1000. Early stopping uses
+20 rounds without gain on a stratified 10% split of each fit's own rows, made before any copies, and each part gets
+its own copies (`train.fit_model` with `hgb`). The current recipe uses scikit-learn's own 10% split of the
+already-augmented rows; it hit the 100-round cap.
+```
+python experiments/hgb_search.py --base models/candidates/hgb-plain-prior-2026-thin1-wants.joblib \
+    --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv --trials 40      # stage 1
+python experiments/hgb_search.py ... --confirm 3                                 # stage 2
+```
+Stage 1, 40 trials, each fitted on folds 2-5 and scored on fold 1 of the same StratifiedKFold(5, seed 42), log loss at
+each trial's own tau. Best eight, then the references:
+| Trial | Learning rate / leaves / depth / L2 / min leaf | Rounds | Fold-1 log loss | Accuracy | Macro F1 |
+|---|---|---|---|---|---|
+| t37 | 0.05 / 63 / none / 10 / 100 | 260 | 0.6045 | 0.7999 | 0.6188 |
+| t06 | 0.1 / 31 / none / 10 / 200 | 205 | 0.6093 | 0.7974 | 0.6128 |
+| t09 | 0.03 / 127 / 10 / 0.1 / 100 | 398 | 0.6113 | 0.7986 | 0.6145 |
+| t10 | 0.03 / 127 / 10 / 0.1 / 20 | 364 | 0.6120 | 0.7988 | 0.6122 |
+| t20 | 0.05 / 127 / 10 / 0.1 / 200 | 278 | 0.6134 | 0.7974 | 0.6151 |
+| t04 | 0.1 / 127 / 10 / 10 / 100 | 206 | 0.6158 | 0.7961 | 0.6136 |
+| t26 | 0.05 / 63 / 6 / 0.1 / 200 | 497 | 0.6172 | 0.7966 | 0.6157 |
+| t31 | 0.2 / 15 / none / 10 / 20 | 180 | 0.6179 | 0.7954 | 0.6078 |
+| current (the base recipe) | 0.1 / 31 / none / 0 / 20, 100-round cap | 100 | 0.6289 | 0.7937 | 0.6062 |
+| cap (defaults, max_iter 1000) | 0.1 / 31 / none / 0 / 20 | 165 | 0.6424 | 0.7883 | 0.6018 |
+Lifting the 100-round cap alone does not help ("cap" is worse than "current"); the gain comes with strong L2 and
+larger leaves.
+
+Stage 2, full out-of-fold over all 134,013 training rows, each at its own tau (the base: 0.6257 / 0.7944 / 0.6043):
+| Trial | OOF log loss | Accuracy | Macro F1 | tau |
+|---|---|---|---|---|
+| **t37** | **0.6002** | 0.8010 | 0.6173 | 0.25 |
+| t06 | 0.6152 | 0.7958 | 0.6147 | 0.30 |
+| t09 | 0.6320 | 0.7925 | 0.6137 | 0.40 |
+t37 is the tuned setting. The tuned wants model (`train.py ... --wants --hgb <t37>`) finished on 12 Nov: tau 0.25,
+258 rounds, 193,500 nodes. Its PFM1 file is 5,248,114 bytes (5.0 MiB), against 1,008,022 bytes (0.96 MiB) for the
+current wants model and 999,674 for the current no-wants model; the budget is 1 MB per model.
