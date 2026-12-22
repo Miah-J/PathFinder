@@ -42,6 +42,9 @@ object ScoreReading {
 
     /** "The first two years of coding", the wording of the caveat. */
     const val EARLY_CAREER_YEARS = 2
+    /** Scores are percentages; set thresholds are shares. */
+    private const val PERCENT = 100.0
+    private const val TEN = 10
 
     /** [results] are best first, as the model returns them. */
     fun lead(results: List<Recommendation>): Lead {
@@ -68,7 +71,7 @@ object ScoreReading {
             var taken = 0
             for (r in results) {
                 taken++
-                covered += r.score / 100.0
+                covered += r.score / PERCENT
                 if (covered >= setThreshold) break
             }
             taken
@@ -84,9 +87,12 @@ object ScoreReading {
      * "About n times in 10": the band's share rounded to a whole number. It never says 10 unless every test row in the
      * band was right, because "10 in 10" would read as a promise.
      */
-    fun timesInTen(band: Band): Int {
-        val rounded = (band.top1Correct * 10).roundToInt()
-        return if (rounded >= 10 && band.top1Correct < 1.0) 9 else rounded
+    fun timesInTen(band: Band): Int = timesInTen(band.top1Correct)
+
+    /** "About n times in 10" for a [share] of rows that were right (0 to 1), with the same rule as for a band. */
+    fun timesInTen(share: Double): Int {
+        val rounded = (share * TEN).roundToInt()
+        return if (rounded >= TEN && share < 1.0) TEN - 1 else rounded
     }
 
     fun showsReason(score: Int): Boolean = score >= MIN_SCORE_FOR_REASON

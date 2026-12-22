@@ -21,7 +21,9 @@ fun Fragment.shareFamilySummary(vm: AppViewModel, family: CareerFamily, score: I
             else getString(R.string.share_family_score, family.name, score)
         )
         if (results.isNotEmpty()) {
-            val all = results.joinToString(", ") { getString(R.string.share_match, catalog.displayName(it.label), it.score) }
+            val all = results.joinToString(", ") {
+                getString(R.string.share_match, catalog.displayName(it.label), it.score)
+            }
             appendLine(getString(R.string.share_all, all))
         }
         val mySkills = ranWith.map { skills.label(it) }.sortedWith(String.CASE_INSENSITIVE_ORDER)

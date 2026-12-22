@@ -524,8 +524,8 @@ and the taste calls left open.
 build turns on `R.bool.pf_draft4` (`src/play/res/values/bools.xml`); the study build keeps every Draft 3 value and
 draws exactly as before. Family lines, trunk and casing live in `res/values/lines.xml` (read by shared code); tokens
 only play screens use (gradient fill, raised, outline, track, danger, and Draft 4's lighter `pf_grid`) live in
-`src/play/res`. `ui/FamilyLine.kt` pairs each family with its colour, stop shape and icon (Mobile uses the rounded
-square, not the README's capsule; change it there). Every route line and stop is drawn by `ui/RoutePainter.kt`:
+`src/play/res`. `ui/FamilyLine.kt` pairs each family with its colour, stop shape and icon (Mobile uses the README's
+capsule; the rounded square read too close to DevOps's square at small sizes; change it there). Every route line and stop is drawn by `ui/RoutePainter.kt`:
 Welcome's six routes take their family colours, cased, with shaped stops and the glowing "You"; Matches has a neutral
 trunk with a cased branch per family to a shaped stop, the closest filled and glowing; the closest-match card takes the
 two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on bg, surface, soft or raised.

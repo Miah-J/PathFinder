@@ -92,13 +92,19 @@ internal data class FamilyFactRow(val skill: String, val percent: Int)
  * over fewer developers than the family's training count, so the caption's n would overstate it: no fact comes from
  * them until family_facts.json carries an n per option.
  */
+/** Shares are fractions; facts and stops show them as whole percents. */
+internal const val PERCENT = 100
+
+/** A skill counts toward the family's fact when it adds at least this many points. */
+internal const val MIN_FACT_POINTS = 0.5
+
 internal val PARTIAL_YEAR_QUESTIONS = setOf("MiscTechHaveWorkedWith")
 
 /** The one fact the page shows: the candidate most of the family uses, from a question every year asked; or none. */
 internal fun familyFact(candidates: List<FactCandidate>): FamilyFactRow? =
     candidates.filter { c -> c.questions.none { it in PARTIAL_YEAR_QUESTIONS } }
         .maxByOrNull { it.share }
-        ?.let { FamilyFactRow(it.skill, (it.share * 100).roundToInt()) }
+        ?.let { FamilyFactRow(it.skill, (it.share * PERCENT).roundToInt()) }
         ?.takeIf { it.percent >= 1 }
 
 /** How far the pager slides the hero's name and score for a page at [position] (0 in place, -1 one page left). */
@@ -119,30 +125,3 @@ internal fun pageLabels(storedScore: Int?, runModel: String?, engineModel: Strin
         earlierModel = storedScore != null && engineModel != null && scoredByEarlierModel(runModel, engineModel),
         effectsToday = engineModel != null
     )
-
-/**
- * Where the family screen sits while a predictive back gesture is under way: shrunk toward [Motion.BACK_SCALE], moved
- * away from the edge the thumb started at until its far side is [edgeMargin] from the screen's edge, nudged by a tenth
- * of the thumb's vertical travel [dy] (never more than [edgeMargin]), with corners rounding up to [maxRadius].
- */
-internal data class BackPose(val scale: Float, val translationX: Float, val translationY: Float, val cornerRadius: Float)
-
-internal fun backPose(progress: Float, fromLeft: Boolean, width: Int, dy: Float, edgeMargin: Float, maxRadius: Float): BackPose {
-    val p = progress.coerceIn(0f, 1f)
-    val scale = 1f - (1f - Motion.BACK_SCALE) * p
-    val fullShift = (width - width * Motion.BACK_SCALE) / 2f - edgeMargin
-    val x = fullShift.coerceAtLeast(0f) * p * if (fromLeft) 1f else -1f
-    val y = (dy * 0.1f).coerceIn(-edgeMargin, edgeMargin) * p
-    return BackPose(scale, x, y, maxRadius * p)
-}
-
-/**
- * The card-to-screen container transform runs only when it is switched on ([flag], R.bool.pf_container_transform),
- * animations are on, the family was opened from a Matches card, and the screen is new (rebuilt after process death,
- * there is no card to grow from).
- */
-internal fun useContainerTransform(flag: Boolean, motion: Boolean, fromMatches: Boolean, restored: Boolean): Boolean =
-    flag && motion && fromMatches && !restored
-
-/** The shared transition name of a family's Matches card and of the family screen showing it. */
-internal fun familyTransitionName(label: String): String = "family_$label"

@@ -17,7 +17,9 @@ class EffectBarView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.pf_effect_track) }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.pf_effect_track)
+    }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var fraction = 0f
     private var progress = 1f

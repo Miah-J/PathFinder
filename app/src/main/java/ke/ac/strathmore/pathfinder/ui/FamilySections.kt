@@ -19,7 +19,9 @@ import ke.ac.strathmore.pathfinder.databinding.ItemRoleBinding
 /** Role stop centre from the row top: 18dp margin + half the 14dp stop. */
 private const val ROLE_STOP_CENTER = 25
 
-/** "Common roles in this family": roles are stops on one light line that starts at the first stop and ends at the last. */
+/**
+ * "Common roles in this family": roles are stops on one light line that starts at the first stop and ends at the last.
+ */
 fun bindRoles(roles: LinearLayout, family: CareerFamily) {
     roles.removeAllViews()
     val inflater = LayoutInflater.from(roles.context)

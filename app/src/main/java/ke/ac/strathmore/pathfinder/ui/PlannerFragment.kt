@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -72,17 +73,7 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
         }
         val family = vm.repo.catalog.find(label)
         val name = inlineName(vm.repo.catalog.displayName(label))
-        b.btnBack.setOnClickListener { findNavController().navigateUp() }
-        b.destination.text = getString(R.string.planner_to, name)
-        b.familyStop.text = name
-        b.btnBackTo.text = getString(R.string.planner_back_to, name)
-        b.btnBackTo.setOnClickListener { findNavController().navigateUp() }
-        // From 150% text the two scores stack, each on its own line.
-        if (requireContext().fontScale >= VERY_LARGE_TEXT) {
-            b.scores.orientation = LinearLayout.VERTICAL
-            b.allGroup.updatePadding(top = 12.dp)
-        }
-
+        bindStatic(name)
         val profile = vm.runProfile.value ?: vm.draft.value
         b.origin.text = resources.getQuantityString(R.plurals.planner_you, profile.skills.size, profile.skills.size)
 
@@ -96,6 +87,8 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
                 // No model on this build or a family it does not know: nothing honest to plan.
                 binding.empty.isVisible = true
                 binding.btnBackTo.isVisible = true
+                binding.scores.isVisible = false
+                binding.caption.isVisible = false
                 return@launch
             }
             steps = planned.steps
@@ -109,13 +102,7 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
                     PlanFact(facts.fact(label, option).share, option.columns.any { it in PARTIAL_YEAR_QUESTIONS })
                 }
             }
-            val n = facts.trainRows(label)
-            val years = facts.surveyYears
-            binding.shareCaption.text = if (n != null && years.isNotEmpty()) {
-                getString(R.string.fact_caption, NumberFormat.getIntegerInstance().format(n), name, years.min(), years.max())
-            } else {
-                ""
-            }
+            binding.shareCaption.text = shareCaption(requireContext(), facts.trainRows(label), facts.surveyYears, name)
 
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.repo.dao.planItems(label).collect { items ->
@@ -129,6 +116,21 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
                     render(model, profile)
                 }
             }
+        }
+    }
+
+    /** Everything on the screen that does not depend on the plan: the names, Back, and the large-text layout. */
+    private fun bindStatic(name: String) {
+        b.btnBack.setOnClickListener { findNavController().navigateUp() }
+        b.destination.text = getString(R.string.planner_to, name)
+        b.familyStop.text = name
+        b.btnBackTo.text = getString(R.string.planner_back_to, name)
+        b.btnBackTo.setOnClickListener { findNavController().navigateUp() }
+        // From 150% text the two scores stack, each on its own line.
+        if (requireContext().fontScale >= VERY_LARGE_TEXT) {
+            b.scores.orientation = LinearLayout.VERTICAL
+            stackFullWidth(b.scores.getChildAt(0), b.allGroup)
+            b.allGroup.updatePadding(top = 12.dp)
         }
     }
 
@@ -158,7 +160,8 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
         binding.caption.isVisible = !model.empty
         binding.empty.isVisible = model.empty
         binding.btnBackTo.isVisible = model.empty
-        binding.shareCaption.isVisible = model.stops.any { it.sharePercent != null } && binding.shareCaption.text.isNotEmpty()
+        val anyShare = model.stops.any { it.sharePercent != null }
+        binding.shareCaption.isVisible = anyShare && binding.shareCaption.text.isNotEmpty()
 
         if (stopViews.size != model.stops.size) {
             binding.stops.removeAllViews()
@@ -170,7 +173,13 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
         binding.route.setRoute(FamilyLine.of(label), model.stops.map { it.mark == PlanMark.DONE })
     }
 
-    private fun bindStop(v: ItemPlanStopBinding, stop: PlannerStop, familyName: String, profile: Profile, stacked: Boolean) {
+    private fun bindStop(
+        v: ItemPlanStopBinding,
+        stop: PlannerStop,
+        familyName: String,
+        profile: Profile,
+        stacked: Boolean,
+    ) {
         val skillName = vm.repo.skillCatalog.label(stop.skill)
         v.skill.text = skillName
         v.gain.text = resources.getQuantityString(R.plurals.planner_gain, stop.gain, stop.gain)
@@ -186,9 +195,7 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
 
         if (stacked) {
             v.actions.orientation = LinearLayout.VERTICAL
-            listOf(v.btnLearning, v.btnDone, v.btnGuide).forEach {
-                it.layoutParams = (it.layoutParams as LinearLayout.LayoutParams).apply { width = LinearLayout.LayoutParams.MATCH_PARENT; weight = 0f }
-            }
+            stackFullWidth(v.btnLearning, v.btnDone)
             v.btnLearning.minHeight = resources.getDimensionPixelSize(R.dimen.pf_button_h)
             v.btnDone.minHeight = resources.getDimensionPixelSize(R.dimen.pf_button_h)
         }
@@ -220,7 +227,8 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
         }
         button.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, fill))
         button.setTextColor(ContextCompat.getColor(ctx, ink))
-        button.iconTint = ColorStateList.valueOf(ContextCompat.getColor(ctx, if (done) R.color.pf_green_icon else R.color.pf_accent))
+        val iconColour = if (done) R.color.pf_green_icon else R.color.pf_accent
+        button.iconTint = ColorStateList.valueOf(ContextCompat.getColor(ctx, iconColour))
         button.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, if (marked) ink else R.color.pf_line))
     }
 
@@ -271,31 +279,6 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
             .show()
     }
 
-    private fun scoreText(score: Int, words: ScoreWords, color: Int): CharSequence =
-        SpannableStringBuilder().append(score.toString()).append(words.suffix(score, color))
-
-    /** The years odometer's roll: the old value leaves one way while the new one arrives from the direction of change. */
-    private fun roll(binding: FragmentPlannerBinding, old: CharSequence, direction: Int) {
-        if (!requireContext().motionEnabled()) return
-        val value = binding.nowValue
-        val out = binding.nowValueOut
-        value.animate().cancel()
-        out.animate().cancel()
-        out.text = old
-        out.visibility = View.VISIBLE
-        out.alpha = 1f
-        out.translationY = 0f
-        out.animate().translationY(-direction * ROLL_DP.dpF).alpha(0f)
-            .setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-            .withEndAction { out.visibility = View.INVISIBLE }
-            .start()
-        value.translationY = direction * ROLL_DP.dpF
-        value.alpha = 0f
-        value.animate().translationY(0f).alpha(1f)
-            .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
-            .start()
-    }
-
     override fun onDestroyView() {
         stopViews = emptyList()
         super.onDestroyView()
@@ -304,6 +287,51 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
 
     companion object {
         const val ARG_FAMILY = "family"
-        private const val ROLL_DP = 12f
+    }
+}
+
+private fun scoreText(score: Int, words: ScoreWords, color: Int): CharSequence =
+    SpannableStringBuilder().append(score.toString()).append(words.suffix(score, color))
+
+/**
+ * The years odometer's roll: the old value leaves one way while the new one arrives from the direction of change.
+ */
+private fun roll(binding: FragmentPlannerBinding, old: CharSequence, direction: Int) {
+    if (!binding.root.context.motionEnabled()) return
+    val value = binding.nowValue
+    val out = binding.nowValueOut
+    value.animate().cancel()
+    out.animate().cancel()
+    out.text = old
+    out.visibility = View.VISIBLE
+    out.alpha = 1f
+    out.translationY = 0f
+    out.animate().translationY(-direction * ROLL_DP.dpF).alpha(0f)
+        .setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+        .withEndAction { out.visibility = View.INVISIBLE }
+        .start()
+    value.translationY = direction * ROLL_DP.dpF
+    value.alpha = 0f
+    value.animate().translationY(0f).alpha(1f)
+        .setDuration(Motion.VALUE_IN).setInterpolator(Motion.EMPHASIZED_DECELERATE)
+        .start()
+}
+
+/** "Of 12,345 Data & AI developers in the Stack Overflow surveys, 2023 to 2026."; empty without both n and years. */
+private fun shareCaption(context: Context, n: Int?, years: List<Int>, name: String): String =
+    if (n != null && years.isNotEmpty()) {
+        val count = NumberFormat.getIntegerInstance().format(n)
+        context.getString(R.string.fact_caption, count, name, years.min(), years.max())
+    } else {
+        ""
+    }
+
+private const val ROLL_DP = 12f
+
+/** Children of a row that now stacks: each takes the full width instead of its share of the row. */
+private fun stackFullWidth(vararg views: View) = views.forEach {
+    it.layoutParams = (it.layoutParams as LinearLayout.LayoutParams).apply {
+        width = LinearLayout.LayoutParams.MATCH_PARENT
+        weight = 0f
     }
 }

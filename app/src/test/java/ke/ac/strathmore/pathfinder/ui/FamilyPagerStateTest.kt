@@ -8,7 +8,9 @@ import org.junit.Test
 
 class FamilyPagerStateTest {
 
-    private val ranked = listOf("Data/AI", "Web Developer", "Systems/Embedded", "DevOps/Cloud", "Mobile Developer", "Game/Graphics")
+    private val ranked = listOf(
+        "Data/AI", "Web Developer", "Systems/Embedded", "DevOps/Cloud", "Mobile Developer", "Game/Graphics"
+    )
 
     @Test
     fun thePagerOffersTheSixFamiliesInRankOrder() {
@@ -39,7 +41,9 @@ class FamilyPagerStateTest {
 
     @Test
     fun barsAreScaledToTheLargestEffectShownEitherWay() {
-        val rows = effectRows(listOf(SkillEffect("Python", 10.0), SkillEffect("SQL", 5.0), SkillEffect("JavaScript", -20.0)))
+        val rows = effectRows(
+            listOf(SkillEffect("Python", 10.0), SkillEffect("SQL", 5.0), SkillEffect("JavaScript", -20.0))
+        )
         assertEquals(0.5f, rows.adds[0].fraction, 1e-6f)
         assertEquals(0.25f, rows.adds[1].fraction, 1e-6f)
         assertEquals(1f, rows.pulls[0].fraction, 1e-6f)
@@ -47,7 +51,8 @@ class FamilyPagerStateTest {
 
     @Test
     fun theLargestPullComesFirstAndEachListIsCapped() {
-        val effects = (1..9).map { SkillEffect("Up$it", it.toDouble()) } + (1..5).map { SkillEffect("Down$it", -it.toDouble()) }
+        val effects = (1..9).map { SkillEffect("Up$it", it.toDouble()) } +
+            (1..5).map { SkillEffect("Down$it", -it.toDouble()) }
         val rows = effectRows(effects)
         assertEquals(MAX_EFFECT_ADDS, rows.adds.size)
         assertEquals("Up9", rows.adds.first().skill)
@@ -105,7 +110,11 @@ class FamilyPagerStateTest {
     // Review focus 2: a run scored by the 0.5 study build's remote model, opened in a build with the engine.
     @Test
     fun aRunFromAnEarlierModelKeepsItsStoredScoreAndSaysSo() {
-        val labels = pageLabels(storedScore = 44, runModel = "2026-10-13-hgb-sqrt-2023-25-allq", engineModel = "2026-12-20-hgb-plain-prior")
+        val labels = pageLabels(
+            storedScore = 44,
+            runModel = "2026-10-13-hgb-sqrt-2023-25-allq",
+            engineModel = "2026-12-20-hgb-plain-prior"
+        )
         assertEquals(44, labels.score)
         assertTrue(labels.earlierModel)
         assertTrue(labels.effectsToday)
@@ -119,7 +128,10 @@ class FamilyPagerStateTest {
 
     @Test
     fun withoutTheEngineThereAreNoEffectsAndNoComparison() {
-        assertEquals(PageLabels(44, earlierModel = false, effectsToday = false), pageLabels(44, "m1", engineModel = null))
+        assertEquals(
+            PageLabels(44, earlierModel = false, effectsToday = false),
+            pageLabels(44, "m1", engineModel = null)
+        )
         // A run that recorded no model is unknown, not earlier.
         assertEquals(PageLabels(44, earlierModel = false, effectsToday = true), pageLabels(44, null, "m2"))
         // No stored score (a family opened before the run loaded): nothing to label.

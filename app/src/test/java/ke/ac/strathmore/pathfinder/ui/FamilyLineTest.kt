@@ -46,9 +46,9 @@ class FamilyLineTest {
 
     @Test
     fun theTasteCallsAsDecided() {
-        assertEquals(StopShape.ROUNDED_SQUARE, FamilyLine.MOBILE.shape)
+        assertEquals(StopShape.CAPSULE, FamilyLine.MOBILE.shape)
         assertEquals(StopShape.SQUARE, FamilyLine.DEVOPS.shape)
         assertEquals(StopShape.CIRCLE, FamilyLine.WEB.shape)
-        assertTrue(FamilyLine.entries.none { it.shape == StopShape.CAPSULE })
+        assertTrue(FamilyLine.entries.none { it.shape == StopShape.ROUNDED_SQUARE })
     }
 }

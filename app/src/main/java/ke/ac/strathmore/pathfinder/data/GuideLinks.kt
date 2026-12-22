@@ -53,9 +53,14 @@ object GuideLinks {
     const val EARLY_CAREER_YEARS = 2
 
     fun forStop(skill: String, family: String, years: Int?): String? {
-        skillSlugs[skill]?.let { return "https://$SITE/$it" }
-        val slug = familySlugs[family] ?: return null
         val early = years != null && years <= EARLY_CAREER_YEARS
-        return if (early && slug in beginner) "https://$SITE/$slug?r=$slug-beginner" else "https://$SITE/$slug"
+        val ownRoadmap = skillSlugs[skill]
+        val familyRoadmap = familySlugs[family]
+        return when {
+            ownRoadmap != null -> "https://$SITE/$ownRoadmap"
+            familyRoadmap == null -> null
+            early && familyRoadmap in beginner -> "https://$SITE/$familyRoadmap?r=$familyRoadmap-beginner"
+            else -> "https://$SITE/$familyRoadmap"
+        }
     }
 }

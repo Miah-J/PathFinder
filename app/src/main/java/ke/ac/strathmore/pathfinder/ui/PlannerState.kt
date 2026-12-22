@@ -64,7 +64,7 @@ internal fun plannerModel(
 ): PlannerModel {
     val route = steps.takeWhile { it.gain > MIN_STOP_GAIN }.take(MAX_STOPS)
     val stops = route.map { step ->
-        val share = fact(step.skill)?.takeIf { !it.partialYears }?.let { (it.share * 100).roundToInt() }
+        val share = fact(step.skill)?.takeIf { !it.partialYears }?.let { (it.share * PERCENT).roundToInt() }
         PlannerStop(
             skill = step.skill,
             gain = step.gain.roundToInt(),

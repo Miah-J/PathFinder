@@ -266,6 +266,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         // The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal
         // keep the bar's space, so the list does not change height as the bar arrives mid-reveal.
         b.root.setBottomNavAway(ui is MatchesUi.Failed)
+        show(ui, previous, model)
+        if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
+    }
+
+    /** Moves the screen from [previous] to [ui]; a state shown again only refreshes what changed. */
+    private fun show(ui: MatchesUi, previous: MatchesUi?, model: MatchesModel) {
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
             MatchesUi.Pending -> if (previous != MatchesUi.Pending) showPending()
@@ -274,7 +280,6 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             is MatchesUi.Failed -> showFailed(ui.hasEarlier, model.failure ?: FailureCopy.OFFLINE)
             MatchesUi.Empty -> showEmpty()
         }
-        if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
     }
 
     // ---- Loading ----
@@ -527,6 +532,34 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
      * leaves while the route slides up into its place; "Your matches" arrives; then the trunk grows from "You" and
      * each family's row arrives as the line reaches its stop. The navigation bar comes after the third family.
      */
+    /** With animations removed: the results at once, then focus and the announcement, and the bottom bar. */
+    private fun showResultsAtOnce(model: MatchesModel) {
+        showResults(model)
+        // Focus first, then the announcement, so moving the focus does not cut it off.
+        b.list.doOnPreDraw {
+            focusHeading()
+            _b?.root?.announceForAccessibility(getString(R.string.matching_title_done))
+        }
+        shown = MatchesUi.Shown
+        setNavBarShown(true)
+    }
+
+    /** The loading header says it is done and rises out as the results take over. */
+    private fun retireLoadingHeader() {
+        renderSteps(STEPS)
+        // Said by the screen, not by the title's live region: the title fades out at once, and an update on a
+        // view that is leaving can go unread.
+        b.stepHeader.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        b.stepHeader.title.text = getString(R.string.matching_title_done)
+        b.root.announceForAccessibility(getString(R.string.matching_title_done))
+        // Hide the header this animation moved: by its end the screen may have a new view.
+        val header = b.loadingHeader
+        header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
+            .setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction { header.isVisible = false }
+            .start()
+    }
+
     private fun startReveal(model: MatchesModel, previous: MatchesUi?) {
         val fromLoading = previous is MatchesUi.Loading
         // From Pending, "Your matches" and "You" came in with the screen and stay put; only the route grows.
@@ -536,14 +569,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val list = b.list
         val decoration = route ?: return
         if (!requireContext().motionEnabled()) {
-            showResults(model)
-            // Focus first, then the announcement, so moving the focus does not cut it off.
-            list.doOnPreDraw {
-                focusHeading()
-                _b?.root?.announceForAccessibility(getString(R.string.matching_title_done))
-            }
-            shown = MatchesUi.Shown
-            setNavBarShown(true)
+            showResultsAtOnce(model)
             return
         }
         revealing = true
@@ -558,20 +584,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val fromHeader = fromLoading && b.loadingHeader.isVisible
         // Without the loading header (a run on the phone goes straight to its results) the screen says it all the same.
         if (!fromHeader) b.root.announceForAccessibility(getString(R.string.matching_title_done))
-        if (fromHeader) {
-            renderSteps(STEPS)
-            // Said by the screen, not by the title's live region: the title fades out at once, and an update on a
-            // view that is leaving can go unread.
-            b.stepHeader.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-            b.stepHeader.title.text = getString(R.string.matching_title_done)
-            b.root.announceForAccessibility(getString(R.string.matching_title_done))
-            // Hide the header this animation moved: by its end the screen may have a new view.
-            val header = b.loadingHeader
-            header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
-                .setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-                .withEndAction { header.isVisible = false }
-                .start()
-        }
+        if (fromHeader) retireLoadingHeader()
         list.updatePadding(top = listTop)
         submit(model, reveal = true)
         decoration.skeleton = false

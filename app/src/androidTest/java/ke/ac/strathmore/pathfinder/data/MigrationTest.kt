@@ -133,10 +133,13 @@ class MigrationTest {
             db.execSQL(
                 "INSERT INTO feedback (id, uuid, runId, runUuid, label, fits, reason, createdAt, participantCode, " +
                     "deletedAt, syncedAt) VALUES (6, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 4, " +
-                    "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Data/AI', 0, 'Something else', 1760000600000, 'P07', NULL, NULL)"
+                    "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Data/AI', 0, 'Something else', 1760000600000, " +
+                    "'P07', NULL, NULL)"
             )
             listOf(
-                db.rows("SELECT * FROM runs"), db.rows("SELECT * FROM saved_families"), db.rows("SELECT * FROM feedback")
+                db.rows("SELECT * FROM runs"),
+                db.rows("SELECT * FROM saved_families"),
+                db.rows("SELECT * FROM feedback")
             )
         }
 

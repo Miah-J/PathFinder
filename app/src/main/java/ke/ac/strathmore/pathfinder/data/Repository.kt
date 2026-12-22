@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.data
 
 import android.content.Context
+import android.util.Log
 import com.google.gson.Gson
 import ke.ac.strathmore.pathfinder.BuildConfig
 import ke.ac.strathmore.pathfinder.data.engine.MatchEngine
@@ -16,7 +17,9 @@ class Repository(context: Context) {
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
     val calibration: Calibration = Calibration.load(context)
 
-    private val client: RecommendClient by lazy { RecommendClient(BuildConfig.API_BASE_URL, skillCatalog) }
+    private val client: RecommendClient by lazy {
+        RecommendClient(TestOverrides.apiBaseUrl ?: BuildConfig.API_BASE_URL, skillCatalog)
+    }
     private val gson = Gson()
 
     /**
@@ -35,9 +38,10 @@ class Repository(context: Context) {
     }
 
     /** The flavour's matcher (data/Matcher.kt): RemoteMatcher in study, LocalMatcher in play. */
-    private val matcher: Matcher by lazy {
+    private val flavourMatcher: Matcher by lazy {
         if (matchingIsLocal) Matcher { profile -> localMatcher.recommend(profile) } else RemoteMatcher(client)
     }
+    private val matcher: Matcher get() = TestOverrides.matcher ?: flavourMatcher
 
     /**
      * The on-device engine in the play flavour, loaded on first access (off the main thread), or null in the study
@@ -46,14 +50,35 @@ class Repository(context: Context) {
     val engine: MatchEngine?
         get() = if (matchingIsLocal) runCatching { localMatcher.engine }.getOrNull() else null
 
+    /** Options often used together (play: assets/skill_links.json; study has no file, so no links). */
+    val skillLinks: SkillLinks by lazy { SkillLinks.load(appContext) }
+
+    /**
+     * Each family's live score for [profile] on the phone (the Skills live strip), or null in the study flavour and
+     * when the model file cannot be loaded. Never throws.
+     */
+    suspend fun liveScores(profile: Profile): Map<String, Double>? {
+        if (!matchingIsLocal) return null
+        return try {
+            withContext(Dispatchers.Default) { localMatcher }.scores(profile)
+        } catch (e: ModelUnavailableException) {
+            // The strip waits instead; the same failure reaches the student as the match error when they match.
+            Log.w(TAG, "Live scores unavailable", e)
+            null
+        }
+    }
+
     /**
      * Runs [block] on the on-device engine, off the main thread and after any match in progress. Null in the study
      * flavour and when the model file could not be loaded.
      */
     suspend fun <T> withEngine(block: (MatchEngine) -> T): T? {
-        if (!matchingIsLocal) return null
-        val local = withContext(Dispatchers.IO) { runCatching { localMatcher }.getOrNull() } ?: return null
-        return local.withEngine(block)
+        val local = if (matchingIsLocal) {
+            withContext(Dispatchers.IO) { runCatching { localMatcher }.getOrNull() }
+        } else {
+            null
+        }
+        return local?.withEngine(block)
     }
 
     /**
@@ -93,6 +118,10 @@ class Repository(context: Context) {
         gson.fromJson(json, Array<Recommendation>::class.java).toList()
 
     fun decodeProfile(json: String): Profile = decodeProfile(json, skillCatalog)
+
+    private companion object {
+        const val TAG = "Repository"
+    }
 }
 
 /**

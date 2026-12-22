@@ -16,6 +16,7 @@ class HapticsTest {
         assertEquals(HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK, Feel.SEGMENT_REPEAT.constant(35))
         assertEquals(HapticFeedbackConstantsCompat.CONFIRM, Feel.CONFIRM.constant(35))
         assertEquals(HapticFeedbackConstantsCompat.REJECT, Feel.REJECT.constant(35))
+        assertEquals(HapticFeedbackConstantsCompat.SEGMENT_TICK, Feel.LEAD.constant(35))
     }
 
     @Test

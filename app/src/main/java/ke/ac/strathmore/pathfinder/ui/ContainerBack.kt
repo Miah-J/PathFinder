@@ -59,7 +59,8 @@ class ContainerBack(
     private var radius = 0f
 
     private val rounded = object : ViewOutlineProvider() {
-        override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radius)
+        override fun getOutline(view: View, outline: Outline) =
+            outline.setRoundRect(0, 0, view.width, view.height, radius)
     }
 
     override fun handleOnBackStarted(backEvent: BackEventCompat) {

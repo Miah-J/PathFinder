@@ -39,7 +39,7 @@ import pandas as pd
 from sklearn.metrics import accuracy_score, f1_score, log_loss, precision_recall_fscore_support, top_k_accuracy_score
 from sklearn.model_selection import StratifiedKFold
 
-from adjust import PriorAdjusted
+from adjust import PriorAdjusted, Tempered
 from check_model import bootstrap_intervals, macro_f1_from_codes
 from features import (ASKED_PREFIX, EDU_COL, QUESTION_COLS, WANT_COLS, YEAR_COLUMN_RENAMES, YEAR_OPTION_RENAMES, YEAR_SECTIONS,
                       YEARS_COL, _option_key, _split_options, build_all_questions_matrix, load_survey,
@@ -644,13 +644,19 @@ RECIPES = {"shipped": lambda X, y, years: fit_model(X, y, years, 1.0),
 
 
 def scorer(bundle):
-    """The bundle's model, passed through its stored prior adjustment when it has one."""
-    pa = bundle.get("prior_adjust")
+    """The bundle's model, passed through its stored prior adjustment when it has one, and through its temperature
+    (calibrate.py) when it has a "calibration" entry."""
+    pa, cal = bundle.get("prior_adjust"), bundle.get("calibration")
     model = RoleSummed(bundle["model"], bundle["role_family"]) if bundle.get("role_family") else bundle["model"]
+    if pa is not None and pa["classes"] != [str(c) for c in model.classes_]:
+        sys.exit("The stored prior is not in the model's class order.")
+    if cal:
+        if cal.get("kind") != "temperature" or bundle.get("role_family"):
+            sys.exit("Only a temperature on a family model can be scored.")
+        log_prior = pa["log_prior"] if pa else [0.0] * len(model.classes_)
+        return Tempered(model, log_prior, pa["tau"] if pa else 0.0, cal["temperature"])
     if pa is None:
         return model
-    if pa["classes"] != [str(c) for c in model.classes_]:
-        sys.exit("The stored prior is not in the model's class order.")
     return PriorAdjusted(model, pa["log_prior"], pa["tau"])
 DATA_FILES = {2025: "survey_results_public.csv", 2024: "survey_2024.csv", 2023: "survey_2023.csv"}
 

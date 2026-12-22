@@ -65,7 +65,8 @@ class FamilyFragment : Fragment(R.layout.fragment_family) {
 
         // Hero
         val score = vm.scoreFor(label)
-        b.eyebrow.setText(if (isClosestFamily(vm.results.value, label)) R.string.your_closest else R.string.career_family)
+        val closest = isClosestFamily(vm.results.value, label)
+        b.eyebrow.setText(if (closest) R.string.your_closest else R.string.career_family)
         b.name.text = inlineName(family.name)
         // At 200% text a long word ("development") would otherwise split in the middle, and "&" start a line.
         b.name.keepWordsWhole(minSp = MIN_NAME_SP)

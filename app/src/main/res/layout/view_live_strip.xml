@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Skills live strip (play): six family stops sized by their live scores, and the leader's name. TalkBack reads the
+     group as one item; the fragment announces only a change of leader. Inflated from a ViewStub, so study never
+     shows it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/live_strip_group"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="6dp"
+    android:focusable="true"
+    android:importantForAccessibility="yes"
+    android:orientation="vertical">
+
+    <ke.ac.strathmore.pathfinder.ui.LiveRouteStrip
+        android:id="@+id/live_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <!-- Invisible rather than gone while nothing leads, so the hint and button below never move -->
+    <TextView
+        android:id="@+id/closest"
+        style="@style/PF.Small"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:textColor="@color/pf_ink"
+        android:visibility="invisible" />
+</LinearLayout>

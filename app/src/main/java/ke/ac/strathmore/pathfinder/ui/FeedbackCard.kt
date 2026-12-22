@@ -89,7 +89,8 @@ class FeedbackCard(
         fill(chosen)
         // No start delay: the reasons keep the one their entrance stagger set on the same animator.
         others.forEach {
-            it.animate().alpha(0f).setStartDelay(0).setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start()
+            it.animate().alpha(0f).setStartDelay(0).setDuration(Motion.EXIT)
+                .setInterpolator(Motion.EMPHASIZED_ACCELERATE).start()
         }
         step = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = Motion.EXIT
@@ -118,7 +119,9 @@ class FeedbackCard(
             duration = Motion.EFFECT
             interpolator = Motion.STANDARD
             addUpdateListener {
-                val (bg, stroke, text) = colours.map { (from, to) -> blend.evaluate(it.animatedFraction, from, to) as Int }
+                val (bg, stroke, text) = colours.map { (from, to) ->
+                    blend.evaluate(it.animatedFraction, from, to) as Int
+                }
                 button.backgroundTintList = ColorStateList.valueOf(bg)
                 button.strokeColor = ColorStateList.valueOf(stroke)
                 button.setTextColor(text)

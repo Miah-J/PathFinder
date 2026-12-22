@@ -17,8 +17,8 @@ import ke.ac.strathmore.pathfinder.R
  * [draft4] picks the look. Off (the study build, `R.bool.pf_draft4` false in main) it draws Draft 3 exactly as the
  * views drew it before: accent lines, round stops, the haloed Matches stops sized by strength. On (the play build) it
  * draws Draft 4: each family's line in its own colour with a casing under it, stops in the family's shape, a neutral
- * trunk, the closest stop filled with a glow, and "You" as a ringed node with a glow (Draft 4 README, "Family lines" and
- * "Type, shape and depth").
+ * trunk, the closest stop filled with a glow, and "You" as a ringed node with a glow (Draft 4 README, "Family lines"
+ * and "Type, shape and depth").
  *
  * Sizes are in dp. Nothing here allocates per frame: paths and shaders are built once and reused.
  */
@@ -49,8 +49,10 @@ class RoutePainter(
     private val glows = Array(FamilyLine.entries.size + 1) { i ->
         val c = if (i < lineColors.size) lineColors[i] else accent
         val alpha = if (i < lineColors.size) LINE_GLOW_ALPHA else YOU_GLOW_ALPHA
-        RadialGradient(0f, 0f, 1f, ColorUtils.setAlphaComponent(c, (alpha * 255).toInt()),
-            ColorUtils.setAlphaComponent(c, 0), Shader.TileMode.CLAMP)
+        RadialGradient(
+            0f, 0f, 1f, ColorUtils.setAlphaComponent(c, (alpha * OPAQUE).toInt()),
+            ColorUtils.setAlphaComponent(c, 0), Shader.TileMode.CLAMP
+        )
     }
 
     /** A family's line colour in the current theme. */
@@ -103,7 +105,8 @@ class RoutePainter(
     private fun roundStroke(cornerDp: Float) {
         stroke.strokeCap = Paint.Cap.ROUND
         stroke.strokeJoin = Paint.Join.ROUND
-        stroke.pathEffect = if (cornerDp > 0f) corners.getOrPut(cornerDp) { CornerPathEffect(cornerDp * density) } else null
+        stroke.pathEffect =
+            if (cornerDp > 0f) corners.getOrPut(cornerDp) { CornerPathEffect(cornerDp * density) } else null
     }
 
     // ------------------------------------------------------------------ stops
@@ -146,7 +149,10 @@ class RoutePainter(
      * Where the student starts. Draft 3: an ink disc of [radius] dp with a surface dot of [dotRadius] dp. Draft 4: a
      * surface disc ringed in ink with an ink dot, in a soft accent glow.
      */
-    fun drawOrigin(canvas: Canvas, x: Float, y: Float, scale: Float = 1f, radius: Float = ORIGIN_RADIUS, dotRadius: Float = ORIGIN_DOT) {
+    fun drawOrigin(
+        canvas: Canvas, x: Float, y: Float, scale: Float = 1f,
+        radius: Float = ORIGIN_RADIUS, dotRadius: Float = ORIGIN_DOT
+    ) {
         if (scale <= 0f) return
         val r = radius * density * scale
         if (!draft4) {
@@ -180,7 +186,16 @@ class RoutePainter(
      * A pager marker (Career family): [shape] of radius [radius] dp at ([x], [y]), filled with [fillColor] and ringed
      * in [ringColor] [ringWidth] dp wide. The same outline as a stop, in colours the caller picks for the hero's fill.
      */
-    fun drawMarker(canvas: Canvas, x: Float, y: Float, shape: StopShape, radius: Float, fillColor: Int, ringColor: Int, ringWidth: Float) {
+    fun drawMarker(
+        canvas: Canvas,
+        x: Float,
+        y: Float,
+        shape: StopShape,
+        radius: Float,
+        fillColor: Int,
+        ringColor: Int,
+        ringWidth: Float,
+    ) {
         outlinePath(shape, x, y, radius * density)
         fill.color = fillColor
         canvas.drawPath(shapePath, fill)
@@ -195,7 +210,8 @@ class RoutePainter(
         shapePath.rewind()
         when (val o = StopGeometry.outline(shape, x, y, r)) {
             is StopOutline.Circle -> shapePath.addCircle(o.cx, o.cy, o.r, Path.Direction.CW)
-            is StopOutline.RoundRect -> shapePath.addRoundRect(o.left, o.top, o.right, o.bottom, o.radius, o.radius, Path.Direction.CW)
+            is StopOutline.RoundRect ->
+                shapePath.addRoundRect(o.left, o.top, o.right, o.bottom, o.radius, o.radius, Path.Direction.CW)
             is StopOutline.Polygon -> {
                 val p = o.points
                 shapePath.moveTo(p[0], p[1])
@@ -213,7 +229,9 @@ class RoutePainter(
      * surface disc [inner] dp across with a ring of [ringWidth] dp in [ringColor]. Exactly what RouteDecoration drew
      * before the painter existed (U8 in the UI plan).
      */
-    fun drawHaloStop(canvas: Canvas, x: Float, y: Float, outer: Float, inner: Float, ringWidth: Float, ringColor: Int, scale: Float) {
+    fun drawHaloStop(
+        canvas: Canvas, x: Float, y: Float, outer: Float, inner: Float, ringWidth: Float, ringColor: Int, scale: Float
+    ) {
         val unit = density * scale
         fill.color = bg
         canvas.drawCircle(x, y, outer / 2f * unit, fill)
@@ -265,5 +283,7 @@ class RoutePainter(
         const val YOU_GLOW_ALPHA = 0.35f
         const val YOU_RING = 3.5f
         const val YOU_DOT_SHARE = 0.42f
+        /** Full alpha for [ColorUtils.setAlphaComponent]. */
+        private const val OPAQUE = 255
     }
 }

@@ -35,9 +35,11 @@ class ScoreWords(private val context: Context) {
     fun short(score: Int): String? = if (enabled) context.getString(shortRes(bands.of(score))) else null
 
     /** "44 percent, Partial resemblance" for TalkBack, or null where words are off. */
-    fun spoken(score: Int): String? =
-        if (enabled) context.getString(R.string.score_with_word, score, context.getString(longRes(bands.of(score))))
-        else null
+    fun spoken(score: Int): String? {
+        if (!enabled) return null
+        val word = context.getString(longRes(bands.of(score)))
+        return context.resources.getQuantityString(R.plurals.score_with_word, score, score, word)
+    }
 
     /**
      * What follows the number in the score's text: "%" alone, or "%" and the word set small in body type and

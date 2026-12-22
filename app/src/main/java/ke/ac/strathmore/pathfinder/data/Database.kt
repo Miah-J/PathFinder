@@ -146,9 +146,12 @@ interface PathFinderDao {
     suspend fun clearPlanItem(family: String, skill: String)
 }
 
+/** Room schema version: 3 adds the Route planner's plan_items table. */
+private const val DB_VERSION = 3
+
 @Database(
     entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class, PlanItemEntity::class],
-    version = 3,
+    version = DB_VERSION,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -202,7 +205,7 @@ abstract class AppDatabase : RoomDatabase() {
          * Version 2 to 3 adds the Route planner's marked stops. A new table only: runs, saved families and feedback
          * are untouched, so the study build opens the same database as before.
          */
-        val MIGRATION_2_3 = object : Migration(2, 3) {
+        val MIGRATION_2_3 = object : Migration(2, DB_VERSION) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `plan_items` (`family` TEXT NOT NULL, `skill` TEXT NOT NULL, " +

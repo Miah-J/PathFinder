@@ -114,7 +114,8 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
             catalog.find(current)?.let { shareFamilySummary(vm, it, vm.scoreFor(current)) }
         }
         b.btnPlan.setOnClickListener {
-            findNavController().navigateFrom(R.id.familyPagerFragment, R.id.toPlanner, bundleOf(PlannerFragment.ARG_FAMILY to current))
+            val args = bundleOf(PlannerFragment.ARG_FAMILY to current)
+            findNavController().navigateFrom(R.id.familyPagerFragment, R.id.toPlanner, args)
         }
 
         statusBar.attach(
@@ -143,7 +144,8 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         if (requireContext().motionEnabled()) {
             val rtl = pager.layoutDirection == View.LAYOUT_DIRECTION_RTL
             pager.setPageTransformer { page, offset ->
-                page.findViewById<View>(R.id.hero_text)?.translationX = heroParallax(offset, page.width) * if (rtl) -1 else 1
+                val direction = if (rtl) -1 else 1
+                page.findViewById<View>(R.id.hero_text)?.translationX = heroParallax(offset, page.width) * direction
             }
         }
         pager.registerOnPageChangeCallback(pageChanges)

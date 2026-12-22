@@ -83,7 +83,7 @@ class HeroStatusBar(private val fragment: Fragment, @ColorRes private val heroCo
         val t = scrimToScreen(scrollY(), heroHeight(), view.layoutParams.height, 24f.dpF)
         val context = view.context
         view.setBackgroundColor(ColorUtils.blendARGB(context.getColor(heroColour), context.getColor(R.color.pf_bg), t))
-        setHeroIcons(t <= 0.5f)
+        setHeroIcons(t <= ICONS_TURN_AT)
     }
 
     /**
@@ -119,5 +119,10 @@ class HeroStatusBar(private val fragment: Fragment, @ColorRes private val heroCo
         scrim = null
         (fragment.activity as? MainActivity)?.setStatusIconsLight(false)
         darkIcons = null
+    }
+
+    private companion object {
+        /** Where in the scrim's blend the status bar icons turn dark: halfway. */
+        const val ICONS_TURN_AT = 0.5f
     }
 }

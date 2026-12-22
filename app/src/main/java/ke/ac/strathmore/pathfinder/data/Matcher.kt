@@ -36,6 +36,10 @@ class LocalMatcher(
     /** Runs [block] on the engine on [dispatcher], one at a time with matches (the engine reuses one encoded row). */
     suspend fun <T> withEngine(block: (MatchEngine) -> T): T =
         withContext(dispatcher) { lock.withLock { block(engine) } }
+
+    /** Each family's score (0 to 100) for [profile], under the same lock: the Skills live strip. */
+    suspend fun scores(profile: Profile): Map<String, Double> =
+        withContext(dispatcher) { lock.withLock { engine.scores(profile) } }
 }
 
 /** The model file could not be read or is damaged. Matches then show their own error, never a crash. */

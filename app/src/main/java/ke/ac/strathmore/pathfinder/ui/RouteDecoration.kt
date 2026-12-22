@@ -213,7 +213,7 @@ class RouteDecoration(
         val stopX = lineX + dir * branch
         spurPath.rewind()
         spurPath.moveTo(lineX, y - BRANCH_RISE * density)
-        spurPath.cubicTo(lineX, y - 8f * density, lineX + dir * 4f * density, y, stopX, y)
+        spurPath.cubicTo(lineX, y - BRANCH_PULL * density, lineX + dir * BRANCH_EASE * density, y, stopX, y)
         spurPath.lineTo(p.cardEdgeX, y)
         val path = if (growth >= 1f) spurPath else {
             spurMeasure.setPath(spurPath, false)
@@ -229,35 +229,52 @@ class RouteDecoration(
      * "You" is a 22dp ink node with an 8dp dot, then 40, 32 and 26dp stops with 6, 6 and 5dp rings (U8 in the UI plan).
      * Draft 4: "You" on the trunk, each family's stop on its branch, one size, the closest filled.
      */
-    private fun drawStop(c: Canvas, p: Placed, scale: Float) {
-        val x = lineX
+    private fun drawStop(c: Canvas, p: Placed, scale: Float) = when {
+        skeleton -> painter.drawSkeletonStop(c, lineX, p.centerY, outerOf(p.strength), innerOf(p.strength))
+        painter.draft4 -> drawLineStop(c, p, scale)
+        else -> drawHalo(c, p, scale)
+    }
+
+    /** Draft 4: "You" on the trunk, every family's shaped stop at the end of its branch, the closest filled. */
+    private fun drawLineStop(c: Canvas, p: Placed, scale: Float) {
         val y = p.centerY
-        val outer = when (p.strength) {
-            Strength.TOP -> 40f
-            Strength.WEAK -> 26f
-            else -> 32f
-        }
-        val inner = when (p.strength) {
-            Strength.TOP -> 30f
-            Strength.WEAK -> 16f
-            else -> 22f
-        }
-        val ringWidth = when (p.strength) {
-            Strength.ORIGIN -> 0f
-            Strength.WEAK -> 5f
-            else -> 6f
-        }
-        if (skeleton) return painter.drawSkeletonStop(c, x, y, outer, inner)
-        if (painter.draft4) {
-            if (p.strength == Strength.ORIGIN) return painter.drawOrigin(c, x, y, scale, radius = YOU_RADIUS)
-            val top = p.strength == Strength.TOP
-            val stopX = x + (if (p.rtl) -1f else 1f) * branch
-            painter.drawStop(c, stopX, y, lineAt(p.position), scale, filled = top,
-                radius = if (top) TOP_RADIUS else RoutePainter.STOP_RADIUS, ringWidth = STOP_RING)
+        if (p.strength == Strength.ORIGIN) {
+            painter.drawOrigin(c, lineX, y, scale, radius = YOU_RADIUS)
             return
         }
-        if (p.strength == Strength.ORIGIN) return painter.drawHaloOrigin(c, x, y, outer, inner, ORIGIN_DOT, scale)
-        painter.drawHaloStop(c, x, y, outer, inner, ringWidth, if (p.strength == Strength.WEAK) mid else accent, scale)
+        val top = p.strength == Strength.TOP
+        val stopX = lineX + (if (p.rtl) -1f else 1f) * branch
+        painter.drawStop(
+            c, stopX, y, lineAt(p.position), scale, filled = top,
+            radius = if (top) TOP_RADIUS else RoutePainter.STOP_RADIUS, ringWidth = STOP_RING
+        )
+    }
+
+    /** Draft 3: haloed stops on the trunk, sized by strength. */
+    private fun drawHalo(c: Canvas, p: Placed, scale: Float) {
+        val outer = outerOf(p.strength)
+        val inner = innerOf(p.strength)
+        if (p.strength == Strength.ORIGIN) {
+            painter.drawHaloOrigin(c, lineX, p.centerY, outer, inner, ORIGIN_DOT, scale)
+            return
+        }
+        val ringWidth = if (p.strength == Strength.WEAK) 5f else 6f
+        val ring = if (p.strength == Strength.WEAK) mid else accent
+        painter.drawHaloStop(c, lineX, p.centerY, outer, inner, ringWidth, ring, scale)
+    }
+
+    /** A Draft 3 stop's halo diameter in px, by strength. */
+    private fun outerOf(strength: Strength): Float = when (strength) {
+        Strength.TOP -> 40f
+        Strength.WEAK -> 26f
+        else -> 32f
+    }
+
+    /** A Draft 3 stop's inner disc diameter in px, by strength. */
+    private fun innerOf(strength: Strength): Float = when (strength) {
+        Strength.TOP -> 30f
+        Strength.WEAK -> 16f
+        else -> 22f
     }
 
     /**
@@ -376,6 +393,9 @@ class RouteDecoration(
         const val SPUR_WIDTH = 4f
         const val BRANCH = 20f
         const val BRANCH_RISE = 26f
+        /** The branch curve's control points: up the trunk, then out along the row, in dp. */
+        const val BRANCH_PULL = 8f
+        const val BRANCH_EASE = 4f
         const val STOP_RING = 2.8f
         const val TOP_RADIUS = 8f
         const val YOU_RADIUS = 9f

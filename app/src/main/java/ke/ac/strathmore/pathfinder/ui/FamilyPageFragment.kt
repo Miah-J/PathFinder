@@ -95,7 +95,10 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
             }
         }
 
-        if (arriving) rise(listOf(b.sectionFits, b.sectionRoles, b.sectionGaps, b.feedback), startDelay = Motion.SCREEN / 2, distance = 16f.dpF)
+        if (arriving) {
+            val sections = listOf(b.sectionFits, b.sectionRoles, b.sectionGaps, b.feedback)
+            rise(sections, startDelay = Motion.SCREEN / 2, distance = 16f.dpF)
+        }
     }
 
     override fun onStart() {
@@ -114,11 +117,14 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
     private fun bindHero(engineModel: String?) {
         val binding = _b ?: return
         val labels = pageLabels(vm.scoreFor(label), vm.resultsModelVersion, engineModel)
-        binding.eyebrow.setText(if (isClosestFamily(vm.results.value, label)) R.string.your_closest else R.string.career_family)
+        val closest = isClosestFamily(vm.results.value, label)
+        binding.eyebrow.setText(if (closest) R.string.your_closest else R.string.career_family)
         val score = labels.score
         val words = ScoreWords(requireContext())
         // "44%" then the resemblance word, set small on the number's baseline (ScoreWords keeps its spans).
-        binding.score.text = score?.let { SpannableStringBuilder().append(it.toString()).append(words.suffix(it, R.color.pf_on_primary_soft)) }
+        binding.score.text = score?.let {
+            SpannableStringBuilder().append(it.toString()).append(words.suffix(it, R.color.pf_on_primary_soft))
+        }
         binding.score.contentDescription = score?.let { words.spoken(it) ?: getString(R.string.family_score_desc, it) }
         binding.score.isVisible = score != null
         binding.scoreCaption.isVisible = score != null
@@ -132,11 +138,14 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
         val result = vm.repo.withEngine { engine ->
             if (label !in engine.families) return@withEngine null
             val effects = engine.effects(profile, label)
-            val adding = effects.filter { it.points >= 0.5 }.map { it.skill }
+            val adding = effects.filter { it.points >= MIN_FACT_POINTS }.map { it.skill }
             val candidates = adding.mapNotNull { skill ->
                 catalog.option(skill)?.let { FactCandidate(skill, engine.facts.fact(label, it).share, it.columns) }
             }
-            EffectsResult(engine.modelVersion, effects, familyFact(candidates), engine.facts.trainRows(label), engine.facts.surveyYears)
+            val facts = engine.facts
+            EffectsResult(
+                engine.modelVersion, effects, familyFact(candidates), facts.trainRows(label), facts.surveyYears
+            )
         }
         val binding = _b ?: return
         shownEngineModel = result?.engineModel
@@ -151,10 +160,12 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
         if (rows.isEmpty) binding.fitsBody.setText(R.string.effects_none)
         val line = FamilyLine.of(label)
         val ctx = requireContext()
-        val lineColour = line?.let { RoutePainter(ctx, draft4 = true).colorOf(it) } ?: ContextCompat.getColor(ctx, R.color.pf_accent)
+        val lineColour = line?.let { RoutePainter(ctx, draft4 = true).colorOf(it) }
+            ?: ContextCompat.getColor(ctx, R.color.pf_accent)
         fillRows(binding.effects, rows.adds, lineColour, arriving, first = 0)
         binding.pullsTitle.isVisible = rows.pulls.isNotEmpty()
-        fillRows(binding.pulls, rows.pulls, ContextCompat.getColor(ctx, R.color.pf_trunk), arriving, first = rows.adds.size)
+        val trunk = ContextCompat.getColor(ctx, R.color.pf_trunk)
+        fillRows(binding.pulls, rows.pulls, trunk, arriving, first = rows.adds.size)
         bindFact(result, family, lineColour)
     }
 
@@ -170,7 +181,8 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
             item.points.text = resources.getQuantityString(
                 if (adds) R.plurals.effect_points_add else R.plurals.effect_points_pull, points, points
             )
-            item.points.setTextColor(ContextCompat.getColor(requireContext(), if (adds) R.color.pf_accent else R.color.pf_muted))
+            val pointsColour = if (adds) R.color.pf_accent else R.color.pf_muted
+            item.points.setTextColor(ContextCompat.getColor(requireContext(), pointsColour))
             item.bar.set(row.fraction, barColour)
             // One TalkBack stop per skill: "Python, adds about 14 points".
             ViewCompat.setScreenReaderFocusable(item.root, true)
@@ -182,7 +194,9 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
         }
     }
 
-    /** "71% of developers in this family use SQL." with the family's training n and survey years. No fact without both. */
+    /**
+     * "71% of developers in this family use SQL." with the family's training n and survey years. No fact without both.
+     */
     private fun bindFact(result: EffectsResult, family: CareerFamily, lineColour: Int) {
         val binding = _b ?: return
         val fact = result.fact

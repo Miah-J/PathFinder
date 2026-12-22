@@ -78,7 +78,8 @@ class SaveToggle(
 
     /**
      * Shows Save or Saved. After a tap or Undo the change animates: the fill changes colour and the labels cross-fade
-     * over [Motion.EFFECT], and the filled bookmark pops in from small on [Motion.POP] (removing is a plain cross-fade).
+     * over [Motion.EFFECT], and the filled bookmark pops in from small on [Motion.POP] (removing is a plain
+     * cross-fade).
      * The first draw, and any change with motion off, shows the state at once.
      */
     fun render(saved: Boolean) {
@@ -90,8 +91,9 @@ class SaveToggle(
         button.contentDescription = context.getString(if (saved) R.string.saved else R.string.save)
         button.isActivated = saved // the ripple colour follows the fill
         val fill = ContextCompat.getColor(context, if (saved) R.color.pf_on_primary else R.color.pf_primary_deep)
-        val arriving = if (saved) listOf(savedIcon, savedLabel) else listOf(saveIcon, saveLabel)
-        val leaving = if (saved) listOf(saveIcon, saveLabel) else listOf(savedIcon, savedLabel)
+        val savedViews = listOf(savedIcon, savedLabel)
+        val saveViews = listOf(saveIcon, saveLabel)
+        val (arriving, leaving) = if (saved) savedViews to saveViews else saveViews to savedViews
         fillAnimator?.cancel()
         if (!animate) {
             (arriving + leaving).forEach { it.animate().cancel() }
@@ -100,7 +102,14 @@ class SaveToggle(
             button.backgroundTintList = ColorStateList.valueOf(fill)
             return
         }
-        leaving.forEach { it.animate().alpha(0f).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start() }
+        animateChange(saved, fill, arriving, leaving)
+    }
+
+    /** The fill blends to [fill], [leaving] fades out, [arriving] fades in, and a new Saved bookmark pops. */
+    private fun animateChange(saved: Boolean, fill: Int, arriving: List<View>, leaving: List<View>) {
+        leaving.forEach {
+            it.animate().alpha(0f).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start()
+        }
         arriving.forEach { it.animate().alpha(1f).setDuration(Motion.EFFECT).setInterpolator(Motion.STANDARD).start() }
         if (saved) {
             savedIcon.springTo(DynamicAnimation.SCALE_X, 1f, Motion.POP, from = ICON_POP_FROM)

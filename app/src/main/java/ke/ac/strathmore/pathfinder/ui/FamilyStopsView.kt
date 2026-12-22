@@ -48,21 +48,23 @@ class FamilyStopsView @JvmOverloads constructor(
                 info.className = SeekBar::class.java.name
                 if (lines.isEmpty()) return
                 val current = current()
-                info.rangeInfo = RangeInfoCompat.obtain(RangeInfoCompat.RANGE_TYPE_INT, 0f, lines.lastIndex.toFloat(), current.toFloat())
+                info.rangeInfo = RangeInfoCompat.obtain(
+                    RangeInfoCompat.RANGE_TYPE_INT, 0f, lines.lastIndex.toFloat(), current.toFloat()
+                )
                 if (current > 0) info.addAction(AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
                 if (current < lines.lastIndex) info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
             }
 
             override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
-                val current = current()
                 val target = when (action) {
-                    AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> current + 1
-                    AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> current - 1
-                    else -> return super.performAccessibilityAction(host, action, args)
+                    AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> current() + 1
+                    AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> current() - 1
+                    else -> null
                 }
-                if (target !in lines.indices) return false
-                onPick?.invoke(target)
-                return true
+                if (target == null) return super.performAccessibilityAction(host, action, args)
+                val inRange = target in lines.indices
+                if (inRange) onPick?.invoke(target)
+                return inRange
             }
         })
     }
@@ -110,13 +112,12 @@ class FamilyStopsView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (lines.isEmpty()) return false
-        if (event.actionMasked == MotionEvent.ACTION_UP) {
-            val nearest = lines.indices.minByOrNull { abs(stopX(it) - event.x) } ?: return true
+        if (lines.isNotEmpty() && event.actionMasked == MotionEvent.ACTION_UP) {
+            val nearest = lines.indices.minBy { abs(stopX(it) - event.x) }
             performClick()
             onPick?.invoke(nearest)
         }
-        return true
+        return lines.isNotEmpty()
     }
 
     override fun performClick(): Boolean = super.performClick()
