@@ -45,7 +45,7 @@
                 <TextView style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/compare_unavailable_body" android:textColor="@color/pf_muted" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton android:id="@+id/btn_change" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/compare_change" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_change" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/compare_change" android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

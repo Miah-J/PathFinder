@@ -110,6 +110,7 @@ class CompareFragment : Fragment(R.layout.fragment_compare) {
     private fun show(binding: FragmentCompareBinding, worked: Pair<CompareModel, String>?, inputs: Inputs) {
         binding.comparison.isVisible = worked != null
         binding.unavailable.isVisible = worked == null
+        binding.btnChange.isVisible = true // not before, or it would jump down as the comparison arrives
         if (worked == null) return
         val (model, engineModel) = worked
         binding.earlierModel.isVisible = scoredByEarlierModel(vm.resultsModelVersion, engineModel)
