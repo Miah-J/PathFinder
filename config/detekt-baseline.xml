@@ -18,7 +18,9 @@
     <ID>LongMethod:MatchesFragment.kt$MatchesFragment$private fun startReveal(model: MatchesModel, fromLoading: Boolean)</ID>
     <ID>LongMethod:MigrationTest.kt$MigrationTest$@Test fun migrate1To2KeepsRowsAndAddsUuids()</ID>
     <ID>LongMethod:UpgradeFrom050Test.kt$UpgradeFrom050Test$@Test fun aStudyPhonesDatabaseIsReadInFull()</ID>
+    <ID>LongParameterList:FeedbackCard.kt$FeedbackCard$( private val vm: AppViewModel, private val content: ViewGroup, private val title: TextView, private val ask: View, private val yes: MaterialButton, private val no: MaterialButton, private val reasons: LinearLayout, private val done: View, private val thanks: TextView, private val change: View )</ID>
     <ID>LongParameterList:RoutePainter.kt$RoutePainter$( canvas: Canvas, x: Float, y: Float, outer: Float, inner: Float, ringWidth: Float, ringColor: Int, scale: Float )</ID>
+    <ID>LongParameterList:RoutePainter.kt$RoutePainter$( canvas: Canvas, x: Float, y: Float, shape: StopShape, radius: Float, fillColor: Int, ringColor: Int, ringWidth: Float, )</ID>
     <ID>LongParameterList:TreeModel.kt$TreeModel$( val version: String, /** The six family labels, in model order. */ val classes: List&lt;String&gt;, /** Input columns, in model order. */ val columns: List&lt;String&gt;, private val temperature: Double, private val tau: Double, private val baseline: DoubleArray, private val logPrior: DoubleArray, private val roots: IntArray, private val feature: ShortArray, private val threshold: DoubleArray, private val missingLeft: BooleanArray, private val left: IntArray, private val right: IntArray, private val value: DoubleArray )</ID>
     <ID>LoopWithTooManyJumpStatements:RouteDecoration.kt$RouteDecoration$for</ID>
     <ID>MagicNumber:AboutFragment.kt$AboutFragment$0.4f</ID>

@@ -15,6 +15,7 @@ transition = "1.5.1"
 constraintlayout = "2.2.0"
 fragment = "1.8.9"
 recyclerview = "1.3.2"
+viewpager2 = "1.1.0"
 navigation = "2.8.9"
 lifecycle = "2.8.7"
 coroutines = "1.9.0"
@@ -26,16 +27,17 @@ gson = "2.11.0"
 junit = "4.13.2"
 # mockwebserver 3.14.9 matches the OkHttp that Retrofit 2.11 uses.
 mockwebserver = "3.14.9"
-androidxTestExtJunit = "1.2.1"
-androidxTestRunner = "1.6.2"
+androidxTestExtJunit = "1.3.0"
+androidxTestRunner = "1.7.0"
 # Screenshot tests on the JVM (app/src/test/.../screens). Roborazzi 1.60.0 is the last release built with Kotlin
 # 2.0.21, the project's Kotlin (1.61 and later need Kotlin 2.3). Robolectric 4.18.1 renders API 35 (the app's
 # compileSdk and targetSdk) with native graphics.
 roborazzi = "1.60.0"
 robolectric = "4.18.1"
-androidxTestCore = "1.6.1"
-# Espresso 3.6.1 is the release that goes with androidx.test runner 1.6.x (the flow tests).
-espresso = "3.6.1"
+androidxTestCore = "1.7.0"
+# Espresso 3.7.0 goes with androidx.test runner 1.7.x (the flow tests). 3.6.1 reflects on
+# InputManager.getInstance, which Android 17 removed, so every flow test failed there.
+espresso = "3.7.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -46,6 +48,7 @@ androidx-transition = { module = "androidx.transition:transition", version.ref =
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintlayout" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragment" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
+androidx-viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "viewpager2" }
 androidx-navigation-fragment-ktx = { module = "androidx.navigation:navigation-fragment-ktx", version.ref = "navigation" }
 androidx-navigation-ui-ktx = { module = "androidx.navigation:navigation-ui-ktx", version.ref = "navigation" }
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }

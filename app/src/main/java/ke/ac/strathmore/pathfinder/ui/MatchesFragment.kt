@@ -20,12 +20,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.fragment.FragmentNavigatorExtras
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.Transition
 import androidx.transition.TransitionListenerAdapter
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.transition.MaterialElevationScale
 import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.util.concurrent.TimeUnit
 
 /**
  * Matches, including matching itself. Opened with `run = true` (Find my matches) it starts the run and shows it
@@ -68,6 +71,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var revealing = false
     /** True once the screen is going back to Skills: it draws nothing more on its way out. */
     private var leaving = false
+    /** A family opened with the container transform is on top: on the way back this screen waits for its card. */
+    private var returningFromCard = false
     /** True once Cancel came too late because the run is saving: back then does nothing until the run ends. */
     private var cancelRefused = false
     private var familiesReached = 0
@@ -159,13 +164,16 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         findNavController().addOnDestinationChangedListener(becameCurrent)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
+        if (returningFromCard) {
+            // The card must be laid out before the transform can shrink the family into it.
+            postponeEnterTransition(Motion.CONTAINER, TimeUnit.MILLISECONDS)
+            view.postDelayed(::afterCardReturn, Motion.CONTAINER)
+        }
 
         val adapter = MatchesAdapter(
             vm.repo.catalog,
             vm.repo.skillCatalog,
-            onOpen = { label ->
-                findNavController().navigateFrom(R.id.matchesFragment, R.id.toFamily, bundleOf("family" to label))
-            },
+            onOpen = ::openFamily,
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             },
@@ -462,6 +470,32 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         findNavController().navigate(R.id.runMatching, bundleOf("run" to true))
     }
 
+    /**
+     * Opens a family. With the container transform on (play, R.bool.pf_container_transform) the tapped [card] grows
+     * into the family pager while this screen sinks back a little, and it rises again on the way back; the screen's
+     * usual fade through comes back once that return has started (see onViewCreated).
+     */
+    private fun openFamily(label: String, card: View) {
+        val nav = findNavController()
+        if (nav.currentDestination?.id != R.id.matchesFragment) return
+        val action = familyAction(R.id.toFamily, R.id.toFamilyPager)
+        val transform = action == R.id.toFamilyPager && useContainerTransform(
+            flag = resources.getBoolean(R.bool.pf_container_transform),
+            motion = requireContext().motionEnabled(),
+            fromMatches = true,
+            restored = false
+        )
+        if (!transform) {
+            nav.navigateFrom(R.id.matchesFragment, action, bundleOf("family" to label))
+            return
+        }
+        exitTransition = MaterialElevationScale(false).setDuration(Motion.CONTAINER)
+        reenterTransition = MaterialElevationScale(true).setDuration(Motion.CONTAINER)
+        returningFromCard = true
+        val extras = FragmentNavigatorExtras(card to familyTransitionName(label))
+        nav.navigate(action, bundleOf("family" to label, FamilyPagerFragment.ARG_TRANSFORM to true), null, extras)
+    }
+
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
         val subtitle = vm.header()?.let(::subtitleFor).orEmpty()
@@ -474,6 +508,18 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         )
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
         drawn = model
+        if (returningFromCard) b.list.doOnPreDraw {
+            startPostponedEnterTransition()
+            b.list.post(::afterCardReturn)
+        }
+    }
+
+    /** Once the return from a card has started, other screens get the usual fade through again. */
+    private fun afterCardReturn() {
+        if (!returningFromCard) return
+        returningFromCard = false
+        startPostponedEnterTransition()
+        fadeThrough()
     }
 
     /** "Based on 5 skills, a bachelor's degree and 2 years of coding." */

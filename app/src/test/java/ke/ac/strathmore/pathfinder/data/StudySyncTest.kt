@@ -332,6 +332,11 @@ private class FakeDao : PathFinderDao {
         feedback.markWhere(uuids, at, deleted = true)
     }
 
+    // The Route planner's marks are never synced.
+    override fun planItems(family: String): Flow<List<PlanItemEntity>> = throw UnsupportedOperationException()
+    override suspend fun setPlanItem(item: PlanItemEntity) { throw UnsupportedOperationException() }
+    override suspend fun clearPlanItem(family: String, skill: String) { throw UnsupportedOperationException() }
+
     override suspend fun softDeleteFeedback(id: Long, at: Long) {
         feedback.replaceAll { if (it.id == id && it.deletedAt == null) it.copy(deletedAt = at, syncedAt = null) else it }
     }

@@ -75,6 +75,15 @@ class TwoModelTest {
     }
 
     @Test
+    fun theFamilyPageAndPlannerGetTheEngineThatScoresTheProfile() = runBlocking {
+        // The Planner promises that Done moves the match by the gain it showed, so it must plan on the model that
+        // will score the next run.
+        val m = matcher()
+        assertEquals(wantsCalibration.modelVersion, m.withEngine(withWants) { it.modelVersion })
+        assertEquals(calibration.modelVersion, m.withEngine(noWants) { it.modelVersion })
+    }
+
+    @Test
     fun eachCalibrationFileNamesTheModelItShipsWith() {
         assertEquals(TreeModel.read(baseBytes).version, calibration.modelVersion)
         assertEquals(TreeModel.read(wantsBytes).version, wantsCalibration.modelVersion)

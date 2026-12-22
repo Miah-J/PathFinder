@@ -18,8 +18,10 @@ import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
+import androidx.test.espresso.matcher.ViewMatchers.Visibility
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.gson.Gson
@@ -35,8 +37,10 @@ import ke.ac.strathmore.pathfinder.data.TestOverrides
 import ke.ac.strathmore.pathfinder.data.encodeProfile
 import ke.ac.strathmore.pathfinder.shell
 import kotlinx.coroutines.runBlocking
+import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
+import org.hamcrest.TypeSafeMatcher
 import org.junit.After
 import org.junit.Assert.fail
 import org.junit.Before
@@ -175,11 +179,11 @@ abstract class FlowTest(private val look: Look) {
 
     /** Scrolls [id] into view if a scroll parent hides it (needed at 200% text), then taps it. */
     protected fun tap(@IdRes id: Int) {
-        onView(withId(id)).perform(reveal(), click())
+        onView(onPage(withId(id))).perform(reveal(), click())
     }
 
     protected fun tapText(text: String, @IdRes inside: Int? = null) {
-        onView(inside?.let { allOf(withText(text), isDescendantOfA(withId(it))) } ?: withText(text))
+        onView(onPage(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
             .perform(reveal(), click())
     }
 
@@ -188,7 +192,7 @@ abstract class FlowTest(private val look: Look) {
     protected fun tapTab(@StringRes label: Int) = tapText(str(label), inside = R.id.bottom_nav)
 
     protected fun seeText(text: String, @IdRes inside: Int? = null) {
-        onView(inside?.let { allOf(withText(text), isDescendantOfA(withId(it))) } ?: withText(text))
+        onView(onPage(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
             .perform(reveal())
             .check(matches(isDisplayed()))
     }
@@ -196,7 +200,7 @@ abstract class FlowTest(private val look: Look) {
     protected fun seeText(@StringRes text: Int) = seeText(str(text))
 
     protected fun see(@IdRes id: Int) {
-        onView(withId(id)).perform(reveal()).check(matches(isDisplayed()))
+        onView(onPage(withId(id))).perform(reveal()).check(matches(isDisplayed()))
     }
 
     /**
@@ -276,19 +280,70 @@ abstract class FlowTest(private val look: Look) {
     }
 }
 
-/** Asks every scroll parent to bring the view on screen, then lets the scroll finish (NestedScrollView too). */
+/**
+ * Asks every scroll parent to bring the view on screen and lets the scroll finish (NestedScrollView too). The request
+ * keeps a margin around the view, because a scroll view can run under a footer or the bottom bar, and a view brought
+ * only to its edge would be tapped through whatever lies on top. Asks again while the view is still mostly off screen:
+ * right after the font scale changes, the first ask can land before the larger layout has settled.
+ */
 fun reveal(): ViewAction = object : ViewAction {
     override fun getConstraints(): Matcher<View> = isAssignableFrom(View::class.java)
     override fun getDescription() = "scroll into view"
     override fun perform(uiController: UiController, view: View) {
-        view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), true)
-        uiController.loopMainThreadUntilIdle()
+        repeat(REVEAL_TRIES) { attempt ->
+            // The margin only on the first ask: a scroll area shorter than the view plus its margin (the Skills chips
+            // above the footer) would leave the view partly hidden, so later asks bring the view alone.
+            val margin = if (attempt == 0) (REVEAL_MARGIN_DP * view.resources.displayMetrics.density).toInt() else 0
+            view.requestRectangleOnScreen(Rect(0, -margin, view.width, view.height + margin), true)
+            uiController.loopMainThreadUntilIdle()
+            if (mostlyShown(view)) return
+            uiController.loopMainThreadForAtLeast(REVEAL_WAIT_MS)
+        }
     }
 }
 
+private fun mostlyShown(view: View): Boolean {
+    val visible = Rect()
+    if (!view.getGlobalVisibleRect(visible)) return false
+    return visible.width().toLong() * visible.height() * 10 >= view.width.toLong() * view.height * 9
+}
+
+/**
+ * Narrows [matcher] to views that are visible and sit across the screen's width: the pager keeps the families either
+ * side of the one on screen, and the bottom bar keeps a hidden copy of each label, both with the same ids and text.
+ */
+fun onPage(matcher: Matcher<View>): Matcher<View> = allOf(matcher, withEffectiveVisibility(Visibility.VISIBLE),
+    object : TypeSafeMatcher<View>() {
+        override fun describeTo(description: Description) {
+            description.appendText("is within the screen's width")
+        }
+        override fun matchesSafely(view: View): Boolean {
+            val at = IntArray(2).also { view.getLocationOnScreen(it) }
+            val middle = at[0] + view.width / 2
+            return middle >= 0 && middle < view.rootView.width
+        }
+    })
+
+private const val REVEAL_TRIES = 5
+private const val REVEAL_WAIT_MS = 200L
+private const val REVEAL_MARGIN_DP = 160
+
+/**
+ * A view whose text reads [text], counting a no-break space as a space: family names join "&" to the word before it
+ * with one (inlineName), so "Data & AI" is set as "Data\u00A0& AI".
+ */
+fun shows(text: String): Matcher<View> = withText(object : TypeSafeMatcher<String>() {
+    override fun describeTo(description: Description) {
+        description.appendText("reads \"$text\" (a no-break space counts as a space)")
+    }
+    override fun matchesSafely(item: String) = plain(item) == plain(text)
+})
+
+private fun plain(text: String) = text.replace('\u00A0', ' ')
+
 private fun View.showsText(text: String): Boolean = when {
     !isShown -> false
-    this is TextView && this.text?.toString() == text -> true
+    this is TextView && this.text?.toString()?.let(::plain) == plain(text) -> true
     this is ViewGroup -> (0 until childCount).any { getChildAt(it).showsText(text) }
     else -> false
 }

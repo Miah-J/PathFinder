@@ -35,7 +35,7 @@ import ke.ac.strathmore.pathfinder.databinding.ItemMatchTopBinding
 class MatchesAdapter(
     private val catalog: CareerCatalog,
     private val skillCatalog: SkillCatalog,
-    private val onOpen: (String) -> Unit,
+    private val onOpen: (label: String, card: View) -> Unit,
     /** Opens "How to read your scores" for the closest match's score. */
     private val onExplain: (topScore: Int) -> Unit,
     /** "Update my matches" in the answers-changed banner. */
@@ -337,6 +337,7 @@ class MatchesAdapter(
 
         /** Empty text keeps the hidden card about the height of a real one while its skeleton shows. */
         fun bindSkeleton() {
+            ViewCompat.setTransitionName(b.card, null)
             b.name.text = ""
             b.score.text = ""
             b.lead.text = ""
@@ -366,7 +367,8 @@ class MatchesAdapter(
             ViewCompat.replaceAccessibilityAction(
                 b.card, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.explore_route), null
             )
-            b.card.setOnClickListener { onOpen(rec.label) }
+            ViewCompat.setTransitionName(b.card, familyTransitionName(rec.label))
+            b.card.setOnClickListener { onOpen(rec.label, b.card) }
         }
     }
 
@@ -379,6 +381,7 @@ class MatchesAdapter(
 
         /** Empty text keeps the hidden row the height of a closed real one while its skeleton shows. */
         fun bindSkeleton() {
+            ViewCompat.setTransitionName(b.card, null)
             b.name.text = ""
             b.reason.text = ""
             b.score.text = ""
@@ -416,7 +419,8 @@ class MatchesAdapter(
                 it.feel(Feel.SEGMENT)
                 toggle(rec.label, pos)
             }
-            b.btnDetails.setOnClickListener { onOpen(rec.label) }
+            ViewCompat.setTransitionName(b.card, familyTransitionName(rec.label))
+            b.btnDetails.setOnClickListener { onOpen(rec.label, b.card) }
             renderOpen(expanded == rec.label, animate = false)
         }
 

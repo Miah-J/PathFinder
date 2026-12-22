@@ -562,12 +562,12 @@
     <issue
         id="AccessibilityFocus"
         message="Do not force accessibility focus, as this interferes with screen readers and gives an inconsistent user experience, especially across apps"
-        errorLine1="            _b?.fbTitle?.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null)"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="        title.post { title.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }"
+        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/ke/ac/strathmore/pathfinder/ui/FamilyFragment.kt"
-            line="389"
-            column="13"/>
+            file="src/main/java/ke/ac/strathmore/pathfinder/ui/FeedbackCard.kt"
+            line="77"
+            column="22"/>
     </issue>
 
     <issue

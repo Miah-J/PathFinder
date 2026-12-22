@@ -437,4 +437,57 @@
     <string name="runs_show_all" tools:ignore="PluralsCandidate">Show all %1$d runs</string>
     <string name="runs_show_fewer">Show fewer runs</string>
     <string name="runs_showing_all" tools:ignore="PluralsCandidate">Showing all %1$d runs</string>
+
+    <!-- Career family version 2 (play, R.bool.pf_family_pager) -->
+    <string name="family_position">%1$s, family %2$d of %3$d</string>
+    <string name="effects_today">With today’s model</string>
+    <string name="effects_pulls">Pulling you elsewhere</string>
+    <string name="effects_none">None of your skills moves this family much yet. The skills below are where to start.</string>
+    <plurals name="effect_points_add">
+        <item quantity="one">+%d point</item>
+        <item quantity="other">+%d points</item>
+    </plurals>
+    <plurals name="effect_points_pull">
+        <item quantity="one">-%d point</item>
+        <item quantity="other">-%d points</item>
+    </plurals>
+    <plurals name="effect_add_desc">
+        <item quantity="one">%1$s, adds about %2$d point</item>
+        <item quantity="other">%1$s, adds about %2$d points</item>
+    </plurals>
+    <plurals name="effect_pull_desc">
+        <item quantity="one">%1$s, about %2$d point toward other families</item>
+        <item quantity="other">%1$s, about %2$d points toward other families</item>
+    </plurals>
+    <string name="fact_share">%1$d%% of developers in this family use %2$s.</string>
+    <string name="fact_caption">Of %1$s %2$s developers in the Stack Overflow surveys, %3$d to %4$d.</string>
+    <string name="plan_route">Plan this route</string>
+    <!-- Route planner (play only) -->
+    <string name="planner_title">Plan your route</string>
+    <string name="planner_to">To %s</string>
+    <string name="planner_now">now</string>
+    <string name="planner_with_all">with every stop below</string>
+    <string name="planner_scores_desc">%1$s now. %2$s with every stop below.</string>
+    <string name="planner_caption">Points show how much closer your skills would be to developers in this family. They are not job odds.</string>
+    <plurals name="planner_you">
+        <item quantity="one">You, with %d skill</item>
+        <item quantity="other">You, with %d skills</item>
+    </plurals>
+    <plurals name="planner_gain">
+        <item quantity="one">about +%d point</item>
+        <item quantity="other">about +%d points</item>
+    </plurals>
+    <string name="planner_share">%1$d%% of %2$s developers use it</string>
+    <string name="planner_learning">Learning</string>
+    <string name="planner_done">Done</string>
+    <string name="planner_guide">Guide</string>
+    <string name="planner_guide_desc">Open a free guide for %s. Opens your browser.</string>
+    <string name="planner_guide_title">Open a free guide</string>
+    <string name="planner_guide_body">Opens %1$s in your browser. It needs a connection, the page is about 2 MB, and the site has its own ads and analytics.</string>
+    <string name="planner_guide_open">Open</string>
+    <string name="planner_added">%s added to your answers</string>
+    <string name="planner_removed">%s taken out of your answers</string>
+    <string name="planner_empty_title">You already have the skills that matter most here</string>
+    <string name="planner_empty_body">No single skill would move this score by more than a point.</string>
+    <string name="planner_back_to">Back to %s</string>
 </resources>

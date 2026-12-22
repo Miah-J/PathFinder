@@ -265,6 +265,19 @@ class MatchEngineTest {
     }
 
     @Test
+    fun onTheShippedModelDoneOnAPlannerStopMovesTheMatchByTheGainItShowed() {
+        // The Planner's promise: mark its first stop Done, update matches, and the family's whole-point score moves
+        // by the whole-point gain the stop showed, give or take one point of rounding.
+        for (family in realModel.classes) {
+            val stop = realEngine.plan(student, family).firstOrNull() ?: continue
+            val before = realEngine.match(student).recommendations.first { it.label == family }.score
+            val withStop = Profile(student.educationId, student.years, LinkedHashSet(student.skills + stop.skill))
+            val after = realEngine.match(withStop).recommendations.first { it.label == family }.score
+            assertEquals(family, Math.round(stop.gain).toDouble(), (after - before).toDouble(), 1.0)
+        }
+    }
+
+    @Test
     fun onThePlayModelMatchListsSixFamiliesWithAtMostThreePositiveReasons() {
         val result = realEngine.match(student)
         assertEquals(6, result.recommendations.size)

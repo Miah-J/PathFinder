@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One career family inside the pager (Career family version 2, play). The pager's top bar (Back, Save, the family
+     indicator) floats over the hero, so the hero's top padding is set in code to clear it; the bottom padding clears
+     the pager's action bar. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="36dp"
+        tools:ignore="UnusedAttribute">
+
+        <!-- Hero -->
+        <LinearLayout
+            android:id="@+id/hero"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_family_hero"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/pf_gutter"
+            android:paddingTop="16dp"
+            android:paddingEnd="@dimen/pf_gutter"
+            android:paddingBottom="28dp">
+
+            <!-- Name and score move at half the page's speed while the pager slides. -->
+            <LinearLayout android:id="@+id/hero_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/eyebrow" style="@style/PF.Small" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:text="@string/career_family" android:textColor="@color/pf_on_primary_soft" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal" tools:ignore="UseCompoundDrawables">
+                    <ImageView android:id="@+id/family_icon" android:layout_width="30dp" android:layout_height="30dp" android:layout_marginEnd="10dp" android:importantForAccessibility="no" app:tint="@color/pf_on_primary" />
+                    <TextView android:id="@+id/name" style="@style/PF.Hero" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true" android:letterSpacing="-0.034" android:lineSpacingMultiplier="1" android:textColor="@color/pf_on_primary" android:textSize="38sp" />
+                </LinearLayout>
+                <TextView android:id="@+id/score" style="@style/PF.Number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:letterSpacing="-0.03" android:textColor="@color/pf_on_primary" android:textSize="40sp" />
+                <TextView android:id="@+id/score_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:breakStrategy="balanced" android:text="@string/score_caption" android:textColor="@color/pf_on_primary_soft" />
+                <!-- A run scored by another model keeps its stored scores, and says so. -->
+                <TextView android:id="@+id/earlier_model" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/run_sheet_earlier_model" android:textColor="@color/pf_on_primary_soft" android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/description" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:lineSpacingMultiplier="1.4" android:textColor="@color/pf_on_primary_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/pf_gutter"
+            android:paddingEnd="@dimen/pf_gutter">
+
+            <!-- Why it fits you: each skill's effect on this family, worked out on the phone with today's model. -->
+            <LinearLayout android:id="@+id/section_fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/PF.Title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true" android:text="@string/fits_title" />
+                    <TextView android:id="@+id/effects_today" style="@style/PF.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/effects_today" android:visibility="gone" />
+                </LinearLayout>
+                <TextView android:id="@+id/fits_body" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/fits_body" android:textSize="15sp" android:visibility="gone" />
+                <LinearLayout android:id="@+id/effects" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" />
+                <TextView android:id="@+id/pulls_title" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:fontFamily="@font/dm_sans_semibold" android:text="@string/effects_pulls" android:visibility="gone" />
+                <LinearLayout android:id="@+id/pulls" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                <!-- Without the engine (a damaged model file), the family's common skills the run had, as on Draft 3. -->
+                <com.google.android.material.chip.ChipGroup android:id="@+id/fits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="8dp" />
+
+                <!-- One fact from the training rows, always with its n and survey years. One TalkBack stop. -->
+                <LinearLayout android:id="@+id/fact" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_soft" android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="14dp" android:paddingTop="12dp" android:paddingEnd="14dp" android:paddingBottom="12dp" android:visibility="gone">
+                    <ImageView android:id="@+id/fact_icon" android:layout_width="28dp" android:layout_height="28dp" android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:importantForAccessibility="noHideDescendants" android:orientation="vertical">
+                        <TextView android:id="@+id/fact_text" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/dm_sans_semibold" android:textColor="@color/pf_ink" />
+                        <TextView android:id="@+id/fact_caption" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/section_roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/roles_title" />
+                <LinearLayout android:id="@+id/roles" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/section_gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:orientation="vertical">
+                <TextView style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/gaps_title" />
+                <TextView style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/gaps_body" android:textSize="15sp" />
+                <LinearLayout android:id="@+id/gaps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+                <TextView android:id="@+id/onet_note" style="@style/PF.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/onet_attribution" android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Feedback, as on Draft 3: only the title line is a live region. -->
+            <LinearLayout
+                android:id="@+id/feedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:background="@drawable/bg_card_outline"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView android:id="@+id/fb_title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:textSize="18sp" android:text="@string/fb_question" />
+
+                <LinearLayout android:id="@+id/fb_ask" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_yes" style="@style/Widget.PF.Button.Outlined" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/fb_yes" app:backgroundTint="@color/pf_bg" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_no" style="@style/Widget.PF.Button.Outlined" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:text="@string/fb_no" app:backgroundTint="@color/pf_bg" />
+                </LinearLayout>
+
+                <LinearLayout android:id="@+id/fb_reasons" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" android:visibility="gone" />
+
+                <LinearLayout android:id="@+id/fb_done" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+                    <TextView android:id="@+id/fb_thanks" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btn_change" style="@style/Widget.PF.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/fb_change" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
