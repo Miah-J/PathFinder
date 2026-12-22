@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.flows
 
 import android.view.View
+import androidx.annotation.IdRes
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.UiController
@@ -43,7 +44,7 @@ class CompareFlowTest(look: Look) : FlowTest(look) {
         see(R.id.route)
         seeText(str(R.string.compare_only, WEB))
 
-        tap(R.id.btn_change)
+        tapSettled(R.id.btn_change)
         pick(DEVOPS)
         seeText(str(R.string.compare_title, WEB, DEVOPS))
         recreate()
@@ -70,9 +71,18 @@ class CompareFlowTest(look: Look) : FlowTest(look) {
         pick(SEEDED_TOP_NAME)
         seeText(str(R.string.compare_title, WEB, SEEDED_TOP_NAME))
         seeText(R.string.compare_shared)
-        Thread.sleep(SETTLE_MS) // a tap worked out while the screen still zooms in would land beside the button
-        tap(R.id.btn_back)
+        tapSettled(R.id.btn_back)
         seeText(R.string.saved_families_title)
+    }
+
+    /**
+     * Taps [id] once it has stopped moving. Espresso doesn't wait for the screen to finish zooming in, when the tap
+     * would land beside the button, or for a scroll to end, when it would only stop the scroll.
+     */
+    private fun tapSettled(@IdRes id: Int) {
+        see(id)
+        Thread.sleep(SETTLE_MS)
+        tap(id)
     }
 
     /** Taps [family] in the sheet, by a real touch. */
