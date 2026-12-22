@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4: the closest-match card takes the two-stop fill (grad-a to grad-b, top start to bottom end). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/pf_ripple_on_primary">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="@color/pf_grad_a" android:endColor="@color/pf_grad_b" android:type="linear" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+</ripple>

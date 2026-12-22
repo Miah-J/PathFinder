@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier; the same rule as data_extraction_rules.xml: only the Room database is backed up, so the
+     study code and WorkManager's sync queue stay behind. -->
+<full-backup-content>
+    <include domain="database" path="pathfinder.db" />
+    <include domain="database" path="pathfinder.db-wal" />
+</full-backup-content>

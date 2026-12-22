@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Share card - PathFinder Draft 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#D9E3EA;color:#0C4A6E;padding:32px 32px 64px}
+.sheet-head{max-width:1100px;margin:0 auto 24px}
+.sheet-head h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:26px;letter-spacing:-.02em;color:#0C4A6E}
+.sheet-head p{font-size:15px;color:#334155;margin-top:6px;max-width:860px;line-height:1.5}
+.sheet-head .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:#FFF4D6;color:#6B4A00;margin-top:10px;margin-right:6px}
+.sheet-head .tag.ok{background:#E7F6EC;color:#14532D}
+.sheet-head a{color:#0369A1}
+.boards{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.board{display:flex;flex-direction:column;gap:10px;align-items:center}
+.board-label{font-size:14px;font-weight:600;color:#334155}
+.notes{max-width:1100px;margin:28px auto 0;font-size:14px;line-height:1.55;color:#334155}
+.notes h2{font-family:'Space Grotesk',sans-serif;font-size:18px;margin:18px 0 6px;color:#0C4A6E}
+.notes li{margin-left:20px}
+.notes code{font-size:13px;background:#EEF3F6;padding:1px 5px;border-radius:4px}
+
+/* phone */
+.phone{width:412px;height:915px;border-radius:40px;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);
+  box-shadow:0 0 0 10px #1C2731,0 30px 60px -20px rgba(12,30,50,.55);font-variant-numeric:tabular-nums}
+.phone.tablet{width:1280px;height:800px;border-radius:28px}
+.phone.fold{width:720px;height:880px;border-radius:30px}
+.scroll{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
+.status{height:36px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:var(--ink);position:relative;z-index:5}
+.status.on-fill{color:#fff}
+.status svg{display:block}
+.gesture{position:absolute;bottom:0;left:0;right:0;height:22px;display:flex;align-items:center;justify-content:center;z-index:20}
+.gesture i{width:112px;height:4px;border-radius:4px;background:var(--ink);opacity:.55}
+.pad{padding:0 24px}
+
+/* type */
+.t-hero{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:36px;line-height:40px;letter-spacing:-.03em;text-wrap:balance}
+.t-display{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:30px;line-height:36px;letter-spacing:-.03em;text-wrap:balance}
+.t-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;line-height:26px;letter-spacing:-.01em}
+.t-section{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:18px;line-height:24px}
+.t-num{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.t-body{font-size:16px;line-height:24px}
+.t-small{font-size:14px;line-height:20px}
+.t-cap{font-size:13px;line-height:18px}
+.score{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.semi{font-weight:600}.med{font-weight:500}
+.muted{color:var(--muted)}.accent{color:var(--accent)}.ink{color:var(--ink)}
+.balance{text-wrap:balance}
+
+/* surfaces */
+.card{background:var(--surface);border-radius:20px;box-shadow:0 1px 2px rgba(12,74,110,.06),0 6px 16px -6px rgba(12,74,110,.14)}
+.theme-dark .card{box-shadow:none;border:1px solid var(--line)}
+.card.raised{background:var(--raised)}
+.softbox{background:var(--soft);border-radius:16px}
+.fill{background:linear-gradient(150deg,var(--grad-a),var(--grad-b));color:var(--on-primary)}
+.fill .muted{color:var(--on-primary-soft)}
+.glowcard{box-shadow:0 2px 4px rgba(3,105,161,.18),0 18px 32px -14px rgba(3,105,161,.55)}
+.theme-dark .glowcard{box-shadow:0 16px 32px -16px rgba(0,0,0,.55)}
+.divider{height:1px;background:var(--line)}
+
+/* controls */
+.btn{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:600;width:100%;border:0}
+.btn.primary{background:linear-gradient(150deg,var(--grad-a),var(--grad-b));color:var(--on-primary);box-shadow:0 8px 18px -10px rgba(3,105,161,.7)}
+.theme-dark .btn.primary{box-shadow:none}
+.btn.secondary{background:var(--surface);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--outline)}
+.btn.onfill{background:#fff;color:#0369A1}
+.btn.disabled{background:var(--disabled);color:var(--disabled-ink);box-shadow:none}
+.btn.text{height:48px;width:auto;background:none;color:var(--accent);padding:0 4px;justify-content:flex-start}
+.btn.danger{background:var(--surface);color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--danger)}
+.iconbtn{width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.iconbtn.onfill{color:#fff;background:rgba(255,255,255,.14)}
+.chip{height:40px;margin:4px 0;border-radius:999px;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 10px;font-size:15px;font-weight:500;
+  background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--outline);white-space:nowrap}
+.chip.on{background:linear-gradient(150deg,var(--grad-a),var(--grad-b));color:#fff;box-shadow:none}
+.chip.green{background:var(--green-bg);color:var(--green-ink);box-shadow:none}
+.chip.soft{background:var(--soft);color:var(--accent);box-shadow:none}
+.chip.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--outline);border-style:dashed}
+.chip svg{flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:0 8px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:2px}
+.seg div{flex:1;height:48px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--ink)}
+.seg div small{font-size:12px;font-weight:500;color:var(--muted)}
+.seg div.on{background:var(--surface);box-shadow:0 1px 3px rgba(12,74,110,.15);color:var(--accent)}
+.theme-dark .seg div.on{box-shadow:inset 0 0 0 1px var(--line)}
+.search{height:52px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--outline);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;color:var(--muted)}
+
+/* nav */
+.bnav{position:absolute;left:0;right:0;bottom:0;height:96px;padding-bottom:22px;background:var(--surface);display:flex;justify-content:space-around;align-items:center;z-index:10;
+  box-shadow:0 -1px 0 var(--line)}
+.bnav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--muted);width:96px}
+.bnav div span.pill{width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.bnav div.on{color:var(--accent)}
+.bnav div.on span.pill{background:var(--soft)}
+
+/* misc */
+.row{display:flex;align-items:center}
+.gap4{gap:4px}.gap6{gap:6px}.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+.sp{flex:1}
+.tag-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:13px;font-weight:600}
+.snack{position:absolute;left:16px;right:16px;border-radius:14px;background:var(--banner);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;font-size:15px;z-index:12;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+.snack b{color:#BAE6FD;font-weight:600;margin-left:auto}
+.annot{position:absolute;z-index:30;font-size:12px;font-weight:600;line-height:16px;color:#5B3A00;background:#FFE7A8;border-radius:8px;padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,.18);max-width:220px}
+.annot.right{right:8px}
+.track{height:6px;border-radius:3px;background:var(--track);position:relative}
+
+.theme-light{--bg:#F0F9FF;--surface:#FFFFFF;--raised:#FFFFFF;--soft:#E0F2FE;--line:#BAE6FD;--outline:#557F9E;--ink:#0C4A6E;--muted:#475569;--accent:#0369A1;--primary:#0369A1;--primary-deep:#0B5E8E;--grad-a:#0B70AC;--grad-b:#075A8C;--on-primary:#FFFFFF;--on-primary-muted:#F0F9FF;--on-primary-soft:#E0F2FE;--banner:#0C4A6E;--route-light:#BAE6FD;--grid:#E3F0F9;--trunk:#64748B;--casing:#FFFFFF;--track:#E0F2FE;--green:#15803D;--green-bg:#DCFCE7;--green-ink:#14532D;--green-icon:#15803D;--disabled:#E2EAF0;--disabled-ink:#56657A;--danger:#B42318;--danger-bg:#FEF3F2;--l-data:#6D29DC;--l-devops:#066444;--l-game:#C1215D;--l-mobile:#B15106;--l-systems:#283B52;--l-web:#0369A1}
+.theme-dark{--bg:#081620;--surface:#132B3D;--raised:#17344A;--soft:#183A52;--line:#27475F;--outline:#6A93AF;--ink:#E2F1FB;--muted:#A3B6C4;--accent:#6CC6F2;--primary:#0B6FAB;--primary-deep:#0A5C8F;--grad-a:#0C70AC;--grad-b:#09527F;--on-primary:#FFFFFF;--on-primary-muted:#F0F9FF;--on-primary-soft:#E0F2FE;--banner:#15405E;--route-light:#2E5D7C;--grid:#1A3447;--trunk:#8CA0B3;--casing:#132B3D;--track:#183A52;--green:#1C8A47;--green-bg:#103224;--green-ink:#9BEDBB;--green-icon:#5ADB8E;--disabled:#1B2D3C;--disabled-ink:#8497A6;--danger:#FDA29B;--danger-bg:#3A1A1A;--l-data:#AF99F6;--l-devops:#48E5BF;--l-game:#F473B6;--l-mobile:#F9BE24;--l-systems:#CBD6E4;--l-web:#6CC6F2}
+</style></head>
+<body>
+<div class="sheet-head"><p><a href="index.html">Draft 4 gallery</a></p><h1>Share card</h1><p>A 1080 x 1350 image drawn on the phone, shown here at 0.4 scale: the map, the top three with words and numbers, the date and the honesty line.</p><span class="tag">Proposed, awaiting Nehemiah's approval</span><span class="tag">Sample data: scores, words and counts are illustrative, not model output</span></div>
+<div class="boards"><div class="board"><div class="board-label">Light</div><div class="theme-light" style="width:432px;height:540px;border-radius:18px;overflow:hidden;background:var(--bg);color:var(--ink);padding:26px 26px 20px;
+position:relative;font-variant-numeric:tabular-nums;box-shadow:0 30px 60px -24px rgba(12,30,50,.5)">
+<div class="row gap8"><div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(150deg,var(--grad-a),var(--grad-b));display:flex;align-items:center;justify-content:center;color:#fff"><svg width="18.0" height="18.0" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h5a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7h5"/></svg></div><span class="t-section semi">PathFinder</span><span class="sp"></span><span class="t-small muted">19 Dec 2026</span></div>
+<div class="t-display" style="margin-top:16px">My closest routes</div>
+<div class="card" style="margin-top:12px;border-radius:20px;padding:4px 0;display:flex;justify-content:center"><svg width="372" height="132" viewBox="0 0 372 132" aria-hidden="true"><defs><radialGradient id="glow-data"><stop offset="0" style="stop-color:var(--l-data);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-data);stop-opacity:0"/></radialGradient><radialGradient id="glow-devops"><stop offset="0" style="stop-color:var(--l-devops);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-devops);stop-opacity:0"/></radialGradient><radialGradient id="glow-game"><stop offset="0" style="stop-color:var(--l-game);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-game);stop-opacity:0"/></radialGradient><radialGradient id="glow-mobile"><stop offset="0" style="stop-color:var(--l-mobile);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-mobile);stop-opacity:0"/></radialGradient><radialGradient id="glow-systems"><stop offset="0" style="stop-color:var(--l-systems);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-systems);stop-opacity:0"/></radialGradient><radialGradient id="glow-web"><stop offset="0" style="stop-color:var(--l-web);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-web);stop-opacity:0"/></radialGradient><radialGradient id="glow-you"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient></defs><path d="M30 66.0 H60 C 100 66.0, 80 15.0, 130 15.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 15.0, 130 15.0 H196" style="fill:none;stroke:var(--l-data);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 66.0 H60 C 100 66.0, 80 117.0, 130 117.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 117.0, 130 117.0 H196" style="fill:none;stroke:var(--l-systems);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 66.0 H60 C 100 66.0, 80 66.0, 130 66.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 66.0, 130 66.0 H196" style="fill:none;stroke:var(--l-web);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="196" cy="15.0" r="19.2" style="fill:url(#glow-data)"/><path d="M196 4.76L206.24 15.0L196 25.240000000000002L185.76 15.0Z" style="fill:var(--l-data);stroke:var(--l-data);stroke-width:3" stroke-linejoin="round"/><text x="214" y="20.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Data &amp; AI</text><circle cx="196" cy="66.0" r="7" style="fill:var(--surface);stroke:var(--l-web);stroke-width:3"/><text x="214" y="71.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Web development</text><polygon points="196.00,109.30 202.67,113.15 202.67,120.85 196.00,124.70 189.33,120.85 189.33,113.15" style="fill:var(--surface);stroke:var(--l-systems);stroke-width:3" stroke-linejoin="round"/><text x="214" y="122.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Systems &amp; embedded</text><circle cx="20" cy="66.0" r="20.8" style="fill:url(#glow-you)"/><circle cx="20" cy="66.0" r="8" style="fill:var(--surface);stroke:var(--ink);stroke-width:3.5"/><circle cx="20" cy="66.0" r="3.4" style="fill:var(--ink)"/><text x="20" y="90.0" text-anchor="middle" style="font:600 13px DM Sans,system-ui,sans-serif;fill:var(--ink)">You</text></svg></div>
+<div style="margin-top:8px"><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-data)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 4v16h16"/><path d="m7.5 15.5 4-4.5 3 2.5 4.5-6"/><circle cx="19" cy="7.5" r="1.6" fill="currentColor" stroke="none"/></svg><div style="flex:1" class="t-body semi">Data & AI</div><span class="score" aria-label="44 percent, partial resemblance"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">44%</span><span class="t-small" style="color:var(--muted)">Partial</span></span></div><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-web)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 9h18"/><path d="M10 12.5 8 14.5l2 2M14 12.5l2 2-2 2"/></svg><div style="flex:1" class="t-body semi">Web development</div><span class="score" aria-label="38 percent, partial resemblance"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">38%</span><span class="t-small" style="color:var(--muted)">Partial</span></span></div><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-systems)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="7" y="7" width="10" height="10" rx="1.6"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><div style="flex:1" class="t-body semi">Systems & embedded</div><span class="score" aria-label="7 percent, little overlap yet"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">7%</span><span class="t-small" style="color:var(--muted)">Little overlap</span></span></div></div>
+<p class="t-cap muted" style="position:absolute;left:26px;right:26px;bottom:18px">Scores show how closely my skills resemble developers in the Stack Overflow 2023 to 2025 surveys. They are not job odds.</p>
+</div></div><div class="board"><div class="board-label">Dark</div><div class="theme-dark" style="width:432px;height:540px;border-radius:18px;overflow:hidden;background:var(--bg);color:var(--ink);padding:26px 26px 20px;
+position:relative;font-variant-numeric:tabular-nums;box-shadow:0 30px 60px -24px rgba(12,30,50,.5)">
+<div class="row gap8"><div style="width:30px;height:30px;border-radius:9px;background:linear-gradient(150deg,var(--grad-a),var(--grad-b));display:flex;align-items:center;justify-content:center;color:#fff"><svg width="18.0" height="18.0" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h5a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7h5"/></svg></div><span class="t-section semi">PathFinder</span><span class="sp"></span><span class="t-small muted">19 Dec 2026</span></div>
+<div class="t-display" style="margin-top:16px">My closest routes</div>
+<div class="card" style="margin-top:12px;border-radius:20px;padding:4px 0;display:flex;justify-content:center"><svg width="372" height="132" viewBox="0 0 372 132" aria-hidden="true"><defs><radialGradient id="glow-data"><stop offset="0" style="stop-color:var(--l-data);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-data);stop-opacity:0"/></radialGradient><radialGradient id="glow-devops"><stop offset="0" style="stop-color:var(--l-devops);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-devops);stop-opacity:0"/></radialGradient><radialGradient id="glow-game"><stop offset="0" style="stop-color:var(--l-game);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-game);stop-opacity:0"/></radialGradient><radialGradient id="glow-mobile"><stop offset="0" style="stop-color:var(--l-mobile);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-mobile);stop-opacity:0"/></radialGradient><radialGradient id="glow-systems"><stop offset="0" style="stop-color:var(--l-systems);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-systems);stop-opacity:0"/></radialGradient><radialGradient id="glow-web"><stop offset="0" style="stop-color:var(--l-web);stop-opacity:.42"/><stop offset="1" style="stop-color:var(--l-web);stop-opacity:0"/></radialGradient><radialGradient id="glow-you"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></radialGradient></defs><path d="M30 66.0 H60 C 100 66.0, 80 15.0, 130 15.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 15.0, 130 15.0 H196" style="fill:none;stroke:var(--l-data);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 66.0 H60 C 100 66.0, 80 117.0, 130 117.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 117.0, 130 117.0 H196" style="fill:none;stroke:var(--l-systems);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 66.0 H60 C 100 66.0, 80 66.0, 130 66.0 H196" style="fill:none;stroke:var(--casing);stroke-width:8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 66.0 H60 C 100 66.0, 80 66.0, 130 66.0 H196" style="fill:none;stroke:var(--l-web);stroke-width:4" stroke-linecap="round" stroke-linejoin="round" /><circle cx="196" cy="15.0" r="19.2" style="fill:url(#glow-data)"/><path d="M196 4.76L206.24 15.0L196 25.240000000000002L185.76 15.0Z" style="fill:var(--l-data);stroke:var(--l-data);stroke-width:3" stroke-linejoin="round"/><text x="214" y="20.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Data &amp; AI</text><circle cx="196" cy="66.0" r="7" style="fill:var(--surface);stroke:var(--l-web);stroke-width:3"/><text x="214" y="71.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Web development</text><polygon points="196.00,109.30 202.67,113.15 202.67,120.85 196.00,124.70 189.33,120.85 189.33,113.15" style="fill:var(--surface);stroke:var(--l-systems);stroke-width:3" stroke-linejoin="round"/><text x="214" y="122.0" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">Systems &amp; embedded</text><circle cx="20" cy="66.0" r="20.8" style="fill:url(#glow-you)"/><circle cx="20" cy="66.0" r="8" style="fill:var(--surface);stroke:var(--ink);stroke-width:3.5"/><circle cx="20" cy="66.0" r="3.4" style="fill:var(--ink)"/><text x="20" y="90.0" text-anchor="middle" style="font:600 13px DM Sans,system-ui,sans-serif;fill:var(--ink)">You</text></svg></div>
+<div style="margin-top:8px"><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-data)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><path d="M4 4v16h16"/><path d="m7.5 15.5 4-4.5 3 2.5 4.5-6"/><circle cx="19" cy="7.5" r="1.6" fill="currentColor" stroke="none"/></svg><div style="flex:1" class="t-body semi">Data & AI</div><span class="score" aria-label="44 percent, partial resemblance"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">44%</span><span class="t-small" style="color:var(--muted)">Partial</span></span></div><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-web)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 9h18"/><path d="M10 12.5 8 14.5l2 2M14 12.5l2 2-2 2"/></svg><div style="flex:1" class="t-body semi">Web development</div><span class="score" aria-label="38 percent, partial resemblance"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">38%</span><span class="t-small" style="color:var(--muted)">Partial</span></span></div><div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--l-systems)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ><rect x="7" y="7" width="10" height="10" rx="1.6"/><path d="M10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><div style="flex:1" class="t-body semi">Systems & embedded</div><span class="score" aria-label="7 percent, little overlap yet"><span class="t-num" style="font-size:24px;line-height:1;color:var(--ink)">7%</span><span class="t-small" style="color:var(--muted)">Little overlap</span></span></div></div>
+<p class="t-cap muted" style="position:absolute;left:26px;right:26px;bottom:18px">Scores show how closely my skills resemble developers in the Stack Overflow 2023 to 2025 surveys. They are not job odds.</p>
+</div></div></div>
+
+</body></html>

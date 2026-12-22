@@ -2,4 +2,10 @@
 <resources>
     <!-- Dark status/navigation bar icons on light screens -->
     <bool name="pf_light_bars">true</bool>
+    <!-- Draft 4 "living map": family lines, cased routes and the branching Matches route. Off in main, so the study
+         build keeps Draft 3; src/play/res/values/bools.xml turns it on. RoutePainter reads it. -->
+    <bool name="pf_draft4">false</bool>
+    <!-- The resemblance word beside each Matches score ("44%" then "Partial"). Off in main, so the study build shows
+         the number alone; the play flavour turns it on. -->
+    <bool name="pf_score_words">false</bool>
 </resources>

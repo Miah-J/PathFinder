@@ -1,0 +1,70 @@
+package ke.ac.strathmore.pathfinder.data
+
+import ke.ac.strathmore.pathfinder.BuildConfig
+import ke.ac.strathmore.pathfinder.data.engine.MatchEngine
+import ke.ac.strathmore.pathfinder.data.engine.ProfileEncoder
+import ke.ac.strathmore.pathfinder.data.engine.TreeModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Where a match comes from. The study flavour asks the model API; the play flavour works it out on the phone. */
+fun interface Matcher {
+    suspend fun recommend(profile: Profile): RecommendResult
+}
+
+/** The study flavour's matcher: exactly what RecommendClient answers, nothing added. */
+class RemoteMatcher(private val client: RecommendClient) : Matcher {
+    override suspend fun recommend(profile: Profile): RecommendResult = client.recommend(profile)
+}
+
+/**
+ * The play flavour's matcher: the exported model, evaluated on [dispatcher] (Dispatchers.Default). One run at a time,
+ * because the engine reuses one encoded row.
+ */
+class LocalMatcher(
+    val engine: MatchEngine,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default
+) : Matcher {
+    private val lock = Mutex()
+
+    override suspend fun recommend(profile: Profile): RecommendResult =
+        withContext(dispatcher) { lock.withLock { engine.match(profile) } }
+
+    /** Each family's score (0 to 100) for [profile], under the same lock: the Skills live strip. */
+    suspend fun scores(profile: Profile): Map<String, Double> =
+        withContext(dispatcher) { lock.withLock { engine.scores(profile) } }
+}
+
+/** The model file could not be read or is damaged. Matches then show their own error, never a crash. */
+class ModelUnavailableException(message: String, cause: Throwable?) : RuntimeException(message, cause)
+
+/**
+ * Builds the on-device engine from the model file ([modelBytes]), the family facts ([factsJson]), the skill catalog and
+ * the calibration. Any failure, reading or parsing, becomes a [ModelUnavailableException].
+ */
+fun loadEngine(
+    modelBytes: () -> ByteArray,
+    factsJson: () -> String,
+    catalog: SkillCatalog,
+    calibration: Calibration
+): MatchEngine = try {
+    val model = TreeModel.read(modelBytes())
+    MatchEngine(model, ProfileEncoder(model.columns, catalog), FamilyFacts(factsJson()), calibration)
+} catch (e: Exception) {
+    throw ModelUnavailableException("PathFinder's model could not be loaded: ${e.message}", e)
+}
+
+const val MATCHER_REMOTE = "remote"
+const val MATCHER_LOCAL = "local"
+
+/** True in builds that match on the phone (the play flavour): nothing then waits for, or depends on, a connection. */
+val matchingIsLocal: Boolean get() = BuildConfig.MATCHER == MATCHER_LOCAL
+
+/**
+ * How long each step of Matching stays on screen at least. The remote model's steps are held 400 ms so they can be
+ * read; on the phone a match takes milliseconds, and nothing is padded.
+ */
+fun minStepMsFor(local: Boolean): Long = if (local) 0L else 400L

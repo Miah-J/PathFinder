@@ -126,6 +126,10 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
   committed (1.8 MB). Report both test sets, 2025 and 2024, each with its own majority baseline (ML_PIPELINE §4e).
 - 13 Oct 2026 – **2026 survey is never trained on.** Its raw data is not in the archive yet (index entry `data` is null
   on 13 Oct), so the planned external later-year test is skipped for now. Re-check the archive before 6 Nov.
+- 11 Nov 2026 - **Candidate models may train on the 2026 survey** (asked by Nehemiah). 20% of its usable rows are held
+  out as a third test set and the 2025 and 2024 test rows do not move. The semester's shipped model, the study app,
+  the live API and the numbers in the deliverables stay on 2023 to 2025. Replaces the 13 Oct entry above for candidate
+  models only. The shipped model's 2026 forward test (11 Nov, before any training on 2026) is in ML_PIPELINE section 4e.
 - 13 Oct 2026 – **The model runs remotely, on Azure App Service B1** (Linux, South Africa North, about $17.74 a month
   from the student credit, budget alert at $20): https://pathfinder-api-ke.azurewebsites.net/. The app calls it by
   default and the demo recommender is removed, so new matches need a connection and earlier results open offline.

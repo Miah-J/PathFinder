@@ -251,6 +251,37 @@ class MatchRunnerTest {
     }
 
     @Test
+    fun aDamagedModelFailsAtOnceWithoutARetryAndSaysSo() = runTest {
+        var tries = 0
+        val (seen, _) = timeline(
+            runner(recommend = { tries++; throw ModelUnavailableException("model.pfm is damaged", null) }, online = { true })
+        )
+
+        assertEquals(1, tries)
+        val failed = seen.last().first
+        assertTrue(failed is MatchState.Failed && failed.modelDamaged)
+        assertEquals(0L, seen.timeOf(failed) - seen.timeOf(MatchState.Running(1)))
+    }
+
+    @Test
+    fun anyOtherFailureIsNotReportedAsADamagedModel() = runTest {
+        val (seen, _) = timeline(runner(recommend = { throw httpError(422) }))
+        val failed = seen.last().first
+        assertTrue(failed is MatchState.Failed && !failed.modelDamaged)
+    }
+
+    @Test
+    fun withoutAHoldEveryStepFollowsTheRealWorkAtOnce() = runTest {
+        val noHold = MatchRunner(
+            recommend = { result }, save = { _, _ -> savedRun }, online = { true },
+            minStepMs = minStepMsFor(local = true), retryDelayMs = 2_000, now = { testScheduler.currentTime }
+        )
+        val (seen, end) = timeline(noHold)
+        assertEquals(MatchState.Done, seen.last().first)
+        assertEquals(0L, end)
+    }
+
+    @Test
     fun aRejectedRequestFailsAtOnce() = runTest {
         var tries = 0
         val (seen, _) = timeline(runner(recommend = { tries++; throw httpError(422) }))

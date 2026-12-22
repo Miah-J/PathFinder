@@ -1,9 +1,11 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.roborazzi)
 }
 
 val localProperties = Properties().apply {
@@ -32,15 +34,47 @@ android {
         // the API on Azure. For local development set it to http://10.0.2.2:8000/ (your computer, seen from the
         // Android emulator) or to a laptop's Wi-Fi IP for a real phone, and run `uvicorn serve:app` from ml/.
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
-        // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it the
-        // Saved screen has no study section and nothing is ever synced.
-        buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
+    }
+
+    // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
+    // public app in progress; its id suffix lets it install beside a study install until decision U1 sets its own id.
+    flavorDimensions += "audience"
+    productFlavors {
+        create("study") {
+            dimension = "audience"
+            // Phase 2 study sync. Set `pathfinder.studyKey=...` in local.properties for participant builds; without it
+            // the Profile screen has no study section and nothing is ever synced.
+            buildConfigField("String", "STUDY_API_KEY", "\"$studyApiKey\"")
+            // Matches come from the model API (data/Matcher.kt, RemoteMatcher).
+            buildConfigField("String", "MATCHER", "\"remote\"")
+        }
+        create("play") {
+            dimension = "audience"
+            applicationIdSuffix = ".play"
+            versionName = "0.6.0-dev"
+            // The public app never carries the study key, whatever local.properties says (checked below).
+            buildConfigField("String", "STUDY_API_KEY", "\"\"")
+            // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
+            buildConfigField("String", "MATCHER", "\"local\"")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and renames the code and drops unused resources. Classes Gson reads by field name are kept
+            // in proguard-rules.pro; a class missing there fails only in a minified build.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // The release build as users get it, signed with the debug key so it installs for checks and benchmarks.
+        // Its ".bench" suffix keeps it beside the study and play installs; profileable comes from src/benchmark.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            applicationIdSuffix = ".bench"
+            isDebuggable = false
         }
     }
     buildFeatures {
@@ -54,10 +88,80 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    lint {
+        // Any new lint warning fails the build. Issues that predate this rule are listed in lint-baseline.xml (shared
+        // by both flavours); fix one and delete its entry. Severity tweaks live in lint.xml.
+        warningsAsErrors = true
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        lintConfig = file("lint.xml")
+    }
+    testOptions {
+        // Robolectric screenshot tests inflate the real layouts, themes and fonts.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
         getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
     }
+}
+
+// A play release must never carry the study key: its build stops if any change (a flavour, a build type, a
+// default) ever gives it one. The value is the variant's final BuildConfig field, read when the build runs.
+androidComponents {
+    onVariants(selector().withFlavor("audience" to "play").withBuildType("release")) { variant ->
+        val fields = variant.buildConfigFields
+        val check = tasks.register("check${variant.name.replaceFirstChar { it.uppercase() }}HasNoStudyKey") {
+            doLast {
+                val key = fields?.get()?.get("STUDY_API_KEY")?.value?.toString()
+                if (key != "\"\"") {
+                    throw GradleException(
+                        "The ${variant.name} build would carry a study key (STUDY_API_KEY = $key). The play flavour " +
+                            "must set it to the empty string: participant keys belong in study builds only."
+                    )
+                }
+            }
+        }
+        tasks.matching { it.name == "pre${variant.name.replaceFirstChar { c -> c.uppercase() }}Build" }
+            .configureEach { dependsOn(check) }
+    }
+}
+
+// detekt runs over every Kotlin source set, both flavours and all tests. Findings that predate it are recorded in
+// config/detekt-baseline.xml; only new ones fail `./gradlew detekt` (also part of `check`).
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt.yml"))
+    baseline = rootProject.file("config/detekt-baseline.xml")
+    source.setFrom(
+        "src/main/java", "src/study/java", "src/play/java",
+        "src/test/java", "src/testStudy/java", "src/testPlay/java", "src/androidTest/java",
+        "src/androidTestStudy/java", "src/androidTestPlay/java",
+    )
+    parallel = true
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "17"
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        sarif.required.set(true)
+        txt.required.set(false)
+        md.required.set(false)
+    }
+}
+tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach {
+    jvmTarget = "17"
+}
+
+// Screenshot goldens (app/src/test/.../screens). Every unit test run compares against them
+// (roborazzi.test.verify=true in gradle.properties), so a changed colour, font or layout fails the build and leaves
+// a *_compare.png diff under build/outputs/roborazzi. Re-record on purpose with
+// `./gradlew recordRoborazziStudyDebug recordRoborazziPlayDebug`.
+roborazzi {
+    outputDir.set(file("src/test/snapshots"))
 }
 
 ksp {
@@ -66,42 +170,48 @@ ksp {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.core:core-splashscreen:1.0.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.13.0")
-    // Material brings Transition 1.5.0, which ignores animateToEnd() on a seekable transition that has not started
-    // yet. A pop from the back key or button then froze half way. 1.5.1 fixes it (b/338624457).
-    implementation("androidx.transition:transition:1.5.1")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
-    implementation("androidx.fragment:fragment-ktx:1.8.9")
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
-    implementation("androidx.navigation:navigation-fragment-ktx:2.8.9")
-    implementation("androidx.navigation:navigation-ui-ktx:2.8.9")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    // Pinned above Material's 1.5.0: see gradle/libs.versions.toml.
+    implementation(libs.androidx.transition)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.kotlinx.coroutines.android)
 
     // Room (offline storage of runs, saved families and feedback)
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // WorkManager (sends study participants' runs and feedback once the phone is online)
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Retrofit (calls the FastAPI /recommend endpoint)
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.gson)
 
-    // JVM tests (skill catalog, API client). mockwebserver 3.14.9 matches the OkHttp that Retrofit 2.11 uses.
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:3.14.9")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // JVM tests (skill catalog, API client)
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Screenshot tests (Robolectric renders the screens on the JVM, Roborazzi compares them with the goldens)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.androidx.test.core.ktx)
+    testImplementation(libs.androidx.test.ext.junit)
 
     // Instrumented tests (Room migrations)
-    androidTestImplementation("androidx.room:room-testing:2.6.1")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }

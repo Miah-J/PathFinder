@@ -124,6 +124,42 @@
         <item quantity="other">Close call: %2$s is %1$d points behind</item>
     </plurals>
     <string name="lead_tied">Close call: tied with %1$s</string>
+    <!-- Lead line from the close set of families (play): two families, then three or more -->
+    <string name="lead_between">Close call between %1$s and %2$s</string>
+    <string name="lead_several">Your skills fit several families</string>
+    <!-- Resemblance words beside a score (play), short then as read or written in full. Placeholders until the
+         calibration file fixes their bands (values/integers.xml). -->
+    <string name="resemblance_strong">Strong</string>
+    <string name="resemblance_partial">Partial</string>
+    <string name="resemblance_slight">Slight</string>
+    <string name="resemblance_little">Little overlap</string>
+    <string name="resemblance_strong_long">Strong resemblance</string>
+    <string name="resemblance_partial_long">Partial resemblance</string>
+    <string name="resemblance_slight_long">Slight resemblance</string>
+    <string name="resemblance_little_long">Little overlap yet</string>
+    <!-- A score with its word, as TalkBack reads it: "44 percent, Partial resemblance" -->
+    <plurals name="score_with_word">
+        <item quantity="one">%1$d percent, %2$s</item>
+        <item quantity="other">%1$d percent, %2$s</item>
+    </plurals>
+    <!-- Skills, live strip and suggestions (play) -->
+    <string name="family_short_data">Data &amp; AI</string>
+    <string name="family_short_devops">DevOps</string>
+    <string name="family_short_game">Game</string>
+    <string name="family_short_mobile">Mobile</string>
+    <string name="family_short_systems">Systems</string>
+    <string name="family_short_web">Web</string>
+    <string name="skills_closest">Closest so far: %1$s.</string>
+    <string name="skills_strip_waiting">The six career families. They start to move once you pick 3 skills.</string>
+    <plurals name="skills_strength">
+        <item quantity="one">%1$d skill. Matches at this size were right about %2$d times in 10 in testing. More skills sharpen it.</item>
+        <item quantity="other">%1$d skills. Matches at this size were right about %2$d times in 10 in testing. More skills sharpen it.</item>
+    </plurals>
+    <string name="skills_suggest_title">Often used with %1$s. Have you used any of these?</string>
+    <string name="skills_suggest_none_here">Nothing often used with %1$s in this tab.</string>
+    <string name="skills_suggest_empty">Suggestions appear here once you pick a skill.</string>
+    <string name="match_top_desc_word">Closest match: %1$s, %2$s. %3$s</string>
+    <string name="match_row_desc_word">%1$s, %2$s. %3$s</string>
     <string name="score_explain">What does this score mean?</string>
     <string name="little_overlap">Little overlap with your skills yet</string>
     <string name="score_caption">Resemblance to developers in this family</string>

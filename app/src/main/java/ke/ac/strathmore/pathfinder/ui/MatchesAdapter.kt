@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.content.Context
+import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -38,7 +39,9 @@ class MatchesAdapter(
     /** Opens "How to read your scores" for the closest match's score. */
     private val onExplain: (topScore: Int) -> Unit,
     /** "Update my matches" in the answers-changed banner. */
-    private val onUpdateAnswers: () -> Unit = {}
+    private val onUpdateAnswers: () -> Unit = {},
+    /** The closest match's lead line from the results, best first: the gap to the next family, or the close set. */
+    private val leadFor: (List<Recommendation>) -> Lead = ScoreReading::lead
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
@@ -58,6 +61,8 @@ class MatchesAdapter(
     private var skills: Set<String> = emptySet()
     private var expanded: String? = null
     private var list: RecyclerView? = null
+    /** The resemblance word beside each score, where the build shows one; made with the first row. */
+    private lateinit var words: ScoreWords
 
     /** Called after a row opens or closes, with the open family and its position (both null when none is open). */
     var onExpandedChanged: ((label: String?, position: Int?) -> Unit)? = null
@@ -113,7 +118,7 @@ class MatchesAdapter(
             add(Item.Header(subtitle, resultsFrom, answersChanged, updateReason))
             if (results.isNotEmpty()) {
                 add(Item.Origin)
-                add(Item.Top(results.first(), ScoreReading.lead(results)))
+                add(Item.Top(results.first(), leadFor(results)))
                 others.forEach { add(Item.Other(it)) }
                 add(Item.Note)
             }
@@ -131,6 +136,21 @@ class MatchesAdapter(
         if (next == header) return
         items = listOf(next) + items.drop(1)
         notifyItemChanged(0)
+    }
+
+    /**
+     * A run on the phone while it waits for the screen to arrive (MatchesUi.Pending): "Your matches" with the run's
+     * [subtitle], and "You are here", so both slide in with the screen and the route grows from them.
+     */
+    fun showHeaderOnly(subtitle: String) {
+        skeleton = false
+        revealed = null
+        val before = items.size
+        items = listOf(Item.Header(subtitle, null, answersChanged = false, updateReason = null), Item.Origin)
+        // The list has no item animator, so these only say which rows to rebind, remove or add.
+        notifyItemRangeChanged(0, minOf(before, items.size))
+        if (before > items.size) notifyItemRangeRemoved(items.size, before - items.size)
+        if (before < items.size) notifyItemRangeInserted(before, items.size - before)
     }
 
     /**
@@ -185,6 +205,13 @@ class MatchesAdapter(
         else -> null
     }
 
+    /** The family line of the stop at [position] (Draft 4 colours and shapes), or null for "You" and non-stops. */
+    fun lineAt(position: Int): FamilyLine? = when (val item = items.getOrNull(position)) {
+        is Item.Top -> FamilyLine.of(item.rec.label)
+        is Item.Other -> FamilyLine.of(item.rec.label)
+        else -> null
+    }
+
     override fun getItemViewType(position: Int) = when (items[position]) {
         is Item.Header -> TYPE_HEADER
         Item.Origin -> TYPE_ORIGIN
@@ -195,6 +222,7 @@ class MatchesAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inf = LayoutInflater.from(parent.context)
+        if (!::words.isInitialized) words = ScoreWords(parent.context)
         return when (viewType) {
             TYPE_HEADER -> HeaderVH(ItemMatchHeaderBinding.inflate(inf, parent, false)).also { vh ->
                 vh.b.btnUpdateAnswers.setOnClickListener { onUpdateAnswers() }
@@ -262,6 +290,10 @@ class MatchesAdapter(
             LayoutInflater.from(itemView.context).inflate(skeletonLayout, row, false).also { row.addView(it) }
         /** The score the count-up ends on; set when the row is bound to a result. */
         protected var scoreValue = 0
+        /** What follows the number: "%", or "%" and its resemblance word ([ScoreWords]). */
+        protected var scoreSuffix: CharSequence = "%"
+        /** How TalkBack reads the score when it has a word, or null for the number alone. */
+        protected var scoreSpoken: String? = null
         private var shown = true
 
         /** Shows the card ([show]) or the skeleton at once, as the row is bound. */
@@ -291,7 +323,7 @@ class MatchesAdapter(
             card.translationX = slide
             card.animate().alpha(1f).translationX(0f).setStartDelay(0).setDuration(Motion.ENTER)
                 .setInterpolator(Motion.STANDARD_DECELERATE).start()
-            score.countUp(scoreValue)
+            score.countUp(scoreValue, scoreSuffix, scoreSpoken ?: "$scoreValue%")
         }
     }
 
@@ -317,16 +349,19 @@ class MatchesAdapter(
             val context = b.root.context
             // Its "&" stays with the word before it, so a line never starts with "&" at large text.
             val name = inlineName(catalog.displayName(rec.label))
-            val lead = leadText(context, item.lead)
+            val lead = leadText(context, item.lead, name)
             scoreValue = rec.score
+            scoreSuffix = words.suffix(rec.score, R.color.pf_on_primary_soft)
+            scoreSpoken = words.spoken(rec.score)
             b.name.text = name
-            b.score.text = "${rec.score}%"
+            b.score.text = TextUtils.concat("${rec.score}", scoreSuffix)
             b.lead.text = lead
             b.lead.isVisible = lead != null
             b.reason.text = whyText(context, rec, top = true)
-            b.card.contentDescription = context.getString(
-                R.string.match_top_desc, name, rec.score, listOfNotNull(lead, b.reason.text).joinToString(". ")
-            )
+            val more = listOfNotNull(lead, b.reason.text).joinToString(". ")
+            b.card.contentDescription =
+                scoreSpoken?.let { context.getString(R.string.match_top_desc_word, name, it, more) }
+                ?: context.getString(R.string.match_top_desc, name, rec.score, more)
             b.btnExplain.setOnClickListener { onExplain(rec.score) }
             ViewCompat.replaceAccessibilityAction(
                 b.card, AccessibilityActionCompat.ACTION_CLICK, context.getString(R.string.explore_route), null
@@ -359,7 +394,9 @@ class MatchesAdapter(
 
             b.name.text = inlineName(catalog.displayName(rec.label))
             b.reason.text = whyText(b.root.context, rec, top = false)
-            b.score.text = "${rec.score}%"
+            scoreSuffix = words.suffix(rec.score, R.color.pf_muted)
+            scoreSpoken = words.spoken(rec.score)
+            b.score.text = TextUtils.concat("${rec.score}", scoreSuffix)
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
             if (family != null) {
@@ -400,7 +437,8 @@ class MatchesAdapter(
             val context = b.root.context
             val name = b.name.text
             b.rowHeader.contentDescription =
-                context.getString(R.string.match_row_desc, name, scoreValue, b.reason.text)
+                scoreSpoken?.let { context.getString(R.string.match_row_desc_word, name, it, b.reason.text) }
+                    ?: context.getString(R.string.match_row_desc, name, scoreValue, b.reason.text)
             ViewCompat.setStateDescription(
                 b.rowHeader, context.getString(if (open) R.string.row_expanded else R.string.row_collapsed)
             )
@@ -447,13 +485,15 @@ class MatchesAdapter(
      * The lead line under the top family: "12 points ahead of Data & AI", "Close call: Data & AI is 3 points behind", or
      * null when there is no runner-up. The runner-up's "&" stays with the word before it ([inlineName]).
      */
-    private fun leadText(context: Context, lead: Lead): String? = when (lead) {
+    private fun leadText(context: Context, lead: Lead, top: CharSequence): String? = when (lead) {
         is Lead.Clear -> context.getString(R.string.lead_clear, lead.points, runnerUp(lead.runnerUp))
         is Lead.Close ->
             if (lead.points == 0) context.getString(R.string.lead_tied, runnerUp(lead.runnerUp))
             else context.resources.getQuantityString(
                 R.plurals.lead_close, lead.points, lead.points, runnerUp(lead.runnerUp)
             )
+        is Lead.Between -> context.getString(R.string.lead_between, top, runnerUp(lead.runnerUp))
+        Lead.Several -> context.getString(R.string.lead_several)
         Lead.Alone -> null
     }
 
