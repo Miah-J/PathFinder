@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.roborazzi)
 }
 
 val localProperties = Properties().apply {
@@ -95,6 +96,11 @@ android {
         baseline = file("lint-baseline.xml")
         lintConfig = file("lint.xml")
     }
+    testOptions {
+        // Robolectric screenshot tests inflate the real layouts, themes and fonts.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
         getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
@@ -149,6 +155,14 @@ tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configure
     jvmTarget = "17"
 }
 
+// Screenshot goldens (app/src/test/.../screens). Every unit test run compares against them
+// (roborazzi.test.verify=true in gradle.properties), so a changed colour, font or layout fails the build and leaves
+// a *_compare.png diff under build/outputs/roborazzi. Re-record on purpose with
+// `./gradlew recordRoborazziStudyDebug recordRoborazziPlayDebug`.
+roborazzi {
+    outputDir.set(file("src/test/snapshots"))
+}
+
 ksp {
     // Room writes one JSON per database version here; MigrationTest reads them.
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -187,6 +201,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.coroutines.test)
+    // Screenshot tests (Robolectric renders the screens on the JVM, Roborazzi compares them with the goldens)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.androidx.test.core.ktx)
+    testImplementation(libs.androidx.test.ext.junit)
 
     // Instrumented tests (Room migrations)
     androidTestImplementation(libs.androidx.room.testing)
