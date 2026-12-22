@@ -256,7 +256,8 @@ def family_facts(X_train, y_train, years, model_version, classes):
     Key format: options are keyed by model column name, "<Question>_<Option>" (e.g. "LanguageHaveWorkedWith_Python"),
     so an option asked under two questions (Supabase) has two entries; the engine combines an option's columns.
     {"model_version", "survey_years": [2025, ...], "families": {label: {"train_n", "options": {column: {"share" (null
-    when the family had no asked row), "lift"}}}}}
+    when the family had no asked row), "lift", "n" (the family's training rows whose year asked the question),
+    "years" (the survey years, newest first, that asked it, over all training rows)}}}}}
 
     Share is the share of the family's asked rows that ticked the option; lift is that share minus everyone's share
     (train.skill_share_and_lift, the numbers the API's reasons use). A family with no asked row has share null, lift 0.
@@ -264,12 +265,18 @@ def family_facts(X_train, y_train, years, model_version, classes):
     from train import skill_share_and_lift
     skills = _skill_columns(X_train.columns)
     share, lift = skill_share_and_lift(X_train[skills], y_train)
+    y, years = np.asarray(y_train), np.asarray(years)
+    asked = ~np.isnan(X_train[skills].to_numpy(dtype=np.float64))
+    asked_years = {c: sorted({int(v) for v in years[asked[:, j]]}, reverse=True) for j, c in enumerate(skills)}
     families = {}
     for family in classes:
+        mine = y == family
+        asked_n = asked[mine].sum(axis=0)
         families[family] = {
-            "train_n": int((np.asarray(y_train) == family).sum()),
+            "train_n": int(mine.sum()),
             "options": {c: {"share": None if math.isnan(share.loc[family, c]) else float(share.loc[family, c]),
-                            "lift": float(lift.loc[family, c])} for c in skills},
+                            "lift": float(lift.loc[family, c]), "n": int(asked_n[j]), "years": asked_years[c]}
+                        for j, c in enumerate(skills)},
         }
     return {"model_version": model_version, "survey_years": sorted({int(y) for y in years}, reverse=True),
             "families": families}
