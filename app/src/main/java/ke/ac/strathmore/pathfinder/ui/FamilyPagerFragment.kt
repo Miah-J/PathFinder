@@ -2,6 +2,7 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -42,6 +43,8 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
     /** The pager's position, fractional while it slides; the top bar and status bar follow it. */
     private var position = 0f
     private var settledPage = -1
+    /** Opened from a Matches card with the container transform on: the card grows into this screen. */
+    private var transform = false
 
     private val _top = MutableStateFlow(0)
     private val _bottom = MutableStateFlow(0)
@@ -52,7 +55,13 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedAxisZ()
+        transform = useContainerTransform(
+            flag = resources.getBoolean(R.bool.pf_container_transform),
+            motion = requireContext().motionEnabled(),
+            fromMatches = requireArguments().getBoolean(ARG_TRANSFORM),
+            restored = savedInstanceState != null
+        )
+        if (transform) containerTransformIn() else sharedAxisZ()
         statusBar.watchTransitions()
         val opened = requireArguments().getString("family").orEmpty()
         val ranked = vm.results.value.map { it.label }
@@ -64,6 +73,16 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _b = FragmentFamilyPagerBinding.bind(view)
         b.btnBack.setOnClickListener { findNavController().navigateUp() }
+        if (transform) {
+            // The screen answers to the card of the family on screen, so a swipe changes which card it shrinks into.
+            ViewCompat.setTransitionName(view, familyTransitionName(families[startPage]))
+            requireActivity().onBackPressedDispatcher.addCallback(
+                viewLifecycleOwner,
+                ContainerBack(this, target = { this.view }, onFade = statusBar::watchReturn) {
+                    findNavController().navigateUp()
+                }
+            )
+        }
 
         // The hero runs under the status bar behind a scrim in its own colour; the action bar clears the gesture bar.
         view.padForSystemBars(top = false, bottom = false) { insets ->
@@ -138,6 +157,7 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
             // Save now speaks for another family: its state shows at once, never as a change.
             save?.forget()
             save?.render(vm.isSaved(families[page]))
+            if (transform) _b?.root?.let { ViewCompat.setTransitionName(it, familyTransitionName(families[page])) }
         }
 
         override fun onPageScrollStateChanged(state: Int) {
@@ -207,8 +227,11 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         _b = null
     }
 
-    private companion object {
-        const val KEY_FAMILIES = "families"
-        const val KEY_PAGE = "page"
+    companion object {
+        private const val KEY_FAMILIES = "families"
+        private const val KEY_PAGE = "page"
+
+        /** True when Matches opens the screen from a card with the container transform. */
+        const val ARG_TRANSFORM = "transform"
     }
 }

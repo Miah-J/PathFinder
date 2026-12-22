@@ -35,7 +35,8 @@ class HeroStatusBar(private val fragment: Fragment, @ColorRes private val heroCo
     /** Call in onCreate, after the screen's transitions are set. */
     fun watchTransitions() {
         // Counted from when the transition really starts, which a slow phone can delay.
-        (fragment.enterTransition as? Transition)?.addListener(object : TransitionListenerAdapter() {
+        val enter = (fragment.enterTransition ?: fragment.sharedElementEnterTransition) as? Transition
+        enter?.addListener(object : TransitionListenerAdapter() {
             override fun onTransitionStart(transition: Transition, isReverse: Boolean) {
                 if (scrim == null || isReverse || !waiting) return
                 waiting = false
@@ -44,7 +45,12 @@ class HeroStatusBar(private val fragment: Fragment, @ColorRes private val heroCo
         })
         // A back swipe that is let go of plays the transition back to its start: the hero is in view again, and so
         // are white icons.
-        (fragment.returnTransition as? Transition)?.addListener(object : TransitionListenerAdapter() {
+        ((fragment.returnTransition ?: fragment.sharedElementReturnTransition) as? Transition)?.let(::watchReturn)
+    }
+
+    /** Call for a return transition set after [watchTransitions], such as the fade that ends a predictive back. */
+    fun watchReturn(transition: Transition) {
+        transition.addListener(object : TransitionListenerAdapter() {
             override fun onTransitionStart(transition: Transition, isReverse: Boolean) {
                 if (scrim == null) return
                 iconTimer?.cancel()

@@ -11,4 +11,8 @@
     <!-- Career family version 2: the six families in a pager, with each skill's effect and a family fact. Off in main,
          so the study build keeps FamilyFragment; the play flavour turns it on. -->
     <bool name="pf_family_pager">false</bool>
+    <!-- Opening a family from its Matches card grows the card into the family pager (ui/ContainerBack.kt), with its
+         own predictive back. Off everywhere until it has been checked on a phone with Android 14 or later; the
+         fallback is shared axis Z. Has no effect without pf_family_pager. -->
+    <bool name="pf_container_transform">false</bool>
 </resources>
