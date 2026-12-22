@@ -16,7 +16,9 @@ class Repository(context: Context) {
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
     val calibration: Calibration = Calibration.load(context)
 
-    private val client: RecommendClient by lazy { RecommendClient(BuildConfig.API_BASE_URL, skillCatalog) }
+    private val client: RecommendClient by lazy {
+        RecommendClient(TestOverrides.apiBaseUrl ?: BuildConfig.API_BASE_URL, skillCatalog)
+    }
     private val gson = Gson()
 
     /**
@@ -35,9 +37,10 @@ class Repository(context: Context) {
     }
 
     /** The flavour's matcher (data/Matcher.kt): RemoteMatcher in study, LocalMatcher in play. */
-    private val matcher: Matcher by lazy {
+    private val flavourMatcher: Matcher by lazy {
         if (matchingIsLocal) Matcher { profile -> localMatcher.recommend(profile) } else RemoteMatcher(client)
     }
+    private val matcher: Matcher get() = TestOverrides.matcher ?: flavourMatcher
 
     /**
      * The on-device engine in the play flavour, loaded on first access (off the main thread), or null in the study

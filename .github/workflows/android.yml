@@ -85,9 +85,9 @@ jobs:
       - name: Build the app and test APKs
         run: ./gradlew assemblePlayDebug assemblePlayDebugAndroidTest assembleStudyDebug assembleStudyDebugAndroidTest
 
-      # Room migrations and the database tests run in both flavours; the flow tests (src/androidTestPlay) run against
-      # play, which matches on the phone and needs no server. Animations stay on: each flow also runs with them
-      # removed by itself, as the app's reduced-motion path is part of what it checks.
+      # The Room tests and the flow tests (androidTest/.../flows) run in both flavours: play matches on the phone,
+      # study answers through FakeApi, a local MockWebServer. Animations stay on: each flow also runs with them
+      # removed, and at font scale 2.0, setting the device itself and putting it back.
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

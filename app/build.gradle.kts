@@ -137,6 +137,7 @@ detekt {
     source.setFrom(
         "src/main/java", "src/study/java", "src/play/java",
         "src/test/java", "src/testStudy/java", "src/testPlay/java", "src/androidTest/java",
+        "src/androidTestStudy/java", "src/androidTestPlay/java",
     )
     parallel = true
 }
@@ -211,4 +212,6 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }
