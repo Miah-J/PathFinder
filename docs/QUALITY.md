@@ -30,11 +30,25 @@ Reading it:
 - `frameOverrunMs` is above zero for 44% (skills), 81% (reveal), 34% (scroll) and 23% (pager) of frames after. In the
   one trace read per flow (not scroll), most late frames are "buffer stuffing": frames queued one behind a late one,
   evenly paced. The skills trace also has 57 of 335 frames marked "Dropped Frame", not explained yet.
-- Two slow frames are real main-thread work. **Matches reveal:** one frame of about 85 ms as results arrive; the list
+- Two slow frames were real main-thread work, and both are fixed below. **Matches reveal:** one frame of about 85 ms as results arrive; the list
   lays out every row at once (37 ms inflating views, 30 ms of it creating rows, and 19 ms binding). **Pager:** the first
   drag takes 39 ms, 26 ms of it inflating the next page.
 
-Same phone, `dumpsys gfxinfo`, one pass per flow without tracing, next to 4 Nov (0.4.0 study build, so the screens
+**After fixing the two slow frames** (same day, compiled, 10 iterations, CPU time in ms):
+
+| Flow | p95 / p99 | Slowest frame in each run | Late frames |
+|---|---|---|---|
+| Matches reveal, before the fix | 11.5 / 29.7 | 90 to 101 | 81% |
+| Matches reveal, after | 11.9 / 22.0 | **44 to 57** | 78% |
+| Pager swipe, before the fix | 7.7 / 33.3 | 35 to 58 | 23% |
+| Pager swipe, after | 6.4 / 10.9 | **11 to 17** | 4.7% |
+
+Matches builds its rows between frames while the results wait for the screen to arrive, and a closed row makes its
+skill chips when it first opens. The pager builds the further pages once the screen has been still for a moment, so all
+six stay in memory. The reveal's slowest frame still misses 16 ms: it fills in and measures every row at once. A swipe in
+the first second or so after the pager opens can still build a page as it did before.
+
+Same phone, before those fixes, `dumpsys gfxinfo`, one pass per flow without tracing, next to 4 Nov (0.4.0 study build, so the screens
 differ as well):
 
 | Flow | 4 Nov: janky, p99 | 22 Dec: janky, p99 | Goal |
