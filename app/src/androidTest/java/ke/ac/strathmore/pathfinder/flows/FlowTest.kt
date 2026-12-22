@@ -101,10 +101,17 @@ abstract class FlowTest(private val look: Look) {
         shell("settings put $namespace $key $value")
     }
 
+    /**
+     * Puts the settings back. A deleted animation scale leaves the window manager on the last value it read, so a
+     * setting that was not set before is first put to 1.0, its default, and deleted once that has been read.
+     */
     private fun restoreLook() {
-        savedSettings.forEach { (namespaceKey, old) ->
-            if (old == "null" || old.isEmpty()) shell("settings delete $namespaceKey")
-            else shell("settings put $namespaceKey $old")
+        val (unset, wasSet) = savedSettings.entries.partition { it.value == "null" || it.value.isEmpty() }
+        wasSet.forEach { (namespaceKey, old) -> shell("settings put $namespaceKey $old") }
+        if (unset.isNotEmpty()) {
+            unset.forEach { shell("settings put ${it.key} $DEFAULT_SCALE") }
+            Thread.sleep(SETTINGS_SETTLE_MS)
+            unset.forEach { shell("settings delete ${it.key}") }
         }
         savedSettings.clear()
     }
@@ -288,6 +295,7 @@ abstract class FlowTest(private val look: Look) {
 
         private val ANIMATION_SCALES =
             listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+        private const val DEFAULT_SCALE = "1.0"
         private const val DB_NAME = "pathfinder.db"
         private val DB_SUFFIXES = listOf("", "-wal", "-shm")
         private const val DAY_MS = 86_400_000L
