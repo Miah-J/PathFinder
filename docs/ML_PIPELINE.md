@@ -450,6 +450,14 @@ The search scored 40 settings on one fold and confirmed the best three on all fi
 made the model worse. Other libraries (LightGBM, CatBoost, XGBoost, logistic regression, a small network) follow in
 part B under the same gate and size budget.
 
+### 4j. The frozen on-device pair (22 Dec 2026; candidates for the Play build, the shipped model is unchanged)
+`docs/MODEL_CARD.md` holds every metric of the pair by test set, family, years band, number of skills and slice, with
+the known weak spots. The pair is the G4 and G4b models (§4h) with a temperature fitted out of fold (log in
+`ml/experiments/LOG.md`, "M7"):
+- no wants, `2026-12-22-hgb-plain-tau-2023-26-allq-thin1` (266 columns, used when no want option is picked);
+- wants, `2026-12-22-hgb-plain-tau-2023-26-allq-thin1-wants` (522 columns, used when at least one is picked).
+Both are exported to `app/src/play/assets/` (`model.pfm`, `model_wants.pfm`, each with its `calibration.json` version 2).
+
 ## 5. Family mapping (final, checked against the 2025, 2024 and 2023 DevType strings, 13 Oct 2026)
 `to_family` in `ml/features.py` uses keyword rules, so the same rules serve all three years. Role names that exist in
 only some years are marked. Usable rows are 2025 · 2024 · 2023; the 2025 column is what §4a used.
