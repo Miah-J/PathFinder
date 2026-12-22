@@ -31,6 +31,7 @@ import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.ScoreReading
 import ke.ac.strathmore.pathfinder.data.matchingIsLocal
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
 import kotlinx.coroutines.delay
@@ -167,7 +168,13 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             },
-            onUpdateAnswers = ::updateMatches
+            onUpdateAnswers = ::updateMatches,
+            // On the phone the lead line names the close set of families: one, two, or several.
+            leadFor = if (matchingIsLocal) {
+                { results -> ScoreReading.closeLead(results, vm.repo.calibration.setThreshold) }
+            } else {
+                ScoreReading::lead
+            }
         ).also { this.adapter = it }
         b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter

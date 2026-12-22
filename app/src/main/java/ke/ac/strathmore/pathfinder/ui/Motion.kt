@@ -10,6 +10,8 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.provider.Settings
+import android.text.Layout
+import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -245,24 +247,26 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 }
 
 /**
- * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away so it never
- * reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps the
+ * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away ([spoken]) so
+ * it never reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps the
  * final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
  * where its end edge should stay put.
  */
-fun TextView.countUp(to: Int, suffix: String = "%") {
+fun TextView.countUp(to: Int, suffix: CharSequence = "%", spoken: String = "$to$suffix") {
     (getTag(R.id.pf_count_animator) as? ValueAnimator)?.cancel()
-    contentDescription = "$to$suffix"
+    contentDescription = spoken
     if (!context.motionEnabled()) {
-        text = "$to$suffix"
+        text = TextUtils.concat("$to", suffix)
         return
     }
     val restWidth = minWidth.coerceAtLeast(0)
-    minWidth = ceil(paint.measureText("$to$suffix")).toInt() + compoundPaddingLeft + compoundPaddingRight
+    // Measured with its spans (a smaller word after the number, see ScoreWords).
+    minWidth = ceil(Layout.getDesiredWidth(TextUtils.concat("$to", suffix), paint)).toInt() +
+        compoundPaddingLeft + compoundPaddingRight
     val counter = ValueAnimator.ofInt(0, to).apply {
         duration = Motion.COUNT
         interpolator = Motion.STANDARD_DECELERATE
-        addUpdateListener { text = "${it.animatedValue}$suffix" }
+        addUpdateListener { text = TextUtils.concat("${it.animatedValue}", suffix) }
         doOnEnd { minWidth = restWidth } // also runs when a new count cancels this one
     }
     setTag(R.id.pf_count_animator, counter)
