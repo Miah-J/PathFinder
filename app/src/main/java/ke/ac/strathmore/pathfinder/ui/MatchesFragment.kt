@@ -2,6 +2,8 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.ValueAnimator
 import android.os.Bundle
+import android.os.Looper
+import android.os.MessageQueue
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
@@ -307,6 +309,13 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         route?.skeleton = false
         route?.progress = 0f
         b.list.scrollToPosition(0)
+        Looper.myQueue().addIdleHandler(rowsAhead)
+    }
+
+    /** While the results wait, builds their rows one at a time between frames ([MatchesAdapter.buildRowAhead]). */
+    private val rowsAhead = MessageQueue.IdleHandler {
+        val list = _b?.list
+        shown == MatchesUi.Pending && list != null && adapter?.buildRowAhead(list) == true
     }
 
     private fun showLoading(step: Int, entering: Boolean) {
@@ -777,6 +786,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         trunk?.cancel()
         trunk = null
         stopPulse()
+        Looper.myQueue().removeIdleHandler(rowsAhead)
         route?.cancel()
         route = null
         adapter = null

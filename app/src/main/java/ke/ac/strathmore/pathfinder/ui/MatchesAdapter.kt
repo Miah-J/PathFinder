@@ -20,6 +20,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.CareerCatalog
+import ke.ac.strathmore.pathfinder.data.CareerFamily
 import ke.ac.strathmore.pathfinder.data.Lead
 import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.ScoreReading
@@ -151,6 +152,18 @@ class MatchesAdapter(
         notifyItemRangeChanged(0, minOf(before, items.size))
         if (before > items.size) notifyItemRangeRemoved(items.size, before - items.size)
         if (before < items.size) notifyItemRangeInserted(before, items.size - before)
+    }
+
+    /**
+     * Builds one of the rows the results will need and keeps it for them, so the frame that shows the results only has
+     * to fill rows in. For the idle moments while the header waits alone ([showHeaderOnly]). False when all are built.
+     */
+    fun buildRowAhead(list: RecyclerView): Boolean {
+        val pool = list.recycledViewPool
+        val type = ROWS_AHEAD.entries.firstOrNull { (type, count) -> pool.getRecycledViewCount(type) < count }?.key
+            ?: return false
+        pool.putRecycledView(createViewHolder(list, type))
+        return true
     }
 
     /**
@@ -379,8 +392,12 @@ class MatchesAdapter(
             b.nameRow.fit(b.name, MIN_ROW_NAME_SP)
         }
 
+        /** The bound family whose skill chips are not made yet: a closed row does without them until it opens. */
+        private var chipsDue: CareerFamily? = null
+
         /** Empty text keeps the hidden row the height of a closed real one while its skeleton shows. */
         fun bindSkeleton() {
+            chipsDue = null
             ViewCompat.setTransitionName(b.card, null)
             b.name.text = ""
             b.reason.text = ""
@@ -402,16 +419,8 @@ class MatchesAdapter(
             b.score.text = TextUtils.concat("${rec.score}", scoreSuffix)
             b.score.setTextColor(b.root.context.getColor(if (strong) R.color.pf_accent else R.color.pf_muted))
 
-            if (family != null) {
-                b.roles.text = family.roles.joinToString(", ") { it.name } + "."
-                val have = family.commonSkills.filter { it in skills }
-                val add = family.commonSkills.filterNot { it in skills }.take(3)
-                fillChips(b.have, have, R.layout.chip_static)
-                b.have.visibility = if (have.isEmpty()) View.GONE else View.VISIBLE
-                b.haveNone.visibility = if (have.isEmpty()) View.VISIBLE else View.GONE
-                fillChips(b.add, add, R.layout.chip_soft)
-                b.addGroup.visibility = if (add.isEmpty()) View.GONE else View.VISIBLE
-            }
+            if (family != null) b.roles.text = family.roles.joinToString(", ") { it.name } + "."
+            chipsDue = family
 
             b.rowHeader.setOnClickListener {
                 val pos = bindingAdapterPosition
@@ -424,7 +433,19 @@ class MatchesAdapter(
             renderOpen(expanded == rec.label, animate = false)
         }
 
+        private fun fillDetails(family: CareerFamily) {
+            chipsDue = null
+            val have = family.commonSkills.filter { it in skills }
+            val add = family.commonSkills.filterNot { it in skills }.take(3)
+            fillChips(b.have, have, R.layout.chip_static)
+            b.have.visibility = if (have.isEmpty()) View.GONE else View.VISIBLE
+            b.haveNone.visibility = if (have.isEmpty()) View.VISIBLE else View.GONE
+            fillChips(b.add, add, R.layout.chip_soft)
+            b.addGroup.visibility = if (add.isEmpty()) View.GONE else View.VISIBLE
+        }
+
         fun renderOpen(open: Boolean, animate: Boolean) {
+            if (open) chipsDue?.let(::fillDetails)
             val motion = animate && b.root.context.motionEnabled()
             b.details.visibility = if (open) View.VISIBLE else View.GONE
             if (motion) {
@@ -525,6 +546,8 @@ class MatchesAdapter(
         const val TYPE_OTHER = 3
         const val TYPE_NOTE = 4
         private const val PAYLOAD_TOGGLE = "toggle"
+        /** The rows results bring besides the header and "You": the closest match, five families, the note. */
+        private val ROWS_AHEAD = mapOf(TYPE_TOP to 1, TYPE_OTHER to 5, TYPE_NOTE to 1)
         /** Placeholder scores for the five skeleton families: two strong stops, three weak, as results usually are. */
         private val SKELETON_SCORES = listOf(20, 16, 8, 5, 3)
         /** How far a family row slides in from as the route reaches it, in dp. */

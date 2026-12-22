@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -149,11 +150,32 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
             }
         }
         pager.registerOnPageChangeCallback(pageChanges)
+        lastMoved = SystemClock.uptimeMillis()
+        pager.postDelayed(buildPages, BUILD_PAGES_AFTER)
+    }
+
+    /** When a page last moved, in either direction ([SystemClock.uptimeMillis]). */
+    private var lastMoved = 0L
+
+    /**
+     * Builds the pages further away once the screen has settled, one step at a time and only while nothing moves.
+     * Otherwise each swipe builds the page after next in its first frame, which holds the finger up.
+     */
+    private val buildPages = object : Runnable {
+        override fun run() {
+            val pager = _b?.pager ?: return
+            if (pager.offscreenPageLimit >= families.lastIndex) return
+            val still = pager.scrollState == ViewPager2.SCROLL_STATE_IDLE &&
+                SystemClock.uptimeMillis() - lastMoved >= BUILD_PAGES_GAP
+            if (still) pager.offscreenPageLimit += 1
+            pager.postDelayed(this, BUILD_PAGES_GAP)
+        }
     }
 
     private val pageChanges = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageScrolled(page: Int, offset: Float, offsetPixels: Int) {
             position = page + offset
+            lastMoved = SystemClock.uptimeMillis()
             _b?.stops?.setPosition(page, offset)
             followPage()
         }
@@ -200,7 +222,10 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         pages.remove(label)
     }
 
-    override fun pageScrolled(label: String) = followPage()
+    override fun pageScrolled(label: String) {
+        lastMoved = SystemClock.uptimeMillis()
+        followPage()
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -210,6 +235,7 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
 
     override fun onDestroyView() {
         startPage = b.pager.currentItem
+        b.pager.removeCallbacks(buildPages)
         b.pager.unregisterOnPageChangeCallback(pageChanges)
         // The adapter stays: its pages live in childFragmentManager, and a rebuilt view restores them from its state.
         save?.release()
@@ -223,6 +249,10 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
     companion object {
         private const val KEY_FAMILIES = "families"
         private const val KEY_PAGE = "page"
+        /** The further pages are built this long after the screen opens, once its entrance is over. */
+        private const val BUILD_PAGES_AFTER = 1000L
+        /** Between building steps, and how long nothing must have moved before one. */
+        private const val BUILD_PAGES_GAP = 200L
 
         /** True when Matches opens the screen from a card with the container transform. */
         const val ARG_TRANSFORM = "transform"
