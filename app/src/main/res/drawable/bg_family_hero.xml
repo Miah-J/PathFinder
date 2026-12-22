@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Career family hero in the pager: its fill runs from pf_hero_top to pf_hero_bottom (Draft 4's two-stop fill in
+     play), with the hero's 28dp bottom corners. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="@color/pf_hero_top" android:endColor="@color/pf_hero_bottom" android:type="linear" />
+    <corners android:bottomLeftRadius="28dp" android:bottomRightRadius="28dp" android:topLeftRadius="0dp" android:topRightRadius="0dp" />
+</shape>

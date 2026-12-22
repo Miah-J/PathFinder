@@ -164,7 +164,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             vm.repo.catalog,
             vm.repo.skillCatalog,
             onOpen = { label ->
-                findNavController().navigateFrom(R.id.matchesFragment, R.id.toFamily, bundleOf("family" to label))
+                findNavController().navigateFrom(R.id.matchesFragment, familyAction(R.id.toFamily, R.id.toFamilyPager), bundleOf("family" to label))
             },
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }

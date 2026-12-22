@@ -176,6 +176,21 @@ class RoutePainter(
         canvas.restore()
     }
 
+    /**
+     * A pager marker (Career family): [shape] of radius [radius] dp at ([x], [y]), filled with [fillColor] and ringed
+     * in [ringColor] [ringWidth] dp wide. The same outline as a stop, in colours the caller picks for the hero's fill.
+     */
+    fun drawMarker(canvas: Canvas, x: Float, y: Float, shape: StopShape, radius: Float, fillColor: Int, ringColor: Int, ringWidth: Float) {
+        outlinePath(shape, x, y, radius * density)
+        fill.color = fillColor
+        canvas.drawPath(shapePath, fill)
+        stroke.pathEffect = null
+        stroke.strokeJoin = Paint.Join.ROUND
+        stroke.color = ringColor
+        stroke.strokeWidth = ringWidth * density
+        canvas.drawPath(shapePath, stroke)
+    }
+
     private fun outlinePath(shape: StopShape, x: Float, y: Float, r: Float) {
         shapePath.rewind()
         when (val o = StopGeometry.outline(shape, x, y, r)) {

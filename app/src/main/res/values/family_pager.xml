@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Career family version 2 (R.bool.pf_family_pager). Shared code reads these names; the play flavour points them at
+     its Draft 4 tokens (src/play/res/values/family_pager.xml). The study build never shows the pager. -->
+<resources>
+    <!-- The hero's fill, top and bottom, and the status bar scrim over its top -->
+    <color name="pf_hero_top">@color/pf_primary</color>
+    <color name="pf_hero_bottom">@color/pf_primary</color>
+    <!-- The empty part of an effect bar -->
+    <color name="pf_effect_track">@color/pf_soft</color>
+</resources>

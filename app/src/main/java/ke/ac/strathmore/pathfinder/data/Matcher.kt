@@ -32,6 +32,10 @@ class LocalMatcher(
 
     override suspend fun recommend(profile: Profile): RecommendResult =
         withContext(dispatcher) { lock.withLock { engine.match(profile) } }
+
+    /** Runs [block] on the engine on [dispatcher], one at a time with matches (the engine reuses one encoded row). */
+    suspend fun <T> withEngine(block: (MatchEngine) -> T): T =
+        withContext(dispatcher) { lock.withLock { block(engine) } }
 }
 
 /** The model file could not be read or is damaged. Matches then show their own error, never a crash. */

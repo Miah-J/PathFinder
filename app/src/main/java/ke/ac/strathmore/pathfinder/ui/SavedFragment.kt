@@ -154,7 +154,7 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
                 row.root.contentDescription = getString(R.string.saved_row_desc, name, line.score)
             }
             row.root.setOnClickListener {
-                findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))
+                findNavController().navigateFrom(R.id.savedFragment, familyAction(R.id.toFamilyFromSaved, R.id.toFamilyPagerFromSaved), bundleOf("family" to s.label))
             }
             row.btnMore.contentDescription = getString(R.string.saved_more, catalog.displayName(s.label))
             row.btnMore.setOnClickListener { showRowMenu(it, s) }

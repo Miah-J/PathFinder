@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4 values for the Career family pager's shared names (main/res/values/family_pager.xml). -->
+<resources>
+    <color name="pf_hero_top">@color/pf_grad_a</color>
+    <color name="pf_hero_bottom">@color/pf_grad_b</color>
+    <color name="pf_effect_track">@color/pf_track</color>
+</resources>

@@ -38,3 +38,7 @@ fun Fragment.shareFamilySummary(vm: AppViewModel, family: CareerFamily, score: I
     }
     startActivity(Intent.createChooser(send, getString(R.string.share_summary)))
 }
+
+/** The way to a career family: the pager where R.bool.pf_family_pager is on (play), FamilyFragment otherwise. */
+fun Fragment.familyAction(draft3: Int, pager: Int): Int =
+    if (resources.getBoolean(R.bool.pf_family_pager)) pager else draft3

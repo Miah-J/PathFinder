@@ -8,4 +8,7 @@
     <!-- The resemblance word beside each Matches score ("44%" then "Partial"). Off in main, so the study build shows
          the number alone; the play flavour turns it on. -->
     <bool name="pf_score_words">false</bool>
+    <!-- Career family version 2: the six families in a pager, with each skill's effect and a family fact. Off in main,
+         so the study build keeps FamilyFragment; the play flavour turns it on. -->
+    <bool name="pf_family_pager">false</bool>
 </resources>
