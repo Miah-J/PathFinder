@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Review focus 2 of track F: a phone that ran 0.5.0 (database version 2) in the study, with runs, saved families and
+ * A phone that ran 0.5.0 (database version 2) in the study, with runs, saved families and
  * feedback, some synced and some waiting, upgrades to this build. Every row must still be read through the current
  * database class, the stored JSON must still decode, and nothing waiting for the study server may be lost.
  */

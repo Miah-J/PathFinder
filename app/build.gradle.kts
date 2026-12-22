@@ -37,7 +37,7 @@ android {
     }
 
     // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
-    // public app in progress; its id suffix lets it install beside a study install until decision U1 sets its own id.
+    // public app in progress; its id suffix lets it install beside a study install until it gets its own id.
     flavorDimensions += "audience"
     productFlavors {
         create("study") {

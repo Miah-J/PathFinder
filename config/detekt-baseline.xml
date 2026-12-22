@@ -76,7 +76,6 @@
     <ID>MagicNumber:TreeModel.kt$TreeModel.Companion$27</ID>
     <ID>MatchingDeclarationName:Haptics.kt$Feel</ID>
     <ID>MaxLineLength:AboutFragment.kt$AboutFragment$b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))</ID>
-    <ID>MaxLineLength:Connectivity.kt$// Stopgap for the play flavour: task X2 removes the connection gates from play's screens, and this branch with them.</ID>
     <ID>MaxLineLength:Database.kt$AppDatabase$@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 2, exportSchema = true)</ID>
     <ID>MaxLineLength:Database.kt$AppDatabase.Companion.&lt;no name provided&gt;$"INSERT INTO `feedback_v2` (`id`, `uuid`, `runId`, `runUuid`, `label`, `fits`, `reason`, `createdAt`) "</ID>
     <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$*</ID>

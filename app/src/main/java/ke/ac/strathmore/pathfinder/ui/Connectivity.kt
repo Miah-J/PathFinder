@@ -28,8 +28,7 @@ private fun NetworkCapabilities?.reachesInternet(): Boolean = this != null && ha
  * ([matchingIsLocal]) nothing needs a connection, so this is always true there and no screen waits for one.
  */
 fun Context.isOnline(): Boolean {
-    // Stopgap for the play flavour: task X2 removes the connection gates from play's screens, and this line with them.
-    if (matchingIsLocal) return true
+    if (matchingIsLocal) return true // play matches on the phone, so its screens never wait for a connection
     val cm = getSystemService(ConnectivityManager::class.java)
     return cm.getNetworkCapabilities(cm.activeNetwork).reachesInternet()
 }
@@ -39,7 +38,6 @@ fun Context.isOnline(): Boolean {
  * thread each time that changes, until this screen's view is destroyed. Call it from onViewCreated.
  */
 fun Fragment.watchConnection(onChange: (online: Boolean) -> Unit) {
-    // Stopgap for the play flavour: task X2 removes the connection gates from play's screens, and this branch with them.
     if (matchingIsLocal) {
         onChange(true) // nothing in this build needs a connection (see isOnline)
         return

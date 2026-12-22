@@ -25,104 +25,104 @@ def add(file, title, intro, boards, tags=(), notes=""):
 add("home-new.html", "Home, new user",
     "Six equal routes from You, one per family, each in its line colour and stop shape. Nothing is known yet, so none is emphasised. "
     "One slow pulse runs along each line twice, then the map rests.",
-    both(A.home_new), ("Proposed, awaiting Nehemiah's approval", "Note copy depends on the on-device engine (X2); the team confirms it"))
+    both(A.home_new), ("Proposed", "Note copy depends on the on-device engine; the team confirms it"))
 add("home-returning.html", "Home, returning user",
     "A returning user's map is their map: the families in order from the latest run, the closest filled and glowing, and its score shown once below.",
-    both(A.home_returning), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(A.home_returning), ("Proposed", SAMPLE))
 add("about.html", "About you", "Step 1 of 4 (four stops once Interests is in). Education as a radio list, years as a stepper with quick picks.",
-    both(A.about), ("Proposed, awaiting Nehemiah's approval",))
+    both(A.about), ("Proposed",))
 add("skills.html", "Skills with the live strip and suggestions",
     "From three picks the strip's stops grow and shrink with each family's live score. No numbers: numbers belong to a run. "
     "The suggestion row offers skills often used with the latest pick.",
-    both(A.skills), ("Proposed, awaiting Nehemiah's approval", SAMPLE + "; the strength figure needs calibration.json version 2"))
+    both(A.skills), ("Proposed", SAMPLE + "; the strength figure needs calibration.json version 2"))
 add("skills-start.html", "Skills, before three picks",
     "Under three picks the six stops are equal and the hint says how many more are needed. The suggestion row keeps its height, so nothing moves when it fills.",
-    both(lambda t: A.skills(t, 2)), ("Proposed, awaiting Nehemiah's approval",))
+    both(lambda t: A.skills(t, 2)), ("Proposed",))
 add("interests.html", "Interests",
-    "Optional step after Skills, only if the want-to-work-with model ships (Track M gate G4b passed on 12 Nov). Skipping encodes as asked with nothing ticked.",
-    both(A.interests), ("Proposed, awaiting Nehemiah's approval",))
+    "Optional step after Skills, only if the want-to-work-with model ships (it passed its test on 12 Nov). Skipping encodes as asked with nothing ticked.",
+    both(A.interests), ("Proposed",))
 add("matches.html", "Matches",
     "The trunk is neutral, the user's own line. Each family leaves it on a branch in its colour and stop shape, so the families read as alternatives, not stops on one line. Each score shows once, as the number with its calibrated word beside it; lines and stops are one size, and only the closest stop is filled.",
-    both(A.matches), ("Proposed, awaiting Nehemiah's approval", SAMPLE + "; resemblance words wait for calibration.json version 2"))
+    both(A.matches), ("Proposed", SAMPLE + "; resemblance words wait for calibration.json version 2"))
 add("matches-row-open.html", "Matches, a row opened",
     "Scrolled. A row opens in place with roles as stops on its own line, the skills the user has, what is worth adding, Compare and Open details.",
-    both(A.matches_open), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(A.matches_open), ("Proposed", SAMPLE))
 
 add("family-pager.html", "Career family in the pager",
     "Opened from a Matches card by a container transform. Swipe between the six families in rank order; the hero's indicator shows each family's stop shape. "
     "Why it fits you shows what each skill adds, a fact carries its n, and Plan this route opens the Planner.",
-    both(B.family_pager, status_on_fill=True), ("Proposed, awaiting Nehemiah's approval", SAMPLE + "; the 2,665 is the real 2024 Data/AI row count, the 71% is not"))
+    both(B.family_pager, status_on_fill=True), ("Proposed", SAMPLE + "; the 2,665 is the real 2024 Data/AI row count, the 71% is not"))
 add("planner.html", "Planner",
     "A route from You to the family, one stop per skill with its gain, the share of the family that uses it, a note, Learning or Done, and a link to a free guide. "
     "Done adds the skill to the answers and offers Update my matches; runs stay deliberate.",
-    both(B.planner), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(B.planner), ("Proposed", SAMPLE))
 add("planner-empty.html", "Planner, nothing left to add",
     "When no candidate skill moves the score by more than a point, the route goes straight to the family and says so.",
-    both(B.planner_empty), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(B.planner_empty), ("Proposed", SAMPLE))
 add("compare.html", "Compare two families",
     "Two routes leave You. Skills that help both run as a shared stretch, drawn as a double line; then each branch carries its own skills and best gains. "
     "TalkBack reads three groups: shared, only the first, only the second.",
-    both(B.compare), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(B.compare), ("Proposed", SAMPLE))
 add("journey.html", "Journey (Saved, grown up)",
     "Six lines in their colours, each ending in its stop shape. A sentence carries the chart for everyone. Saved families and runs follow.",
-    both(B.journey), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(B.journey), ("Proposed", SAMPLE))
 add("profile.html", "Profile", "The answers as a card with one Change per row, the wants row once Interests ships, the status row, and the way into Privacy.",
-    both(B.profile), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(B.profile), ("Proposed", SAMPLE))
 add("privacy.html", "Privacy and your data",
-    "What stays on the phone, what is never collected, and Delete all my data. The copy holds only for the play build with no server (master plan D10).",
-    both(B.privacy), ("Proposed, awaiting Nehemiah's approval", "Copy depends on D10 being verified: no INTERNET permission in the play build"))
+    "What stays on the phone, what is never collected, and Delete all my data. The copy holds only for the play build with no server.",
+    both(B.privacy), ("Proposed", "Copy depends on this being true: no INTERNET permission in the play build"))
 add("share-card.html", "Share card",
     "A 1080 x 1350 image drawn on the phone, shown here at 0.4 scale: the map, the top three with words and numbers, the date and the honesty line.",
     f'<div class="board"><div class="board-label">Light</div>{C.share_card("light")}</div><div class="board"><div class="board-label">Dark</div>{C.share_card("dark")}</div>',
-    ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    ("Proposed", SAMPLE))
 add("widget.html", "Widget, 2 x 2 and 4 x 2",
     "The closest family with its score, and the six-line map with the top three. Updates when a new run is saved.",
-    both(C.launcher), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    both(C.launcher), ("Proposed", SAMPLE))
 add("empty-matches.html", "Empty: Matches", "Reachable only before a first run (for example after Delete all my data).",
-    both(C.empty_matches), ("Proposed, awaiting Nehemiah's approval",))
+    both(C.empty_matches), ("Proposed",))
 add("empty-journey.html", "Empty: Journey", "Before a first run. The dotted route is the empty state's only drawing.",
-    both(C.empty_journey), ("Proposed, awaiting Nehemiah's approval",))
+    both(C.empty_journey), ("Proposed",))
 add("error-model.html", "Error: the model file is damaged",
-    "The play build has no network errors; the one error left is a damaged or missing model asset (Track E, review focus 3). Plain words and a way out, never a crash loop.",
-    both(C.error_model), ("Proposed, awaiting Nehemiah's approval",))
+    "The play build has no network errors; the one error left is a damaged or missing model asset. Plain words and a way out, never a crash loop.",
+    both(C.error_model), ("Proposed",))
 add("reduced-motion.html", "Reduced motion: final states",
     "With Remove animations or battery saver on, every screen shows its final state at once and keeps its haptics and announcements. Home and Matches shown.",
     phone("light", A.home_new("light", annotate=False, pulse=False), label="Home, light, animations removed")
     + phone("light", A.matches("light", annotate=False), label="Matches, light, animations removed")
     + phone("dark", A.home_new("dark", annotate=False, pulse=False), label="Home, dark, animations removed")
     + phone("dark", A.matches("dark", annotate=False), label="Matches, dark, animations removed"),
-    ("Proposed, awaiting Nehemiah's approval",), C.reduced_motion_note())
+    ("Proposed",), C.reduced_motion_note())
 XL_TAG = "Type sizes approximate Android 14 non-linear scaling at 200%"
 add("xl-skills.html", "Skills at 200% text",
     "On arrival and scrolled. From 130% the header scrolls away while search and tabs stay pinned; from 150% the intro line and the long search hint go; "
     "the live strip gives way to its text hint. Tabs scroll sideways, chips wrap, the picks tray scrolls sideways and keeps its height.",
-    D.pair(D.skills_xl_top, D.skills_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG))
+    D.pair(D.skills_xl_top, D.skills_xl_scrolled), ("Proposed", XL_TAG))
 add("xl-matches.html", "Matches at 200% text",
     "On arrival and scrolled. Family names wrap but never split a word, and the \"&\" stays with the word before it. The score moves under the name, "
     "with its word beside it. Rows stack name, score and reason; buttons grow taller instead of cutting their labels.",
-    D.pair(D.matches_xl_top, D.matches_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
+    D.pair(D.matches_xl_top, D.matches_xl_scrolled), ("Proposed", XL_TAG, SAMPLE))
 add("xl-family.html", "Career family at 200% text",
     "On arrival and scrolled. The hero keeps its fixed height up to 130%; beyond that it grows with its text and scrolls away with the page. "
     "Effects stack skill, points and bar. The share and plan bar stays pinned.",
-    D.pair(D.family_xl_top, D.family_xl_scrolled, status_on_fill=True), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
+    D.pair(D.family_xl_top, D.family_xl_scrolled, status_on_fill=True), ("Proposed", XL_TAG, SAMPLE))
 add("xl-planner.html", "Planner at 200% text",
     "On arrival and scrolled. Each score takes its own line; stop cards run full width beside the line; Learning and Done stack; the snackbar wraps.",
-    D.pair(D.planner_xl_top, D.planner_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
+    D.pair(D.planner_xl_top, D.planner_xl_scrolled), ("Proposed", XL_TAG, SAMPLE))
 add("large-screens.html", "Large screens",
     "From 840dp a navigation rail with Matches and Career family side by side; from 600dp the two panes without the rail. Line length stays under 600dp.",
     phone("light", C.tablet("light"), label="Tablet, 1280 x 800, light", cls="tablet")
     + phone("dark", C.tablet("dark"), label="Tablet, 1280 x 800, dark", cls="tablet")
     + phone("light", C.fold("light"), label="Unfolded, 720 x 880, light", cls="fold")
     + phone("dark", C.fold("dark"), label="Unfolded, 720 x 880, dark", cls="fold"),
-    ("Proposed, awaiting Nehemiah's approval", SAMPLE))
+    ("Proposed", SAMPLE))
 add("local-character.html", "Local character: two options",
-    "A taste call for Nehemiah. Option A borrows from Nairobi's matatu route map: each line carries a route plate, which also names a family without its colour. "
+    "An open choice. Option A borrows from Nairobi's matatu route map: each line carries a route plate, which also names a family without its colour. "
     "Option B keeps the drawing and uses the Kenyan English word stage in the copy. Either, both or neither can ship; the other artboards show neither.",
     phone("light", C.local_a("light"), label="Option A: matatu route plates, light")
     + phone("light", C.local_b("light"), label="Option B: stage in the copy, light")
     + phone("dark", C.local_a("dark"), label="Option A: matatu route plates, dark")
     + phone("dark", C.local_b("dark"), label="Option B: stage in the copy, dark"),
-    ("Taste call for Nehemiah (U7)", SAMPLE))
+    ("Open choice", SAMPLE))
 
 
 def main(only=None):
@@ -138,7 +138,7 @@ def main(only=None):
                       "Every colour role in both themes, the six family lines with their stop shapes and icons, depth, and the data graphics. "
                       f"Lowest text contrast {min(summary['Light'][0][0], summary['Dark'][0][0]):.2f}:1, lowest line contrast "
                       f"{min(summary['Light'][1][0], summary['Dark'][1][0]):.2f}:1, closest family pair under simulated colour blindness {worst:.1f} (delta E 1976).",
-                      C.system_sheet(None), "", ("Proposed, awaiting Nehemiah's approval",)))
+                      C.system_sheet(None), "", ("Proposed",)))
     write_index()
     readme = os.path.join(OUT, "README.md")
     if os.path.exists(readme):
@@ -199,7 +199,7 @@ a.doc{{color:#0369A1;font-weight:600}}
 the route map, Space Grotesk and DM Sans and the blues stay; lines gain identity (a colour and a stop shape per family), depth, family icons and data graphics in the route language.
 Tokens, contrast figures, the motion storyboard and accessibility notes are in <a class="doc" href="README.md">README.md</a>.
 Yellow notes on the phones are annotations, not part of the design.</p>
-<span class="tag">Proposed, awaiting Nehemiah's approval</span>
+<span class="tag">Proposed</span>
 {body}
 </body></html>"""
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8", newline="\n") as fh:

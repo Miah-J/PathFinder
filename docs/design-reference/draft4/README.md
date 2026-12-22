@@ -1,7 +1,7 @@
 # Draft 4 "living map": design reference
 
-**Status: proposed, awaiting Nehemiah's approval.** Nothing here is built. Draft 3 (`../Route*.dc.html`,
-`docs/DESIGN_SPEC.md`) stays the spec for the shipped app until this is approved.
+**Status: in progress.** The play version of the app is being built to this draft (`docs/DESIGN_SPEC.md`, "Draft 4").
+Draft 3 (`../Route*.dc.html`) stays the design of the study version.
 
 Draft 4 keeps the route map, Space Grotesk and DM Sans, the ink and primary blues, sentence-case copy and the
 accessibility floor. It adds what Draft 3 lacked: a line with its own colour and stop shape for each family, depth,
@@ -34,7 +34,7 @@ The files are generated. To change one, edit `_build/` (Python 3, standard libra
 | `reduced-motion.html` | What each animated moment shows when animations are removed |
 | `xl-skills.html`, `xl-matches.html`, `xl-family.html`, `xl-planner.html` | 200% text: each on arrival and scrolled, light and dark |
 | `large-screens.html` | Tablet (1280 x 800, navigation rail, two panes) and an open foldable |
-| `local-character.html` | Taste call: two options for local character, labelled as options |
+| `local-character.html` | Open choice: two options for local character, labelled as options |
 | `system.html` | Every token in both themes, the six lines, shapes, icons, depth and data graphics |
 
 Scores, words and counts on the artboards are **sample data**, marked on each page. Real figures quoted on an
@@ -85,12 +85,12 @@ are one size everywhere; the closest family's stop is filled and glows, which ma
 | Systems & embedded | #283B52 | #CBD6E4 | hexagon | chip |
 | Web development | #0369A1 | #6CC6F2 | circle | browser window |
 
-The colours were tuned from the plan's first candidates, which failed the colour-blind check (light 6.2, dark 5.9).
+The colours were tuned from the first candidates, which failed the colour-blind check (light 6.2, dark 5.9).
 A search held every colour within reach of its candidate hue, kept 4.5:1 on bg, surface and soft, and pushed the
 closest simulated pair to at least 12. Web keeps the app's own accent.
 
-Mobile's stop is a capsule rather than the plan's rounded square: at 10 to 14 dp the rounded square reads as
-DevOps's square. This is a taste call (below).
+Mobile's stop is a capsule rather than a rounded square: at 10 to 14 dp the rounded square reads as
+DevOps's square. This is still open (below).
 
 ## One score, one form
 
@@ -100,7 +100,7 @@ weight, no stop size. The reason line under a family names skills ("C and C++ wo
 restates the score. This holds on Matches, the Career family hero, Compare, Journey, the share card, the widgets,
 returning Home, the planner and the large-screen layouts. Where space is short (the 4 x 2 widget, 200% text) the
 word may drop below the number, never away. The words and their bands are placeholders until `calibration.json`
-version 2 fixes them (X2). Charts are the exception by nature: Journey's history chart plots scores over time.
+version 2 fixes them. Charts are the exception by nature: Journey's history chart plots scores over time.
 
 ## Type, shape and depth
 
@@ -402,7 +402,7 @@ the share card cutting off "Systems & embedded", Matches rows overlapping the cl
 "You", Career family annotations over Save, Journey axis labels, the widget's stops past its edge, and a coloured
 glow under dark cards (now a neutral shadow).
 
-What still stands between round 2 and 36/40, none of it fixable on artboards without a taste call or a build:
+What still stands between round 2 and 36/40, none of it fixable on artboards without a design decision or a build:
 - **User control (3) and error prevention (3):** the planner's Done adds a skill to the answers and its snackbar
   offers "Update my matches", not Undo. Material allows one snackbar action; choosing which is a product call.
 - **Error recovery (3) and help (3):** judged from copy; they need the running app (TalkBack order, the score sheet
@@ -418,10 +418,10 @@ What still stands between round 2 and 36/40, none of it fixable on artboards wit
 - Saved is renamed Journey; the bar reads Matches, Journey, Profile. Home is a start screen without the bar.
 - Onboarding has four steps (About you, Skills, Interests, then matching) because Interests is new.
 
-## Taste calls for Nehemiah
+## Open design choices
 
 1. The six line colours and shapes (all pass the checks; the hues are a choice).
-2. Mobile's stop: capsule (drawn) or the plan's rounded square.
+2. Mobile's stop: capsule (drawn) or a rounded square.
 3. Local character: option A (matatu route plates on the map), option B (copy only: "stages" for stops), or
    neither. Shown side by side on `local-character.html`.
 4. The resemblance words (Strong, Partial, Slight, Little overlap yet) and their bands are placeholders until

@@ -1,4 +1,4 @@
-"""Backup and restore check (track F review focus 4), on the emulator only.
+"""Backup and restore check, on the emulator only.
 
 Seeds a debug install with a 0.5.0-shaped database (runs, saved families, feedback), a study code and WorkManager's
 queue, backs the app up with bmgr through the local transport, clears it, restores it, and checks what came back:

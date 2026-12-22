@@ -35,7 +35,7 @@ class PlayFlavourTest {
 
     @Test
     fun thePlayManifestRemovesTheInternetPermission() {
-        // Matching runs on the phone, so the public app asks for no internet access (review focus 3 of track F).
+        // Matching runs on the phone, so the public app asks for no internet access.
         val manifest = File("src/play/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android.permission.INTERNET\" tools:node=\"remove\""))
     }

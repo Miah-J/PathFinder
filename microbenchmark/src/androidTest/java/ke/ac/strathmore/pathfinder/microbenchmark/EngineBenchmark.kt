@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The on-device engine on the phone, with the play flavour's two models. Budgets (track X, E5; F 0.1): load under
+ * The on-device engine on the phone, with the play flavour's two models. Budgets: load under
  * 50 ms, one match under 1 ms (20 ms at most), gains under 20 ms, a five-step plan under 100 ms, the Skills re-score
  * under 8 ms. A load here reads an asset the page cache already holds, so it is a warm load.
  */

@@ -510,17 +510,17 @@ Added with the motion work (13 Oct):
 - Draft 3 (this): route map, #0369A1 on #F0F9FF, Space Grotesk + DM Sans. Figma snapshot (pre-polish):
   https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ
 
-## Draft 4 "living map" (proposed, awaiting Nehemiah's approval)
-Not built; everything above stays the spec until it is approved. Artboards for every screen and state, light and
+## Draft 4 "living map" (play version)
+The play version is being built to this draft; everything above stays the spec for the study version. Artboards for every screen and state, light and
 dark, are in `docs/design-reference/draft4/` (open `index.html`). `docs/design-reference/draft4/README.md` holds the
 tokens with their hex values, the six family lines (a colour, a stop shape and an icon each), type, components, the
 motion storyboard with the proposed `Motion.kt` additions, the accessibility notes, the measured contrast (text
 4.66:1 or better, lines and outlines 3.63:1 or better) and colour-blind figures (closest family pair 12.0 under
 simulated colour blindness), the one-score rule (each score shown once, as its number with the calibrated word), the
 200% text artboards, the review scores (Nielsen 35/40, native audit 18/20, against 27/40 and 12/20 on 13 Oct),
-and the taste calls left open.
+and the design choices left open.
 
-**In code, play flavour only (22 Dec, provisional taste calls by the controller while Nehemiah is away).** The play
+**In code, play flavour only (22 Dec).** The play
 build turns on `R.bool.pf_draft4` (`src/play/res/values/bools.xml`); the study build keeps every Draft 3 value and
 draws exactly as before. Family lines, trunk and casing live in `res/values/lines.xml` (read by shared code); tokens
 only play screens use (gradient fill, raised, outline, track, danger, and Draft 4's lighter `pf_grid`) live in
