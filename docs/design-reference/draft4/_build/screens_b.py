@@ -1,6 +1,6 @@
 """Draft 4 screens, part B: Career family pager, Planner, Compare, Journey, Profile, Privacy."""
 from kit import *
-from screens_a import SCORES, RANK, word, match_row, REASONS
+from screens_a import SCORES, RANK, word, match_row, REASONS, score
 
 
 def pager_dots(current="data"):
@@ -30,22 +30,22 @@ def family_pager(theme, annotate=True):
     a = ""
     if annotate:
         a = ('<div class="annot" style="left:150px;top:96px">Card becomes hero: container transform from the Matches card</div>'
-             '<div class="annot right" style="top:250px">Swipe for the next family; shapes show which</div>')
+             '<div class="annot right" style="top:384px">Swipe for the next family; shapes show which</div>')
     hero_svg = ('<svg width="412" height="40" viewBox="0 0 412 40" style="position:absolute;left:0;bottom:-20px" aria-hidden="true">'
                 + cased("M-10 20 H140 C 170 20, 180 30, 210 30 H430", "var(--l-data)", 6, "var(--bg)") + "</svg>")
     return f"""
-<div class="fill" style="position:absolute;left:0;right:0;top:0;height:356px;border-radius:0 0 28px 28px;padding-top:36px">
+<div class="fill" style="position:absolute;left:0;right:0;top:0;height:378px;border-radius:0 0 28px 28px;padding-top:36px">
 <div class="pad row" style="margin-left:-6px"><div class="iconbtn onfill" aria-label="Back">{icon("back", 24, "#fff")}</div><span class="sp"></span>
 <div class="row gap8" style="height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:15px">{icon("bookmark", 20, "#fff")}Save</div></div>
 <div class="pad" style="margin-top:6px">{pager_dots()}</div>
 <div class="pad" style="margin-top:10px"><p class="t-small" style="color:var(--on-primary-soft)">Your closest match</p>
 <div class="row gap8" style="margin-top:4px">{icon("data", 30, "#fff", 2)}<span class="t-hero" style="color:#fff">Data &amp; AI</span></div>
-<div class="row gap12" style="margin-top:10px;align-items:flex-end"><span class="t-num" style="font-size:44px;line-height:44px;color:#fff">44%</span>
-<span class="t-small" style="color:var(--on-primary-soft);padding-bottom:4px">Resemblance to developers in this family. Partial.</span></div>
+<div style="margin-top:10px">{score(44, 44, "#fff", "var(--on-primary-soft)", "t-body")}</div>
+<p class="t-cap" style="margin-top:4px;color:var(--on-primary-soft)">Resemblance to developers in this family</p>
 <p class="t-small" style="margin-top:12px;color:var(--on-primary-muted)">Collect, clean and store data, look for patterns, build models that predict.</p></div>
 {hero_svg}</div>
 {a}
-<div class="pad" style="position:absolute;top:384px;left:0;right:0">
+<div class="pad" style="position:absolute;top:404px;left:0;right:0">
 <div class="row"><span class="t-section">Why it fits you</span><span class="sp"></span><span class="t-cap muted">With today's model</span></div>
 <div style="margin-top:6px">{eff}</div>
 <p class="t-small semi muted" style="margin-top:12px">Pulling you elsewhere</p>
@@ -98,8 +98,8 @@ def planner(theme, annotate=True):
     return f"""
 <div class="pad row" style="margin-left:-12px;padding-top:2px"><div class="iconbtn" aria-label="Back">{icon("back")}</div><span class="t-small muted">Plan your route</span></div>
 <div class="pad"><div class="t-display">To Data &amp; AI</div>
-<div class="row gap8" style="margin-top:6px;align-items:baseline"><span class="t-num" style="font-size:22px">44%</span><span class="t-small muted">now</span>
-<span class="t-num accent" style="font-size:22px;margin-left:12px">57%</span><span class="t-small muted">with every stop below</span></div>
+<div class="row gap8" style="margin-top:6px;align-items:baseline;flex-wrap:wrap">{score(44, 22)}<span class="t-small muted">now,</span>
+{score(57, 22)}<span class="t-small muted">with every stop below</span></div>
 <p class="t-cap muted" style="margin-top:4px">Points show how much closer your skills would be to developers in this family. They are not job odds.</p></div>
 {a}
 <svg width="412" height="915" viewBox="0 0 412 915" style="position:absolute;left:0;top:0" aria-hidden="true">{svg}</svg>
@@ -114,7 +114,7 @@ def planner_empty(theme):
     return f"""
 <div class="pad row" style="margin-left:-12px;padding-top:2px"><div class="iconbtn" aria-label="Back">{icon("back")}</div><span class="t-small muted">Plan your route</span></div>
 <div class="pad"><div class="t-display">To Data &amp; AI</div>
-<div class="row gap8" style="margin-top:6px;align-items:baseline"><span class="t-num" style="font-size:22px">81%</span><span class="t-small muted">now</span></div></div>
+<div class="row gap8" style="margin-top:6px;align-items:baseline">{score(81, 22)}<span class="t-small muted">now</span></div></div>
 <svg width="412" height="400" viewBox="0 0 412 400" style="position:absolute;left:0;top:0" aria-hidden="true">{svg}</svg>
 <div style="position:absolute;left:66px;right:24px;top:176px" class="t-small semi">You, with 19 skills</div>
 <div style="position:absolute;left:66px;right:24px;top:220px"><div class="t-title balance">You already have the skills that matter most here</div>
@@ -140,15 +140,15 @@ def compare(theme, annotate=True):
         svg += f'<circle cx="{cx}" cy="{y}" r="7" style="fill:var(--surface);stroke:var(--ink);stroke-width:2.5"/>'
     for y in (450, 500):
         svg += fstop("data", 96, y, 6.5, False, 2.6) + fstop("web", 316, y, 6.5, False, 2.6)
-    svg += fstop("data", 96, 580, 13, True, 3, glow=True) + fstop("web", 316, 580, 12, True, 3, glow=True)
+    svg += fstop("data", 96, 580, 9, True, 3, glow=True) + fstop("web", 316, 580, 9, False, 3)
 
     def lbl(x, y, t, anchor="start", cls=""):
         return f'<div class="t-small {cls}" style="position:absolute;top:{y - 10}px;{"left:" + str(x) + "px" if anchor == "start" else "right:" + str(412 - x) + "px;text-align:right"}">{t}</div>'
     labels = (lbl(222, 240, "Python <span class='muted'>helps both</span>") + lbl(222, 286, "SQL <span class='muted'>helps both</span>")
               + lbl(112, 450, "Pandas <span class='accent semi'>+11</span>") + lbl(112, 500, "NumPy <span class='accent semi'>+5</span>")
               + lbl(300, 450, "<span class='accent semi'>+8</span> TypeScript", "end") + lbl(300, 500, "<span class='accent semi'>+6</span> React", "end"))
-    ends = (f'<div style="position:absolute;left:24px;top:606px;width:150px"><div class="t-num" style="font-size:28px">44%</div><div class="t-small semi">Data &amp; AI</div></div>'
-            f'<div style="position:absolute;right:24px;top:606px;width:170px;text-align:right"><div class="t-num" style="font-size:28px">38%</div><div class="t-small semi">Web development</div></div>')
+    ends = (f'<div style="position:absolute;left:24px;top:606px;width:150px"><div class="t-small semi">Data &amp; AI</div><div style="margin-top:2px">{score(44, 28)}</div></div>'
+            f'<div style="position:absolute;right:24px;top:606px;width:170px;text-align:right"><div class="t-small semi">Web development</div><div style="margin-top:2px">{score(38, 28)}</div></div>')
     a = ('<div class="annot" style="left:230px;top:330px">Shared stretch: a double line in both colours</div>' if annotate else "")
     return f"""
 <div class="pad row" style="margin-left:-12px;padding-top:2px"><div class="iconbtn" aria-label="Back">{icon("back")}</div><span class="t-small muted">Compare</span></div>
@@ -185,10 +185,10 @@ def journey_chart(w=364, h=200, highlight=5):
     s += f'<path d="M{X(highlight):.1f} {pad_t}V{pad_t + ih}" style="stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 3"/>'
     for k in ["game", "mobile", "devops", "systems", "web", "data"]:
         pts = " ".join(f"{X(i):.1f},{Y(v):.1f}" for i, v in enumerate(HIST[k]))
-        wdt = 3.5 if k in ("data", "web") else 2
+        wdt = 2.5
         s += f'<polyline points="{pts}" style="fill:none;stroke:var(--casing);stroke-width:{wdt + 3}" stroke-linejoin="round" stroke-linecap="round"/>'
         s += f'<polyline points="{pts}" style="fill:none;stroke:var(--l-{k});stroke-width:{wdt}" stroke-linejoin="round" stroke-linecap="round"/>'
-        s += fstop(k, round(X(6), 1), round(Y(HIST[k][-1]), 1), 5.5 if k in ("data", "web") else 3.8, k == "data", 2.4, glow=(k == "data"))
+        s += fstop(k, round(X(6), 1), round(Y(HIST[k][-1]), 1), 4.5, k == "data", 2.4, glow=(k == "data"))
     s += f'<text x="{X(6) + 12:.0f}" y="{Y(44) + 4:.0f}" style="font:600 12px DM Sans,system-ui,sans-serif;fill:var(--ink)">Data &amp; AI</text>'
     s += f'<text x="{X(6) + 12:.0f}" y="{Y(38) + 8:.0f}" style="font:600 12px DM Sans,system-ui,sans-serif;fill:var(--ink)">Web</text>'
     s += f'<text x="{X(6) + 12:.0f}" y="{Y(5) + 2:.0f}" style="font:500 11px DM Sans,system-ui,sans-serif;fill:var(--muted)">Four others</text>'
@@ -201,7 +201,7 @@ def journey_chart(w=364, h=200, highlight=5):
 def saved_row(k, p, change):
     return f"""<div class="row gap12" style="padding:12px 0;border-top:1px solid var(--line)">
 <div style="width:44px;height:44px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center">{fam_icon(k, 24)}</div>
-<div style="flex:1"><div class="t-body med">{FAM[k]["name"]}</div><div class="t-small">{p}% on your latest run</div><div class="t-cap muted">{change}</div></div>
+<div style="flex:1"><div class="t-body med">{FAM[k]["name"]}</div><div class="row gap6" style="align-items:baseline">{score(p, 16)}<span class="t-small muted">on your latest run</span></div><div class="t-cap muted">{change}</div></div>
 <div class="iconbtn" aria-label="More options for {FAM[k]['name']}" style="color:var(--muted)"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="4" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="10" cy="16" r="1.8"/></svg></div></div>"""
 
 
@@ -219,7 +219,7 @@ def journey(theme, annotate=True):
 <div class="pad" style="margin-top:20px"><div class="row"><span class="t-section">Saved families</span></div>
 <div style="margin-top:6px">{saved_row("data", 44, "Up 6 points since you saved it")}{saved_row("web", 38, "Down 4 points since you saved it")}</div></div>
 <div class="pad" style="margin-top:14px"><span class="t-section">Runs</span>
-<div class="card row gap12" style="margin-top:10px;padding:12px 14px"><div style="flex:1"><div class="t-small semi">19 Dec 2026, 8 skills</div><div class="t-small">Data &amp; AI, 44%</div><div class="t-cap accent">Up 3 points</div></div>{icon("chev", 20)}</div></div>
+<div class="card row gap12" style="margin-top:10px;padding:12px 14px"><div style="flex:1"><div class="t-small semi">19 Dec 2026, 8 skills</div><div class="row gap6" style="align-items:baseline"><span class="t-small">Data &amp; AI</span>{score(44, 16)}</div><div class="t-cap accent">Up 3 points</div></div>{icon("chev", 20)}</div></div>
 {bnav("Journey")}"""
 
 

@@ -18,6 +18,18 @@ def word(p):
     return "Little overlap yet"
 
 
+def short_word(p):
+    """The calibrated word shown beside a score (placeholder bands)."""
+    return {"Strong resemblance": "Strong", "Partial resemblance": "Partial",
+            "Slight resemblance": "Slight", "Little overlap yet": "Little overlap"}[word(p)]
+
+
+def score(p, size=20, num="var(--ink)", wcol="var(--muted)", wsize="t-small"):
+    """The one way a score is shown: the number with its calibrated word beside it."""
+    return (f'<span class="score" aria-label="{p} percent, {word(p).lower()}"><span class="t-num" style="font-size:{size}px;line-height:1;color:{num}">{p}%</span>'
+            f'<span class="{wsize}" style="color:{wcol}">{short_word(p)}</span></span>')
+
+
 def logo(size=40):
     return (f'<div style="width:{size}px;height:{size}px;border-radius:{size * .3:.0f}px;background:linear-gradient(150deg,var(--grad-a),var(--grad-b));'
             f'display:flex;align-items:center;justify-content:center;color:#fff">{icon("route", size * .6, "#fff", 2.4)}</div>')
@@ -29,7 +41,7 @@ def logo(size=40):
 def home_map(theme, scores=None, pulse=False, w=364, h=286, plates=False):
     ys = [38 + i * 42 for i in range(6)]
     cy = 143
-    x0, xb, xe = 52, 112, (172 if scores else 214)
+    x0, xb, xe = 52, 112, 214
     svg = glow_defs()
     # ghost lines in the grid colour, clear of the routes
     svg += f'<path d="M-10 18 C 90 18, 140 -4, 250 -4" style="fill:none;stroke:var(--grid);stroke-width:10"/>'
@@ -41,7 +53,7 @@ def home_map(theme, scores=None, pulse=False, w=364, h=286, plates=False):
         y = ys[i]
         if scores:
             p = scores[k]
-            wdt = 2.5 + 5 * (p / 50) ** 0.8
+            wdt = 4
         else:
             wdt = 4
         d = f"M{x0} {cy} H{xb - 30} C {xb + 6} {cy}, {xb - 6} {y}, {xb + (24 if scores else 40)} {y} H{xe}"
@@ -51,14 +63,11 @@ def home_map(theme, scores=None, pulse=False, w=364, h=286, plates=False):
         y = ys[i]
         if scores:
             p = scores[k]
-            r = 5 + 8 * (p / 50) ** 0.7
-            svg += fstop(k, xe, y, round(min(r, 12), 1), filled=(k == lead), sw=3, glow=(k == lead))
+            svg += fstop(k, xe, y, 8 if k == lead else 7, filled=(k == lead), sw=3, glow=(k == lead))
         else:
             svg += fstop(k, xe, y, 7, False, 3)
         name = FAM[k]["name"]
-        svg += f'<text x="{xe + (18 if scores else 20)}" y="{y + 5}" style="font:500 {13 if scores else 14}px DM Sans,system-ui,sans-serif;fill:var(--ink)">{esc(name)}</text>'
-        if scores:
-            svg += f'<text x="{w - 6}" y="{y + 5}" text-anchor="end" style="font:700 14px Space Grotesk,system-ui,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums">{scores[k]}%</text>'
+        svg += f'<text x="{xe + 16}" y="{y + 5}" style="font:500 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">{esc(name)}</text>'
         if plates:
             ab = {"data": "DA", "devops": "DC", "game": "GG", "mobile": "MD", "systems": "SE", "web": "WD"}[k]
             svg += (f'<rect x="{xb + 16}" y="{y - 10}" width="28" height="20" rx="5" style="fill:var(--l-{k})"/>'
@@ -99,7 +108,7 @@ def home_new(theme, annotate=True, pulse=True):
 
 
 def home_returning(theme, annotate=True):
-    a = ('<div class="annot" style="left:150px;top:96px">Stops and lines sized by your latest run; the closest line glows</div>' if annotate else "")
+    a = ('<div class="annot" style="left:150px;top:96px">The closest line is filled and glows; its score is shown once, below</div>' if annotate else "")
     return f"""
 <div class="pad row gap12" style="height:64px">{logo()}<span class="t-title">PathFinder</span><span class="sp"></span>
 <div class="iconbtn" aria-label="Privacy and your data">{icon("lock", 22)}</div></div>
@@ -108,7 +117,8 @@ def home_returning(theme, annotate=True):
 <div class="pad" style="margin-top:26px">
 <p class="t-small muted">Your map, from 19 Dec 2026</p>
 <div class="t-display" style="margin-top:6px">Your closest route is Data &amp; AI</div>
-<p class="t-body muted" style="margin-top:10px">Close call with Web development. Based on 8 skills, a bachelor's degree and 2 years of coding.</p></div>
+<div style="margin-top:8px">{score(44, 22)}</div>
+<p class="t-body muted" style="margin-top:8px">Close call with Web development. Based on 8 skills, a bachelor's degree and 2 years of coding.</p></div>
 <div class="softbox row gap12" style="margin:18px 24px 0;padding:12px 14px">{icon("journey", 22, "var(--accent)")}<div style="flex:1"><p class="t-small semi">Data &amp; AI is up 14 points since your first run</p><p class="t-cap muted">Seven runs since 2 Oct. Open your journey.</p></div>{icon("chev", 20, "var(--muted)")}</div>
 <div class="pad" style="position:absolute;left:0;right:0;bottom:40px;display:flex;flex-direction:column;gap:12px">
 <div class="btn primary">See my matches</div><div class="btn secondary">Update my skills</div></div>"""
@@ -239,8 +249,8 @@ def top_card(k="data", inline_word=True):
 <path d="M0 100 C 40 100, 50 40, 140 40" style="fill:none;stroke:#fff;stroke-width:14"/></svg>
 <div class="row gap8"><span class="t-small" style="color:var(--on-primary-soft)">Closest match</span></div>
 <div class="row" style="margin-top:6px;align-items:flex-end"><div class="row gap8">{icon(k, 26, "#fff", 2)}<span class="t-display" style="color:#fff">{esc(f["name"])}</span></div>
-<span class="sp"></span><span class="t-num" style="font-size:40px;line-height:40px;color:#fff">44%</span></div>
-<p class="t-small" style="margin-top:6px;color:var(--on-primary-soft);text-align:right">Partial resemblance</p>
+</div>
+<div style="margin-top:8px">{score(44, 40, "#fff", "var(--on-primary-soft)", "t-body")}</div>
 <p class="t-small" style="margin-top:8px;color:#fff;font-weight:600">Close call between Data &amp; AI and Web development</p>
 <p class="t-small" style="margin-top:4px;color:var(--on-primary-soft)">Python, SQL and Pandas carry most of this match.</p>
 <div class="row gap8" style="margin-top:6px;height:48px;color:#fff">{icon("info", 20, "#fff")}<span class="t-small semi">What does this score mean?</span></div>
@@ -251,19 +261,18 @@ def match_row(k, reason, open_=False):
     p = SCORES[k]
     f = FAM[k]
     return f"""<div class="card" style="padding:14px 14px 14px 16px;border-radius:18px">
-<div class="row gap12">{fam_icon(k, 24)}<div style="flex:1;min-width:0"><div class="t-body med">{esc(f["name"])}</div>
-<div class="t-cap muted">{reason}</div></div>
-<div style="text-align:right"><div class="t-num" style="font-size:20px;color:var(--accent)">{p}%</div><div class="t-cap muted">{word(p).split(" ")[0] if p >= 10 else "Little"}</div></div>
-<div style="color:var(--muted);margin-left:2px">{icon("chevdown" if not open_ else "chevdown", 20, "currentColor", 2, 'style="transform:rotate(' + ("180" if open_ else "0") + 'deg)"')}</div></div>
-<div style="margin-top:10px;margin-left:36px">{track_bar(k, p * 2 if p < 50 else 100, None, 5)}</div></div>"""
+<div class="row gap12">{fam_icon(k, 24)}<div style="flex:1;min-width:0" class="t-body med">{esc(f["name"])}</div>
+<div style="color:var(--muted);margin-left:2px">{icon("chevdown", 20, "currentColor", 2, 'style="transform:rotate(' + ("180" if open_ else "0") + 'deg)"')}</div></div>
+<div style="margin:2px 34px 0 36px">{score(p, 20, "var(--ink)", "var(--muted)", "t-small")}</div>
+<div class="t-cap muted" style="margin:2px 34px 0 36px">{reason}</div></div>"""
 
 
-CARD_H = 344
-ROW_H = 88
-REASONS = {"web": "JavaScript and SQL lead here", "systems": "Little overlap with your skills yet",
-           "devops": "Little overlap with your skills yet", "mobile": "Little overlap with your skills yet",
-           "game": "Little overlap with your skills yet", "data": ""}
-REASONS["systems"] = "Little overlap with your skills yet"
+CARD_H = 352
+ROW_H = 96
+# The reason line names skills; it never restates the score (the word beside the number does that).
+REASONS = {"web": "JavaScript and SQL lead here", "systems": "C and C++ would count most here",
+           "devops": "Docker and Linux would count most here", "mobile": "Kotlin and Swift would count most here",
+           "game": "Unity and C# would count most here", "data": ""}
 
 
 def matches(theme, annotate=True, reveal_frame=False):
@@ -280,20 +289,17 @@ def matches(theme, annotate=True, reveal_frame=False):
     svg += f'<path d="M{xs} {top + 18} V{y_end}" style="fill:none;stroke:var(--trunk);stroke-width:3" stroke-linecap="round"/>'
     # closest branch
     yc = y_card + 40
-    svg += cased(f"M{xs} {yc - 30} C {xs} {yc - 8}, {xs + 4} {yc}, {xs + 22} {yc} H74", "var(--l-data)", 6)
-    svg += fstop("data", xs + 21, yc, 10, filled=True, sw=3, glow=True)
+    svg += cased(f"M{xs} {yc - 30} C {xs} {yc - 8}, {xs + 4} {yc}, {xs + 22} {yc} H74", "var(--l-data)", 4)
+    svg += fstop("data", xs + 21, yc, 8, filled=True, sw=3, glow=True)
     for k, y in zip(RANK[1:], rows_y):
-        yy = y + 30
-        wdt = 2.5 + 4 * (SCORES[k] / 50)
-        svg += cased(f"M{xs} {yy - 26} C {xs} {yy - 8}, {xs + 4} {yy}, {xs + 20} {yy} H72", f"var(--l-{k})", round(wdt, 1))
-        r = 5 + 6 * (SCORES[k] / 50) ** 0.7
-        svg += fstop(k, xs + 20, yy, round(r, 1), False, 2.8)
+        yy = y + 28
+        svg += cased(f"M{xs} {yy - 26} C {xs} {yy - 8}, {xs + 4} {yy}, {xs + 20} {yy} H72", f"var(--l-{k})", 4)
+        svg += fstop(k, xs + 20, yy, 7, False, 2.8)
     svg += you(xs, top + 18, 9, False)
     rows = "".join(f'<div style="position:absolute;left:68px;right:20px;top:{y}px">{match_row(k, REASONS[k])}</div>' for k, y in zip(RANK[1:], rows_y))
     a = ""
     if annotate:
-        a = ('<div class="annot" style="left:170px;top:140px">Families branch off the trunk: alternatives, not a sequence</div>'
-             '<div class="annot right" style="top:742px">Track bar ends in the family\'s stop</div>')
+        a = ('<div class="annot" style="left:170px;top:140px">Families branch off the trunk: alternatives, not a sequence</div>')
     return f"""
 <div class="pad" style="padding-top:8px"><div class="t-display">Your matches</div>
 <p class="t-body muted" style="margin-top:6px">Based on 8 skills, a bachelor's degree and 2 years of coding.</p></div>
@@ -318,19 +324,19 @@ def matches_open(theme, annotate=True):
     add = "".join(f'<span class="chip soft" style="height:36px">{icon("flag", 14, "currentColor", 2.2)}{s}</span>' for s in ["TypeScript", "React", "Node.js"])
     svg = glow_defs()
     svg += '<path d="M34 0 V915" style="fill:none;stroke:var(--trunk);stroke-width:3"/>'
-    svg += cased("M34 92 C 34 110, 38 118, 52 118 H66", "var(--l-web)", 5.5)
-    svg += fstop("web", 52, 118, 10, False, 3, glow=True)
+    svg += cased("M34 92 C 34 110, 38 118, 52 118 H66", "var(--l-web)", 4)
+    svg += fstop("web", 52, 118, 7, False, 3)
     for k, yy in [("systems", 640), ("devops", 734), ("mobile", 828)]:
-        svg += cased(f"M34 {yy - 26} C 34 {yy - 8}, 38 {yy}, 52 {yy} H66", f"var(--l-{k})", 3)
-        svg += fstop(k, 52, yy, 6.5, False, 2.8)
+        svg += cased(f"M34 {yy - 26} C 34 {yy - 8}, 38 {yy}, 52 {yy} H66", f"var(--l-{k})", 4)
+        svg += fstop(k, 52, yy, 7, False, 2.8)
     a = ('<div class="annot" style="right:26px;top:150px;max-width:150px">Compare, at the foot of this row, opens a sheet to pick the second family</div>' if annotate else "")
     return f"""
 <svg width="412" height="915" viewBox="0 0 412 915" style="position:absolute;left:0;top:0" aria-hidden="true">{svg}</svg>
 <div style="position:absolute;left:60px;right:20px;top:40px" class="card">
 <div style="padding:14px 14px 0 16px"><div class="row gap12">{fam_icon("web", 24)}<div style="flex:1"><div class="t-body med">Web development</div><div class="t-cap muted">JavaScript and SQL lead here</div></div>
-<div style="text-align:right"><div class="t-num" style="font-size:20px;color:var(--accent)">38%</div><div class="t-cap muted">Partial</div></div>
+<div style="text-align:right">{score(38, 20, "var(--ink)", "var(--muted)", "t-cap")}</div>
 <div style="color:var(--muted)">{icon("chevdown", 20, "currentColor", 2, 'style="transform:rotate(180deg)"')}</div></div>
-<div style="margin-top:10px;margin-left:36px">{track_bar("web", 76, None, 5)}</div></div>
+</div>
 <div style="padding:16px">
 <p class="t-small semi">Common roles</p><div style="margin-top:8px">{rl}</div>
 <p class="t-small semi" style="margin-top:6px">You already have</p><div class="chips" style="margin-top:4px">{have}</div>

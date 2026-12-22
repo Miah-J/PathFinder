@@ -26,7 +26,7 @@ add("home-new.html", "Home, new user",
     "One slow pulse runs along each line twice, then the map rests.",
     both(A.home_new), ("Proposed, awaiting Nehemiah's approval", "Note copy depends on the on-device engine (X2); the team confirms it"))
 add("home-returning.html", "Home, returning user",
-    "A returning user's map is their map: line weight and stop size follow the latest run, and the closest line is filled and glows.",
+    "A returning user's map is their map: the families in order from the latest run, the closest filled and glowing, and its score shown once below.",
     both(A.home_returning), ("Proposed, awaiting Nehemiah's approval", SAMPLE))
 add("about.html", "About you", "Step 1 of 4 (four stops once Interests is in). Education as a radio list, years as a stepper with quick picks.",
     both(A.about), ("Proposed, awaiting Nehemiah's approval",))
@@ -41,7 +41,7 @@ add("interests.html", "Interests",
     "Optional step after Skills, only if the want-to-work-with model ships (Track M gate G4b passed on 12 Nov). Skipping encodes as asked with nothing ticked.",
     both(A.interests), ("Proposed, awaiting Nehemiah's approval",))
 add("matches.html", "Matches",
-    "The trunk is neutral, the user's own line. Each family leaves it on a branch in its colour and stop shape, so the families read as alternatives, not stops on one line.",
+    "The trunk is neutral, the user's own line. Each family leaves it on a branch in its colour and stop shape, so the families read as alternatives, not stops on one line. Each score shows once, as the number with its calibrated word beside it; lines and stops are one size, and only the closest stop is filled.",
     both(A.matches), ("Proposed, awaiting Nehemiah's approval", SAMPLE + "; resemblance words wait for calibration.json version 2"))
 add("matches-row-open.html", "Matches, a row opened",
     "Scrolled. A row opens in place with roles as stops on its own line, the skills the user has, what is worth adding, Compare and Open details.",

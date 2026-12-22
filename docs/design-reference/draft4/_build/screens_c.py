@@ -20,12 +20,11 @@ def mini_map(w, h, keys, scores, x0=34, label=True, you_label=True, label_w=150)
     lead = max(keys, key=lambda k: scores[k])
     for i in order:
         k = keys[i]
-        wdt = 2.5 + 5 * (scores[k] / 50) ** 0.8
+        wdt = 4
         d = f"M{x0} {cy} H{x0 + 30} C {x0 + 70} {cy}, {x0 + 50} {ys[i]:.1f}, {x0 + 100} {ys[i]:.1f} H{xe}"
         s += cased(d, f"var(--l-{k})", round(min(wdt, 7), 1))
     for i, k in enumerate(keys):
-        r = 5 + 7 * (scores[k] / 50) ** 0.7
-        s += fstop(k, xe, round(ys[i], 1), round(min(r, 11), 1), k == lead, 3, k == lead)
+        s += fstop(k, xe, round(ys[i], 1), 8 if k == lead else 7, k == lead, 3, k == lead)
         if label:
             s += f'<text x="{xe + 18}" y="{ys[i] + 5:.1f}" style="font:600 14px DM Sans,system-ui,sans-serif;fill:var(--ink)">{esc(FAM[k]["name"])}</text>'
     s += you(x0 - 10, cy, 8, you_label, 24)
@@ -36,8 +35,8 @@ def share_card(theme):
     top3 = RANK[:3]
     rows = "".join(
         f'<div class="row gap12" style="padding:9px 0;border-top:1px solid var(--line)">{fam_icon(k, 22)}'
-        f'<div style="flex:1"><div class="t-body semi">{FAM[k]["name"]}</div><div class="t-cap muted">{word(SCORES[k])}</div></div>'
-        f'<span class="t-num" style="font-size:24px">{SCORES[k]}%</span></div>' for k in top3)
+        f'<div style="flex:1" class="t-body semi">{FAM[k]["name"]}</div>'
+        f'{A.score(SCORES[k], 24, "var(--ink)", "var(--muted)", "t-small")}</div>' for k in top3)
     return f"""<div class="theme-{theme}" style="width:432px;height:540px;border-radius:18px;overflow:hidden;background:var(--bg);color:var(--ink);padding:26px 26px 20px;
 position:relative;font-variant-numeric:tabular-nums;box-shadow:0 30px 60px -24px rgba(12,30,50,.5)">
 <div class="row gap8">{A.logo(30)}<span class="t-section semi">PathFinder</span><span class="sp"></span><span class="t-small muted">19 Dec 2026</span></div>
@@ -57,12 +56,12 @@ def launcher(theme):
     small = f"""<div style="width:170px;height:170px;border-radius:28px;background:var(--surface);padding:16px;position:relative;box-shadow:0 10px 24px -14px rgba(0,0,0,.45)">
 <div class="row gap8">{fam_icon("data", 22)}<span class="t-cap muted">Closest route</span></div>
 <div class="t-title" style="margin-top:10px">Data &amp; AI</div>
-<div class="t-num" style="font-size:34px;margin-top:2px">44%</div><div class="t-cap muted">resemblance</div>
+<div style="margin-top:6px">{A.score(44, 34, "var(--ink)", "var(--muted)", "t-small")}</div>
 <svg width="64" height="40" viewBox="0 0 64 40" style="position:absolute;right:12px;bottom:12px" aria-hidden="true">{glow_defs()}{cased("M6 30 H18 C 30 30, 26 12, 40 12 H52", "var(--l-data)", 4)}{fstop("data", 52, 12, 6, True, 2.5, True)}{you(6, 30, 5, False)}</svg></div>"""
     wide = f"""<div style="width:356px;height:170px;border-radius:28px;background:var(--surface);padding:14px 16px;box-shadow:0 10px 24px -14px rgba(0,0,0,.45);display:flex;gap:6px">
 <div style="flex:1">{mini_map(190, 142, A.ALPHA, SCORES, 24, False, False)}</div>
 <div style="width:132px;display:flex;flex-direction:column;justify-content:center;gap:8px">
-{''.join(f'<div class="row gap8">{fam_icon(k, 18)}<span class="t-small" style="flex:1">{FAM[k]["short"]}</span><span class="t-small semi">{SCORES[k]}%</span></div>' for k in RANK[:3])}
+{''.join(f'<div class="row gap8" style="align-items:flex-start">{fam_icon(k, 18)}<div style="flex:1"><div class="t-cap semi">{FAM[k]["short"]}</div>{A.score(SCORES[k], 13, "var(--ink)", "var(--muted)", "t-cap")}</div></div>' for k in RANK[:3])}
 <span class="t-cap muted">From 19 Dec 2026</span></div></div>"""
     icons = "".join(f'<div style="width:60px;height:60px;border-radius:20px;background:rgba(255,255,255,{.55 if theme == "light" else .12})"></div>' for _ in range(4))
     return f"""<div style="position:absolute;inset:0;background:{wall}"></div>
@@ -221,7 +220,7 @@ def system_sheet(contrast_rows):
         return out
 
     graphics = f"""<div class="row gap16" style="align-items:flex-start;flex-wrap:wrap">
-<div style="width:240px"><p class="t-small semi">Track bar</p><div style="margin-top:12px">{track_bar("data", 88)}</div><div style="margin-top:16px">{track_bar("web", 76)}</div><div style="margin-top:16px">{track_bar("systems", 14)}</div></div>
+<div style="width:240px"><p class="t-small semi">Score, shown once</p><div style="margin-top:10px">{A.score(44, 28)}</div><div style="margin-top:8px">{A.score(38, 20, "var(--ink)", "var(--muted)", "t-cap")}</div><div style="margin-top:8px">{A.score(7, 20, "var(--ink)", "var(--muted)", "t-cap")}</div></div>
 <div><p class="t-small semi">History, six lines with end stops</p>{B.journey_chart(340, 180)}</div></div>"""
 
     def theme_block(theme, t):
