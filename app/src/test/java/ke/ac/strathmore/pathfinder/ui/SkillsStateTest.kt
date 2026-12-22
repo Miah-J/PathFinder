@@ -92,17 +92,37 @@ class SkillsStateTest {
     @Test
     fun suggestionsFollowTheLatestPickInTheTabAndSkipPicks() {
         val languages = setOf("Python", "R", "SQL", "Java")
-        assertEquals(listOf("R"), suggestions(listOf("SQL", "Python"), links, languages))
-        assertEquals(listOf("Pandas", "NumPy", "R", "SQL"), suggestions(listOf("Python"), links, inTab = null))
-        assertEquals(listOf("PostgreSQL"), suggestions(listOf("Python", "SQL"), links, inTab = null))
+        assertEquals(Suggestions("Python", listOf("R")), suggestions(listOf("SQL", "Python"), links, languages))
+        assertEquals(
+            Suggestions("Python", listOf("Pandas", "NumPy", "R", "SQL")),
+            suggestions(listOf("Python"), links, inTab = null)
+        )
+        assertEquals(
+            Suggestions("SQL", listOf("PostgreSQL")),
+            suggestions(listOf("Python", "SQL"), links, inTab = null)
+        )
     }
 
     @Test
-    fun suggestionsAreCappedAndEmptyWithoutPicksOrLinks() {
-        assertEquals(listOf("Pandas", "NumPy"), suggestions(listOf("Python"), links, null, limit = 2))
-        assertEquals(emptyList<String>(), suggestions(emptyList(), links, null))
-        assertEquals(emptyList<String>(), suggestions(listOf("Go"), links, null))
-        assertEquals(emptyList<String>(), suggestions(listOf("Python"), SkillLinks("not json"), null))
+    fun withNothingForTheLatestPickInTheTabTheyFallBackToAnEarlierPick() {
+        val languages = setOf("Python", "R", "SQL", "Java")
+        // SQL's links (PostgreSQL) are not languages, so the row speaks for Python instead.
+        assertEquals(Suggestions("Python", listOf("R")), suggestions(listOf("Python", "SQL"), links, languages))
+        // Go has no links at all; the pick before it has.
+        assertEquals(Suggestions("SQL", listOf("PostgreSQL")), suggestions(listOf("SQL", "Go"), links, null))
+    }
+
+    @Test
+    fun suggestionsAreCappedAndNoneWithoutPicksOrLinks() {
+        assertEquals(
+            Suggestions("Python", listOf("Pandas", "NumPy")),
+            suggestions(listOf("Python"), links, null, limit = 2)
+        )
+        assertNull(suggestions(emptyList(), links, null))
+        assertNull(suggestions(listOf("Go"), links, null))
+        assertNull(suggestions(listOf("Python"), SkillLinks("not json"), null))
+        // Every pick's links are in other tabs: no row.
+        assertNull(suggestions(listOf("SQL"), links, setOf("Python", "R")))
     }
 
     // ---- strengthFigure ----

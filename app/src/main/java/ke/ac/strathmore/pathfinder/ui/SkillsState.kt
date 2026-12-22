@@ -55,21 +55,30 @@ fun leadAnnounced(previous: FamilyLine?, next: FamilyLine?): Boolean = next != n
 
 /**
  * Up to [limit] options often used with the latest pick ([picks] is in pick order), from [links], that are not picked
- * yet and belong to the tab on screen ([inTab], null while searching across every tab). Strongest link first.
+ * yet and belong to the tab on screen ([inTab], null while searching across every tab). Strongest link first. When
+ * the latest pick has none, the pick before it speaks instead, and so on; null when no pick has any, so the row never
+ * says "nothing here".
  */
 fun suggestions(
     picks: List<String>,
     links: SkillLinks,
     inTab: Set<String>?,
     limit: Int = MAX_SUGGESTIONS
-): List<String> {
-    val latest = picks.lastOrNull() ?: return emptyList()
+): Suggestions? {
     val picked = picks.toSet()
-    return links.linked(latest).asSequence()
-        .filter { it !in picked && (inTab == null || it in inTab) }
-        .take(limit)
-        .toList()
+    return picks.asReversed().asSequence()
+        .map { from ->
+            val options = links.linked(from).asSequence()
+                .filter { it !in picked && (inTab == null || it in inTab) }
+                .take(limit)
+                .toList()
+            Suggestions(from, options)
+        }
+        .firstOrNull { it.options.isNotEmpty() }
 }
+
+/** The "Often used with" row: options linked to the pick [from], strongest first. */
+data class Suggestions(val from: String, val options: List<String>)
 
 /**
  * "About n times in 10" for a profile of [count] skills, from calibration.json's table by number of skills, or null:

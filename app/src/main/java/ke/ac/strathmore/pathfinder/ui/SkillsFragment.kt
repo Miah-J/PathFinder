@@ -337,7 +337,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             when {
                 // Opened from Profile: Profile's own line explains a short list, so this just counts.
                 editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
-                figure != null -> resources.getQuantityString(R.plurals.skills_strength, total, total, figure)
+                figure != null -> resources.getQuantityString(R.plurals.skills_strength, figure, figure)
                 missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
                 total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
                 else -> getString(R.string.skills_hint_none, MIN_SKILLS)
@@ -357,8 +357,11 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         live = b.liveStripStub.inflate().also { group ->
             liveStrip = group.findViewById(R.id.live_strip)
             closest = group.findViewById(R.id.closest)
-            // From 130% text the stops give way to the leader's name alone.
-            liveStrip?.isVisible = liveStripShowsStops(requireContext().fontScale)
+            // From 130% text the stops give way to the leader's name alone. Below that the leader is named under its
+            // stop, so the line would say it twice; it stays out to keep the footer short.
+            val stops = liveStripShowsStops(requireContext().fontScale)
+            liveStrip?.isVisible = stops
+            if (stops) closest?.isVisible = false
             group.contentDescription = getString(R.string.skills_strip_waiting)
         }
         suggest = b.suggestionsStub.inflate().also { group ->
@@ -385,7 +388,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             liveStrip?.show(state, animate)
             val name = state.leader?.let { inlineName(getString(it.shortName)) }
             val text = name?.let { getString(R.string.skills_closest, it) }
-            closest?.let { line ->
+            closest?.takeIf { liveStrip?.isVisible != true }?.let { line ->
                 if (text != null) {
                     line.crossFadeText(text, animate)
                     line.visibility = View.VISIBLE
@@ -408,13 +411,14 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         val picks = vm.skills.value.toList()
         val inTab = if (query.isNotEmpty()) null
         else catalog.categories.firstOrNull { it.key == tab }?.options?.map { it.name }?.toSet()
-        val options = suggestions(picks, vm.repo.skillLinks, inTab)
-        val latest = picks.lastOrNull()?.let { catalog.label(it) }
+        val found = suggestions(picks, vm.repo.skillLinks, inTab)
+        // No pick yet: an invitation. Picks without links in this tab: the row empties but keeps its height.
         val title = when {
-            latest == null -> getString(R.string.skills_suggest_empty)
-            options.isEmpty() -> getString(R.string.skills_suggest_none_here, latest)
-            else -> getString(R.string.skills_suggest_title, latest)
+            found != null -> getString(R.string.skills_suggest_title, catalog.label(found.from))
+            picks.isEmpty() -> getString(R.string.skills_suggest_empty)
+            else -> ""
         }
+        val options = found?.options.orEmpty()
         val next = title to options
         if (next != shownSuggestions) {
             shownSuggestions = next
