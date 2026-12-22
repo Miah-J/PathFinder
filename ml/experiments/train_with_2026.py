@@ -4,7 +4,7 @@ Usage (from ml/):
     python experiments/train_with_2026.py --base models/candidates/<candidate>.joblib --data-dir <survey folder> \
         --csv-2026 <path>/survey_2026.csv --version <new version> --out models/candidates/<new>.joblib
 
-Rulings (set by the controller on 11 Nov 2026, before any 2026 row was trained on):
+Rulings (set on 11 Nov 2026, before any 2026 row was trained on):
 1. The 2026 usable rows get their own stratified 80/20 split on family, seed 42: a third test set. The 2025 and 2024
    test rows stay as train.py splits them (checked by ResponseId).
 2. Training rows = the base candidate's training rows + the 2026 training share. 2026 rows keep their per-respondent

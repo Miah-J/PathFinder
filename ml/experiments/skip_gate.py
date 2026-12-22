@@ -4,7 +4,7 @@ Usage (from ml/):
     python experiments/skip_gate.py --skip <skip-aware bundle> --wants-side <wants bundle> --nowants-side <no-wants
         bundle> --oof-wants <npz> --oof-nowants <npz> --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv
 
-Rule (set by the controller on 12 Nov 2026, before the model was trained): the single model replaces the pair only if,
+Rule (set on 12 Nov 2026, before the model was trained): the single model replaces the pair only if,
 against each side on that side's own inputs, no accuracy or macro F1 interval on 2025 or 2024 lies wholly below 0,
 and the 2025 early-career accuracy interval (out of fold) does not either.
 - "Answered" comparison: the single model with each row's real wants against the wants model.

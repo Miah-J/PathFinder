@@ -1,11 +1,12 @@
 # Experiment log
 
 Every look at a test set is a gate run and is logged here: date, command, numbers. Full output of each run is in
-`reports/<name>.json`. Cells are accuracy / macro F1 / top-3 unless a column says otherwise.
+`reports/<name>.json`. The bundles named here as `hgb-plain-prior*.joblib` are no longer in the repository: the
+two frozen ones replaced them, and the commands below rebuild them. Cells are accuracy / macro F1 / top-3 unless a column says otherwise.
 
 **Environment (11 Nov 2026).** `evaluate.py` runs on `ml/.venv` (Python 3.12, scikit-learn 1.9.1, pandas 3.0.6,
 numpy 2.5.4, joblib 1.6.0). That venv has no pytest, so the unit tests ran with
-`D:\Projects\PathFinder-worktrees\model-integration\ml\.venv\Scripts\python.exe` (pytest 9.1.1), which has the same
+a second environment (pytest 9.1.1), which has the same
 scikit-learn, pandas, numpy and joblib versions. Nothing was installed.
 
 ## 11 Nov 2026 - shipped model through evaluate.py (reference run)
@@ -162,7 +163,7 @@ Slices, 2025 + 2024 test rows: Kenya n 52 (2025: 20, n only), 0.7500 / 0.3484 / 
 n 420, 0.7833 / 0.5128 / 0.9548, baseline 0.7381. Education levels: in the report.
 
 ## 11 Nov 2026 - gate M10: the G2 candidate's recipe trained with 2026 (ADOPTED)
-Decided by the user on 11 Nov ("Also train with 2026 data now"); rulings set by the controller before any 2026 row
+Decided on 11 Nov; rulings set before any 2026 row
 was trained on. The 2026 usable rows (16,954) get their own stratified 80/20 split on family, seed 42: 13,563 train,
 3,391 test (2,085 of them asked at least one technology question). 2026 rows keep their skipped sections missing, and
 model options 2026 did not offer stay missing for 2026 rows. Same 266 columns as the G2 candidate (no 2026-only
@@ -370,7 +371,7 @@ bucket's baseline). On 2025, 1,718 of 6,032 test rows tick 0-2 model options. Th
 second view.
 
 ## 12 Nov 2026 - gate G4b: wants on short profiles, both thinned (PASSED)
-Rule set by the controller on 12 Nov, before any run. Candidate: G4's recipe (`--thin-copies 1`) plus the want
+Rule set on 12 Nov, before any run. Candidate: G4's recipe (`--thin-copies 1`) plus the want
 questions (as in G3b); in each training copy the want answers are also thinned, at random and independently, to at
 most the same k. Test short sets: the M0 thinned sets (same have-thinned rows as G4), with each row's wants also cut
 at random to at most the same k from a second default_rng(42). Compared against the G4 winner. Adopt only if all hold:
@@ -506,7 +507,7 @@ accuracy -0.0035.
 F1 per family, base -> roles, 2025: Data/AI 0.499 -> 0.491, DevOps 0.409 -> 0.396, Game 0.225 -> 0.253, Mobile 0.590
 -> 0.589, Systems 0.482 -> 0.474, Web 0.854 -> 0.851; 2024 Game 0.469 -> 0.493; 2026 Game 0.218 -> 0.243.
 
-Per-family role gate for the app (Track X task X5), from the same run: within the true family, the role with the
+Per-family role gate for the app, from the same run: within the true family, the role with the
 highest probability against always naming that family's most common training role.
 | Family | 2025: best role / most common (role) / gain | 2024 | 2026 (reported) | Gate |
 |---|---|---|---|---|
@@ -559,7 +560,7 @@ t37 is the tuned setting. The tuned wants model (`train.py ... --wants --hgb <t3
 current wants model and 999,674 for the current no-wants model; the budget is 1 MB per model.
 
 ## 22 Dec 2026 - gate G6: the tuned HGB setting (t37) for the pair (FAILED)
-Rule (plan, with the controller's size budget of 22 Dec): replace the current pair only if each side gains at least
+Rule (with the size budget of 22 Dec): replace the current pair only if each side gains at least
 +0.5 points of accuracy or +0.01 macro F1 on both the 2025 and 2024 test sets, AND exports to PFM1 with exact parity,
 AND each phone file stays under 1 MB.
 ```
@@ -583,7 +584,7 @@ cannot pass once one side fails. The tuned wants bundle (11.3 MB joblib) is kept
 `ml/models/candidates/hgb-tuned-2026-thin1-wants.joblib`.
 
 ## 22 Dec 2026 - gate: one skip-aware model in place of the pair (FAILED, the pair stays)
-Rule (set by the controller on 12 Nov, before training): the single model replaces the pair only if, against each side
+Rule (set on 12 Nov, before training): the single model replaces the pair only if, against each side
 on that side's own inputs, no accuracy or macro F1 interval on 2025 or 2024 lies wholly below 0, and the 2025
 early-career accuracy interval (out of fold) does not either. "Answered": the single model with real wants against the
 wants model (`hgb-plain-prior-2026-thin1-wants`). "Skipped": the single model with every want cell missing against the
@@ -620,7 +621,7 @@ Early career, out of fold (accuracy): 2025 n 531 answered -0.0075 (-0.0245 to +0
 stays. The bundle is kept out of git at `ml/models/candidates/hgb-plain-prior-2026-thin1-wants-skip.joblib`.
 
 ## 22 Dec 2026 - M6 part B environment
-Installed with Nehemiah's approval (12 Nov, relayed by the controller), in a separate environment `ml/.venv-m6`
+Installed in a separate environment `ml/.venv-m6`
 (git-ignored by `ml/.venv-*/`), from Python 3.12.10. Base packages are pinned to `ml/.venv`: numpy 2.5.4, pandas 3.0.6,
 scikit-learn 1.9.1, joblib 1.6.0, scipy 1.18.1, threadpoolctl 3.7.0. Libraries, current stable from PyPI:
 **LightGBM 4.7.0, CatBoost 1.2.10, XGBoost 3.5.0**. Nothing was installed into `ml/.venv`, nor added to

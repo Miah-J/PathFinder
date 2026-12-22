@@ -182,7 +182,7 @@ takes about 40 seconds to wake) and a Render PostgreSQL database. `STUDY_API_KEY
 service's Environment tab. They moved here from Azure when the Azure for Students credit ran out.
 
 ## Azure deploy
-The first deployment, still running as a backup. The API and the study database ran on Nehemiah's Azure for Students
+The first deployment, still running as a backup. The API and the study database ran on my Azure for Students
 subscription (set up 13 Oct 2026), all in resource
 group `pathfinder-rg`, region South Africa North (the closest of the five regions the subscription allows):
 
