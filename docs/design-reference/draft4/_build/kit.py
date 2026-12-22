@@ -126,7 +126,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:#D9E3EA;color:#0C4A6E
 .fill{background:linear-gradient(150deg,var(--grad-a),var(--grad-b));color:var(--on-primary)}
 .fill .muted{color:var(--on-primary-soft)}
 .glowcard{box-shadow:0 2px 4px rgba(3,105,161,.18),0 18px 32px -14px rgba(3,105,161,.55)}
-.theme-dark .glowcard{box-shadow:0 18px 40px -18px rgba(108,198,242,.35)}
+.theme-dark .glowcard{box-shadow:0 16px 32px -16px rgba(0,0,0,.55)}
 .divider{height:1px;background:var(--line)}
 
 /* controls */
