@@ -180,7 +180,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             onUpdateAnswers = ::updateMatches,
             // On the phone the lead line names the close set of families: one, two, or several.
             leadFor = if (matchingIsLocal) {
-                { results -> ScoreReading.closeLead(results, vm.repo.calibration.setThreshold) }
+                { results ->
+                    val calibration = vm.repo.calibrations.forVersion(vm.resultsModelVersion)
+                    ScoreReading.closeLead(results, calibration.setThreshold)
+                }
             } else {
                 ScoreReading::lead
             }

@@ -1,6 +1,7 @@
 """Tests for calibrate.py: the temperature, the check by shown score and the 90% set. Synthetic data only.
 Run from ml/:  python -m pytest tests/test_calibrate.py -v
 """
+import json
 import os
 import sys
 
@@ -165,6 +166,42 @@ def test_the_calibration_file_keeps_version_1_keys_for_the_app():
     assert set(f["bands"][0]) >= {"min", "max", "top1_correct", "n"}
     assert f["early_career"] == {"max_years": 2, "top1_correct": 0.6, "n": 5, "year": 2025}
     assert 0 < f["set_threshold"] <= 1
+
+
+def test_by_skill_count_has_the_apps_shape_and_buckets():
+    skills = {"2025": [{"skills": "3", "min": 3, "max": 3, "n": 87, "top1_correct": 0.70, "top3_correct": 0.94},
+                       {"skills": "13+", "min": 13, "max": None, "n": 2853, "top1_correct": 0.79, "top3_correct": 0.97}]}
+    early = {"2025": {"max_years": 2, "n": 5, "top1_correct": 0.6}}
+    f = calibration_file("v", 1.0, [], 0.9, skills, early, 2025, {})
+    assert f["by_skill_count"] == [{"min": 3, "max": 3, "top1_correct": 0.70, "n": 87},
+                                   {"min": 13, "max": None, "top1_correct": 0.79, "n": 2853}]
+    assert "early_career_set_coverage" not in f
+
+
+def gate_report():
+    years = {"0-2": {"n": 117, "coverage": 0.838, "mean_set_size": 2.4, "in_check": False}}
+    sets = {name: {"bands": [{"min": 0, "max": 40, "n": 10, "mean_shown": 0.3, "top1_correct": 0.3}],
+                   "skills": [{"skills": "3", "min": 3, "max": 3, "n": 1, "top1_correct": 1.0, "top3_correct": 1.0}],
+                   "coverage_by_years": years} for name in ("2025", "2024", "2026", "2026_asked")}
+    return {"model_version": "v", "population": "all", "temperature": 0.85, "set_threshold": 0.77, "sets": sets,
+            "early_career": {"2025": {"max_years": 2, "n": 5, "top1_correct": 0.6, "top3_correct": 0.9,
+                                      "top1_interval95": [0.2, 1.0]}}}
+
+
+def test_the_file_is_rebuilt_from_a_gate_report_alone(tmp_path):
+    out = tmp_path / "calibration.json"
+    calibrate.main(["file", "--report", str(_write(tmp_path / "r.json", gate_report())), "--out", str(out)])
+    f = json.loads(out.read_text(encoding="utf-8"))
+    assert f["model_version"] == "v" and f["temperature"] == 0.85 and f["set_threshold"] == 0.77
+    assert f["by_skill_count"] == [{"min": 3, "max": 3, "top1_correct": 1.0, "n": 1}]
+    cov = f["early_career_set_coverage"]
+    assert cov["max_years"] == 2 and cov["coverage"] == 0.838 and cov["n"] == 117 and cov["set"] == "2025"
+    assert set(cov["by_set"]) == {"2025", "2024", "2026", "2026_asked"}
+
+
+def _write(path, obj):
+    path.write_text(json.dumps(obj), encoding="utf-8")
+    return path
 
 
 def toy_model(seed=0):

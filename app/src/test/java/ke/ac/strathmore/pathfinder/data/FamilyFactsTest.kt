@@ -50,15 +50,21 @@ class FamilyFactsTest {
         assertEquals(FamilyFacts.Fact(0.0, 0.0), facts.fact("Game/Graphics", python))
     }
 
+    /**
+     * The play flavour's file comes from the on-device pair, whose two models train on the same 134,013 rows (2023 to
+     * 2026), so one file serves both; it names whichever of the two was exported last.
+     */
     @Test
     fun theExportedFileCoversEveryFamilyAndCatalogOption() {
         val facts = FamilyFacts(File("src/play/assets/family_facts.json").readText())
         val catalog = SkillCatalog(File("src/main/assets/skill_catalog.json").readText())
-        assertEquals(catalog.modelVersion, facts.modelVersion)
-        assertEquals(listOf(2025, 2024, 2023), facts.surveyYears)
+        val pair = listOf("calibration.json", "calibration_wants.json")
+            .map { Calibration(File("src/play/assets/$it").readText()).modelVersion }
+        assertTrue(facts.modelVersion in pair)
+        assertEquals(listOf(2026, 2025, 2024, 2023), facts.surveyYears)
         val families = listOf("Data/AI", "DevOps/Cloud", "Game/Graphics", "Mobile Developer", "Systems/Embedded",
             "Web Developer")
-        assertEquals(120_450, families.sumOf { facts.trainRows(it)!! })
+        assertEquals(134_013, families.sumOf { facts.trainRows(it)!! })
         val pythonForData = facts.fact("Data/AI", catalog.option("Python")!!)
         assertTrue(pythonForData.share > 0.5 && pythonForData.lift > 0)
     }

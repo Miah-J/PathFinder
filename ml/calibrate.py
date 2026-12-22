@@ -227,12 +227,26 @@ def early_career(proba, true_codes, years_code, year, rng_seed=42, resamples=200
     return out
 
 
+def skill_count_table(skills):
+    """The app's by_skill_count list: [{"min", "max" (None: open-ended), "top1_correct", "n"}], ends inclusive."""
+    return [{"min": b["min"], "max": b["max"], "top1_correct": b["top1_correct"], "n": b["n"]} for b in skills]
+
+
+def early_set_coverage(coverage_by_set, lead_set, max_years=2):
+    """The 90% set's coverage among test rows with at most max_years of coding: the lead set's figure, plus every
+    set's. coverage_by_set: {set name: {"n", "coverage"}} for the 0-2 years band."""
+    lead = coverage_by_set[lead_set]
+    return {"max_years": max_years, "coverage": lead["coverage"], "n": lead["n"], "set": lead_set,
+            "by_set": {k: {"coverage": v["coverage"], "n": v["n"]} for k, v in coverage_by_set.items()}}
+
+
 def calibration_file(model_version, temperature, bands, set_threshold, skills, early_by_year, early_lead_year,
-                     source):
+                     source, early_coverage=None):
     """calibration.json version 2. Keeps version 1's keys (model_version, bands with min, max, top1_correct and n,
-    early_career, set_threshold) so the app's parser reads it unchanged, and adds the rest."""
+    early_career, set_threshold) so the app's parser reads it unchanged, and adds the rest. skills: {set: skills
+    table}; by_skill_count (the app's key) is the 2025 table. early_coverage: early_set_coverage()'s result."""
     lead = early_by_year[str(early_lead_year)]
-    return {
+    content = {
         "version": CALIBRATION_VERSION,
         "model_version": model_version,
         "temperature": temperature,
@@ -242,8 +256,38 @@ def calibration_file(model_version, temperature, bands, set_threshold, skills, e
         "early_career": {"max_years": lead["max_years"], "top1_correct": lead["top1_correct"], "n": lead["n"],
                          "year": int(early_lead_year)},
         "early_career_by_year": early_by_year,
+        "by_skill_count": skill_count_table(skills["2025"]),
         "by_skills": skills,
     }
+    if early_coverage is not None:
+        content["early_career_set_coverage"] = early_coverage
+    return content
+
+
+def calibration_from_report(report):
+    """calibration.json version 2 from a gate report alone (no data, no new scoring of the test rows)."""
+    sets = report["sets"]
+    skills = {key: sets[key]["skills"] for key in ("2025", "2024", "2026_asked") if key in sets}
+    source = {"population": report["population"],
+              "bands": "test rows of the 2025 survey (held out), shown score after the temperature",
+              "set_threshold": "split conformal on out-of-fold predictions of the training rows, 90%",
+              "early_career": "out-of-fold predictions of the training rows with at most 2 years of coding",
+              "early_career_set_coverage": "held-out test rows with at most 2 years of coding: share whose family "
+                                           "was in the 90% set",
+              "by_skill_count": "held-out 2025 test rows by the number of model skills ticked",
+              "by_skills": "held-out test rows by the number of model skills ticked"}
+    coverage = {key: sets[key]["coverage_by_years"]["0-2"] for key in ("2025", "2024", "2026_asked", "2026")
+                if key in sets and sets[key]["coverage_by_years"].get("0-2", {}).get("n")}
+    return calibration_file(report["model_version"], report["temperature"], sets["2025"]["bands"],
+                            report["set_threshold"], skills, report["early_career"], 2025, source,
+                            early_set_coverage(coverage, "2025"))
+
+
+def write_calibration(content, path):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(_round(content), f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    print(f"calibration.json version 2 written to {path}")
 
 
 def _round(obj, digits=4):
@@ -434,18 +478,7 @@ def run_gate(args):
         json.dump(report, f, indent=1, ensure_ascii=False)
     print(f"\nReport written to {args.report}")
     if args.calibration_out:
-        skills = {key: report["sets"][key]["skills"] for key in ("2025", "2024", "2026_asked") if key in report["sets"]}
-        source = {"population": args.population,
-                  "bands": "test rows of the 2025 survey (held out), shown score after the temperature",
-                  "set_threshold": "split conformal on out-of-fold predictions of the training rows, 90%",
-                  "early_career": "out-of-fold predictions of the training rows with at most 2 years of coding",
-                  "by_skills": "held-out test rows by the number of model skills ticked"}
-        content = calibration_file(bundle["meta"]["model_version"], t, report["sets"]["2025"]["bands"], threshold,
-                                   skills, report["early_career"], 2025, source)
-        with open(args.calibration_out, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(_round(content), f, indent=1, ensure_ascii=False)
-            f.write("\n")
-        print(f"calibration.json version 2 written to {args.calibration_out}")
+        write_calibration(calibration_from_report(report), args.calibration_out)
     return report
 
 
@@ -465,12 +498,20 @@ def main(argv=None):
     sub.choices["fit"].add_argument("--out", help="where to write the calibrated bundle")
     sub.choices["gate"].add_argument("--name", required=True)
     sub.choices["gate"].add_argument("--calibration-out", help="where to write calibration.json version 2")
+    p = sub.add_parser("file", help="write calibration.json version 2 from a gate report (no data, no scoring)")
+    p.add_argument("--report", required=True, help="a calibrate.py gate report")
+    p.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if args.command == "gate" and not args.report:
         from evaluate import REPORT_DIR
         args.report = os.path.join(REPORT_DIR, f"{args.name}.json")
+    if args.command == "file":
+        with open(args.report, encoding="utf-8") as f:
+            content = calibration_from_report(json.load(f))
+        write_calibration(content, args.out)
+        return content
     return run_fit(args) if args.command == "fit" else run_gate(args)
 
 

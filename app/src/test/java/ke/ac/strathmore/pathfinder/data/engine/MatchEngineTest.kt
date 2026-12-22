@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The rules MatchEngine follows, each pinned on a hand-built model whose numbers can be worked out by hand, plus
- * checks against the shipped model.pfm.
+ * checks against the play flavour's no-wants model (src/play/assets/model.pfm).
  *
  * The hand-built model has two families. Fam1's raw score is A + 0.004 * D, Fam2's is B (each column 0 or 1), so
  * Fam1's probability is 1 / (1 + exp(B - A - 0.004 D)).
@@ -243,19 +243,19 @@ class MatchEngineTest {
         assertNull(Calibration(File("src/main/assets/calibration.json").readText()).setThreshold)
     }
 
-    // --- the shipped model ---
+    // --- the play flavour's no-wants model ---
 
     private val realModel by lazy { TreeModel.read(File("src/play/assets/model.pfm").readBytes()) }
     private val realCatalog by lazy { SkillCatalog(File("src/main/assets/skill_catalog.json").readText()) }
     private val realEngine by lazy {
         MatchEngine(realModel, ProfileEncoder(realModel.columns, realCatalog),
             FamilyFacts(File("src/play/assets/family_facts.json").readText()),
-            Calibration(File("src/main/assets/calibration.json").readText()))
+            Calibration(File("src/play/assets/calibration.json").readText()))
     }
     private val student = Profile("some", 2, linkedSetOf("Python", "SQL", "JavaScript", "HTML/CSS", "MySQL", "Git"))
 
     @Test
-    fun onTheShippedModelTheFirstGainEqualsTheReRunDifference() {
+    fun onThePlayModelTheFirstGainEqualsTheReRunDifference() {
         for (family in realModel.classes) {
             val first = realEngine.gains(student, family).first()
             val rerun = realEngine.scores(Profile(student.educationId, student.years, student.skills + first.skill))
@@ -278,7 +278,7 @@ class MatchEngineTest {
     }
 
     @Test
-    fun onTheShippedModelMatchListsSixFamiliesWithAtMostThreePositiveReasons() {
+    fun onThePlayModelMatchListsSixFamiliesWithAtMostThreePositiveReasons() {
         val result = realEngine.match(student)
         assertEquals(6, result.recommendations.size)
         assertEquals(result.recommendations.sortedByDescending { it.score }.map { it.score },
@@ -289,7 +289,7 @@ class MatchEngineTest {
             val effects = realEngine.effects(student, r.label).associate { it.skill to it.points }
             assertTrue(r.reasons.all { effects.getValue(it) > 0 })
         }
-        assertEquals("2026-10-13-hgb-sqrt-2023-25-allq", result.modelVersion)
+        assertEquals("2026-12-22-hgb-plain-tau-2023-26-allq-thin1", result.modelVersion)
     }
 
     @Test

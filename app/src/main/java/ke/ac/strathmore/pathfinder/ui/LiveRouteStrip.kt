@@ -15,9 +15,10 @@ import ke.ac.strathmore.pathfinder.R
 
 /**
  * The Skills live strip (play): the six family stops on one line, each sized by its family's live score, the leader's
- * stop filled, and the families' short names under them. No numbers: numbers belong to a run. Its height never
- * changes, so nothing above or below it moves when a stop grows. Every stop has one spring ([Motion.LIVE]); nothing
- * is allocated while drawing. TalkBack reads the strip's container, not this view.
+ * stop filled and its short name under it (the others go unnamed: colour and shape say which they are). No
+ * numbers: numbers belong to a run. Its height never changes, so nothing above or below it moves when a stop
+ * grows. Every stop has one spring ([Motion.LIVE]); nothing is allocated while drawing. TalkBack reads the
+ * strip's container, not this view.
  */
 class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
 
@@ -30,8 +31,9 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
         textAlign = android.graphics.Paint.Align.CENTER
         typeface = ResourcesCompat.getFont(context, R.font.dm_sans_regular)
     }
-    private val muted = context.getColor(R.color.pf_muted)
     private val ink = context.getColor(R.color.pf_ink)
+    /** Each name's width, measured once, so a name at either end can be kept inside the view. */
+    private val nameWidths = FloatArray(names.size)
     private val sizes = FloatArray(FamilyLine.entries.size) { STRIP_EQUAL_SIZE }
     private val springs = Array(FamilyLine.entries.size) { i ->
         val holder = FloatValueHolder(STRIP_EQUAL_SIZE)
@@ -45,6 +47,7 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
         }
     }
     private var leader: FamilyLine? = null
+    private var labelled: FamilyLine? = null
     private val xs = FloatArray(FamilyLine.entries.size)
     private var firstX = 0f
     private var lastX = 0f
@@ -53,11 +56,14 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        label.color = ink
+        names.forEachIndexed { i, name -> nameWidths[i] = label.measureText(name) }
     }
 
     /** Shows [state]: each stop springs to its size ([animate] and motion on) or jumps to it. */
     fun show(state: StripState, animate: Boolean) {
         leader = state.leader
+        labelled = state.labelled
         val spring = animate && context.motionEnabled()
         state.sizes.forEachIndexed { i, target ->
             if (spring) {
@@ -97,9 +103,13 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
             val line = FamilyLine.entries[i]
             val scale = MIN_SCALE + (1f - MIN_SCALE) * sizes[i].coerceIn(0f, 1f)
             painter.drawStop(canvas, xs[i], stopY, line, scale, filled = line == leader, radius = MAX_RADIUS)
-            label.color = if (line == leader) ink else muted
-            canvas.drawText(names[i], xs[i], labelY, label)
         }
+        val named = labelled ?: return
+        val i = named.ordinal
+        // Centred under its stop, nudged in at the ends so "Data & AI" or "Web" never runs off the strip.
+        val half = nameWidths[i] / 2f
+        val x = xs[i].coerceIn(paddingLeft + half, (width - paddingRight - half).coerceAtLeast(paddingLeft + half))
+        canvas.drawText(names[i], x, labelY, label)
     }
 
     override fun onDetachedFromWindow() {

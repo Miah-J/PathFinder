@@ -139,13 +139,40 @@ class Calibration(json: String) {
             return Parsed(file.modelVersion, bands, earlyCareer, setThreshold, bySkillCount)
         }
 
-        /** Reads assets/calibration.json; an absent or unreadable file gives an empty calibration. */
-        fun load(context: Context): Calibration = Calibration(
+        /**
+         * Reads assets/[name] (calibration.json; the play flavour's wants model has calibration_wants.json). An absent
+         * or unreadable file gives an empty calibration.
+         */
+        fun load(context: Context, name: String = "calibration.json"): Calibration = Calibration(
             try {
-                context.assets.open("calibration.json").bufferedReader().use { it.readText() }
+                context.assets.open(name).bufferedReader().use { it.readText() }
             } catch (e: java.io.IOException) {
                 ""
             }
         )
     }
+}
+
+/**
+ * The calibration files of the models a build matches with. In play: [base] (calibration.json, model.pfm) and [wants]
+ * (calibration_wants.json, model_wants.pfm). In study there is no wants file, so [wants] is empty and everything is
+ * [base], the model API's figures; [catalogVersion] is then the current model.
+ */
+class Calibrations(val base: Calibration, val wants: Calibration, private val catalogVersion: String) {
+
+    /**
+     * The file measured on the model that scored a run: the wants file when [modelVersion] is the model it names,
+     * otherwise [base] (whose figures still apply only if it names that model, as [Calibration.bandForRun] checks).
+     */
+    fun forVersion(modelVersion: String?): Calibration =
+        if (modelVersion != null && modelVersion == wants.modelVersion) wants else base
+
+    /** The file for the model that will score [profile] under the skip rule (LocalMatcher). */
+    fun forProfile(profile: Profile): Calibration =
+        if (matchingIsLocal && usesWantsModel(profile, wants.modelVersion != null)) wants else base
+
+    /** True when [modelVersion] is a model this build matches with: either play model, or study's catalog model. */
+    fun isCurrent(modelVersion: String): Boolean =
+        if (matchingIsLocal) modelVersion == base.modelVersion || modelVersion == wants.modelVersion
+        else modelVersion == catalogVersion
 }
