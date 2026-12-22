@@ -12,7 +12,7 @@
          so the study build keeps FamilyFragment; the play flavour turns it on. -->
     <bool name="pf_family_pager">false</bool>
     <!-- Opening a family from its Matches card grows the card into the family pager (ui/ContainerBack.kt), with its
-         own predictive back. Off everywhere until it has been checked on a phone with Android 14 or later; the
-         fallback is shared axis Z. Has no effect without pf_family_pager. -->
+         own predictive back. Off here, so the study build is unchanged; the play flavour turns it on (checked on a
+         phone with Android 17). The fallback is shared axis Z. Has no effect without pf_family_pager. -->
     <bool name="pf_container_transform">false</bool>
 </resources>

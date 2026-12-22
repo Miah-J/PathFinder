@@ -4,4 +4,6 @@
     <bool name="pf_draft4">true</bool>
     <bool name="pf_score_words">true</bool>
     <bool name="pf_family_pager">true</bool>
+    <!-- Checked by thumb on a Galaxy with Android 17 on 22 Dec: hold, cancel and commit all follow the gesture. -->
+    <bool name="pf_container_transform">true</bool>
 </resources>
