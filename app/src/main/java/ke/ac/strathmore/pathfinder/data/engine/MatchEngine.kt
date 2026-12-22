@@ -29,10 +29,14 @@ data class PlanStep(val skill: String, val gain: Double, val scoreAfter: Double)
 class MatchEngine(
     private val model: TreeModel,
     private val encoder: ProfileEncoder,
-    private val facts: FamilyFacts,
+    /** What the training rows say about each family (the Career family page shows one fact from it). */
+    val facts: FamilyFacts,
     private val calibration: Calibration
 ) {
     val modelVersion: String get() = model.version
+
+    /** The model's family labels, in model order. */
+    val families: List<String> get() = model.classes
 
     private val row = DoubleArray(model.columns.size)
     private val probs = DoubleArray(model.classes.size)

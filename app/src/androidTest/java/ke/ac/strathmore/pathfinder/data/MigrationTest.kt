@@ -6,6 +6,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,7 +81,7 @@ class MigrationTest {
 
         // Room itself accepts the migrated file, reads the rows through the entities and keeps numbering past old ids.
         val db = Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, TEST_DB)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
         try {
             runBlocking {
@@ -117,6 +118,59 @@ class MigrationTest {
         assertEquals(emptyList<Map<String, Any?>>(), migrated.rows("SELECT * FROM runs"))
         assertEquals(emptyList<Map<String, Any?>>(), migrated.rows("SELECT * FROM feedback"))
         migrated.close()
+    }
+
+    @Test
+    fun migrate2To3KeepsRunsSavedFamiliesAndFeedbackAndAddsPlanItems() {
+        val before = helper.createDatabase(TEST_DB, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO runs (id, uuid, createdAt, skillCount, topLabel, topScore, resultsJson, profileJson, " +
+                    "modelVersion, participantCode, syncedAt) VALUES " +
+                    "(4, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 1760000000000, 5, 'Data/AI', 64, '[]', '{}', " +
+                    "'2026-10-13-hgb-sqrt-2023-25-allq', 'P07', 1760000100000)"
+            )
+            db.execSQL("INSERT INTO saved_families (label, score, savedAt) VALUES ('Data/AI', 64, 1760000500000)")
+            db.execSQL(
+                "INSERT INTO feedback (id, uuid, runId, runUuid, label, fits, reason, createdAt, participantCode, " +
+                    "deletedAt, syncedAt) VALUES (6, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 4, " +
+                    "'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'Data/AI', 0, 'Something else', 1760000600000, " +
+                    "'P07', NULL, NULL)"
+            )
+            listOf(
+                db.rows("SELECT * FROM runs"),
+                db.rows("SELECT * FROM saved_families"),
+                db.rows("SELECT * FROM feedback")
+            )
+        }
+
+        val migrated = helper.runMigrationsAndValidate(TEST_DB, 3, true, AppDatabase.MIGRATION_2_3)
+        val after = listOf(
+            migrated.rows("SELECT * FROM runs"), migrated.rows("SELECT * FROM saved_families"),
+            migrated.rows("SELECT * FROM feedback")
+        )
+        assertEquals(before, after)
+        assertEquals(emptyList<Map<String, Any?>>(), migrated.rows("SELECT * FROM plan_items"))
+        migrated.close()
+
+        // The planner's marks round-trip through Room, keyed by family and skill.
+        val db = Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, TEST_DB)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .build()
+        try {
+            runBlocking {
+                val dao = db.dao()
+                dao.setPlanItem(PlanItemEntity("Data/AI", "Pandas", "learning", 1760500000000))
+                dao.setPlanItem(PlanItemEntity("Data/AI", "Pandas", "done", 1760500001000))
+                dao.setPlanItem(PlanItemEntity("Web Developer", "Pandas", "learning", 1760500002000))
+                assertEquals(listOf("done"), dao.planItems("Data/AI").first().map { it.state })
+                dao.clearPlanItem("Data/AI", "Pandas")
+                assertTrue(dao.planItems("Data/AI").first().isEmpty())
+                assertEquals(1, dao.planItems("Web Developer").first().size)
+                assertEquals(4L, dao.latestRun()?.id)
+            }
+        } finally {
+            db.close()
+        }
     }
 
     private fun SupportSQLiteDatabase.rows(sql: String): List<Map<String, Any?>> = query(sql).use { cursor ->

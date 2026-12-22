@@ -83,6 +83,20 @@ class Repository(context: Context) {
     }
 
     /**
+     * Runs [block] on the on-device engine that scores [profile] (the wants model when the profile has wants and the
+     * build has that model), off the main thread and after any match in progress. Null in the study flavour and when
+     * the model file could not be loaded.
+     */
+    suspend fun <T> withEngine(profile: Profile, block: (MatchEngine) -> T): T? {
+        val local = if (matchingIsLocal) {
+            withContext(Dispatchers.IO) { runCatching { localMatcher }.getOrNull() }
+        } else {
+            null
+        }
+        return local?.withEngine(profile, block)
+    }
+
+    /**
      * One match from the flavour's matcher. Throws on any failure so Matching shows its error: offline, a timeout or a
      * server error for the remote model, [ModelUnavailableException] for a damaged model file on the phone.
      */

@@ -30,6 +30,7 @@
         <!-- True when opened to run a match: the screen starts the run and shows it loading -->
         <argument android:name="run" app:argType="boolean" android:defaultValue="false" />
         <action android:id="@+id/toFamily" app:destination="@id/familyFragment" />
+        <action android:id="@+id/toFamilyPager" app:destination="@id/familyPagerFragment" />
         <action android:id="@+id/toStart" app:destination="@id/aboutFragment" />
     </fragment>
 
@@ -37,8 +38,20 @@
         <argument android:name="family" app:argType="string" />
     </fragment>
 
+    <!-- Career family version 2 (play, R.bool.pf_family_pager): the six families in a pager, opened on "family". -->
+    <fragment android:id="@+id/familyPagerFragment" android:name="ke.ac.strathmore.pathfinder.ui.FamilyPagerFragment">
+        <argument android:name="family" app:argType="string" />
+        <action android:id="@+id/toPlanner" app:destination="@id/plannerFragment" />
+    </fragment>
+
+    <!-- Route planner (play): the skills that would bring "family" closest, as stops on a route. -->
+    <fragment android:id="@+id/plannerFragment" android:name="ke.ac.strathmore.pathfinder.ui.PlannerFragment">
+        <argument android:name="family" app:argType="string" />
+    </fragment>
+
     <fragment android:id="@+id/savedFragment" android:name="ke.ac.strathmore.pathfinder.ui.SavedFragment">
         <action android:id="@+id/toFamilyFromSaved" app:destination="@id/familyFragment" />
+        <action android:id="@+id/toFamilyPagerFromSaved" app:destination="@id/familyPagerFragment" />
         <action android:id="@+id/toSkillsFromSaved" app:destination="@id/skillsFragment" />
         <action android:id="@+id/toAboutFromSaved" app:destination="@id/aboutFragment" />
     </fragment>

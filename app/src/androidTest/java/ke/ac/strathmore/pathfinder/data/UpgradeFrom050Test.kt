@@ -57,7 +57,7 @@ class UpgradeFrom050Test {
         }
 
         val db = Room.databaseBuilder(instrumentation.targetContext, AppDatabase::class.java, TEST_DB)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
         try {
             runBlocking {

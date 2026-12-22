@@ -144,6 +144,14 @@ object Motion {
     const val HOLD_DELAY = 400L
     /** Gap between repeats while +/- is held. */
     const val HOLD_REPEAT = 100L
+
+    // Career family pager (Draft 4, play)
+    /** The hero's name and score move at this share of the page's speed while the pager slides. */
+    const val PARALLAX = 0.5f
+    /** A Matches card growing into the Career family hero (container transform, behind a flag). */
+    const val CONTAINER = 400L
+    /** The scale a page shrinks to while a back swipe previews the screen behind. */
+    const val BACK_SCALE = 0.9f
 }
 
 /**
