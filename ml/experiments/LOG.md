@@ -625,3 +625,59 @@ Installed with Nehemiah's approval (12 Nov, relayed by the controller), in a sep
 scikit-learn 1.9.1, joblib 1.6.0, scipy 1.18.1, threadpoolctl 3.7.0. Libraries, current stable from PyPI:
 **LightGBM 4.7.0, CatBoost 1.2.10, XGBoost 3.5.0**. Nothing was installed into `ml/.venv`, nor added to
 requirements.txt. Search script: `experiments/library_search.py` (plan in its docstring, fixed before any trial).
+
+## 22 Dec 2026 - M7: temperature, check by shown score and the 90% set for the pair (gate run once)
+Rule fixed before the gate: one temperature per model, fitted by out-of-fold log loss and applied after the prior
+adjustment, z = (raw - tau * log_prior) / T, so every row keeps its order of families and the G4/G4b accuracy, macro
+F1 and top-3 stand as gated. set_threshold by split conformal (the (n + 1) correction) on the out-of-fold rows, with
+MatchEngine.closeSet's rule (families in descending score until they reach the threshold; the one that reaches it is
+kept). Population: the app uses the wants model only when the student picked at least one want option, so that model is
+fitted and checked on rows that ticked at least one want answer; the no-wants model on every row. Out-of-fold
+predictions: the M6 part A files (`evaluate.py --recipe bundle --save-oof`, the bundles' own recipes). Target: in every
+band of the shown score (whole percent, half up) with at least 200 rows, |mean shown - share right| <= 5 points.
+Coverage check: 88% to 92% on each test set and inside each years band.
+```
+python calibrate.py fit --model models/candidates/hgb-plain-prior-2026-thin1.joblib --oof <dir>/oof-current-nowants.npz \
+    --data-dir <survey folder> --csv-2026 <path>/survey_2026.csv --version 2026-12-22-hgb-plain-tau-2023-26-allq-thin1 \
+    --out models/candidates/2026-12-22-hgb-plain-tau-2023-26-allq-thin1.joblib --report experiments/reports/m7-fit-nowants.json
+python calibrate.py fit --model models/candidates/hgb-plain-prior-2026-thin1-wants.joblib --oof <dir>/oof-current-wants.npz \
+    ... --population wants_answered --version 2026-12-22-hgb-plain-tau-2023-26-allq-thin1-wants \
+    --out models/candidates/2026-12-22-hgb-plain-tau-2023-26-allq-thin1-wants.joblib --report experiments/reports/m7-fit-wants.json
+python calibrate.py gate --model models/candidates/2026-12-22-hgb-plain-tau-2023-26-allq-thin1.joblib \
+    --oof <dir>/oof-current-nowants.npz ... --name gate-m7-nowants --calibration-out ../app/src/play/assets/calibration.json
+python calibrate.py gate --model models/candidates/2026-12-22-hgb-plain-tau-2023-26-allq-thin1-wants.joblib \
+    --oof <dir>/oof-current-wants.npz ... --population wants_answered --name gate-m7-wants \
+    --calibration-out ../app/src/play/assets/calibration_wants.json
+```
+Fit, out of fold:
+| Model | Rows | T | Log loss before / after | Worst band gap before / after | set_threshold | OOF coverage / mean set size |
+|---|---|---|---|---|---|---|
+| No wants | 134,013 | 0.8489 | 0.6402 / 0.6302 | +0.089 (40-60) / +0.032 | 0.772025 | 0.9000 / 1.538 |
+| Wants (want picked) | 113,802 | 0.8995 | 0.5638 / 0.5597 | +0.044 (60-80) / +0.010 | 0.740898 | 0.9000 / 1.338 |
+T below 1 sharpens: after the prior adjustment the scores understated (every band's share right was above its shown
+score). For the record, the other placement (z = raw / T - tau * log_prior) gives T 0.831 and 0.866, out-of-fold
+accuracy +0.0028 on both, and log loss 0.6220 and 0.5538. It reorders close calls, so the gated numbers would no longer
+describe the model; not used.
+
+Gate (test rows, once). Accuracy / macro F1 / top-3 equal the G4 and G4b runs (no-wants 2025 0.7415 / 0.4914 / 0.9425).
+Bands: the largest gap among bands of at least 200 rows, before -> after the temperature; coverage of the 90% set and
+its mean size.
+| Set | No wants: n | worst gap before -> after | target | coverage / size | Wants: n | worst gap before -> after | target | coverage / size |
+|---|---|---|---|---|---|---|---|---|
+| 2025 | 6,032 | +0.109 -> +0.040 | met | 0.888 / 1.88 | 3,923 | +0.065 -> +0.025 | met | 0.892 / 1.44 |
+| 2024 | 8,752 | +0.057 -> +0.011 | met | 0.904 / 1.44 | 8,148 | +0.050 -> -0.011 | met | 0.905 / 1.33 |
+| 2026 (all usable) | 3,391 | +0.136 -> +0.066 | **not met** (40-60 and 60-80) | 0.885 / 2.12 | 1,756 | +0.080 -> +0.047 | met | 0.883 / 1.53 |
+| 2026 asked | 2,085 | +0.076 -> +0.026 | met | 0.887 / 1.61 | 1,754 | +0.080 -> +0.047 | met | 0.883 / 1.53 |
+| 2025 asked (>= 1 skill) | 4,431 | +0.073 -> -0.032 | met | 0.896 / 1.50 | 3,923 | as 2025 | met | 0.892 / 1.44 |
+| 2024 asked (>= 1 skill) | 8,486 | +0.052 -> -0.003 | met | 0.906 / 1.39 | 8,148 | as 2024 | met | 0.905 / 1.33 |
+The 0-40 band has fewer than 200 rows in every set, so it is not checked (its gaps are up to +0.056).
+Coverage inside years bands (outside 0.88-0.92 only): no wants, 0-2 years: 2025 0.838 (n 117), 2024 0.924 (277), 2026
+0.841 (69), 2026 asked 0.867 (30), 2025 asked 0.788 (66), 2024 asked 0.925 (265). Wants, 0-2 years: 2025 0.862 (58),
+2026 0.767 (30), 2026 asked 0.750 (28); 2026 11+ 0.872 (1,186). Every other band is inside.
+Early career, out of fold (n / accuracy / top-3): no wants 2026 243 / 0.576 / 0.856; 2025 531 / 0.670 / 0.891; 2024
+1,073 / 0.772 / 0.918; 2023 1,857 / 0.827 / 0.955. Wants (want picked) 2026 90 / 0.644 / 0.900; 2025 269 / 0.736 / 0.933;
+2024 946 / 0.803 / 0.939; 2023 1,720 / 0.827 / 0.962.
+**Verdict:** the calibration target is met on every headline set for both models; it fails for the no-wants model on
+the 2026 all-usable rows, which include 1,306 respondents asked no technology question (2026_asked meets it). The 90% set
+holds the true family for 88.3% to 90.6% of rows on every set; inside the years bands it misses mainly for 0 to 2 years
+(all such bands have fewer than 300 rows, and coverage is low on 2025 and 2026, high on 2024).
