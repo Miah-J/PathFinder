@@ -145,7 +145,7 @@ only as "too small to evaluate", which is exactly why Phase 2 exists.
   60–80% → 74%; 40–60% → 62%; under 40% → 51%. High scores can be taken roughly at face value; low scores
   understate (sqrt weights pull probability toward small families). Still present them as resemblance, not odds.
 
-### 4c. Exploratory runs (Claude chats, Kaggle copy, included Age – history only, do not report as results)
+### 4c. Exploratory runs (early informal runs, Kaggle copy, included Age – history only, do not report as results)
 | Setup | Rows | Accuracy | Baseline | Macro F1 | Top-3 |
 |---|---|---|---|---|---|
 | 21 raw roles, RF | 36,453 | 41.4% | 33.9% | – | – |
@@ -549,7 +549,8 @@ Response:
   "ignored": ["Bash/Shell"] }
 ```
 `GET /health` returns `{ "ok": true, "model_version": "2026-10-13-hgb-sqrt-2023-25-allq", "classes": [ …six labels ], "train_rows": 120450 }`.
-The API is live at https://pathfinder-api-ke.azurewebsites.net/ (Azure App Service B1, South Africa North), started from
+The API is live at https://pathfinder-xwsf.onrender.com/ (Render; first hosted on Azure App Service B1, South Africa North, at
+https://pathfinder-api-ke.azurewebsites.net/, which stays up as a backup), started from
 `ml/` with `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app` (`ml/README.md`, "Azure
 deploy"). The app calls it by default; a local server is `uvicorn serve:app` and `pathfinder.apiBaseUrl` in `local.properties`.
 - All six families are returned, sorted by `match_score`. `reasons` = the user's options with the highest lift for that

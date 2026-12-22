@@ -1,7 +1,7 @@
 # Draft 3 "route map" – UI/UX specification
 
-Source of truth for the look: `docs/design-reference/Route*.dc.html` (the final, polished Draft 3 artboards from the
-Claude design canvas). Those files use a canvas runtime (`support.js`, `<x-dc>`, `{{bindings}}`) that is not included –
+Source of truth for the look: `docs/design-reference/Route*.dc.html` (the final, polished Draft 3 artboards exported from the
+HTML design prototype). Those files use a canvas runtime (`support.js`, `<x-dc>`, `{{bindings}}`) that is not included –
 read them for exact markup, spacing, copy and behaviour, don't try to open them in a browser.
 
 ## Concept

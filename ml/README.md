@@ -91,7 +91,7 @@
    command, also run from `ml/`, is
    `gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -b 0.0.0.0:8000 serve:app` (see "Azure deploy").
 5. To try the app against your local server, set `pathfinder.apiBaseUrl=http://10.0.2.2:8000/` in the app's
-   `local.properties` (the emulator's address for your computer). Without it the app calls the API on Azure.
+   `local.properties` (the emulator's address for your computer). Without it the app calls the API on Render.
 
 `features.py` is shared by both scripts – change features in one place only.
 
@@ -123,7 +123,7 @@ endorsed, or tested these modifications. O\*NET® is a trademark of USDOL/ETA.
 ## Study sync (Phase 2)
 `POST /study/sync` (`study_api.py`, `study_db.py`, mounted by `serve.py`) receives the runs and "does this match feel right?"
 answers of the 20–30 evaluation participants who entered a study code in the app. Contract, limits and status codes:
-`docs/ML_PIPELINE.md` §7 ("Study sync"). Two settings, both environment variables (on Azure: App Service settings, never
+`docs/ML_PIPELINE.md` §7 ("Study sync"). Two settings, both environment variables (on Render: the service's Environment tab; on the Azure backup: App Service settings; never
 in the repo, the chat or code):
 
 | Variable | Meaning |
@@ -176,8 +176,14 @@ each against its own majority baseline: 2025 rows (6,032) accuracy 72.6%, macro 
 2024 rows (8,752) 78.3%, 0.615, 97.4% vs 72.1%. Full numbers and decisions: `docs/ML_PIPELINE.md` §4–5, raw output
 `train_report.txt` and `check_report.txt`.
 
+## Render (main host)
+The API and the study database run on Render: the web service at https://pathfinder-xwsf.onrender.com/ (free tier, so it sleeps when idle and
+takes about 40 seconds to wake) and a Render PostgreSQL database. `STUDY_API_KEY` and `DATABASE_URL` are set in the
+service's Environment tab. They moved here from Azure when the Azure for Students credit ran out.
+
 ## Azure deploy
-The API and the study database run on Nehemiah's Azure for Students subscription (set up 13 Oct 2026), all in resource
+The first deployment, still running as a backup. The API and the study database ran on Nehemiah's Azure for Students
+subscription (set up 13 Oct 2026), all in resource
 group `pathfinder-rg`, region South Africa North (the closest of the five regions the subscription allows):
 
 | Resource | Name | Size | Cost |

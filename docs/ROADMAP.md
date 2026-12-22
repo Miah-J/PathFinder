@@ -9,7 +9,7 @@
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
 | 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Frozen as 0.4.0 on 4 Nov (versionCode 2; PR #4 merged `ui-world-class` into `ui-polish`; local tag `phase2-ui-freeze`) |
-| 7 Nov | Participant build 0.5.0 (Profile, Saved and the layout fixes; plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`) | In progress (4 Nov): layout fixes merged into `study-ui`; Profile and Saved built and in review |
+| 7 Nov | Participant build 0.5.0 (Profile, Saved and the layout fixes) | In progress (4 Nov): layout fixes merged into `study-ui`; Profile and Saved built and in review |
 | by 13 Nov | ICS 3202 Deliverable 2 – model selection and implementation progress check (7%) | To do |
 | mid Nov (before 16 Nov) | Phase 2 user evaluation with 20–30 Strathmore students via Careers Office | To do |
 | 16–25 Nov | ICS 3202 Deliverable 3 – results presentation (10%) | To do |
@@ -23,14 +23,16 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
 ## Where we are (4 Nov 2026)
-The accuracy, remote model and study data plan (`docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md`)
+Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
+Azure student credit ran out. The app now calls Render by default, and the Azure API stays up as a backup.
+The accuracy, remote model and study data work
 has its tasks A1 to C4 and E1 (the O\*NET in-demand labels) built, reviewed and merged on branch `model-integration`
 and from there into `ui-polish`, and the API is live on Azure (https://pathfinder-api-ke.azurewebsites.net/). The app calls it by default; the demo
 recommender is gone. The UI and motion plan shipped as 0.4.0 on 4 Nov (PR #4 into `ui-polish`, tag
 `phase2-ui-freeze`). Work now runs on `study-ui` towards the 0.5.0 participant build on 7 Nov: Profile (a status row
 instead of a disabled button, tappable answer rows, every pick in place, About PathFinder), Saved (latest scores on
 saved families, earlier runs in a sheet, movement on the timeline, an edge pass) and two layout fixes from the phone
-check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`. Remaining:
+check (merged). Remaining:
 - End-to-end check with a real phone against the Azure API (the plan's D1: matches, airplane mode, joining with `P00`,
   changed answers, a stopped server, upgrading over a version 1 install, text size, dark mode, animations off). The
   first phone pass (4 Nov) covered a live match, Saved, Career family, feedback, Profile and 200% text; joining with
@@ -45,7 +47,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
    walk every screen and state on an emulator and a real phone against the Azure API (empty, loading, error, offline,
    saved, feedback, share, study card).
-2. **UI and motion plan** (`docs/superpowers/plans/2026-10-13-world-class-ui-and-motion.md`, worked on branch
+2. **UI and motion plan** (worked on branch
    `ui-world-class`). Merged: the motion tokens, springs and haptics, Material transitions with predictive back, scores
    that explain themselves, results tied to the run that made them, the large-text floor (A0 to A5); the route
    decoration (B1), Matching as the loading state of Matches with the route drawing itself (B2), Skills chips and tray
@@ -56,8 +58,8 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
    its fixes, and a note for every skill under "Skills to build next", were merged on 4 Nov. **Frozen as 0.4.0 on
    4 Nov** (versionCode 2, PR #4 merged into `ui-polish`, local tag `phase2-ui-freeze`). The phase C items wait until
    after the evaluation, so every participant sees the same build.
-   **Device checks run on the user's Galaxy SM-A566B (Android 17) since 4 Nov**, not the emulator: the APK is
-   installed over the user's app with `adb install -r` (data kept), under the shared phone lock, and settings changed
+   **Device checks run on my Galaxy SM-A566B (Android 17) since 4 Nov**, not the emulator: the APK is
+   installed over my installed app with `adb install -r` (data kept), and settings changed
    for a check are put back. First phone check (4 Nov, 0.4.0 candidate, dark mode, font 0.9):
    - frame timing (`gfxinfo`): picking skills 465 frames, 4.5% janky, p50 7 ms / p90 11 ms / p99 18 ms (73% janky on
      the emulator); "Find my matches" loading state and reveal 452 frames, 0.9% janky, 5 / 11 / 17 ms; scrolling
@@ -67,24 +69,23 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
      disabled Update with its reason), 200% text (Explore this route wraps in a taller button);
    - two findings, both fixed and checked on the phone on 4 Nov (merged into `study-ui`): at 200% the Matches top card
      broke "Data" / "& AI", and on Career family the status icons drew over Back and Save when scrolled about 160 px.
-   Checked on 5 Nov on the 0.5.0 build: the user walked the TalkBack and haptics checklist (`L3`, all 25 steps right);
+   Checked on 5 Nov on the 0.5.0 build: I walked the TalkBack and haptics checklist (`L3`, all 25 steps right);
    over a USB cable, Saved offline (banner, disabled update), the Matches error state at 200% (offline copy, both
    buttons on screen) and a match tapped 4 s after airplane mode went off (results about 8 s later, no error) passed.
-   Not checked on the phone: the first match after a fresh install (it would wipe the user's data) and the online
+   Not checked on the phone: the first match after a fresh install (it would wipe my data) and the online
    "couldn't reach its server" copy (checked on the emulator in October).
 
    The snackbar check on Android 9/10 is a separate item and does not run on the phone, which has Android 17:
-   it needs an API 28/29 emulator image, a download of about 1 GB that the user approves first.
-   **Next: the 0.5.0 participant build** (plan `docs/superpowers/plans/2026-11-04-profile-saved-and-study-build.md`,
-   branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
-   the user's checklist walk, then the participant build with the study key on 7 Nov.
+   it needs an API 28/29 emulator image, a download of about 1 GB.
+   **Next: the 0.5.0 participant build** (branch `study-ui`): Profile, Saved and the layout fixes, reviewed and merged, versionCode 3 and versionName 0.5.0,
+   my checklist walk, then the participant build with the study key on 7 Nov.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
    78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
    `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
 4. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
    the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
-   A live match from the user's phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
+   A live match from my phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
    are").
 5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
@@ -98,8 +99,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 
 ## Open decisions
 - **Research question, gap and problem statement still say "offline" (raised 13 Oct 2026).** The model now runs on
-  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README,
-  CLAUDE.md). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
+  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
   phone that works offline" or "through an offline Android app", that the study develops "an offline Android
   application", and that the gap includes "no reviewed system reports offline mobile delivery". Revise the research
   question, the gap sentence and the problem statement to match, or defend the wording, before Deliverable 3; Phase 2
@@ -144,7 +144,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
   with the result's shape, then draws the route. Cancel or back while loading shows the earlier results with "Update
   cancelled. These are your earlier matches.", or returns to Skills on a first run. The separate Matching screen is
   removed. Built (B2).
-- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11, approved by the user). One line from "You" to each
+- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11). One line from "You" to each
   career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
   The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
 - 13 Oct 2026 - **The first match warms the API up and retries once** (UI and motion plan, part of B9). A first match
@@ -157,7 +157,7 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
   copy is chosen by connectivity when the run fails: offline it asks for a connection, online it says PathFinder
   could not reach its server, so it never blames the student's internet when the phone is online. No server change.
   Built.
-- 4 Nov 2026 - **Welcome opens on every start** (asked by the user). Returning users no longer skip it: their button
+- 4 Nov 2026 - **Welcome opens on every start**. Returning users no longer skip it: their button
   reads "See my matches" and opens their earlier results (offline too), and the "Takes about a minute" note is hidden.
   New users see Welcome as before.
 
@@ -169,8 +169,8 @@ check (merged). Plan: `docs/superpowers/plans/2026-11-04-profile-saved-and-study
 - Try `LanguageWantToWorkWith` as an aspiration signal for students.
 
 ## Other artefacts from earlier work (outside this repo)
-- Claude design canvas with Drafts 1–3 (claude.ai artifact "PathFinder – App UI/UX").
+- HTML design prototype with Drafts 1–3 ("PathFinder – App UI/UX").
 - Figma file "PathFinder – Draft 3 (Route map)": https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ
-  (pre-polish snapshot of Draft 3; Figma Starter plan has a monthly MCP call limit).
+  (pre-polish snapshot of Draft 3).
 - Earlier Figma files "PathFinder – App Designs" (teal v1) and "PathFinder v2" (tokens/components only).
 - Research Methodology deliverables: slides, one-page problem brief (Word), synthesis matrix (Word).

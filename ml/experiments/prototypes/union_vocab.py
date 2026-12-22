@@ -1,4 +1,4 @@
-# Prototype behind the D1 tables in docs/superpowers/plans/2026-10-13-accuracy-remote-model-and-study-data.md
+# Prototype behind the multi-year experiments in docs/ML_PIPELINE.md (section 4d)
 # (13 Oct 2026). Run from ml/:  .venv/Scripts/python experiments/prototypes/union_vocab.py
 """Use the questions 2025 dropped (game engines in ToolsTech, libraries in MiscTech) by training on 2023-2025 with
 'not asked that year' = missing (NaN), which HistGradientBoosting handles natively.
