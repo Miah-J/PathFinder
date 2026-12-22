@@ -37,6 +37,6 @@ class SaveUndoFlowTest(look: Look) : FlowTest(look) {
     }
 
     private fun saveButtonReads(label: Int) {
-        onView(withId(R.id.btn_save)).check(matches(withContentDescription(str(label))))
+        onView(onPage(withId(R.id.btn_save))).check(matches(withContentDescription(str(label))))
     }
 }
