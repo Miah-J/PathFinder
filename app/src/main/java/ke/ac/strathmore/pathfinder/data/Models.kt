@@ -35,7 +35,16 @@ data class Profile(
     val years: Int?,
     val skills: Set<String>,
     val wants: Set<String> = emptySet()
-)
+) {
+    /**
+     * This profile with [name] picked. Once the student has said what they want to work with, a new pick is wanted too
+     * (Interests shows it ticked); a step that was skipped stays skipped. A pick already there keeps its answer.
+     */
+    fun withSkill(name: String): Profile = if (name in skills) this else copy(
+        skills = LinkedHashSet(skills + name),
+        wants = if (wants.isEmpty()) wants else LinkedHashSet(wants + name)
+    )
+}
 
 /** A match needs at least this many skills. Skills gates its button on it and Profile explains it. */
 const val MIN_SKILLS = 3

@@ -67,6 +67,25 @@ class InterestsFlowTest(look: Look) : FlowTest(look) {
         assertTrue(vm.draftChanged.value)
     }
 
+    @Test
+    fun aSkillAddedFromProfileIsWantedWithoutOpeningTheStep() {
+        seedRun(PROFILE.copy(wants = linkedSetOf("Python", "Rust")))
+        launch()
+        openEarlierResults()
+        tapTab(R.string.nav_profile)
+        tap(R.id.skills_header)
+        seeText(R.string.skills_title)
+        tapText("TypeScript", inside = R.id.chips)
+        tap(R.id.btn_find) // reads "Done" when opened from Profile
+        seeText("TypeScript", inside = R.id.wants_chips)
+        assertEquals(setOf("Python", "Rust", "TypeScript"), vm.draft.value.wants)
+
+        // Interests agrees: the new pick is ticked, the ones left behind are not.
+        tap(R.id.wants_item)
+        val picks = PROFILE.skills.size + 1
+        seeText(app.resources.getQuantityString(R.plurals.interests_kept, picks, 2, picks))
+    }
+
     private fun latestRunModel(): String? {
         val deadline = System.currentTimeMillis() + WAIT_RUN_MS
         while (System.currentTimeMillis() < deadline) {

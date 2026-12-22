@@ -84,6 +84,22 @@ class TwoModelTest {
     }
 
     @Test
+    fun withWantsAPlannerStopMovesTheMatchByTheGainItShowed() = runBlocking {
+        // Done adds the skill ticked (Profile.withSkill), so the gain on screen has to count its want as well.
+        val m = matcher()
+        val (plan, base) = m.withEngine(withWants) { it.plan(withWants, "Data/AI") to it.scores(withWants) }
+        assertTrue(plan.isNotEmpty())
+        var profile = withWants
+        for (step in plan) {
+            profile = profile.withSkill(step.skill)
+            assertEquals(step.skill, step.scoreAfter, m.scores(profile).getValue("Data/AI"), 1e-9)
+        }
+        val first = m.withEngine(withWants) { it.gains(withWants, "Data/AI") }.first()
+        val after = m.scores(withWants.withSkill(first.skill)).getValue("Data/AI")
+        assertEquals(first.points, after - base.getValue("Data/AI"), 1e-9)
+    }
+
+    @Test
     fun eachCalibrationFileNamesTheModelItShipsWith() {
         assertEquals(TreeModel.read(baseBytes).version, calibration.modelVersion)
         assertEquals(TreeModel.read(wantsBytes).version, wantsCalibration.modelVersion)

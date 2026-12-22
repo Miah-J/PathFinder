@@ -48,6 +48,9 @@ class MatchEngine(
             .map { it to encoder.featureIndices(it.name) }
             .filter { it.second.isNotEmpty() }
 
+    /** The same options with their want columns, for a student who said what they want to work with. */
+    private val optionsWithWants by lazy { options.map { (o, columns) -> o to columns + encoder.wantIndices(o.name) } }
+
     /** Six families, best first, scores rounded to whole points; reasons are the three largest positive effects. */
     fun match(profile: Profile): RecommendResult {
         val scores = scores(profile)
@@ -96,7 +99,7 @@ class MatchEngine(
         encoder.encode(profile, row)
         val base = score(c)
         val gains = ArrayList<SkillEffect>()
-        for ((option, columns) in candidates(profile.skills, family)) {
+        for ((option, columns) in candidates(profile.skills, family, profile.wants.isNotEmpty())) {
             gains += SkillEffect(option.name, flipped(columns, 1.0, c) - base)
         }
         return gains.sortedByDescending { it.points }.take(limit)
@@ -115,7 +118,7 @@ class MatchEngine(
         repeat(steps) {
             var best: Pair<SkillOption, IntArray>? = null
             var bestScore = Double.NEGATIVE_INFINITY
-            for (candidate in candidates(taken, family)) {
+            for (candidate in candidates(taken, family, profile.wants.isNotEmpty())) {
                 val s = flipped(candidate.second, 1.0, c)
                 if (s > bestScore) {
                     bestScore = s
@@ -165,7 +168,7 @@ class MatchEngine(
 
     /** [c]'s score with [columns] set to [value], then the row put back exactly as it was. */
     private fun flipped(columns: IntArray, value: Double, c: Int): Double {
-        var saved = 0L                                  // one bit per column that was already 1 (an option has 1 or 2)
+        var saved = 0L                                  // one bit per column that was already 1 (an option has 1 to 4)
         for (j in columns.indices) {
             if (row[columns[j]] == 1.0) saved = saved or (1L shl j)
             row[columns[j]] = value
@@ -175,8 +178,9 @@ class MatchEngine(
         return s
     }
 
-    private fun candidates(picked: Set<String>, family: String): List<Pair<SkillOption, IntArray>> =
-        options.filter { (option, _) ->
+    /** The options worth adding, with the columns adding one sets: its want too when [wanted] (Profile.withSkill). */
+    private fun candidates(picked: Set<String>, family: String, wanted: Boolean): List<Pair<SkillOption, IntArray>> =
+        (if (wanted) optionsWithWants else options).filter { (option, _) ->
             if (option.name in picked) return@filter false
             val fact = facts.fact(family, option)
             fact.share >= MIN_CANDIDATE_SHARE && fact.lift > 0

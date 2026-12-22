@@ -108,7 +108,7 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
                 vm.repo.dao.planItems(label).collect { items ->
                     marks = items.mapNotNull { item -> PlanMark.parse(item.state)?.let { item.skill to it } }.toMap()
                     val done = marks.filterValues { it == PlanMark.DONE }.keys
-                    val withDone = profile.copy(skills = LinkedHashSet(profile.skills + done))
+                    val withDone = done.fold(profile) { answers, skill -> answers.withSkill(skill) }
                     val nowWithDone = if (done.isEmpty()) base else vm.repo.withEngine(withDone) { engine ->
                         engine.scores(withDone).getValue(label)
                     } ?: base

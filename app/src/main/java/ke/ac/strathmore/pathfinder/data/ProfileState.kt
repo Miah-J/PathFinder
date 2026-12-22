@@ -15,6 +15,11 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class ProfileState(private val handle: SavedStateHandle) {
 
+    /** Wants ticked because their skill was picked after the Interests step, not by the student. */
+    private var autoWants: Set<String>
+        get() = handle.get<ArrayList<String>>(KEY_AUTO_WANTS).orEmpty().toSet()
+        set(value) { handle[KEY_AUTO_WANTS] = ArrayList(value) }
+
     private val _draft = MutableStateFlow(
         Profile(
             educationId = handle.get<String>(KEY_EDUCATION),
@@ -40,14 +45,30 @@ class ProfileState(private val handle: SavedStateHandle) {
 
     fun setYears(years: Int?) = edit { it.copy(years = years) }
 
+    /**
+     * Picks a skill or takes it back. The tick a new pick brings ([Profile.withSkill]) goes with it when it is taken
+     * back; a want the student chose stays.
+     */
     fun setSkill(name: String, picked: Boolean) = edit {
-        val skills = LinkedHashSet(it.skills)
-        if (picked) skills += name else skills -= name
-        it.copy(skills = skills)
+        if (picked) {
+            val added = it.withSkill(name)
+            if (added.wants != it.wants) autoWants += name
+            added
+        } else {
+            val wants = if (name in autoWants) LinkedHashSet(it.wants - name) else it.wants
+            autoWants -= name
+            it.copy(skills = LinkedHashSet(it.skills - name), wants = wants)
+        }
     }
 
-    /** The options the student wants to work with (the Interests step), in the order chosen; empty when skipped. */
-    fun setWants(wants: Set<String>) = edit { it.copy(wants = LinkedHashSet(wants)) }
+    /**
+     * The options the student wants to work with (the Interests step), in the order chosen; empty when skipped. The
+     * step shows every tick, so from here on they are all the student's own.
+     */
+    fun setWants(wants: Set<String>) {
+        autoWants = emptySet()
+        edit { it.copy(wants = LinkedHashSet(wants)) }
+    }
 
     /**
      * App start: the latest saved run is what Matches shows. Its answers also become the draft, unless the handle
@@ -91,6 +112,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         const val KEY_YEARS = "draft_years"
         const val KEY_SKILLS = "draft_skills"
         const val KEY_WANTS = "draft_wants"
+        const val KEY_AUTO_WANTS = "draft_auto_wants"
         const val KEY_EDITED = "draft_edited"
     }
 }
