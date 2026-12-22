@@ -145,8 +145,12 @@ class MatchesAdapter(
     fun showHeaderOnly(subtitle: String) {
         skeleton = false
         revealed = null
+        val before = items.size
         items = listOf(Item.Header(subtitle, null, answersChanged = false, updateReason = null), Item.Origin)
-        notifyDataSetChanged()
+        // The list has no item animator, so these only say which rows to rebind, remove or add.
+        notifyItemRangeChanged(0, minOf(before, items.size))
+        if (before > items.size) notifyItemRangeRemoved(items.size, before - items.size)
+        if (before < items.size) notifyItemRangeInserted(before, items.size - before)
     }
 
     /**
@@ -355,7 +359,8 @@ class MatchesAdapter(
             b.lead.isVisible = lead != null
             b.reason.text = whyText(context, rec, top = true)
             val more = listOfNotNull(lead, b.reason.text).joinToString(". ")
-            b.card.contentDescription = scoreSpoken?.let { context.getString(R.string.match_top_desc_word, name, it, more) }
+            b.card.contentDescription =
+                scoreSpoken?.let { context.getString(R.string.match_top_desc_word, name, it, more) }
                 ?: context.getString(R.string.match_top_desc, name, rec.score, more)
             b.btnExplain.setOnClickListener { onExplain(rec.score) }
             ViewCompat.replaceAccessibilityAction(

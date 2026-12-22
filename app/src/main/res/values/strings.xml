@@ -138,7 +138,10 @@
     <string name="resemblance_slight_long">Slight resemblance</string>
     <string name="resemblance_little_long">Little overlap yet</string>
     <!-- A score with its word, as TalkBack reads it: "44 percent, Partial resemblance" -->
-    <string name="score_with_word">%1$d percent, %2$s</string>
+    <plurals name="score_with_word">
+        <item quantity="one">%1$d percent, %2$s</item>
+        <item quantity="other">%1$d percent, %2$s</item>
+    </plurals>
     <!-- Skills, live strip and suggestions (play) -->
     <string name="family_short_data">Data &amp; AI</string>
     <string name="family_short_devops">DevOps</string>
