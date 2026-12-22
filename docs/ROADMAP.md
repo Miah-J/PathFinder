@@ -22,7 +22,19 @@ Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-ann
 Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/Survey archive) – the Kaggle copy is
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
-## Where we are (4 Nov 2026)
+## Where things stand (22 Dec 2026)
+- **Two versions of the app** come from one code base (README, "Two versions of the app"). The study version (0.5.0)
+  is finished and frozen for the evaluation. The play version (0.6.0-dev) is meant for Google Play.
+- **Play version, done:** matching on the phone with no internet permission, two calibrated models trained on 2023 to
+  2026 (`MODEL_CARD.md`), a colour and stop shape per family, live scores and suggestions on Skills, Interests, the
+  family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
+  and tests that run on every pull request.
+- **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
+  and Kiswahili, then a privacy page with data deletion, its own app id, signing and the store listing.
+- **Also open:** Profile and the score notes in the play version still quote the study model's figures (120,450
+  profiles, surveys 2023 to 2025); an upgrade of the Android Gradle Plugin; a licence.
+
+## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
 Azure student credit ran out. The app now calls Render by default, and the Azure API stays up as a backup.
 The accuracy, remote model and study data work
