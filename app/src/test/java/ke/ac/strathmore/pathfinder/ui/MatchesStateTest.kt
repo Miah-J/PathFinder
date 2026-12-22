@@ -312,6 +312,14 @@ class MatchesStateTest {
         assertTrue(handlesBack(MatchesUi.Pending))
     }
     @Test
+    fun theTrunkStartsAtOnceAfterPendingAndWaitsAfterLoading() {
+        // Pending already shows "Your matches" and "You", which came in with the screen.
+        assertEquals(0L, trunkDelayAfter(MatchesUi.Pending))
+        assertEquals(Motion.TRUNK_DELAY, trunkDelayAfter(MatchesUi.Loading(2)))
+        assertEquals(Motion.TRUNK_DELAY, trunkDelayAfter(null))
+    }
+
+    @Test
     fun aFastLocalRunGoesStraightToOneReveal() {
         // What Matches sees for a first run on the phone: the steps and the result arrive within the grace and while
         // the screen is still sliding in, then the transition ends. The loading state never shows, and the route

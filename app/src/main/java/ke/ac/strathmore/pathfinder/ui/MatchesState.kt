@@ -42,6 +42,13 @@ enum class CancelAction {
     BACK_TO_SKILLS
 }
 
+/**
+ * How long after the reveal starts the trunk begins to grow. From the loading state it waits for the old header to
+ * leave and the route to settle; from [MatchesUi.Pending] the header and "You" are already in place, so it starts at
+ * once.
+ */
+fun trunkDelayAfter(previous: MatchesUi?): Long = if (previous == MatchesUi.Pending) 0L else Motion.TRUNK_DELAY
+
 /** A run on the phone shows its loading state only if it is still going this long after it started. */
 const val LOADING_GRACE_MS = 150L
 

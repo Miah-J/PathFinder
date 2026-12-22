@@ -139,6 +139,17 @@ class MatchesAdapter(
     }
 
     /**
+     * A run on the phone while it waits for the screen to arrive (MatchesUi.Pending): "Your matches" with the run's
+     * [subtitle], and "You are here", so both slide in with the screen and the route grows from them.
+     */
+    fun showHeaderOnly(subtitle: String) {
+        skeleton = false
+        revealed = null
+        items = listOf(Item.Header(subtitle, null, answersChanged = false, updateReason = null), Item.Origin)
+        notifyDataSetChanged()
+    }
+
+    /**
      * The loading state: "You are here", then the closest match and the other five families as skeletons. The
      * placeholder scores only size the route's stops (two strong, three weak) while it is drawn in pale grey.
      */

@@ -30,6 +30,7 @@ import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MatchesHeader
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.ScoreReading
 import ke.ac.strathmore.pathfinder.data.matchingIsLocal
@@ -259,8 +260,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.root.setBottomNavAway(ui is MatchesUi.Failed)
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
-            MatchesUi.Pending -> showPending()
-            MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
+            MatchesUi.Pending -> if (previous != MatchesUi.Pending) showPending()
+            MatchesUi.Revealing -> startReveal(model, previous)
             MatchesUi.Shown -> if (previous == MatchesUi.Shown) refreshResults(model) else showResults(model)
             is MatchesUi.Failed -> showFailed(ui.hasEarlier, model.failure ?: FailureCopy.OFFLINE)
             MatchesUi.Empty -> showEmpty()
@@ -272,7 +273,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     /**
      * Matching on the phone, before it has been slow enough to show the loading state, or while its results wait for
-     * the screen to finish arriving: an empty screen, so the route can draw itself from nothing.
+     * the screen to finish arriving: "Your matches" and "You are here" only, so they come in with the screen and the
+     * route grows from them once it has arrived. The subtitle describes the answers being matched, the run's own.
      */
     private fun showPending() {
         stopPulse()
@@ -280,7 +282,15 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.loadingHeader.isVisible = false
         b.errorGroup.isVisible = false
         b.empty.isVisible = false
-        b.list.visibility = View.INVISIBLE
+        b.list.translationY = 0f
+        b.list.updatePadding(top = listTop)
+        b.list.isVisible = true
+        drawn = null
+        adapter?.showHeaderOnly(subtitleFor(MatchesHeader.of(vm.draft.value)))
+        route?.setExpanded(null, animate = false)
+        route?.skeleton = false
+        route?.progress = 0f
+        b.list.scrollToPosition(0)
     }
 
     private fun showLoading(step: Int, entering: Boolean) {
@@ -446,14 +456,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
-        val subtitle = vm.header()?.let {
-            getString(
-                R.string.matches_subtitle,
-                resources.getQuantityString(R.plurals.skills_count, it.skillCount, it.skillCount),
-                getString(it.educationPhrase),
-                resources.getQuantityString(R.plurals.years_count, it.years, it.years)
-            )
-        }.orEmpty()
+        val subtitle = vm.header()?.let(::subtitleFor).orEmpty()
         // A plain show brings back the row that was open. A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
@@ -465,12 +468,23 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         drawn = model
     }
 
+    /** "Based on 5 skills, a bachelor's degree and 2 years of coding." */
+    private fun subtitleFor(header: MatchesHeader) = getString(
+        R.string.matches_subtitle,
+        resources.getQuantityString(R.plurals.skills_count, header.skillCount, header.skillCount),
+        getString(header.educationPhrase),
+        resources.getQuantityString(R.plurals.years_count, header.years, header.years)
+    )
+
     /**
      * The focal moment: matching hands over to the results in one move (motion reference, scene 1). The header
      * leaves while the route slides up into its place; "Your matches" arrives; then the trunk grows from "You" and
      * each family's row arrives as the line reaches its stop. The navigation bar comes after the third family.
      */
-    private fun startReveal(model: MatchesModel, fromLoading: Boolean) {
+    private fun startReveal(model: MatchesModel, previous: MatchesUi?) {
+        val fromLoading = previous is MatchesUi.Loading
+        // From Pending, "Your matches" and "You" came in with the screen and stay put; only the route grows.
+        val fromPending = previous == MatchesUi.Pending
         vm.revealDue = false
         b.root.feel(Feel.CONFIRM)
         val list = b.list
@@ -526,14 +540,14 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 list.animate().translationY(0f).setStartDelay(0).setDuration(Motion.ROUTE_SETTLE)
                     .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
             }
-            list.findViewHolderForAdapterPosition(0)?.itemView?.let { header ->
+            if (!fromPending) list.findViewHolderForAdapterPosition(0)?.itemView?.let { header ->
                 header.alpha = 0f
                 header.translationY = HEADER_DROP.dpF
                 header.animate().alpha(1f).translationY(0f).setStartDelay(Motion.HEADER_HANDOVER)
                     .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
             }
             trunk = ValueAnimator.ofFloat(0f, 1f).apply {
-                startDelay = Motion.TRUNK_DELAY
+                startDelay = trunkDelayAfter(previous)
                 duration = Motion.TRUNK
                 interpolator = Motion.EMPHASIZED_DECELERATE
                 addUpdateListener { route?.progress = it.animatedValue as Float }
