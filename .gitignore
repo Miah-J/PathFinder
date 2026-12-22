@@ -6,6 +6,8 @@
 .DS_Store
 /build/
 /app/build/
+/benchmark/build/
+/microbenchmark/build/
 /captures/
 .externalNativeBuild/
 .cxx/

@@ -48,6 +48,15 @@ jobs:
           testStudyDebugUnitTest testPlayDebugUnitTest
           lintStudyDebug lintPlayDebug
 
+      # The benchmarks run only on a real phone (docs/QUALITY.md); CI checks that they and the build they measure
+      # still compile.
+      - name: Compile the benchmarks
+        run: >-
+          ./gradlew
+          :app:assemblePlayBenchmark
+          :benchmark:assembleBenchmark
+          :microbenchmark:assembleReleaseAndroidTest
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

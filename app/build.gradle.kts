@@ -76,6 +76,14 @@ android {
             applicationIdSuffix = ".bench"
             isDebuggable = false
         }
+        // The benchmark build without R8, for generating the baseline profile only: the profile is written with the
+        // source names, and R8 renames its rules along with the code when a minified build packs it.
+        create("nonMinifiedBenchmark") {
+            initWith(getByName("benchmark"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += listOf("release")
+        }
     }
     buildFeatures {
         viewBinding = true
@@ -194,6 +202,10 @@ dependencies {
 
     // WorkManager (sends study participants' runs and feedback once the phone is online)
     implementation(libs.androidx.work.runtime.ktx)
+
+    // Installs the baseline profile (src/play/baselineProfiles) on sideloaded installs too, so startup and the first
+    // screens run compiled. Play only: the study build stays as 0.5.x shipped.
+    "playImplementation"(libs.androidx.profileinstaller)
 
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation(libs.retrofit)
