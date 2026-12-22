@@ -162,6 +162,9 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         _skills.value = draft.value.skills
     }
 
+    /** What the student wants to work with (the Interests step); empty when skipped. Read only by the wants model. */
+    fun setWants(wants: Set<String>) = profileState.setWants(wants)
+
     /**
      * Matches the current answers. The steps report real progress; see [MatchRunner]. A run still in progress is
      * stopped first, unless it has started saving: then it finishes and this one starts after it.

@@ -123,7 +123,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             if (!view.keyboardMoving) showFooter(!insets.isVisible(WindowInsetsCompat.Type.ime()))
         }
         view.followKeyboard(b.footer) { opening -> if (!opening) showFooter(true) }
-        setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
+        setupStepHeader(b.header, Step.SKILLS, getString(R.string.skills_title), getString(R.string.skills_body))
         b.header.root.scrollAwayWithLargeText()
         compactSkillsForLargeText(b)
 
@@ -158,19 +158,35 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
         // A spring drives the button's scale (press and wake-up), so it has no press StateListAnimator.
         b.btnFind.springOnPress()
-        // Matches starts the run and shows it loading, then draws the results in place.
-        b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
+        setUpNext()
 
         if (matchingIsLocal) inflateLiveViews()
         renderChips()
         renderFooter(first = true)
 
-        // Opened from Profile to change the picks: they are already kept, so the button just goes back.
         if (editing) {
             b.header.progress.isVisible = false
             b.header.eyebrow.isVisible = false
-            b.btnFind.setText(R.string.done)
-            b.btnFind.setOnClickListener { findNavController().navigateUp() }
+        }
+    }
+
+    /** The main button: find matches (study), continue to Interests (play), or Done when opened from Profile. */
+    private fun setUpNext() {
+        when (skillsNext(resources.getBoolean(R.bool.pf_interests), editing)) {
+            // Matches starts the run and shows it loading, then draws the results in place.
+            SkillsNext.FIND_MATCHES ->
+                b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
+            SkillsNext.INTERESTS -> {
+                b.btnFind.setText(R.string.skills_continue)
+                b.btnFind.setOnClickListener {
+                    findNavController().navigateFrom(R.id.skillsFragment, R.id.toInterests)
+                }
+            }
+            // Opened from Profile to change the picks: they are already kept, so the button just goes back.
+            SkillsNext.DONE -> {
+                b.btnFind.setText(R.string.done)
+                b.btnFind.setOnClickListener { findNavController().navigateUp() }
+            }
         }
     }
 

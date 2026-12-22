@@ -490,4 +490,24 @@
     <string name="planner_empty_title">You already have the skills that matter most here</string>
     <string name="planner_empty_body">No single skill would move this score by more than a point.</string>
     <string name="planner_back_to">Back to %s</string>
+    <!-- Interests (play only, R.bool.pf_interests): the optional step after Skills. -->
+    <string name="step_name_interests">Interests</string>
+    <string name="skills_continue">Continue</string>
+    <string name="interests_title">What do you want to work with next?</string>
+    <string name="interests_body">Optional. It helps PathFinder tell apart families that use the same tools.</string>
+    <string name="interests_keep">Keep working with</string>
+    <plurals name="interests_kept">
+        <item quantity="one">%1$d of %2$d kept</item>
+        <item quantity="other">%1$d of %2$d kept</item>
+    </plurals>
+    <string name="interests_keep_hint">Untick anything you’d rather leave behind.</string>
+    <string name="interests_try">Want to try</string>
+    <string name="interests_try_hint">Suggested from what people with your skills also use.</string>
+    <string name="interests_try_none">Search for anything you’d like to learn.</string>
+    <string name="interests_search_hint">Search all skills</string>
+    <string name="interests_skip">Skip this step</string>
+    <!-- Profile: the Interests answers, with the same Change pattern as the other rows. -->
+    <string name="profile_wants">Want to work with</string>
+    <string name="profile_change_wants">Change what you want to work with</string>
+    <string name="profile_no_wants">Not answered. Matches use your skills alone.</string>
 </resources>

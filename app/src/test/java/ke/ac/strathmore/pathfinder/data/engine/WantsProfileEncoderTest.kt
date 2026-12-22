@@ -51,6 +51,52 @@ class WantsProfileEncoderTest {
         }
     }
 
+    /**
+     * What the Interests step stores (a Profile: skills and wants as option names, education as its id) encodes to the
+     * same row as the Python encoder, for every golden request the app could send: wants given, nothing unknown, years
+     * whole, and an option under two questions sent under both. The wants model scores that row exactly as
+     * scikit-learn does (WantsTreeModelTest), so the phone's scores for such a profile equal the Python reference.
+     */
+    @Test
+    fun theInterestsStepsProfileEncodesLikePython() {
+        val out = DoubleArray(model.columns.size)
+        var checked = 0
+        for ((i, p) in golden.profiles.withIndex()) {
+            val profile = asAppProfile(p) ?: continue
+            val expected = DoubleArray(model.columns.size).also { row ->
+                p.ones.forEach { row[it] = 1.0 }
+                row[yearsAt] = p.years
+            }
+            encoder.encode(profile, out)
+            assertArrayEquals("profile $i: $profile", expected, out, 0.0)
+            checked++
+        }
+        assertTrue("checked $checked profiles", checked >= MIN_APP_SHAPED)
+    }
+
+    /** [p] as the app would hold it, or null when the app could never send that request. */
+    private fun asAppProfile(p: GoldenProfile): Profile? {
+        val haves = p.answers.filterKeys { it != "EdLevel" }
+        val education = p.answers["EdLevel"]?.firstOrNull()
+        val educationId = education?.let { e -> SkillCatalog.education.firstOrNull { it.surveyValue == e }?.id }
+        // The app sends an option that sits under two questions (Supabase) under both, so each list names it twice.
+        val split = { lists: Map<String, List<String>> ->
+            lists.values.flatten().groupingBy { it }.eachCount()
+                .any { (name, n) -> catalog.option(name)?.columns?.size == 2 && n != 2 }
+        }
+        val appShaped = p.ignored.isEmpty() && p.wants.values.flatten().isNotEmpty() &&
+            p.yearsCode == Math.floor(p.yearsCode) && (education == null || educationId != null) &&
+            haves.keys.all { "HaveWorkedWith" in it } && p.wants.keys.all { "WantToWorkWith" in it } &&
+            !split(haves) && !split(p.wants)
+        if (!appShaped) return null
+        return Profile(
+            educationId,
+            p.yearsCode.toInt(),
+            haves.values.flatten().toCollection(LinkedHashSet()),
+            p.wants.values.flatten().toCollection(LinkedHashSet())
+        )
+    }
+
     @Test
     fun theGoldenSetCoversTheWantCases() {
         val profiles = golden.profiles
@@ -85,5 +131,10 @@ class WantsProfileEncoderTest {
         plain.encode(Profile(null, 3, linkedSetOf("Python")), without)
         assertArrayEquals(without, with, 0.0)
         assertEquals(false, plain.readsWants)
+    }
+
+    private companion object {
+        /** Golden requests the app could send; about 190 of the 200 are. */
+        const val MIN_APP_SHAPED = 100
     }
 }

@@ -319,7 +319,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             b.loadingHeader.translationY = 0f
             b.loadingHeader.isVisible = true
             val header = b.stepHeader
-            setupStepHeader(header, 2, getString(R.string.matching_title), getString(R.string.matching_sub))
+            setupStepHeader(header, Step.MATCHING, getString(R.string.matching_title), getString(R.string.matching_sub))
             header.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             header.body.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             // The step header's back button is Cancel here, like system back.

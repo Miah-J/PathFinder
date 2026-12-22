@@ -6,4 +6,6 @@
     <bool name="pf_family_pager">true</bool>
     <!-- Checked by thumb on a Galaxy with Android 17 on 22 Dec: hold, cancel and commit all follow the gesture. -->
     <bool name="pf_container_transform">true</bool>
+    <!-- The Interests step: model_wants.pfm scores a profile with wants (see main/res/values/bools.xml). -->
+    <bool name="pf_interests">true</bool>
 </resources>

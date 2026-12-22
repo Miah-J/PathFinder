@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * The answers being edited ([draft]) and the answers behind the results on screen ([runProfile]) are kept apart, so
  * results always describe the run that made them, even after the user goes back and changes something.
  * The draft lives in the [SavedStateHandle], so a phone that kills the app in the background doesn't lose picks;
- * skills keep the order they were picked in.
+ * skills and wants keep the order they were picked in.
  */
 class ProfileState(private val handle: SavedStateHandle) {
 
@@ -19,7 +19,8 @@ class ProfileState(private val handle: SavedStateHandle) {
         Profile(
             educationId = handle.get<String>(KEY_EDUCATION),
             years = handle.get<Int>(KEY_YEARS),
-            skills = handle.get<ArrayList<String>>(KEY_SKILLS).orEmpty().toCollection(LinkedHashSet())
+            skills = handle.get<ArrayList<String>>(KEY_SKILLS).orEmpty().toCollection(LinkedHashSet()),
+            wants = handle.get<ArrayList<String>>(KEY_WANTS).orEmpty().toCollection(LinkedHashSet())
         )
     )
     val draft: StateFlow<Profile> = _draft.asStateFlow()
@@ -44,6 +45,9 @@ class ProfileState(private val handle: SavedStateHandle) {
         if (picked) skills += name else skills -= name
         it.copy(skills = skills)
     }
+
+    /** The options the student wants to work with (the Interests step), in the order chosen; empty when skipped. */
+    fun setWants(wants: Set<String>) = edit { it.copy(wants = LinkedHashSet(wants)) }
 
     /**
      * App start: the latest saved run is what Matches shows. Its answers also become the draft, unless the handle
@@ -73,6 +77,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         handle[KEY_EDUCATION] = profile.educationId
         handle[KEY_YEARS] = profile.years
         handle[KEY_SKILLS] = ArrayList(profile.skills)
+        handle[KEY_WANTS] = ArrayList(profile.wants)
         refreshChanged()
     }
 
@@ -85,6 +90,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         const val KEY_EDUCATION = "draft_education"
         const val KEY_YEARS = "draft_years"
         const val KEY_SKILLS = "draft_skills"
+        const val KEY_WANTS = "draft_wants"
         const val KEY_EDITED = "draft_edited"
     }
 }

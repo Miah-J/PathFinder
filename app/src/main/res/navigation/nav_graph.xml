@@ -19,6 +19,12 @@
 
     <fragment android:id="@+id/skillsFragment" android:name="ke.ac.strathmore.pathfinder.ui.SkillsFragment">
         <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
+        <action android:id="@+id/toInterests" app:destination="@id/interestsFragment" />
+    </fragment>
+
+    <!-- Interests (play, R.bool.pf_interests): what the student wants to work with next. Optional; it runs the match. -->
+    <fragment android:id="@+id/interestsFragment" android:name="ke.ac.strathmore.pathfinder.ui.InterestsFragment">
+        <argument android:name="editing" app:argType="boolean" android:defaultValue="false" />
     </fragment>
 
     <!-- Matching is the first state of Matches. A run clears the whole stack, so Matches is never there twice; a
@@ -60,5 +66,6 @@
     <fragment android:id="@+id/profileFragment" android:name="ke.ac.strathmore.pathfinder.ui.ProfileFragment">
         <action android:id="@+id/toAboutFromProfile" app:destination="@id/aboutFragment" />
         <action android:id="@+id/toSkillsFromProfile" app:destination="@id/skillsFragment" />
+        <action android:id="@+id/toInterestsFromProfile" app:destination="@id/interestsFragment" />
     </fragment>
 </navigation>

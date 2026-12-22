@@ -13,7 +13,7 @@ class AboutScreenshotTest(look: Look) : ScreenTest(look) {
     fun empty() {
         launch()
         navigate(R.id.aboutFragment)
-        shot("about_empty")
+        flavourShot("about_empty")
     }
 
     // Opens with an education chosen, with animations removed (every look here): the case that used to crash
@@ -24,7 +24,7 @@ class AboutScreenshotTest(look: Look) : ScreenTest(look) {
         vm.setEducation("some")
         vm.setYears(2)
         navigate(R.id.aboutFragment)
-        shot("about_answered")
+        flavourShot("about_answered")
     }
 
     companion object {

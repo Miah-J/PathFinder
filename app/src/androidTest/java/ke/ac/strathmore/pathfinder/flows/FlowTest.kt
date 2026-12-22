@@ -160,6 +160,11 @@ abstract class FlowTest(private val look: Look) {
         scenario = ActivityScenario.launch(MainActivity::class.java).also { s -> s.onActivity { activity = it } }
     }
 
+    /** Rebuilds the activity as a configuration change does; the screen must come back where it was. */
+    protected fun recreate() {
+        scenario?.recreate()?.onActivity { activity = it }
+    }
+
     protected val vm: AppViewModel
         get() {
             var model: AppViewModel? = null
@@ -238,6 +243,18 @@ abstract class FlowTest(private val look: Look) {
         tap(R.id.btn_continue)
         seeText(R.string.skills_title)
         listOf("Python", "SQL", "JavaScript").forEach { tapText(it, inside = R.id.chips) }
+    }
+
+    /**
+     * Skills' main button through to a match: in study it finds matches; in play it continues to Interests, whose
+     * "Find my matches" keeps every pick as a want.
+     */
+    protected fun findMatches() {
+        tap(R.id.btn_find)
+        if (app.resources.getBoolean(R.bool.pf_interests)) {
+            seeText(R.string.interests_title)
+            tap(R.id.btn_interests_find)
+        }
     }
 
     /** Opens a returning user's earlier results from Welcome. */

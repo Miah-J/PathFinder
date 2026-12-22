@@ -10,7 +10,7 @@ class FirstRunFlowTest(look: Look) : FlowTest(look) {
         launch()
         buildProfile()
         Flavour.matchSucceeds()
-        tap(R.id.btn_find)
+        findMatches()
         waitForText(R.string.matches_title)
         seeText(topName())
         seeText(R.string.explore_route)

@@ -10,7 +10,7 @@ class FailedMatchFlowTest(look: Look) : FlowTest(look) {
         launch()
         buildProfile()
         Flavour.nextMatchFails()
-        tap(R.id.btn_find)
+        findMatches()
         waitForText(Flavour.errorTitle)
         seeText(R.string.try_again)
         Flavour.matchSucceeds()

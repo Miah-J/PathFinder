@@ -65,6 +65,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     /** The pick labels the chips were last built from, so an unrelated update never rebuilds them. */
     private var chipLabels: List<String>? = null
     private var skillsToggle: Chip? = null
+    /** The "Want to work with" row, where there is an Interests step (play). */
+    private var wantsRow: ProfileWantsRow? = null
     /** False until the update area has been drawn with the run list loaded; until then every change counts as arrival. */
     private var updateSettled = false
     /** Puts the status title and reason back to polite live regions once a quiet change has been sent. */
@@ -106,6 +108,13 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
         b.skillsHeader.contentDescription =
             profileRowDescription(getString(R.string.profile_skills), null, getString(R.string.profile_change))
+        wantsRow = if (resources.getBoolean(R.bool.pf_interests)) {
+            ProfileWantsRow(b.skillsHeader.parent.parent as ViewGroup) {
+                findNavController().navigateFrom(R.id.profileFragment, R.id.toInterestsFromProfile, editing)
+            }
+        } else {
+            null
+        }
         // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 
@@ -144,6 +153,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             profileRowDescription(getString(R.string.profile_years), b.years.text.toString(), change)
 
         renderSkills(draft.skills.toList())
+        wantsRow?.render(draft.wants, vm.repo.skillCatalog)
     }
 
     /** The skill chips in pick order, so the newest picks are the ones that fold into "+N more", and the count line. */
@@ -475,6 +485,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         joinDialog?.dismiss()
         joinDialog = null
         skillsToggle = null
+        wantsRow = null
         _b?.root?.removeCallbacks(endQuiet)
         _b = null
     }

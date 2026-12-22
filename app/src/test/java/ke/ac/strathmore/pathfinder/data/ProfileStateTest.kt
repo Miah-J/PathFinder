@@ -83,6 +83,34 @@ class ProfileStateTest {
     }
 
     @Test
+    fun wantsSurviveProcessDeathInPickOrder() {
+        val handle = SavedStateHandle()
+        ProfileState(handle).setWants(linkedSetOf("Rust", "Python"))
+
+        val restored = ProfileState(restoredAfterProcessDeath(handle)).draft.value
+
+        assertEquals(listOf("Rust", "Python"), restored.wants.toList())
+    }
+
+    @Test
+    fun changedWantsCountAsChangedAnswers() {
+        val state = ProfileState(SavedStateHandle())
+        state.recordRun(ran)
+        state.setWants(setOf("Rust"))
+        assertTrue(state.draftChanged.value)
+        state.setWants(emptySet())
+        assertFalse(state.draftChanged.value)
+    }
+
+    @Test
+    fun aRunWithWantsBringsThemBackAsTheDraft() {
+        val withWants = ran.copy(wants = linkedSetOf("Rust"))
+        val state = ProfileState(SavedStateHandle())
+        state.restoreRun(withWants)
+        assertEquals(setOf("Rust"), state.draft.value.wants)
+    }
+
+    @Test
     fun appStartRestoresLatestRunWithoutOverwritingAnUnsavedDraft() {
         val fresh = ProfileState(SavedStateHandle())
         fresh.restoreRun(ran)
