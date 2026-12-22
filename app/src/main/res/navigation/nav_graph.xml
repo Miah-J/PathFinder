@@ -41,6 +41,12 @@
     <!-- Career family version 2 (play, R.bool.pf_family_pager): the six families in a pager, opened on "family". -->
     <fragment android:id="@+id/familyPagerFragment" android:name="ke.ac.strathmore.pathfinder.ui.FamilyPagerFragment">
         <argument android:name="family" app:argType="string" />
+        <action android:id="@+id/toPlanner" app:destination="@id/plannerFragment" />
+    </fragment>
+
+    <!-- Route planner (play): the skills that would bring "family" closest, as stops on a route. -->
+    <fragment android:id="@+id/plannerFragment" android:name="ke.ac.strathmore.pathfinder.ui.PlannerFragment">
+        <argument android:name="family" app:argType="string" />
     </fragment>
 
     <fragment android:id="@+id/savedFragment" android:name="ke.ac.strathmore.pathfinder.ui.SavedFragment">

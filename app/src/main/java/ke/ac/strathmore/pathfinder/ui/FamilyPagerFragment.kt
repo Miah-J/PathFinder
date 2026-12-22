@@ -2,6 +2,7 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -13,7 +14,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.databinding.FragmentFamilyPagerBinding
@@ -26,7 +26,8 @@ import kotlinx.coroutines.launch
  * Career family version 2 (play, R.bool.pf_family_pager): the six families of the run on screen in a pager, in rank
  * order, opened on the family that was tapped. Back, Save and the family indicator float over the pages and scroll away
  * with the page on screen; Save always speaks for that page's family. Share and Plan this route sit in a bar at the
- * bottom. The family order and the page survive process death.
+ * bottom; Plan this route opens the Route planner for the family on screen. The family order and the page survive
+ * process death.
  */
 class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPageHost {
 
@@ -112,7 +113,9 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         b.btnShare.setOnClickListener {
             catalog.find(current)?.let { shareFamilySummary(vm, it, vm.scoreFor(current)) }
         }
-        b.btnPlan.setOnClickListener { showPlannerComing() }
+        b.btnPlan.setOnClickListener {
+            findNavController().navigateFrom(R.id.familyPagerFragment, R.id.toPlanner, bundleOf(PlannerFragment.ARG_FAMILY to current))
+        }
 
         statusBar.attach(
             b.statusScrim,
@@ -184,18 +187,6 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         val binding = _b ?: return
         binding.topBar.translationY = -pagedScroll().toFloat()
         statusBar.update()
-    }
-
-    /**
-     * The planner (X6) is not built yet, so Plan this route says it is on its way. Play only: the study build never
-     * shows the pager.
-     */
-    private fun showPlannerComing() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.planner_soon_title)
-            .setMessage(R.string.planner_soon_body)
-            .setPositiveButton(R.string.planner_soon_ok, null)
-            .show()
     }
 
     override fun pageShown(label: String, page: FamilyPageFragment) {

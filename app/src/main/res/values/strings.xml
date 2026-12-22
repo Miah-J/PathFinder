@@ -444,7 +444,32 @@
     <string name="fact_share">%1$d%% of developers in this family use %2$s.</string>
     <string name="fact_caption">Of %1$s %2$s developers in the Stack Overflow surveys, %3$d to %4$d.</string>
     <string name="plan_route">Plan this route</string>
-    <string name="planner_soon_title">The route planner is on its way</string>
-    <string name="planner_soon_body">It will turn the skills this family uses into stops you can learn one at a time. It comes in a later version of PathFinder.</string>
-    <string name="planner_soon_ok">OK</string>
+    <!-- Route planner (play only) -->
+    <string name="planner_title">Plan your route</string>
+    <string name="planner_to">To %s</string>
+    <string name="planner_now">now</string>
+    <string name="planner_with_all">with every stop below</string>
+    <string name="planner_scores_desc">%1$s now. %2$s with every stop below.</string>
+    <string name="planner_caption">Points show how much closer your skills would be to developers in this family. They are not job odds.</string>
+    <plurals name="planner_you">
+        <item quantity="one">You, with %d skill</item>
+        <item quantity="other">You, with %d skills</item>
+    </plurals>
+    <plurals name="planner_gain">
+        <item quantity="one">about +%d point</item>
+        <item quantity="other">about +%d points</item>
+    </plurals>
+    <string name="planner_share">%1$d%% of %2$s developers use it</string>
+    <string name="planner_learning">Learning</string>
+    <string name="planner_done">Done</string>
+    <string name="planner_guide">Guide</string>
+    <string name="planner_guide_desc">Open a free guide for %s. Opens your browser.</string>
+    <string name="planner_guide_title">Open a free guide</string>
+    <string name="planner_guide_body">Opens %1$s in your browser. It needs a connection, the page is about 2 MB, and the site has its own ads and analytics.</string>
+    <string name="planner_guide_open">Open</string>
+    <string name="planner_added">%s added to your answers</string>
+    <string name="planner_removed">%s taken out of your answers</string>
+    <string name="planner_empty_title">You already have the skills that matter most here</string>
+    <string name="planner_empty_body">No single skill would move this score by more than a point.</string>
+    <string name="planner_back_to">Back to %s</string>
 </resources>

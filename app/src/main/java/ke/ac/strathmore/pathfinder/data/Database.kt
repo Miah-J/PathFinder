@@ -65,6 +65,18 @@ data class FeedbackEntity(
     val syncedAt: Long? = null
 )
 
+/**
+ * A stop on a Route planner that the student marked: learning it, or done ([state] is PlanMark.stored). Unmarking
+ * deletes the row. Kept on the phone only; nothing here is sent to the study server.
+ */
+@Entity(tableName = "plan_items", primaryKeys = ["family", "skill"])
+data class PlanItemEntity(
+    val family: String,
+    val skill: String,
+    val state: String,
+    val updatedAt: Long
+)
+
 @Dao
 interface PathFinderDao {
     @Insert
@@ -122,9 +134,23 @@ interface PathFinderDao {
     /** Marks answers the server accepted as withdrawn. At most 500 uuids per call. */
     @Query("UPDATE feedback SET syncedAt = :at WHERE uuid IN (:uuids) AND deletedAt IS NOT NULL")
     suspend fun markDeletedFeedbackSynced(uuids: List<String>, at: Long)
+
+    /** The marked stops of one family's planner. */
+    @Query("SELECT * FROM plan_items WHERE family = :family")
+    fun planItems(family: String): Flow<List<PlanItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setPlanItem(item: PlanItemEntity)
+
+    @Query("DELETE FROM plan_items WHERE family = :family AND skill = :skill")
+    suspend fun clearPlanItem(family: String, skill: String)
 }
 
-@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 2, exportSchema = true)
+@Database(
+    entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class, PlanItemEntity::class],
+    version = 3,
+    exportSchema = true
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PathFinderDao
 
@@ -172,9 +198,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 2 to 3 adds the Route planner's marked stops. A new table only: runs, saved families and feedback
+         * are untouched, so the study build opens the same database as before.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `plan_items` (`family` TEXT NOT NULL, `skill` TEXT NOT NULL, " +
+                        "`state` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`family`, `skill`))"
+                )
+            }
+        }
+
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "pathfinder.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }
     }
