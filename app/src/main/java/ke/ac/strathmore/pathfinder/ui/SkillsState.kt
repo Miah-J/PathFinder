@@ -15,8 +15,13 @@ const val MAX_SUGGESTIONS = 6
 /**
  * The live strip on Skills (play): one size per family in [FamilyLine] order, 0 to 1, and the family leading so far.
  * Under [STRIP_MIN_PICKS] picks, or with no scores, every stop is the same size and nothing leads ([moving] false).
+ * Only the leader's stop carries its name ([labelled]); the other stops say who they are by colour and shape, and the
+ * full names stay on Matches.
  */
-data class StripState(val sizes: List<Float>, val leader: FamilyLine?, val moving: Boolean)
+data class StripState(val sizes: List<Float>, val leader: FamilyLine?, val moving: Boolean) {
+    /** The one stop with a name under it: the leader, or none while the strip waits. */
+    val labelled: FamilyLine? get() = leader
+}
 
 /** Size of every stop while the strip waits for enough picks. */
 const val STRIP_EQUAL_SIZE = 0.5f

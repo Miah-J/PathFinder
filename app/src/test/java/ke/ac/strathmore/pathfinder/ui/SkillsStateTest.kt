@@ -140,4 +140,13 @@ class SkillsStateTest {
         assertFalse(liveStripShowsStops(1.3f))
         assertFalse(liveStripShowsStops(2.0f))
     }
+
+    @Test
+    fun onlyTheLeaderIsNamed() {
+        val waiting = stripState(mapOf("Data/AI" to 60.0, "Web Developer" to 30.0), picks = 2, previous = null)
+        assertNull(waiting.labelled)
+        val moving = stripState(mapOf("Data/AI" to 60.0, "Web Developer" to 30.0), picks = 3, previous = null)
+        assertEquals(FamilyLine.DATA, moving.labelled)
+        assertNull(stripState(null, picks = 5, previous = FamilyLine.WEB).labelled)
+    }
 }
