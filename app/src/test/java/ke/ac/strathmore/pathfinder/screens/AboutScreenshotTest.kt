@@ -1,7 +1,6 @@
 package ke.ac.strathmore.pathfinder.screens
 
 import ke.ac.strathmore.pathfinder.R
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -17,10 +16,8 @@ class AboutScreenshotTest(look: Look) : ScreenTest(look) {
         shot("about_empty")
     }
 
-    // Crashes with animations removed: opening About with an education already chosen divides by zero in
-    // DrawableContainer.animate. The drawable started a 150 ms selector fade when it was created;
-    // gateSelectorFades then sets the fade to 0 and the next state change divides by it. Enable once fixed.
-    @Ignore("About with an answer crashes when animations are removed; see the comment above")
+    // Opens with an education chosen, with animations removed (every look here): the case that used to crash
+    // in DrawableContainer.animate (SelectorFadeTest).
     @Test
     fun answered() {
         launch()

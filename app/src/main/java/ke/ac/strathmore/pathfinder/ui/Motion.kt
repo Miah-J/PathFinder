@@ -167,6 +167,9 @@ fun <D : Drawable> Context.gateSelectorFades(drawable: D, fadeIn: Boolean = true
             is StateListDrawable -> {
                 d.setEnterFadeDuration(if (fadeIn) fade else 0)
                 d.setExitFadeDuration(fade)
+                // A selector from XML starts its own fade as it is inflated. Finish it now: DrawableContainer divides
+                // the time left of a running fade by the fade duration, which may have just become 0.
+                d.jumpToCurrentState()
             }
             is LayerDrawable -> for (i in 0 until d.numberOfLayers) gate(d.getDrawable(i)) // RippleDrawable too
             is InsetDrawable -> gate(d.drawable)
