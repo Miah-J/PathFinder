@@ -171,18 +171,36 @@
                         app:chipSpacingVertical="6dp" />
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_details"
-                    style="@style/Widget.PF.Button.Text"
-                    android:layout_width="wrap_content"
+                <!-- Side by side; one under the other from 150% text (MatchesAdapter) -->
+                <LinearLayout
+                    android:id="@+id/row_actions"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="@string/open_details"
-                    app:icon="@drawable/ic_chevron_right"
-                    app:iconGravity="end"
-                    app:iconPadding="4dp"
-                    app:iconSize="16dp"
-                    app:iconTint="@color/pf_accent" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_details"
+                        style="@style/Widget.PF.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/open_details"
+                        app:icon="@drawable/ic_chevron_right"
+                        app:iconGravity="end"
+                        app:iconPadding="4dp"
+                        app:iconSize="16dp"
+                        app:iconTint="@color/pf_accent" />
+
+                    <!-- Play only (R.bool.pf_compare): picks a second family in a sheet -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_compare"
+                        style="@style/Widget.PF.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:text="@string/compare"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

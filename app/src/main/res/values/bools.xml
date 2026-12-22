@@ -19,4 +19,7 @@
          Profile's "Want to work with" row. Off here, so the study build keeps three steps; the play flavour, whose
          wants model reads the answers, turns it on. -->
     <bool name="pf_interests">false</bool>
+    <!-- Compare two families: "Compare" in an open Matches row and on a saved family (CompareFragment). Off here: the
+         study build has no model on the phone to compare with. -->
+    <bool name="pf_compare">false</bool>
 </resources>

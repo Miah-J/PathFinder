@@ -188,8 +188,15 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 }
             } else {
                 ScoreReading::lead
+            },
+            onCompare = if (resources.getBoolean(R.bool.pf_compare)) {
+                { label -> CompareSheet.show(childFragmentManager, label) }
+            } else {
+                null
             }
         ).also { this.adapter = it }
+        // A family opened as a card leaves its own exit behind; Compare opens with the screen's usual one.
+        openCompareOnPick(R.id.matchesFragment, R.id.toCompare, before = ::fadeThrough)
         b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
         // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.

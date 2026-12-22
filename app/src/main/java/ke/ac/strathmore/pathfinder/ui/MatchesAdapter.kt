@@ -5,12 +5,14 @@ import android.text.TextUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.LayoutRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.ChangeBounds
 import androidx.transition.Fade
@@ -42,7 +44,9 @@ class MatchesAdapter(
     /** "Update my matches" in the answers-changed banner. */
     private val onUpdateAnswers: () -> Unit = {},
     /** The closest match's lead line from the results, best first: the gap to the next family, or the close set. */
-    private val leadFor: (List<Recommendation>) -> Lead = ScoreReading::lead
+    private val leadFor: (List<Recommendation>) -> Lead = ScoreReading::lead,
+    /** "Compare" in an open row, or null in builds without it (R.bool.pf_compare). */
+    private val onCompare: ((label: String) -> Unit)? = null
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed interface Item {
@@ -390,6 +394,11 @@ class MatchesAdapter(
         init {
             b.card.softPress()
             b.nameRow.fit(b.name, MIN_ROW_NAME_SP)
+            b.btnCompare.isVisible = onCompare != null
+            if (onCompare != null && b.root.context.fontScale >= VERY_LARGE_TEXT) {
+                b.rowActions.orientation = LinearLayout.VERTICAL
+                b.btnCompare.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
+            }
         }
 
         /** The bound family whose skill chips are not made yet: a closed row does without them until it opens. */
@@ -430,6 +439,8 @@ class MatchesAdapter(
             }
             ViewCompat.setTransitionName(b.card, familyTransitionName(rec.label))
             b.btnDetails.setOnClickListener { onOpen(rec.label, b.card) }
+            b.btnCompare.contentDescription = b.root.context.getString(R.string.compare_row_desc, b.name.text)
+            b.btnCompare.setOnClickListener { onCompare?.invoke(rec.label) }
             renderOpen(expanded == rec.label, animate = false)
         }
 

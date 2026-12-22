@@ -4,7 +4,9 @@ import ke.ac.strathmore.pathfinder.data.MATCHER_REMOTE
 import ke.ac.strathmore.pathfinder.data.matchingIsLocal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** The study flavour is the participant build: 0.5.0's id and version, and the study only with a key. */
 class StudyFlavourTest {
@@ -25,5 +27,12 @@ class StudyFlavourTest {
     fun matchesStillGoToTheRemoteModel() {
         assertEquals(MATCHER_REMOTE, BuildConfig.MATCHER)
         assertFalse(matchingIsLocal)
+    }
+
+    @Test
+    fun compareIsNotOffered() {
+        // The study build has no model on the phone, so nothing there may lead to Compare.
+        assertTrue(File("src/main/res/values/bools.xml").readText().contains("<bool name=\"pf_compare\">false</bool>"))
+        assertFalse(File("src/study/res/values/bools.xml").exists())
     }
 }
