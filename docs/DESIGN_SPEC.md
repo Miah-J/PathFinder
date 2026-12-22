@@ -509,3 +509,13 @@ Added with the motion work (13 Oct):
 - Figma v1/v2: violet → teal, Lexend Deca; v2 tokens + components only.
 - Draft 3 (this): route map, #0369A1 on #F0F9FF, Space Grotesk + DM Sans. Figma snapshot (pre-polish):
   https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ
+
+## Draft 4 "living map" (proposed, awaiting Nehemiah's approval)
+Not built; everything above stays the spec until it is approved. Artboards for every screen and state, light and
+dark, are in `docs/design-reference/draft4/` (open `index.html`). `docs/design-reference/draft4/README.md` holds the
+tokens with their hex values, the six family lines (a colour, a stop shape and an icon each), type, components, the
+motion storyboard with the proposed `Motion.kt` additions, the accessibility notes, the measured contrast (text
+4.66:1 or better, lines and outlines 3.63:1 or better) and colour-blind figures (closest family pair 12.0 under
+simulated colour blindness), the one-score rule (each score shown once, as its number with the calibrated word), the
+200% text artboards, the review scores (Nielsen 35/40, native audit 18/20, against 27/40 and 12/20 on 13 Oct),
+and the taste calls left open.
