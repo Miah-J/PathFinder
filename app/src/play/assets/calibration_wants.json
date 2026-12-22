@@ -7,6 +7,8 @@
   "bands": "test rows of the 2025 survey (held out), shown score after the temperature",
   "set_threshold": "split conformal on out-of-fold predictions of the training rows, 90%",
   "early_career": "out-of-fold predictions of the training rows with at most 2 years of coding",
+  "early_career_set_coverage": "held-out test rows with at most 2 years of coding: share whose family was in the 90% set",
+  "by_skill_count": "held-out 2025 test rows by the number of model skills ticked",
   "by_skills": "held-out test rows by the number of model skills ticked"
  },
  "bands": [
@@ -95,6 +97,38 @@
    ]
   }
  },
+ "by_skill_count": [
+  {
+   "min": 3,
+   "max": 3,
+   "top1_correct": 0.7536,
+   "n": 69
+  },
+  {
+   "min": 4,
+   "max": 5,
+   "top1_correct": 0.7386,
+   "n": 176
+  },
+  {
+   "min": 6,
+   "max": 8,
+   "top1_correct": 0.7431,
+   "n": 397
+  },
+  {
+   "min": 9,
+   "max": 12,
+   "top1_correct": 0.7689,
+   "n": 623
+  },
+  {
+   "min": 13,
+   "max": null,
+   "top1_correct": 0.804,
+   "n": 2561
+  }
+ ],
  "by_skills": {
   "2025": [
    {
@@ -222,5 +256,29 @@
     "top3_correct": 0.9699
    }
   ]
+ },
+ "early_career_set_coverage": {
+  "max_years": 2,
+  "coverage": 0.8621,
+  "n": 58,
+  "set": "2025",
+  "by_set": {
+   "2025": {
+    "coverage": 0.8621,
+    "n": 58
+   },
+   "2024": {
+    "coverage": 0.917,
+    "n": 253
+   },
+   "2026_asked": {
+    "coverage": 0.75,
+    "n": 28
+   },
+   "2026": {
+    "coverage": 0.7667,
+    "n": 30
+   }
+  }
  }
 }
