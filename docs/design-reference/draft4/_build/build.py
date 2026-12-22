@@ -7,6 +7,7 @@ from kit import page, both, phone  # noqa: E402
 import screens_a as A  # noqa: E402
 import screens_b as B  # noqa: E402
 import screens_c as C  # noqa: E402
+import screens_d as D  # noqa: E402
 import contrast  # noqa: E402
 from kit import esc  # noqa: E402
 
@@ -91,6 +92,22 @@ add("reduced-motion.html", "Reduced motion: final states",
     + phone("dark", A.home_new("dark", annotate=False, pulse=False), label="Home, dark, animations removed")
     + phone("dark", A.matches("dark", annotate=False), label="Matches, dark, animations removed"),
     ("Proposed, awaiting Nehemiah's approval",), C.reduced_motion_note())
+XL_TAG = "Type sizes approximate Android 14 non-linear scaling at 200%"
+add("xl-skills.html", "Skills at 200% text",
+    "On arrival and scrolled. From 130% the header scrolls away while search and tabs stay pinned; from 150% the intro line and the long search hint go; "
+    "the live strip gives way to its text hint. Tabs scroll sideways, chips wrap, the picks tray scrolls sideways and keeps its height.",
+    D.pair(D.skills_xl_top, D.skills_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG))
+add("xl-matches.html", "Matches at 200% text",
+    "On arrival and scrolled. Family names wrap but never split a word, and the \"&\" stays with the word before it. The score moves under the name, "
+    "with its word beside it. Rows stack name, score and reason; buttons grow taller instead of cutting their labels.",
+    D.pair(D.matches_xl_top, D.matches_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
+add("xl-family.html", "Career family at 200% text",
+    "On arrival and scrolled. The hero keeps its fixed height up to 130%; beyond that it grows with its text and scrolls away with the page. "
+    "Effects stack skill, points and bar. The share and plan bar stays pinned.",
+    D.pair(D.family_xl_top, D.family_xl_scrolled, status_on_fill=True), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
+add("xl-planner.html", "Planner at 200% text",
+    "On arrival and scrolled. Each score takes its own line; stop cards run full width beside the line; Learning and Done stack; the snackbar wraps.",
+    D.pair(D.planner_xl_top, D.planner_xl_scrolled), ("Proposed, awaiting Nehemiah's approval", XL_TAG, SAMPLE))
 add("large-screens.html", "Large screens",
     "From 840dp a navigation rail with Matches and Career family side by side; from 600dp the two panes without the rail. Line length stays under 600dp.",
     phone("light", C.tablet("light"), label="Tablet, 1280 x 800, light", cls="tablet")
@@ -141,6 +158,7 @@ GROUPS = [
     ("Yours", ["journey.html", "profile.html", "privacy.html"]),
     ("Outside the app", ["share-card.html", "widget.html"]),
     ("States", ["empty-matches.html", "empty-journey.html", "error-model.html", "reduced-motion.html"]),
+    ("Large text", ["xl-skills.html", "xl-matches.html", "xl-family.html", "xl-planner.html"]),
     ("Layouts and options", ["large-screens.html", "local-character.html", "system.html"]),
 ]
 

@@ -124,7 +124,7 @@ def reduced_motion_note():
 # ---------------------------------------------------------------------------
 def rail(active="Matches"):
     items = [("route", "Matches"), ("journey", "Journey"), ("person", "Profile")]
-    out = f'<div style="width:96px;height:100%;background:var(--surface);box-shadow:1px 0 0 var(--line);display:flex;flex-direction:column;align-items:center;padding-top:28px;gap:18px">{A.logo(40)}<div style="height:20px"></div>'
+    out = f'<div style="width:96px;height:100%;background:var(--surface);box-shadow:1px 0 0 var(--line);display:flex;flex-direction:column;align-items:center;padding-top:52px;gap:18px">{A.logo(40)}<div style="height:20px"></div>'
     for ic, lab in items:
         on = lab == active
         out += (f'<div style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;color:{"var(--accent)" if on else "var(--muted)"}">'
@@ -137,14 +137,14 @@ def tablet(theme):
     effects = "".join(B.effect_row(s, p, "data") for s, p in [("Python", 14), ("Pandas", 11), ("SQL", 7), ("NumPy", 5)])
     return f"""<div style="position:absolute;inset:0;display:flex">
 {rail()}
-<div style="width:440px;padding:28px 28px 0 32px;position:relative">
+<div style="width:440px;padding:48px 28px 0 32px;position:relative">
 <div class="t-display">Your matches</div><p class="t-small muted" style="margin-top:4px">Based on 8 skills, a bachelor's degree and 2 years of coding.</p>
 <div style="margin-top:16px">{A.top_card()}</div>{rows}</div>
-<div style="flex:1;padding:20px 28px 0 8px">
+<div style="flex:1;padding:44px 28px 0 8px">
 <div class="fill" style="border-radius:28px;padding:22px 26px;position:relative">
 <div class="row">{B.pager_dots()}<span class="sp"></span><div class="row gap8" style="height:44px;padding:0 16px;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;font-weight:600">{icon("bookmark", 20, "#fff")}Save</div></div>
-<div class="row gap8" style="margin-top:10px">{icon("data", 30, "#fff")}<span class="t-hero" style="color:#fff">Data &amp; AI</span><span class="sp"></span><span class="t-num" style="font-size:44px;color:#fff">44%</span></div>
-<p class="t-small" style="color:var(--on-primary-soft);margin-top:4px">Resemblance to developers in this family. Partial.</p></div>
+<div class="row gap8" style="margin-top:10px">{icon("data", 30, "#fff")}<span class="t-hero" style="color:#fff">Data &amp; AI</span><span class="sp"></span>{A.score(44, 44, "#fff", "var(--on-primary-soft)", "t-body")}</div>
+<p class="t-small" style="color:var(--on-primary-soft);margin-top:4px">Resemblance to developers in this family</p></div>
 <div style="display:flex;gap:24px;margin-top:22px">
 <div style="flex:1"><div class="t-section">Why it fits you</div><div style="margin-top:6px">{effects}</div></div>
 <div style="width:300px"><div class="t-section">Plan this route</div>
@@ -162,7 +162,7 @@ def fold(theme):
 <div style="flex:1;padding:12px 24px 0 20px">
 <div class="fill" style="border-radius:24px;padding:18px 20px">
 {B.pager_dots()}<div class="row gap8" style="margin-top:8px">{icon("data", 26, "#fff")}<span class="t-display" style="color:#fff">Data &amp; AI</span></div>
-<div class="t-num" style="font-size:38px;color:#fff;margin-top:6px">44%</div><p class="t-cap" style="color:var(--on-primary-soft)">Resemblance to developers in this family</p></div>
+<div style="margin-top:6px">{A.score(44, 38, "#fff", "var(--on-primary-soft)", "t-body")}</div><p class="t-cap" style="color:var(--on-primary-soft)">Resemblance to developers in this family</p></div>
 <div class="t-section" style="margin-top:18px">Why it fits you</div>
 {''.join(B.effect_row(s, p, "data") for s, p in [("Python", 14), ("Pandas", 11), ("SQL", 7)])}
 <div class="btn primary" style="margin-top:16px">Plan this route</div></div></div>
@@ -229,7 +229,7 @@ def system_sheet(contrast_rows):
 <p class="t-small semi" style="margin:14px 0 8px">Roles</p>{sw(t, theme)}
 <p class="t-small semi" style="margin:18px 0 4px">Family lines: colour, stop shape, icon</p>{lines(theme)}
 <p class="t-small semi" style="margin:18px 0 8px">Depth</p>
-<div class="row gap12"><div class="fill glowcard" style="border-radius:20px;padding:16px;width:200px"><span class="t-small">Primary fill</span><div class="t-num" style="font-size:28px;color:#fff">44%</div></div>
+<div class="row gap12"><div class="fill glowcard" style="border-radius:20px;padding:16px;width:200px"><span class="t-small">Primary fill</span><div style="margin-top:4px">{A.score(44, 28, "#fff", "var(--on-primary-soft)", "t-small")}</div></div>
 <div class="card" style="padding:16px;width:200px"><span class="t-small">Card</span><div class="t-cap muted">{"Tinted shadow" if theme == "light" else "Lighter surface and 1dp line"}</div></div></div>
 <p class="t-small semi" style="margin:18px 0 8px">Data graphics</p>{graphics}</div>"""
 
