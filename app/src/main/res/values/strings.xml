@@ -510,4 +510,34 @@
     <string name="profile_wants">Want to work with</string>
     <string name="profile_change_wants">Change what you want to work with</string>
     <string name="profile_no_wants">Not answered. Matches use your skills alone.</string>
+    <!-- Compare two families (play only, R.bool.pf_compare) -->
+    <string name="compare">Compare</string>
+    <string name="compare_row_desc">Compare %s with another family</string>
+    <string name="compare_title">%1$s and %2$s</string>
+    <string name="compare_caption">Skills without a number are ones you have. Gains show how many points a skill would add to that score.</string>
+    <string name="compare_earlier_model">These scores come from an earlier version of PathFinder. The skills and gains use today’s model.</string>
+    <string name="compare_helps_both">%s helps both</string>
+    <string name="compare_no_score">Not in your latest run</string>
+    <string name="compare_score_desc">%1$s, %2$s</string>
+    <string name="compare_route_desc">Two routes from you. %1$s. %2$s.</string>
+    <string name="compare_shared">Shared</string>
+    <plurals name="compare_shared_skills">
+        <item quantity="one">%s counts toward both.</item>
+        <item quantity="other">%s count toward both.</item>
+    </plurals>
+    <string name="compare_shared_none">None of your skills counts toward both.</string>
+    <string name="compare_only">Only %s</string>
+    <string name="compare_only_skills">You have %s.</string>
+    <string name="compare_only_none">None of your skills counts toward this family alone.</string>
+    <string name="compare_gain">%1$s +%2$d</string>
+    <string name="compare_gains">Would add most: %s.</string>
+    <plurals name="compare_gain_desc">
+        <item quantity="one">%1$s, about %2$d point</item>
+        <item quantity="other">%1$s, about %2$d points</item>
+    </plurals>
+    <string name="compare_gains_none">No single skill would add a whole point.</string>
+    <string name="compare_change">Change the second family</string>
+    <string name="compare_sheet_title">Compare %s with</string>
+    <string name="compare_unavailable_title">These two can’t be compared</string>
+    <string name="compare_unavailable_body">PathFinder’s model on this phone couldn’t work out one of these families. Your matches are unchanged.</string>
 </resources>

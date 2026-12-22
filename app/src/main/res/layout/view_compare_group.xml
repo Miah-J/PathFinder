@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One of Compare's three groups: what it is, the skills the student has, and the best gains. One TalkBack stop. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:orientation="vertical">
+    <TextView android:id="@+id/group_title" style="@style/PF.Body" android:layout_width="match_parent" android:layout_height="wrap_content" app:fontFamily="@font/dm_sans_semibold" android:textColor="@color/pf_ink" />
+    <TextView android:id="@+id/group_skills" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/pf_ink" />
+    <TextView android:id="@+id/group_gains" style="@style/PF.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/pf_muted" />
+</LinearLayout>
