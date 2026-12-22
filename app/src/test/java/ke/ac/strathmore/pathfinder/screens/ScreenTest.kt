@@ -118,6 +118,7 @@ abstract class ScreenTest(private val look: Look) {
         profile: Profile = PROFILE,
         results: List<Recommendation> = RESULTS,
         uuid: String = "run-$createdAt",
+        modelVersion: String = MODEL_VERSION,
     ): RunEntity = runBlocking {
         val run = RunEntity(
             uuid = uuid,
@@ -127,7 +128,7 @@ abstract class ScreenTest(private val look: Look) {
             topScore = results.first().score,
             resultsJson = Gson().toJson(results),
             profileJson = encodeProfile(profile),
-            modelVersion = MODEL_VERSION,
+            modelVersion = modelVersion,
         )
         run.copy(id = AppDatabase.get(app).dao().insertRun(run))
     }
