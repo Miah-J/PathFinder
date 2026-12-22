@@ -1,0 +1,150 @@
+# Checks every change to the app: static analysis, both flavours' builds, JVM tests (screenshot goldens included),
+# lint, the instrumented tests on an emulator, and the model API's tests when ml/ changes.
+#
+# Nothing here deploys or publishes. Requiring these checks on main is a repository setting the owner turns on
+# (Settings > Branches): "Build, JVM tests and lint", "Instrumented tests (API 34)" and "ML tests".
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [main, all-out]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The build reads local.properties only when it exists; CI has none, so no study key or API override is used.
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  build:
+    name: Build, JVM tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Caches Gradle's dependencies and build cache between runs, and validates the wrapper jar.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The JVM tests compare every screen with its golden (roborazzi.test.verify=true in gradle.properties), so a
+      # visual change fails here and its *_compare.png is in the uploaded reports.
+      - name: detekt, build, JVM tests and lint
+        run: >-
+          ./gradlew --continue
+          detekt
+          assembleDebug
+          testStudyDebugUnitTest testPlayDebugUnitTest
+          lintStudyDebug lintPlayDebug
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            app/build/outputs/roborazzi/
+
+  instrumented:
+    name: Instrumented tests (API 34)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Hardware acceleration for the emulator on GitHub's Linux runners.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Build the APKs before the emulator starts, so its boot time is not spent compiling.
+      - name: Build the app and test APKs
+        run: ./gradlew assemblePlayDebug assemblePlayDebugAndroidTest assembleStudyDebug assembleStudyDebugAndroidTest
+
+      # Room migrations and the database tests run in both flavours; the flow tests (src/androidTestPlay) run against
+      # play, which matches on the phone and needs no server. Animations stay on: each flow also runs with them
+      # removed by itself, as the app's reduced-motion path is part of what it checks.
+      - name: Run instrumented tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./gradlew connectedPlayDebugAndroidTest connectedStudyDebugAndroidTest
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-reports
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+
+  changes:
+    name: Which parts changed
+    runs-on: ubuntu-latest
+    outputs:
+      ml: ${{ steps.filter.outputs.ml }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ml:
+              - "ml/**"
+
+  ml-tests:
+    name: ML tests
+    needs: changes
+    # Runs on pull requests that touch ml/, and on every push, so main and all-out are always checked.
+    if: github.event_name != 'pull_request' || needs.changes.outputs.ml == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ml/requirements.txt
+
+      # The same commands the deploy workflow runs before it deploys.
+      - name: Run the API tests
+        working-directory: ml
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pytest tests -q
