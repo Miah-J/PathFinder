@@ -263,4 +263,73 @@ class MatchesStateTest {
             assertEquals(FailureCopy.MODEL, failureCopy(MatchesUi.Failed(hasEarlier = false), online, modelDamaged = true))
         }
     }
+    // ---- Matching on the phone (play): no loading state unless the run is slow ----
+
+    @Test
+    fun aLocalRunShowsNothingUntilItsGraceIsOver() {
+        assertEquals(
+            MatchesUi.Pending,
+            reduce(MatchState.Running(0), hasEarlier = false, revealed = false, local = true, graceOver = false)
+        )
+        assertEquals(
+            MatchesUi.Loading(1),
+            reduce(MatchState.Running(1), hasEarlier = false, revealed = false, local = true, graceOver = true)
+        )
+    }
+
+    @Test
+    fun aLocalRunWaitsForTheScreenTransitionBeforeItsReveal() {
+        assertEquals(
+            MatchesUi.Pending,
+            reduce(MatchState.Done, hasEarlier = false, revealed = false, local = true, entered = false)
+        )
+        assertEquals(
+            MatchesUi.Revealing,
+            reduce(MatchState.Done, hasEarlier = false, revealed = false, local = true, entered = true)
+        )
+        // Already drawn: a later visit shows the results whatever the transition is doing.
+        assertEquals(
+            MatchesUi.Shown,
+            reduce(MatchState.Done, hasEarlier = true, revealed = true, local = true, entered = false)
+        )
+    }
+
+    @Test
+    fun aRemoteRunIgnoresTheGraceAndTheTransition() {
+        assertEquals(
+            MatchesUi.Loading(0),
+            reduce(MatchState.Running(0), hasEarlier = false, revealed = false, graceOver = false, entered = false)
+        )
+        assertEquals(
+            MatchesUi.Revealing,
+            reduce(MatchState.Done, hasEarlier = false, revealed = false, graceOver = false, entered = false)
+        )
+    }
+
+    @Test
+    fun pendingKeepsTheBarAwayAndBackCancels() {
+        assertFalse(navBarShownFor(MatchesUi.Pending))
+        assertTrue(handlesBack(MatchesUi.Pending))
+    }
+    @Test
+    fun aFastLocalRunGoesStraightToOneReveal() {
+        // What Matches sees for a first run on the phone: the steps and the result arrive within the grace and while
+        // the screen is still sliding in, then the transition ends. The loading state never shows, and the route
+        // draws itself once (startReveal says "Your map is ready" once per Revealing).
+        data class Tick(val state: MatchState, val graceOver: Boolean, val entered: Boolean, val revealed: Boolean)
+        val ticks = listOf(
+            Tick(MatchState.Running(0), graceOver = false, entered = false, revealed = false),
+            Tick(MatchState.Running(1), graceOver = false, entered = false, revealed = false),
+            Tick(MatchState.Running(2), graceOver = false, entered = false, revealed = false),
+            Tick(MatchState.Done, graceOver = false, entered = false, revealed = false),
+            Tick(MatchState.Done, graceOver = true, entered = false, revealed = false),
+            Tick(MatchState.Done, graceOver = true, entered = true, revealed = false),
+            Tick(MatchState.Done, graceOver = true, entered = true, revealed = true)
+        )
+        val screens = ticks.map {
+            reduce(it.state, hasEarlier = it.revealed, revealed = it.revealed, local = true,
+                graceOver = it.graceOver, entered = it.entered)
+        }.zipWithNext().filter { (a, b) -> a != b }.map { it.second }
+        assertEquals(listOf(MatchesUi.Revealing, MatchesUi.Shown), screens)
+    }
 }

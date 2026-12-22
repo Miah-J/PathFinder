@@ -14,6 +14,12 @@ sealed interface MatchesUi {
     /** The model is working. The step card shows [step] (0 to 2) in progress over a skeleton of the route. */
     data class Loading(val step: Int) : MatchesUi
 
+    /**
+     * Matching on the phone, so nothing shows yet: the run has had less than [LOADING_GRACE_MS], or its results wait
+     * for the screen's entering transition to end so the route draws itself in full view.
+     */
+    data object Pending : MatchesUi
+
     /** Results just arrived and the route draws itself. Happens once per run. */
     data object Revealing : MatchesUi
 
@@ -36,13 +42,29 @@ enum class CancelAction {
     BACK_TO_SKILLS
 }
 
+/** A run on the phone shows its loading state only if it is still going this long after it started. */
+const val LOADING_GRACE_MS = 150L
+
 /**
  * The screen state for a match state. [hasEarlier] says a run is saved on the phone; [revealed] says this run's route
  * has already been drawn, so returning to the tab shows it without drawing it again.
+ * When matching runs on the phone ([local]), a run shows nothing until [graceOver] ([LOADING_GRACE_MS] after it
+ * started), and its reveal waits until the screen has [entered]. A remote run ignores both.
  */
-fun reduce(state: MatchState, hasEarlier: Boolean, revealed: Boolean): MatchesUi = when (state) {
-    is MatchState.Running -> MatchesUi.Loading(state.step)
-    MatchState.Done -> if (revealed) MatchesUi.Shown else MatchesUi.Revealing
+fun reduce(
+    state: MatchState,
+    hasEarlier: Boolean,
+    revealed: Boolean,
+    local: Boolean = false,
+    graceOver: Boolean = true,
+    entered: Boolean = true
+): MatchesUi = when (state) {
+    is MatchState.Running -> if (local && !graceOver) MatchesUi.Pending else MatchesUi.Loading(state.step)
+    MatchState.Done -> when {
+        revealed -> MatchesUi.Shown
+        local && !entered -> MatchesUi.Pending
+        else -> MatchesUi.Revealing
+    }
     is MatchState.Failed -> MatchesUi.Failed(hasEarlier)
     MatchState.Idle -> if (hasEarlier) MatchesUi.Shown else MatchesUi.Empty
 }
@@ -61,7 +83,8 @@ fun navBarShownFor(ui: MatchesUi): Boolean = ui is MatchesUi.Shown || ui is Matc
  * Whether the screen handles system back itself in [ui]: while loading it cancels, and on the error it leaves the
  * error (to earlier results, or to Skills on a first run) instead of closing the app from an empty Matches.
  */
-fun handlesBack(ui: MatchesUi): Boolean = ui is MatchesUi.Loading || ui is MatchesUi.Failed
+fun handlesBack(ui: MatchesUi): Boolean =
+    ui is MatchesUi.Loading || ui is MatchesUi.Pending || ui is MatchesUi.Failed
 
 /**
  * Whether Matches may show or hide the bottom navigation now: only while it is the current screen
