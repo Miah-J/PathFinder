@@ -189,13 +189,29 @@ abstract class FlowTest(private val look: Look) {
 
     protected fun str(@StringRes id: Int, vararg args: Any): String = app.getString(id, *args)
 
+    /**
+     * [matcher] on the page in front, once a view matches it. Espresso does not wait for the app's own animations: the
+     * Matches rows are hidden until the route reaches them, and a snackbar waits for the one before it to leave. If
+     * nothing matches in time the caller's Espresso call fails as usual.
+     */
+    private fun shown(matcher: Matcher<View>): Matcher<View> {
+        val onPage = onPage(matcher)
+        val deadline = System.currentTimeMillis() + SHOWN_MS
+        var found = false
+        while (!found && System.currentTimeMillis() < deadline) {
+            onView(onPage).check { view, _ -> found = view != null }
+            if (!found) Thread.sleep(POLL_MS)
+        }
+        return onPage
+    }
+
     /** Scrolls [id] into view if a scroll parent hides it (needed at 200% text), then taps it. */
     protected fun tap(@IdRes id: Int) {
-        onView(onPage(withId(id))).perform(reveal(), click())
+        onView(shown(withId(id))).perform(reveal(), click())
     }
 
     protected fun tapText(text: String, @IdRes inside: Int? = null) {
-        onView(onPage(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
+        onView(shown(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
             .perform(reveal(), click())
     }
 
@@ -204,7 +220,7 @@ abstract class FlowTest(private val look: Look) {
     protected fun tapTab(@StringRes label: Int) = tapText(str(label), inside = R.id.bottom_nav)
 
     protected fun seeText(text: String, @IdRes inside: Int? = null) {
-        onView(onPage(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
+        onView(shown(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
             .perform(reveal())
             .check(matches(isDisplayed()))
     }
@@ -212,7 +228,7 @@ abstract class FlowTest(private val look: Look) {
     protected fun seeText(@StringRes text: Int) = seeText(str(text))
 
     protected fun see(@IdRes id: Int) {
-        onView(onPage(withId(id))).perform(reveal()).check(matches(isDisplayed()))
+        onView(shown(withId(id))).perform(reveal()).check(matches(isDisplayed()))
     }
 
     /**
@@ -301,6 +317,7 @@ abstract class FlowTest(private val look: Look) {
         private const val DAY_MS = 86_400_000L
         private const val SETTINGS_SETTLE_MS = 1_500L
         private const val WAIT_MS = 20_000L
+        private const val SHOWN_MS = 5_000L
         private const val POLL_MS = 100L
     }
 }
