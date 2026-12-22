@@ -529,3 +529,27 @@ capsule; the rounded square read too close to DevOps's square at small sizes; ch
 Welcome's six routes take their family colours, cased, with shaped stops and the glowing "You"; Matches has a neutral
 trunk with a cased branch per family to a shaped stop, the closest filled and glowing; the closest-match card takes the
 two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on bg, surface, soft or raised.
+
+**Compare two families (play, `R.bool.pf_compare`; off in study).** Opens from "Compare" beside "Open details" in an
+open Matches row (under it from 150% text) and from a saved family's menu, where it is also a TalkBack action. A saved
+family offers it only when the latest run has another family. A sheet, "Compare Data & AI with", lists the run's other
+families in rank order, each with its icon, name and score; "Change the second family" opens the same sheet with a
+check on the current one.
+- **What counts where** (`ui/CompareState.kt`). The model on the phone works out what each skill adds to each family
+  for the run on screen, wants included. In whole points, a skill that adds to both is shared, one that adds to a
+  single family belongs to that branch, and one that adds to neither is left out. Each branch then takes its three best
+  gains. A gain can appear on both branches, with each family's own points.
+- **Drawing** (`ui/CompareRouteView.kt`, through `RoutePainter`). Two 5dp lines leave "You" 8dp apart; a skill that
+  helps both is an ink-ringed stop across them, "Python helps both". Then the lines part. Filled stops are skills the
+  student has, hollow ones are gains ("Pandas +11"), and both ends are larger filled stops with the family's name and
+  its score, shown once. From 150% text, or when a skill's longest word does not fit its column, the branches run one
+  under the other with labels at full width. The caption says what the numbers are.
+- **In words**, a soft box with three groups: "Shared", "Only Data & AI" and "Only Web development", each with the
+  skills held and "Would add most: ...". An empty group says so. TalkBack reads the drawing as one item (both families
+  and scores) and each group as one, with gains as "Pandas, about 11 points".
+- **Scores** are the run's own as stored. A run from an earlier model adds "These scores come from an earlier version of
+  PathFinder. The skills and gains use today's model." A saved family missing from the latest run shows "4% when you
+  saved it" in place of a score. If the model cannot work out one of the families, a note says so and nothing is drawn.
+- **Motion.** The screen opens with shared axis Z. Both lines draw over `ROUTE_DRAW`, the second `ROUTE_STAGGER` later,
+  each stop showing as its line gets there; the labels are there from the start. It draws once per pair, not on the way
+  back or after a rebuild, and is simply there when animations are removed. No haptic.
