@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.rules.ExternalResource
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
@@ -18,7 +19,8 @@ import java.util.concurrent.TimeUnit
  */
 class FakeApi : ExternalResource() {
     private val server = MockWebServer()
-    private val answers = ConcurrentLinkedQueue<MockResponse>()
+    private val answers = ConcurrentLinkedQueue<() -> MockResponse>()
+    private val testOver = CountDownLatch(1)
     private var offline = false
 
     /** Number of `POST /recommend` calls the app has made. */
@@ -32,7 +34,7 @@ class FakeApi : ExternalResource() {
                 request.path.orEmpty().startsWith("/health") -> MockResponse().setBody(HEALTH)
                 request.path.orEmpty().startsWith("/recommend") -> {
                     matchCalls++
-                    answers.poll() ?: MockResponse().setResponseCode(SERVER_ERROR)
+                    answers.poll()?.invoke() ?: MockResponse().setResponseCode(SERVER_ERROR)
                 }
                 else -> MockResponse().setResponseCode(NOT_FOUND)
             }
@@ -44,30 +46,40 @@ class FakeApi : ExternalResource() {
     override fun after() {
         if (offline) setAirplaneMode(false)
         TestOverrides.apiBaseUrl = null
+        // Lets a match that is still hanging go, or the server gives up waiting for it and fails the test.
+        testOver.countDown()
         server.shutdown()
     }
 
     /** The next match ranks [top] first, then the other five families. */
     fun enqueueMatch(top: String = TOP) {
+        val answer = match(top)
+        answers += { answer }
+    }
+
+    private fun match(top: String): MockResponse {
         val others = FAMILIES.filter { it != top }
         val scores = listOf(TOP_SCORE) + OTHER_SCORES
         val rows = (listOf(top) + others).zip(scores) { career, score ->
             """{"career":"$career","match_score":$score,"reasons":["Python","SQL"]}"""
         }
-        answers += MockResponse().setBody(
+        return MockResponse().setBody(
             """{"model_version":"$MODEL_VERSION","recommendations":[${rows.joinToString(",")}],"ignored":[]}"""
         )
     }
 
     /** The next match fails with HTTP [code]. A 5xx is retried once by the app, so queue two for a failed run. */
     fun enqueueFailure(code: Int) {
-        answers += MockResponse().setResponseCode(code)
+        answers += { MockResponse().setResponseCode(code) }
     }
 
     /** The next match answers only after [seconds]: long enough to cancel while Matches shows its loading state. */
     fun enqueueSlowMatch(seconds: Long = SLOW_SECONDS) {
-        enqueueMatch()
-        answers.last().setHeadersDelay(seconds, TimeUnit.SECONDS)
+        val answer = match(TOP)
+        answers += {
+            testOver.await(seconds, TimeUnit.SECONDS)
+            answer
+        }
     }
 
     /**

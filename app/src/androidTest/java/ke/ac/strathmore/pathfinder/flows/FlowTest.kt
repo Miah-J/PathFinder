@@ -220,15 +220,28 @@ abstract class FlowTest(private val look: Look) {
     protected fun tapTab(@StringRes label: Int) = tapText(str(label), inside = R.id.bottom_nav)
 
     protected fun seeText(text: String, @IdRes inside: Int? = null) {
-        onView(shown(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text)))
-            .perform(reveal())
-            .check(matches(isDisplayed()))
+        seeOnScreen(inside?.let { allOf(shows(text), isDescendantOfA(withId(it))) } ?: shows(text))
     }
 
     protected fun seeText(@StringRes text: Int) = seeText(str(text))
 
     protected fun see(@IdRes id: Int) {
-        onView(shown(withId(id))).perform(reveal()).check(matches(isDisplayed()))
+        seeOnScreen(withId(id))
+    }
+
+    /**
+     * Scrolls [matcher] into view and checks that it is on screen, trying again for a while: on a slow device the page
+     * can still be moving (the offline banner pushes Saved down as it arrives) when the first look happens.
+     */
+    private fun seeOnScreen(matcher: Matcher<View>) {
+        val view = onView(shown(matcher))
+        val deadline = System.currentTimeMillis() + SHOWN_MS
+        var displayed = false
+        while (!displayed && System.currentTimeMillis() < deadline) {
+            view.perform(reveal()).check { v, _ -> displayed = v != null && isDisplayed().matches(v) }
+            if (!displayed) Thread.sleep(POLL_MS)
+        }
+        view.check(matches(isDisplayed()))
     }
 
     /**
