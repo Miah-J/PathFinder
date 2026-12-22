@@ -15,7 +15,7 @@ class SkillsScreenshotTest(look: Look) : ScreenTest(look) {
         vm.setEducation("some")
         vm.setYears(2)
         navigate(R.id.skillsFragment)
-        shot("skills_none")
+        flavourShot("skills_none")
     }
 
     @Test
@@ -25,7 +25,7 @@ class SkillsScreenshotTest(look: Look) : ScreenTest(look) {
         vm.setYears(2)
         listOf("Python", "SQL", "JavaScript").forEach { vm.setSkill(it, true) }
         navigate(R.id.skillsFragment)
-        shot("skills_three")
+        flavourShot("skills_three")
     }
 
     @Test
@@ -35,7 +35,7 @@ class SkillsScreenshotTest(look: Look) : ScreenTest(look) {
         vm.setYears(2)
         navigate(R.id.skillsFragment)
         type("zzzz")
-        shot("skills_no_match")
+        flavourShot("skills_no_match")
     }
 
     companion object {

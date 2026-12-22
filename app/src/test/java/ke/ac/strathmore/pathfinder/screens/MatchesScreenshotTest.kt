@@ -18,7 +18,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
         seedRun()
         launch()
         navigate(R.id.matchesFragment)
-        shot("matches_results")
+        flavourShot("matches_results")
     }
 
     @Test
@@ -27,7 +27,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
         launch()
         navigate(R.id.matchesFragment)
         tapText("Web development")
-        shot("matches_row_open")
+        flavourShot("matches_row_open")
     }
 
     @Test
@@ -36,7 +36,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
         launch()
         navigate(R.id.matchesFragment)
         tap(R.string.score_explain)
-        shot("matches_score_sheet")
+        flavourShot("matches_score_sheet")
     }
 
     @Test
@@ -45,7 +45,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
         launch()
         vm.setSkill("Docker", true)
         navigate(R.id.matchesFragment)
-        shot("matches_answers_changed")
+        flavourShot("matches_answers_changed")
     }
 
     @Test
@@ -54,7 +54,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
         launch()
         navigate(R.id.matchesFragment)
         vm.matchState.value = MatchState.Running(1)
-        shot("matching_loading")
+        flavourShot("matching_loading")
     }
 
     @Test
