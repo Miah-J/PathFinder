@@ -212,3 +212,98 @@ def test_skill_links_keep_strong_frequent_pairs_strongest_first():
         assert column not in [link["column"] for link in found]
     # the same option under a second question is not a link
     assert "PlatformHaveWorkedWith_Supabase" not in [l["column"] for l in links["DatabaseHaveWorkedWith_Supabase"]]
+
+
+# --- the adjustment a bundle carries (prior and temperature) ------------------------------------------------------
+
+def adjusted_bundle(temperature=1.3, tau=0.3):
+    model, X, y, years = synthetic()
+    classes = [str(c) for c in model.classes_]
+    share = pd.Series(y).value_counts(normalize=True)
+    bundle = {"model": model, "columns": list(X.columns), "meta": {"model_version": "toy"},
+              "prior_adjust": {"tau": tau, "classes": classes, "log_prior": [float(np.log(share[c])) for c in classes]}}
+    if temperature is not None:
+        bundle["calibration"] = {"kind": "temperature", "temperature": temperature}
+    return bundle, X
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda b: b.update(role_family={"a": "Web Developer"}), "roles"),
+    (lambda b: b.update(calibration={"kind": "isotonic"}), "temperature"),
+    (lambda b: b.update(calibration={"kind": "temperature", "temperature": 0.0}), "temperature"),
+    (lambda b: b.update(calibration={"kind": "temperature", "temperature": float("nan")}), "temperature"),
+    (lambda b: b.update(calibration={"kind": "temperature", "temperature": 1.2, "class_bias": [0.1, 0, 0]}),
+     "class_bias"),
+    (lambda b: b["prior_adjust"].update(classes=b["prior_adjust"]["classes"][::-1]), "class order"),
+    (lambda b: b["prior_adjust"].update(log_prior=[0.0, 0.0]), "one value per class"),
+    (lambda b: b["prior_adjust"].update(tau=float("inf")), "tau"),
+    (lambda b: b.update(platt={"a": 1.0}), "platt"),
+])
+def test_an_adjustment_pfm1_cannot_express_is_refused(change, message):
+    bundle, _ = adjusted_bundle()
+    change(bundle)
+    with pytest.raises(ValueError, match=message):
+        export_model.bundle_adjustment(bundle)
+
+
+def test_a_prior_adjusted_and_tempered_bundle_round_trips_exactly():
+    import evaluate
+    bundle, X = adjusted_bundle()
+    adj = export_model.bundle_adjustment(bundle)
+    assert adj["temperature"] == 1.3 and adj["tau"] == 0.3 / 1.3
+    m = read_pfm(write_pfm(bundle["model"], bundle["columns"], "toy", adj["log_prior"], adj["temperature"],
+                           adj["tau"]))
+    expected = evaluate.scorer(bundle).predict_proba(X)
+    assert np.abs(pfm_predict_proba(m, X.to_numpy(dtype=np.float64)) - expected).max() == 0.0
+
+
+def test_a_prior_adjusted_bundle_without_a_temperature_keeps_its_ranking():
+    import evaluate
+    bundle, X = adjusted_bundle(temperature=None)
+    adj = export_model.bundle_adjustment(bundle)
+    assert adj["temperature"] == 1.0 and adj["tau"] == 0.3
+    m = read_pfm(write_pfm(bundle["model"], bundle["columns"], "toy", adj["log_prior"], 1.0, adj["tau"]))
+    p = pfm_predict_proba(m, X.to_numpy(dtype=np.float64))
+    assert np.abs(p - evaluate.scorer(bundle).predict_proba(X)).max() < 1e-15
+
+
+def test_a_plain_bundle_exports_with_no_adjustment():
+    model, X, y, years = synthetic()
+    adj = export_model.bundle_adjustment({"model": model, "columns": list(X.columns), "meta": {}})
+    assert adj == {"temperature": 1.0, "tau": 0.0, "log_prior": None}
+
+
+def test_a_model_file_over_one_mebibyte_is_refused():
+    export_model.check_size(b"x" * export_model.MAX_PFM_BYTES)
+    with pytest.raises(ValueError, match="1 MiB"):
+        export_model.check_size(b"x" * (export_model.MAX_PFM_BYTES + 1))
+
+
+def wants_synthetic(n=1500, seed=2):
+    model, X, y, years = synthetic(n, seed)
+    rng = np.random.default_rng(seed)
+    X = X.copy()
+    X.insert(7, "LanguageWantToWorkWith_Python", (rng.random(n) < 0.4).astype(float))
+    X.insert(8, "LanguageWantToWorkWith_Rust", (rng.random(n) < 0.2).astype(float))
+    model = HistGradientBoostingClassifier(max_iter=8, random_state=0).fit(X, y)
+    return model, X, y, years
+
+
+def test_a_wants_model_exports_under_its_own_names_with_wants_in_its_golden_files(tmp_path):
+    model, X, y, years = wants_synthetic()
+    sizes = export_all(model, list(X.columns), "toy-wants", X, y, years, X.iloc[:1000], str(tmp_path),
+                       assets=os.path.join("src", "play", "assets"), suffix="_wants", companions=False)
+    names = sorted(os.path.relpath(p, tmp_path).replace(os.sep, "/") for p in sizes)
+    assert names == ["src/play/assets/model_wants.pfm", "src/test/resources/encoder_golden_wants.json",
+                     "src/test/resources/engine_golden_wants.json"]
+    golden = json.load(open(tmp_path / "src" / "test" / "resources" / "engine_golden_wants.json", encoding="utf-8"))
+    app = [r for r in golden["rows"] if r["kind"] == "app"]
+    want_at = [i for i, c in enumerate(golden["columns"]) if "WantToWorkWith" in c]
+    assert all(any(r["x"][i] == 1 for i in want_at) for r in app)      # the wants model scores only with a want pick
+    enc = json.load(open(tmp_path / "src" / "test" / "resources" / "encoder_golden_wants.json", encoding="utf-8"))
+    assert all("wants" in p for p in enc["profiles"])
+    for p in enc["profiles"]:
+        row, ignored = encode_profile(p["answers"], p["years_code"], enc["columns"], wants=p["wants"])
+        x = row.to_numpy(dtype=np.float64)[0]
+        years_at = enc["columns"].index("YearsCode")
+        assert [int(i) for i in np.flatnonzero(x == 1) if i != years_at] == p["ones"] and ignored == p["ignored"]

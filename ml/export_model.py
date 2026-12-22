@@ -15,8 +15,18 @@ probabilities = softmax(z).
 """
 # The docstring above is the single definition of the PFM1 format; the app's TreeModel reads exactly that.
 #
+# A bundle's own adjustment goes into the header (bundle_adjustment): its prior adjustment (train.py --adjust-prior,
+# tau and the training prior) and its temperature (calibrate.py, applied after the prior: z = (raw - tau *
+# log_prior) / T, stored as temperature T and tau / T). Anything else that changes a bundle's scores, which PFM1 has
+# no field for, is refused rather than silently dropped.
+#
 # Export a trained PathFinder model for the phone, with the files the app's engine reads beside it. From ml/:
 #     python export_model.py --model models/pathfinder_model.joblib --data-dir <survey folder> --app ../app
+# The candidate pair for the play flavour (both files under 1 MiB, parity exact or the export stops):
+#     python export_model.py --model models/candidates/<no-wants>.joblib --data-dir <surveys> --csv-2026 <file> \
+#         --app ../app --assets src/play/assets
+#     python export_model.py --model models/candidates/<wants>.joblib --data-dir <surveys> --csv-2026 <file> \
+#         --app ../app --assets src/play/assets --suffix _wants --no-companions
 # Writes app/src/main/assets/model.pfm, family_facts.json and skill_links.json, and the test resources
 # app/src/test/resources/engine_golden.json and encoder_golden.json. Every output is deterministic (seed 42): running
 # the exporter twice gives byte-identical files. The survey files are needed for the training-row facts, the links and
@@ -40,6 +50,9 @@ ENCODER_GOLDEN_PROFILES = 200
 LINKS_PER_OPTION = 12
 LINK_MIN_LIFT = 1.5
 LINK_MIN_ROWS = 200
+MAX_PFM_BYTES = 1 << 20         # the per-model budget on the phone: 1 MiB
+SCORE_KEYS = {"model", "prior_adjust", "calibration", "role_family"}   # bundle entries that change a score
+INFO_KEYS = {"columns", "classes", "years_median", "lift", "family_share", "asked", "option_counts", "meta"}
 
 
 # --- the model file ---------------------------------------------------------------------------------------------
@@ -72,6 +85,46 @@ def model_arrays(model):
     baseline = np.asarray(model._baseline_prediction, dtype=np.float64).reshape(-1)
     return {"roots": roots, "feature": feature, "threshold": threshold, "missing_left": missing_left, "left": left,
             "right": right, "value": value, "baseline": baseline.tolist()}
+
+
+def bundle_adjustment(bundle):
+    """{"temperature", "tau" (as stored in PFM1), "log_prior" (None: use the training share)} for a bundle, or a
+    ValueError when the bundle changes its scores in a way PFM1 cannot hold."""
+    unknown = sorted(set(bundle) - SCORE_KEYS - INFO_KEYS)
+    if unknown:
+        raise ValueError(f"The bundle holds {', '.join(unknown)}, which PFM1 has no field for; refusing to drop it")
+    if bundle.get("role_family"):
+        raise ValueError("The model scores roles and sums them into families (role_family); PFM1 holds family "
+                         "trees only")
+    classes = [str(c) for c in bundle["model"].classes_]
+    pa, cal = bundle.get("prior_adjust"), bundle.get("calibration")
+    tau, log_prior = 0.0, None
+    if pa is not None:
+        if list(pa.get("classes", classes)) != classes:
+            raise ValueError("The stored prior is not in the model's class order")
+        if len(pa["log_prior"]) != len(classes):
+            raise ValueError("The stored prior needs one value per class")
+        tau, log_prior = float(pa["tau"]), [float(v) for v in pa["log_prior"]]
+        if not math.isfinite(tau) or not all(map(math.isfinite, log_prior)):
+            raise ValueError("The prior adjustment's tau and prior must be finite numbers")
+    temperature = 1.0
+    if cal:
+        extra = sorted(set(cal) - {"kind", "temperature", "applies", "rule", "set_threshold", "population",
+                                   "fitted_on", "date"})
+        if cal.get("kind") != "temperature" or extra:
+            raise ValueError(f"PFM1 holds one temperature, not this calibration ({cal.get('kind')!r}"
+                             f"{', ' + ', '.join(extra) if extra else ''})")
+        temperature = float(cal.get("temperature", float("nan")))
+        if not (math.isfinite(temperature) and temperature > 0):
+            raise ValueError("The calibration's temperature must be a finite number above 0")
+    return {"temperature": temperature, "tau": tau / temperature, "log_prior": log_prior}
+
+
+def check_size(payload):
+    """Refuse a model file over the phone's 1 MiB budget."""
+    if len(payload) > MAX_PFM_BYTES:
+        raise ValueError(f"The model file is {len(payload):,} bytes, over the 1 MiB budget ({MAX_PFM_BYTES:,})")
+    return payload
 
 
 def _string(text):
@@ -274,17 +327,41 @@ def random_profile(rng, columns):
     return answers, int(rng.integers(0, 51))
 
 
-def engine_golden(model, columns, X_test, model_version):
-    """250 real test rows (missing cells as null) and 250 app-shaped rows, each with scikit-learn's probabilities."""
+def _want_options(columns):
+    from features import WANT_COLS
+    return [c for c in columns if c.partition("_")[0] in WANT_COLS]
+
+
+def random_wants(rng, columns):
+    """App-shaped want picks for a wants model: 1 to 12 options (the wants model is used only with a pick)."""
+    wants = _want_options(columns)
+    out = {}
+    for j in sorted(rng.choice(len(wants), size=min(int(rng.integers(1, 13)), len(wants)), replace=False).tolist()):
+        question, _, name = wants[j].partition("_")
+        out.setdefault(question, []).append(name)
+    return out
+
+
+def engine_golden(model, columns, X_test, model_version, predict_proba=None):
+    """250 real test rows (missing cells as null) and 250 app-shaped rows, each with the probabilities of
+    predict_proba (default: the model's own, unadjusted). For a model with want columns the app rows carry want picks
+    and the real rows are those that ticked at least one want answer, as the app uses that model only then."""
     import pandas as pd
     from features import encode_profile
+    predict_proba = predict_proba or model.predict_proba
+    wants = _want_options(columns)
     rng = np.random.default_rng(SEED)
+    if wants:
+        X_test = X_test[(X_test[wants].to_numpy(dtype=float) == 1).any(axis=1)]
     real = X_test.iloc[np.sort(rng.choice(len(X_test), size=ENGINE_GOLDEN_ROWS, replace=False))]
-    app = pd.concat([encode_profile(*random_profile(rng, columns), columns)[0] for _ in range(ENGINE_GOLDEN_ROWS)],
-                    ignore_index=True)
+    app = []
+    for _ in range(ENGINE_GOLDEN_ROWS):
+        answers, years = random_profile(rng, columns)
+        app.append(encode_profile(answers, years, columns, wants=random_wants(rng, columns) if wants else None)[0])
+    app = pd.concat(app, ignore_index=True)
     rows = []
     for kind, X in (("test", real), ("app", app)):
-        proba = model.predict_proba(X)
+        proba = predict_proba(X)
         for x, p in zip(X.to_numpy(dtype=np.float64), proba):
             rows.append({"kind": kind, "x": [_json_value(v) for v in x], "p": [float(v) for v in p]})
     return {"model_version": model_version, "classes": [str(c) for c in model.classes_], "columns": list(columns),
@@ -317,13 +394,26 @@ def encoder_golden(columns, model_version):
         special.append(({q: [name] for q in by_option[name]}, 7))
         special.append(({by_option[name][0]: [name]}, 7))
     rng = np.random.default_rng(SEED)
-    profiles = special + [random_profile(rng, columns) for _ in range(ENCODER_GOLDEN_PROFILES - len(special))]
+    wants = _want_options(columns)
+    special = [(a, y, None) for a, y in special]
+    if wants:
+        wq, wo = wants[0].partition("_")[::2]
+        special = [(a, y, {wq: [wo]}) for a, y, _ in special] + [
+            ({q1: [o1]}, 3, {}),                                       # Interests answered with no pick: all 0
+            ({q1: [o1]}, 3, {wq: [wo, "Not a real skill"]}),           # an unknown want name is ignored
+            ({q1: [o1]}, 3, {q1: [o1], wq: [wo]}),                     # a have question sent as a want is ignored
+            ({q1: [o1], wq: [wo]}, 3, {wq: [wo]}),                     # a want question sent as a have is ignored
+        ]
+    randoms = []
+    for _ in range(ENCODER_GOLDEN_PROFILES - len(special)):
+        answers, years = random_profile(rng, columns)
+        randoms.append((answers, years, random_wants(rng, columns) if wants else None))
     years_at = list(columns).index(YEARS_COL)
     out = []
-    for answers, years in profiles[:ENCODER_GOLDEN_PROFILES]:
-        row, ignored = encode_profile(answers, years, columns)
+    for answers, years, picks in (special + randoms)[:ENCODER_GOLDEN_PROFILES]:
+        row, ignored = encode_profile(answers, years, columns, wants=picks)
         x = row.to_numpy(dtype=np.float64)[0]
-        out.append({"answers": answers, "years_code": years,
+        out.append({"answers": answers, "years_code": years, **({"wants": picks} if wants else {}),
                     "ones": [int(i) for i in np.flatnonzero(x == 1) if i != years_at],
                     "years": _json_value(x[years_at]), "ignored": ignored})
     return {"model_version": model_version, "columns": list(columns), "options_under_two_questions": twice,
@@ -336,20 +426,33 @@ def _dump(obj):
     return (json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
 
 
-def export_all(model, columns, model_version, X_train, y_train, years_train, X_test, app_dir):
-    """Write every output under app_dir; returns {path: size in bytes}."""
+def export_all(model, columns, model_version, X_train, y_train, years_train, X_test, app_dir, adjustment=None,
+               predict_proba=None, assets=ASSETS, suffix="", companions=True, golden_suffix=None):
+    """Write every output under app_dir; returns {path: size in bytes}.
+
+    adjustment: bundle_adjustment()'s result (default: none, the training share as log_prior). predict_proba: the
+    scorer the golden probabilities come from (default: the model's own). assets: the assets folder inside app_dir.
+    suffix: added to the model and golden file names (model_wants.pfm). companions: also write family_facts.json and
+    skill_links.json (one pair serves both models of the play flavour). golden_suffix: added to the golden file names
+    in place of suffix (default: suffix), so a flavour's goldens never replace the shipped model's.
+    """
+    golden_suffix = suffix if golden_suffix is None else golden_suffix
     classes = [str(c) for c in model.classes_]
-    counts = np.array([(np.asarray(y_train) == c).sum() for c in classes], dtype=np.float64)
-    log_prior = np.log(counts / counts.sum()).tolist()
-    files = {
-        os.path.join(app_dir, ASSETS, "model.pfm"): write_pfm(model, columns, model_version, log_prior),
-        os.path.join(app_dir, ASSETS, "family_facts.json"):
-            _dump(family_facts(X_train, y_train, years_train, model_version, classes)),
-        os.path.join(app_dir, ASSETS, "skill_links.json"): _dump(skill_links(X_train, model_version)),
-        os.path.join(app_dir, TEST_RESOURCES, "engine_golden.json"):
-            _dump(engine_golden(model, columns, X_test, model_version)),
-        os.path.join(app_dir, TEST_RESOURCES, "encoder_golden.json"): _dump(encoder_golden(columns, model_version)),
-    }
+    adjustment = adjustment or {"temperature": 1.0, "tau": 0.0, "log_prior": None}
+    log_prior = adjustment["log_prior"]
+    if log_prior is None:
+        counts = np.array([(np.asarray(y_train) == c).sum() for c in classes], dtype=np.float64)
+        log_prior = np.log(counts / counts.sum()).tolist()
+    files = {os.path.join(app_dir, assets, f"model{suffix}.pfm"):
+             write_pfm(model, columns, model_version, log_prior, adjustment["temperature"], adjustment["tau"])}
+    if companions:
+        files[os.path.join(app_dir, assets, "family_facts.json")] = _dump(
+            family_facts(X_train, y_train, years_train, model_version, classes))
+        files[os.path.join(app_dir, assets, "skill_links.json")] = _dump(skill_links(X_train, model_version))
+    files[os.path.join(app_dir, TEST_RESOURCES, f"engine_golden{golden_suffix}.json")] = _dump(
+        engine_golden(model, columns, X_test, model_version, predict_proba))
+    files[os.path.join(app_dir, TEST_RESOURCES, f"encoder_golden{golden_suffix}.json")] = _dump(
+        encoder_golden(columns, model_version))
     sizes = {}
     for path, payload in files.items():
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -361,38 +464,44 @@ def export_all(model, columns, model_version, X_train, y_train, years_train, X_t
 
 def main(argv=None):
     import joblib
-    from train import PRIMARY_YEAR, TEST_YEARS, load_dataset, model_input
+    from evaluate import bundle_dataset, scorer
+    from train import TEST_YEARS, model_input
     ap = argparse.ArgumentParser(description="Export a model bundle for the phone (PFM1 and its companion files).")
     ap.add_argument("--model", default=os.path.join("models", "pathfinder_model.joblib"))
     ap.add_argument("--data-dir", default=".", help="folder holding the survey CSVs")
+    ap.add_argument("--csv-2026", help="the 2026 survey file, for a bundle that trains on it")
     ap.add_argument("--app", default=os.path.join("..", "app"), help="the Android app module folder")
+    ap.add_argument("--assets", default=ASSETS, help="assets folder inside --app (default src/main/assets)")
+    ap.add_argument("--suffix", default="", help="added to the model and golden file names, e.g. _wants")
+    ap.add_argument("--golden-suffix", help="added to the golden file names in place of --suffix, e.g. _play")
+    ap.add_argument("--no-companions", action="store_true", help="skip family_facts.json and skill_links.json")
     args = ap.parse_args(argv)
 
     bundle = joblib.load(args.model)   # a bundle this team trained
+    adjustment = bundle_adjustment(bundle)
     meta, model, columns = bundle["meta"], bundle["model"], list(bundle["columns"])
-    paths = {int(yr): os.path.join(args.data_dir, f) for yr, f in meta["data_files"].items()}
-    data = load_dataset(paths[PRIMARY_YEAR], [p for yr, p in paths.items() if yr != PRIMARY_YEAR], meta["questions"],
-                        meta.get("min_positives", 50), verbose=False)
-    if data.csv_sha256 != meta["csv_sha256"]:
-        sys.exit("The survey files differ from the ones the model was trained on.")
-    if list(data.X.columns) != columns:
-        sys.exit("The rebuilt feature columns differ from the saved model's columns.")
+    data = bundle_dataset(bundle, args.data_dir, args.csv_2026)   # checks the survey SHA-256 and the columns
+    predict = scorer(bundle).predict_proba
     train = data.train_rows
     test = np.concatenate([data.test_idx[yr] for yr in TEST_YEARS if yr in data.test_idx])
     X_train = model_input(data.X.iloc[train], data.questions)
     X_test = model_input(data.X.iloc[test], data.questions)
+    print(f"{meta['model_version']}: temperature {adjustment['temperature']!r}, tau in file {adjustment['tau']!r}")
     sizes = export_all(model, columns, meta["model_version"], X_train, data.y[train], data.year[train], X_test,
-                       args.app)
+                       args.app, adjustment, predict, args.assets, args.suffix, not args.no_companions,
+                       args.golden_suffix)
     for path, size in sizes.items():
         print(f"{size:>10,} bytes  {path}")
 
-    # Parity on 2,000 real test rows: the file, read back without scikit-learn, against predict_proba.
-    m = read_pfm(open(os.path.join(args.app, ASSETS, "model.pfm"), "rb").read())
+    # Parity on 2,000 real test rows: the file, read back without scikit-learn, against the bundle's own scorer.
+    payload = open(os.path.join(args.app, args.assets, f"model{args.suffix}.pfm"), "rb").read()
+    check_size(payload)
+    m = read_pfm(payload)
     rows = X_test.iloc[np.sort(np.random.default_rng(SEED).choice(len(X_test), size=2000, replace=False))]
-    diff = np.abs(pfm_predict_proba(m, rows.to_numpy(dtype=np.float64)) - model.predict_proba(rows)).max()
+    diff = np.abs(pfm_predict_proba(m, rows.to_numpy(dtype=np.float64)) - predict(rows)).max()
     print(f"parity on 2,000 test rows: max |difference| {diff:.3g}")
     if diff != 0.0:
-        sys.exit("The exported model does not reproduce predict_proba exactly.")
+        sys.exit("The exported model does not reproduce the bundle's scores exactly.")
 
 
 if __name__ == "__main__":
