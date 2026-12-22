@@ -20,12 +20,12 @@ val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").tri
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "ke.ac.strathmore.pathfinder"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 3
         versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
