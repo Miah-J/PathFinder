@@ -20,6 +20,14 @@ data class Band(val min: Int, val max: Int, val top1Correct: Double, val n: Int)
 }
 
 /**
+ * How often the top family was right for test rows that ticked [min] to [max] skills, both included ([max] is
+ * Int.MAX_VALUE for an open last bucket, "13 or more"). From calibration.json's "by_skill_count" (version 2).
+ */
+data class SkillCountBand(val min: Int, val max: Int, val top1Correct: Double, val n: Int) {
+    fun contains(count: Int): Boolean = count in min..max
+}
+
+/**
  * The figures in assets/calibration.json, written by `ml/check_model.py --export-calibration`. A missing, empty or
  * damaged file gives a calibration with no bands, so the screens leave the figure out instead of inventing one.
  */
@@ -35,6 +43,8 @@ class Calibration(json: String) {
      * top family plus the next one when it is a close call.
      */
     val setThreshold: Double?
+    /** Accuracy by number of skills ticked (empty when the file has no such table). */
+    val bySkillCount: List<SkillCountBand>
 
     init {
         // This runs when the app starts, so whatever is wrong with the file, the app must still open: any failure
@@ -48,7 +58,11 @@ class Calibration(json: String) {
         bands = parsed.bands
         earlyCareer = parsed.earlyCareer
         setThreshold = parsed.setThreshold
+        bySkillCount = parsed.bySkillCount
     }
+
+    /** The by-skill-count figure for a profile of [count] skills, or null when the file has none for it. */
+    fun skillCountBand(count: Int): SkillCountBand? = bySkillCount.firstOrNull { it.contains(count) }
 
     /** The band the top family's score falls in, or null when the file has no figure for it. */
     fun band(topScore: Int): Band? = bands.firstOrNull { it.contains(topScore) }
@@ -64,14 +78,23 @@ class Calibration(json: String) {
         val modelVersion: String?,
         val bands: List<Band>,
         val earlyCareer: Band?,
-        val setThreshold: Double? = null
+        val setThreshold: Double? = null,
+        val bySkillCount: List<SkillCountBand> = emptyList()
     )
 
     private class FileShape(
         @SerializedName("model_version") val modelVersion: String?,
         val bands: List<BandShape?>?,
         @SerializedName("early_career") val earlyCareer: EarlyShape?,
-        @SerializedName("set_threshold") val setThreshold: Double?
+        @SerializedName("set_threshold") val setThreshold: Double?,
+        @SerializedName("by_skill_count") val bySkillCount: List<SkillCountShape?>?
+    )
+
+    private class SkillCountShape(
+        val min: Int?,
+        val max: Int?,
+        @SerializedName("top1_correct") val top1Correct: Double?,
+        val n: Int?
     )
 
     private class BandShape(
@@ -106,7 +129,14 @@ class Calibration(json: String) {
                 else Band(0, years, share, n)
             }
             val setThreshold = file.setThreshold?.takeIf { it > 0.0 && it <= 1.0 }
-            return Parsed(file.modelVersion, bands, earlyCareer, setThreshold)
+            val bySkillCount = file.bySkillCount.orEmpty().filterNotNull().mapNotNull { b ->
+                val min = b.min ?: return@mapNotNull null
+                val share = b.top1Correct ?: return@mapNotNull null
+                val n = b.n ?: return@mapNotNull null
+                val max = b.max ?: Int.MAX_VALUE
+                if (n <= 0 || share !in 0.0..1.0 || max < min) null else SkillCountBand(min, max, share, n)
+            }
+            return Parsed(file.modelVersion, bands, earlyCareer, setThreshold, bySkillCount)
         }
 
         /** Reads assets/calibration.json; an absent or unreadable file gives an empty calibration. */

@@ -32,6 +32,10 @@ class LocalMatcher(
 
     override suspend fun recommend(profile: Profile): RecommendResult =
         withContext(dispatcher) { lock.withLock { engine.match(profile) } }
+
+    /** Each family's score (0 to 100) for [profile], under the same lock: the Skills live strip. */
+    suspend fun scores(profile: Profile): Map<String, Double> =
+        withContext(dispatcher) { lock.withLock { engine.scores(profile) } }
 }
 
 /** The model file could not be read or is damaged. Matches then show their own error, never a crash. */

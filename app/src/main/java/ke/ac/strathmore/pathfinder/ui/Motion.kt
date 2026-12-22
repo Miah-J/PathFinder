@@ -132,6 +132,8 @@ object Motion {
     val SLIDE = Spring(1400f, 0.9f)
     /** An expanded row's stop growing. */
     val EXPAND = Spring(380f, 0.8f)
+    /** A live strip stop on Skills growing or shrinking with its family's score as skills are picked. */
+    val LIVE = Spring(500f, 0.85f)
 
     // Value stepper (years)
     /** A new value rolling in. */

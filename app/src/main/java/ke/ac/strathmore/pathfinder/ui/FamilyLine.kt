@@ -2,6 +2,7 @@ package ke.ac.strathmore.pathfinder.ui
 
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import ke.ac.strathmore.pathfinder.R
 import kotlin.math.cos
 import kotlin.math.sin
@@ -24,14 +25,28 @@ enum class FamilyLine(
     val label: String,
     @ColorRes val color: Int,
     val shape: StopShape,
-    @DrawableRes val icon: Int
+    @DrawableRes val icon: Int,
+    /** The short name under its stop on the Skills live strip: "Data & AI", "DevOps", "Game". */
+    @StringRes val shortName: Int
 ) {
-    DATA("Data/AI", R.color.pf_family_line_data, StopShape.DIAMOND, R.drawable.ic_family_data),
-    DEVOPS("DevOps/Cloud", R.color.pf_family_line_devops, StopShape.SQUARE, R.drawable.ic_family_devops),
-    GAME("Game/Graphics", R.color.pf_family_line_game, StopShape.TRIANGLE, R.drawable.ic_family_game),
-    MOBILE("Mobile Developer", R.color.pf_family_line_mobile, StopShape.ROUNDED_SQUARE, R.drawable.ic_family_mobile),
-    SYSTEMS("Systems/Embedded", R.color.pf_family_line_systems, StopShape.HEXAGON, R.drawable.ic_family_systems),
-    WEB("Web Developer", R.color.pf_family_line_web, StopShape.CIRCLE, R.drawable.ic_family_web);
+    DATA("Data/AI", R.color.pf_family_line_data, StopShape.DIAMOND, R.drawable.ic_family_data, R.string.family_short_data),
+    DEVOPS(
+        "DevOps/Cloud", R.color.pf_family_line_devops, StopShape.SQUARE, R.drawable.ic_family_devops,
+        R.string.family_short_devops
+    ),
+    GAME(
+        "Game/Graphics", R.color.pf_family_line_game, StopShape.TRIANGLE, R.drawable.ic_family_game,
+        R.string.family_short_game
+    ),
+    MOBILE(
+        "Mobile Developer", R.color.pf_family_line_mobile, StopShape.ROUNDED_SQUARE, R.drawable.ic_family_mobile,
+        R.string.family_short_mobile
+    ),
+    SYSTEMS(
+        "Systems/Embedded", R.color.pf_family_line_systems, StopShape.HEXAGON, R.drawable.ic_family_systems,
+        R.string.family_short_systems
+    ),
+    WEB("Web Developer", R.color.pf_family_line_web, StopShape.CIRCLE, R.drawable.ic_family_web, R.string.family_short_web);
 
     companion object {
         /** The line for a model label, or null for a label this build doesn't know (a newer model's family). */

@@ -46,6 +46,22 @@ class Repository(context: Context) {
     val engine: MatchEngine?
         get() = if (matchingIsLocal) runCatching { localMatcher.engine }.getOrNull() else null
 
+    /** Options often used together (play: assets/skill_links.json; study has no file, so no links). */
+    val skillLinks: SkillLinks by lazy { SkillLinks.load(appContext) }
+
+    /**
+     * Each family's live score for [profile] on the phone (the Skills live strip), or null in the study flavour and when
+     * the model file cannot be loaded. Never throws.
+     */
+    suspend fun liveScores(profile: Profile): Map<String, Double>? {
+        if (!matchingIsLocal) return null
+        return try {
+            withContext(Dispatchers.Default) { localMatcher }.scores(profile)
+        } catch (e: ModelUnavailableException) {
+            null
+        }
+    }
+
     /**
      * One match from the flavour's matcher. Throws on any failure so Matching shows its error: offline, a timeout or a
      * server error for the remote model, [ModelUnavailableException] for a damaged model file on the phone.
