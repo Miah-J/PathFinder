@@ -2,7 +2,8 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
 import android.graphics.Rect
 import android.view.View
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -23,34 +24,41 @@ import ke.ac.strathmore.pathfinder.R
  * Where the rows are is measured once per frame, in [onDraw], into objects that are reused; the [progress] setter
  * checks the tip against the latest measurement, so callbacks never run inside a draw pass.
  *
+ * Every line and stop is drawn through [RoutePainter]. In Draft 3 (study) the trunk is the accent and stops sit on it,
+ * sized by strength. In Draft 4 (play) the trunk is the student's own neutral line and each family leaves it on a
+ * short cased spur in its own colour, ending in a stop of its shape beside the card; stops are one size and only the
+ * closest is filled (Draft 4 README, "Components", Matches route).
+ *
  * @param strengthAt how to draw the stop at an adapter position, or null where there is no stop (header, note, or a
  *   position past the end). Route positions must be contiguous.
+ * @param lineAt the family line at an adapter position, for Draft 4's colours and shapes; null for "You".
  */
 class RouteDecoration(
     context: Context,
-    private val strengthAt: (position: Int) -> Strength?
+    private val strengthAt: (position: Int) -> Strength?,
+    private val lineAt: (position: Int) -> FamilyLine? = { null }
 ) : RecyclerView.ItemDecoration() {
 
     private val appContext = context.applicationContext
     private val density = context.resources.displayMetrics.density
-    private val accent = context.getColor(R.color.pf_accent)
-    private val mid = context.getColor(R.color.pf_mid)
-    private val soft = context.getColor(R.color.pf_soft)
-    private val ink = context.getColor(R.color.pf_ink)
-    private val halo = context.getColor(R.color.pf_bg)
-    private val surface = context.getColor(R.color.pf_surface)
+    private val painter = RoutePainter(context)
+    private val accent = painter.draft3Accent
+    private val mid = painter.draft3Mid
+    private val soft = painter.softColor
 
     /** The 44dp column each route row leaves free on its start side. */
     private val column = 44f * density
-    private val lineWidth = 4f * density
     /** The closest-match stop centre: level with the card's first lines. */
     private val topCenter = 47f * density
     /** Fallback family stop centre: 10dp row padding plus half the 66dp header. */
     private val otherCenter = 43f * density
 
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    /** Draft 4: how far right of the trunk a family's stop sits, and the paths reused for the trunk and spurs. */
+    private val branch = BRANCH * density
+    private val trunkPath = Path()
+    private val spurPath = Path()
+    private val spurPart = Path()
+    private val spurMeasure = PathMeasure()
 
     /** The list this decoration is drawn on, known from its first layout pass. */
     private var list: RecyclerView? = null
@@ -143,15 +151,20 @@ class RouteDecoration(
         list = parent
         if (!measure(parent)) return
 
-        line.strokeWidth = lineWidth
-        line.color = soft
-        c.drawLine(lineX, originY, lineX, endY, line)
+        val draft4 = painter.draft4
+        painter.drawStraight(c, lineX, originY, lineX, endY, soft, if (draft4) TRUNK_WIDTH else LINE_WIDTH)
 
         val tip = RouteGeometry.tipY(originY, endY, progress)
         if (!skeleton) {
             if (progress > 0f && tip > originY) {
-                line.color = accent
-                c.drawLine(lineX, originY, lineX, tip, line)
+                if (draft4) {
+                    trunkPath.rewind()
+                    trunkPath.moveTo(lineX, originY)
+                    trunkPath.lineTo(lineX, tip)
+                    painter.drawLine(c, trunkPath, null, TRUNK_WIDTH)
+                } else {
+                    painter.drawStraight(c, lineX, originY, lineX, tip, accent, LINE_WIDTH)
+                }
             }
             for (i in 0 until count) {
                 val p = placed[i]
@@ -180,18 +193,41 @@ class RouteDecoration(
     private fun drawSpur(c: Canvas, p: Placed) {
         val growth = pops[p.position]?.let { ((it.value - POP_FROM) / (1f - POP_FROM)).coerceIn(0f, 1f) } ?: 1f
         if (growth <= 0f) return
-        line.strokeWidth = density * when (p.strength) {
+        if (painter.draft4) return drawBranch(c, p, growth)
+        val width = when (p.strength) {
             Strength.TOP -> 6f
             Strength.STRONG -> 4f
             else -> 3f
         }
-        line.color = if (p.strength == Strength.WEAK) mid else accent
-        c.drawLine(lineX, p.centerY, lineX + (p.cardEdgeX - lineX) * growth, p.centerY, line)
+        val color = if (p.strength == Strength.WEAK) mid else accent
+        painter.drawStraight(c, lineX, p.centerY, lineX + (p.cardEdgeX - lineX) * growth, p.centerY, color, width)
     }
 
     /**
-     * Each stop sits in a 5dp halo of the screen colour, so the lines pass behind it. Sizes include the halo: "You" is a
-     * 22dp ink node with an 8dp dot, then 40, 32 and 26dp stops with 6, 6 and 5dp rings (U8 in the UI plan).
+     * Draft 4: the family leaves the trunk above its row and curves out to its stop, then runs on to the card, as on
+     * the artboard (`matches.html`). [growth] draws that much of it, from the trunk.
+     */
+    private fun drawBranch(c: Canvas, p: Placed, growth: Float) {
+        val dir = if (p.rtl) -1f else 1f
+        val y = p.centerY
+        val stopX = lineX + dir * branch
+        spurPath.rewind()
+        spurPath.moveTo(lineX, y - BRANCH_RISE * density)
+        spurPath.cubicTo(lineX, y - 8f * density, lineX + dir * 4f * density, y, stopX, y)
+        spurPath.lineTo(p.cardEdgeX, y)
+        val path = if (growth >= 1f) spurPath else {
+            spurMeasure.setPath(spurPath, false)
+            spurPart.rewind()
+            spurMeasure.getSegment(0f, spurMeasure.length * growth, spurPart, true)
+            spurPart
+        }
+        painter.drawLine(c, path, lineAt(p.position), SPUR_WIDTH)
+    }
+
+    /**
+     * Draft 3: each stop sits in a 5dp halo of the screen colour, so the lines pass behind it. Sizes include the halo:
+     * "You" is a 22dp ink node with an 8dp dot, then 40, 32 and 26dp stops with 6, 6 and 5dp rings (U8 in the UI plan).
+     * Draft 4: "You" on the trunk, each family's stop on its branch, one size, the closest filled.
      */
     private fun drawStop(c: Canvas, p: Placed, scale: Float) {
         val x = lineX
@@ -211,27 +247,17 @@ class RouteDecoration(
             Strength.WEAK -> 5f
             else -> 6f
         }
-        val unit = density * scale
-        fill.color = halo
-        c.drawCircle(x, y, outer / 2f * unit, fill)
-
-        if (skeleton) {
-            fill.color = soft
-            c.drawCircle(x, y, inner / 2f * unit, fill)
+        if (skeleton) return painter.drawSkeletonStop(c, x, y, outer, inner)
+        if (painter.draft4) {
+            if (p.strength == Strength.ORIGIN) return painter.drawOrigin(c, x, y, scale, radius = YOU_RADIUS)
+            val top = p.strength == Strength.TOP
+            val stopX = x + (if (p.rtl) -1f else 1f) * branch
+            painter.drawStop(c, stopX, y, lineAt(p.position), scale, filled = top,
+                radius = if (top) TOP_RADIUS else RoutePainter.STOP_RADIUS, ringWidth = STOP_RING)
             return
         }
-        if (p.strength == Strength.ORIGIN) {
-            fill.color = ink
-            c.drawCircle(x, y, inner / 2f * unit, fill)
-            fill.color = surface
-            c.drawCircle(x, y, ORIGIN_DOT / 2f * unit, fill)
-            return
-        }
-        fill.color = surface
-        c.drawCircle(x, y, inner / 2f * unit, fill)
-        ring.color = if (p.strength == Strength.WEAK) mid else accent
-        ring.strokeWidth = ringWidth * unit
-        c.drawCircle(x, y, (inner - ringWidth) / 2f * unit, ring)
+        if (p.strength == Strength.ORIGIN) return painter.drawHaloOrigin(c, x, y, outer, inner, ORIGIN_DOT, scale)
+        painter.drawHaloStop(c, x, y, outer, inner, ringWidth, if (p.strength == Strength.WEAK) mid else accent, scale)
     }
 
     /**
@@ -252,6 +278,7 @@ class RouteDecoration(
             val p = if (count < placed.size) placed[count] else Placed().also { placed += it }
             p.position = position
             p.strength = strength
+            p.rtl = rtl
             p.centerY = child.y + centerOffset(child, strength)
             p.cardEdgeX = when {
                 row == null -> lineX
@@ -302,6 +329,7 @@ class RouteDecoration(
         var strength = Strength.WEAK
         var centerY = 0f
         var cardEdgeX = 0f
+        var rtl = false
     }
 
     /** A float driven by a spring, for drawing; each change redraws the list. Motion off sets the target at once. */
@@ -342,6 +370,15 @@ class RouteDecoration(
     }
 
     private companion object {
+        const val LINE_WIDTH = 4f
+        // Draft 4, in dp: the neutral trunk, a family's spur, its stop and the closest stop.
+        const val TRUNK_WIDTH = 3f
+        const val SPUR_WIDTH = 4f
+        const val BRANCH = 20f
+        const val BRANCH_RISE = 26f
+        const val STOP_RING = 2.8f
+        const val TOP_RADIUS = 8f
+        const val YOU_RADIUS = 9f
         const val ORIGIN_DOT = 8f
         const val POP_FROM = 0.4f
         const val EXPANDED_SCALE = 1.15f

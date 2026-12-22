@@ -140,7 +140,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         b.list.adapter = adapter
         // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
         b.list.itemAnimator = null
-        val route = RouteDecoration(requireContext(), adapter::strengthAt).also { this.route = it }
+        val route = RouteDecoration(requireContext(), adapter::strengthAt, adapter::lineAt).also { this.route = it }
         b.list.addItemDecoration(route)
         adapter.onExpandedChanged = { label, position ->
             vm.setExpandedFamily(label)

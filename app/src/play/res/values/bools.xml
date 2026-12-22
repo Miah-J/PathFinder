@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The public app draws Draft 4 (see main/res/values/bools.xml). -->
+    <bool name="pf_draft4">true</bool>
+</resources>

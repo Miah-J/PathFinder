@@ -185,6 +185,13 @@ class MatchesAdapter(
         else -> null
     }
 
+    /** The family line of the stop at [position] (Draft 4 colours and shapes), or null for "You" and non-stops. */
+    fun lineAt(position: Int): FamilyLine? = when (val item = items.getOrNull(position)) {
+        is Item.Top -> FamilyLine.of(item.rec.label)
+        is Item.Other -> FamilyLine.of(item.rec.label)
+        else -> null
+    }
+
     override fun getItemViewType(position: Int) = when (items[position]) {
         is Item.Header -> TYPE_HEADER
         Item.Origin -> TYPE_ORIGIN

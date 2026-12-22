@@ -2,4 +2,7 @@
 <resources>
     <!-- Dark status/navigation bar icons on light screens -->
     <bool name="pf_light_bars">true</bool>
+    <!-- Draft 4 "living map": family lines, cased routes and the branching Matches route. Off in main, so the study
+         build keeps Draft 3; src/play/res/values/bools.xml turns it on. RoutePainter reads it. -->
+    <bool name="pf_draft4">false</bool>
 </resources>

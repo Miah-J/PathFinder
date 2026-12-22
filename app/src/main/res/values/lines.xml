@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4 tokens (docs/design-reference/draft4/README.md) that shared code reads (FamilyLine, RoutePainter), light
+     values; values-night/lines.xml holds the dark ones. Only the play flavour draws with them: R.bool.pf_draft4 is false
+     in main and true in src/play, so the study build keeps its Draft 3 look. Tokens only play screens use live in
+     src/play/res/values/colors.xml. -->
+<resources>
+    <!-- One line per career family: route lines, stop rings and small markers only, never text.
+         FamilyLine.kt pairs each with its stop shape and icon, so a line is never told apart by colour alone. -->
+    <color name="pf_family_line_data">#6D29DC</color>
+    <color name="pf_family_line_devops">#066444</color>
+    <color name="pf_family_line_game">#C1215D</color>
+    <color name="pf_family_line_mobile">#B15106</color>
+    <color name="pf_family_line_systems">#283B52</color>
+    <color name="pf_family_line_web">#0369A1</color>
+
+    <!-- The student's own line on Matches, before it branches -->
+    <color name="pf_trunk">#64748B</color>
+    <!-- The gap drawn under a route line, as printed transit maps do -->
+    <color name="pf_casing">#FFFFFF</color>
+</resources>
