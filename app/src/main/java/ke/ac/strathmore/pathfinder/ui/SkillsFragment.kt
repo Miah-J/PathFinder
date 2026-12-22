@@ -325,9 +325,14 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         syncTray(picked)
         val total = picked.size
         val missing = MIN_SKILLS - total
-        // On the phone, a large enough profile also says how often matches of its size were right in testing, when
-        // calibration.json carries that figure for this model (never otherwise).
-        val figure = if (matchingIsLocal) strengthFigure(total, vm.repo.calibration, catalog.modelVersion) else null
+        // On the phone, a large enough profile also says how often matches of its size were right in testing, from the
+        // calibration file of the model that will score it (the wants model's when wants are picked).
+        val figure = if (matchingIsLocal) {
+            val calibration = vm.repo.calibrations.forProfile(vm.draft.value)
+            strengthFigure(total, calibration, calibration.modelVersion)
+        } else {
+            null
+        }
         b.hint.crossFadeText(
             when {
                 // Opened from Profile: Profile's own line explains a short list, so this just counts.

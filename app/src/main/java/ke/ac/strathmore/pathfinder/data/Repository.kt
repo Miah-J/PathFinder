@@ -15,7 +15,10 @@ class Repository(context: Context) {
     val dao: PathFinderDao = AppDatabase.get(context).dao()
     val catalog: CareerCatalog = CareerCatalog.load(context)
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
+    /** assets/calibration.json: the figures for model.pfm in play, for the model API's model in study. */
     val calibration: Calibration = Calibration.load(context)
+    /** assets/calibration_wants.json, for model_wants.pfm (play only; study has no such file, so it is empty). */
+    val wantsCalibration: Calibration = Calibration.load(context, WANTS_CALIBRATION_ASSET)
 
     private val client: RecommendClient by lazy {
         RecommendClient(TestOverrides.apiBaseUrl ?: BuildConfig.API_BASE_URL, skillCatalog)
@@ -23,19 +26,30 @@ class Repository(context: Context) {
     private val gson = Gson()
 
     /**
-     * The on-device model (play flavour), loaded from the assets on first use. A failed load is not kept, so it throws
-     * [ModelUnavailableException] again on the next try. Touch it off the main thread.
+     * The on-device models (play flavour): model.pfm, and model_wants.pfm when the build has it, each loaded from the
+     * assets on first use (LocalMatcher). A failed load is not kept, so it throws [ModelUnavailableException] again on
+     * the next try. Touch it off the main thread.
      */
     private val localMatcher: LocalMatcher by lazy {
         LocalMatcher(
-            loadEngine(
-                modelBytes = { appContext.assets.open(MODEL_ASSET).use { it.readBytes() } },
-                factsJson = { appContext.assets.open(FACTS_ASSET).bufferedReader().use { it.readText() } },
-                catalog = skillCatalog,
-                calibration = calibration
-            )
+            loadBase = { localEngine(MODEL_ASSET, calibration) },
+            loadWants = if (appContext.hasAsset(MODEL_WANTS_ASSET)) {
+                { localEngine(MODEL_WANTS_ASSET, wantsCalibration) }
+            } else {
+                null
+            }
         )
     }
+
+    private fun localEngine(asset: String, calibration: Calibration): MatchEngine = loadEngine(
+        modelBytes = { appContext.assets.open(asset).use { it.readBytes() } },
+        factsJson = { appContext.assets.open(FACTS_ASSET).bufferedReader().use { it.readText() } },
+        catalog = skillCatalog,
+        calibration = calibration
+    )
+
+    /** Which calibration file and which model versions belong to a run or a profile (both play models in play). */
+    val calibrations = Calibrations(calibration, wantsCalibration, skillCatalog.modelVersion)
 
     /** The flavour's matcher (data/Matcher.kt): RemoteMatcher in study, LocalMatcher in play. */
     private val flavourMatcher: Matcher by lazy {
@@ -115,22 +129,37 @@ class Repository(context: Context) {
  * Shape of the stored profile JSON. The study sync reads it too, and sends the skills as they were saved. Years is a
  * plain number: only runs are stored, and a run always has one (runs saved by earlier versions read back the same).
  */
+private fun Context.hasAsset(name: String): Boolean =
+    runCatching { assets.list("")?.contains(name) == true }.getOrDefault(false)
+
 private const val MODEL_ASSET = "model.pfm"
+private const val MODEL_WANTS_ASSET = "model_wants.pfm"
+private const val WANTS_CALIBRATION_ASSET = "calibration_wants.json"
 private const val FACTS_ASSET = "family_facts.json"
 
-internal data class ProfileSnapshot(val educationId: String?, val years: Int, val skills: List<String>)
+/** [wants] is null when there are none, so it is left out of the JSON: a run without wants is stored as before. */
+internal data class ProfileSnapshot(
+    val educationId: String?,
+    val years: Int,
+    val skills: List<String>,
+    val wants: List<String>? = null
+)
 
 /** The profile as stored with each run. */
 fun encodeProfile(profile: Profile): String {
     val years = requireNotNull(profile.years) { "years not chosen" }
-    return Gson().toJson(ProfileSnapshot(profile.educationId, years, profile.skills.toList()))
+    val wants = profile.wants.toList().ifEmpty { null }
+    return Gson().toJson(ProfileSnapshot(profile.educationId, years, profile.skills.toList(), wants))
 }
 
 /**
- * Reads a stored profile back. Skills the current catalog doesn't offer (an older survey spelling, an option the
- * model dropped) are left out, so they can't be sent or shown as picked.
+ * Reads a stored profile back. Skills and wants the current catalog doesn't offer (an older survey spelling, an option
+ * the model dropped) are left out, so they can't be sent or shown as picked.
  */
 fun decodeProfile(json: String, catalog: SkillCatalog): Profile {
     val p = Gson().fromJson(json, ProfileSnapshot::class.java)
-    return Profile(p.educationId, p.years, p.skills.filterTo(linkedSetOf()) { catalog.option(it) != null })
+    val known = { name: String -> catalog.option(name) != null }
+    // A run saved before wants existed has no "wants" key, so it reads back with none (Gson leaves the field null).
+    return Profile(p.educationId, p.years, p.skills.filterTo(linkedSetOf(), known),
+        p.wants.orEmpty().filterTo(linkedSetOf(), known))
 }

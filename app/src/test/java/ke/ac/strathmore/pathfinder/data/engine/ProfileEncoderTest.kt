@@ -129,7 +129,8 @@ class ProfileEncoderTest {
 
     @Test
     fun anUnrecognisedModelColumnFailsAtConstruction() {
-        for (extra in listOf("n_all", "LanguageWantToWorkWith_Python", "Mystery")) {
+        // Want columns are known since the wants model (WantsProfileEncoderTest); a count column or any other is not.
+        for (extra in listOf("n_all", "LanguageWantsToUse_Python", "Mystery")) {
             val e = assertThrows(IllegalArgumentException::class.java) {
                 ProfileEncoder(model.columns + extra, catalog)
             }
