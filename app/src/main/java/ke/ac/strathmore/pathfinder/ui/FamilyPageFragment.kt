@@ -135,7 +135,7 @@ class FamilyPageFragment : Fragment(R.layout.fragment_family_page) {
     private suspend fun bindEffects(family: CareerFamily, profile: Profile, arriving: Boolean) {
         val catalog = vm.repo.skillCatalog
         // A family the phone's model does not know (a label from another model) gets Draft 3's chips, never a crash.
-        val result = vm.repo.withEngine { engine ->
+        val result = vm.repo.withEngine(profile) { engine ->
             if (label !in engine.families) return@withEngine null
             val effects = engine.effects(profile, label)
             val adding = effects.filter { it.points >= MIN_FACT_POINTS }.map { it.skill }

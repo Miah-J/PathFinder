@@ -2,7 +2,6 @@ package ke.ac.strathmore.pathfinder.screens
 
 import androidx.core.os.bundleOf
 import ke.ac.strathmore.pathfinder.R
-import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.Repository
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -47,12 +46,12 @@ class PlayFamilyScreenshotTest(look: Look) : ScreenTest(look) {
     fun plannerEmpty() {
         // Follow the plan until no skill adds more than a point, so the run's answers leave nothing to plan.
         val profile = runBlocking {
-            Repository(app).withEngine { engine ->
+            Repository(app).withEngine(PROFILE) { engine ->
                 var p = PROFILE
                 repeat(MAX_ADDED) {
                     val step = engine.plan(p, FAMILY, steps = 1).firstOrNull()?.takeIf { it.gain > 1.0 }
                         ?: return@withEngine p
-                    p = Profile(p.educationId, p.years, LinkedHashSet(p.skills + step.skill))
+                    p = p.copy(skills = LinkedHashSet(p.skills + step.skill))
                 }
                 p
             }

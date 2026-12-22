@@ -53,9 +53,12 @@ class LocalMatcher(
     override suspend fun recommend(profile: Profile): RecommendResult =
         withContext(dispatcher) { lock.withLock { engineFor(profile).match(profile) } }
 
-    /** Runs [block] on the engine on [dispatcher], one at a time with matches (the engine reuses one encoded row). */
-    suspend fun <T> withEngine(block: (MatchEngine) -> T): T =
-        withContext(dispatcher) { lock.withLock { block(engine) } }
+    /**
+     * Runs [block] on the engine that scores [profile] (the same skip rule as [recommend], so a screen agrees with
+     * Matches), on [dispatcher], one at a time with matches (the engine reuses one encoded row).
+     */
+    suspend fun <T> withEngine(profile: Profile, block: (MatchEngine) -> T): T =
+        withContext(dispatcher) { lock.withLock { block(engineFor(profile)) } }
 
     /** Each family's score (0 to 100) for [profile], under the same lock: the Skills live strip. */
     suspend fun scores(profile: Profile): Map<String, Double> =

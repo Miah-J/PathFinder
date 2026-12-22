@@ -52,7 +52,7 @@ class PlannerFlowTest(look: Look) : FlowTest(look) {
     /** The planner's first stop, worked out the way the screen does: today's model on the run's answers. */
     private fun firstStop(): PlanStep {
         val profile: Profile = vm.runProfile.value ?: PROFILE
-        val step = runBlocking { vm.repo.withEngine { it.plan(profile, FAMILY).firstOrNull() } }
+        val step = runBlocking { vm.repo.withEngine(profile) { it.plan(profile, FAMILY).firstOrNull() } }
         return requireNotNull(step) { "The model planned nothing for $FAMILY" }
     }
 

@@ -83,16 +83,17 @@ class Repository(context: Context) {
     }
 
     /**
-     * Runs [block] on the on-device engine, off the main thread and after any match in progress. Null in the study
-     * flavour and when the model file could not be loaded.
+     * Runs [block] on the on-device engine that scores [profile] (the wants model when the profile has wants and the
+     * build has that model), off the main thread and after any match in progress. Null in the study flavour and when
+     * the model file could not be loaded.
      */
-    suspend fun <T> withEngine(block: (MatchEngine) -> T): T? {
+    suspend fun <T> withEngine(profile: Profile, block: (MatchEngine) -> T): T? {
         val local = if (matchingIsLocal) {
             withContext(Dispatchers.IO) { runCatching { localMatcher }.getOrNull() }
         } else {
             null
         }
-        return local?.withEngine(block)
+        return local?.withEngine(profile, block)
     }
 
     /**

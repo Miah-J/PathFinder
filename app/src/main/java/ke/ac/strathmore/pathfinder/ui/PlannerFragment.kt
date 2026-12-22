@@ -78,7 +78,7 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
         b.origin.text = resources.getQuantityString(R.plurals.planner_you, profile.skills.size, profile.skills.size)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            val planned = vm.repo.withEngine { engine ->
+            val planned = vm.repo.withEngine(profile) { engine ->
                 if (label !in engine.families) return@withEngine null
                 Planned(engine.plan(profile, label), engine.scores(profile).getValue(label), engine)
             }
@@ -108,9 +108,9 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
                 vm.repo.dao.planItems(label).collect { items ->
                     marks = items.mapNotNull { item -> PlanMark.parse(item.state)?.let { item.skill to it } }.toMap()
                     val done = marks.filterValues { it == PlanMark.DONE }.keys
-                    val nowWithDone = if (done.isEmpty()) base else vm.repo.withEngine { engine ->
-                        engine.scores(Profile(profile.educationId, profile.years, LinkedHashSet(profile.skills + done)))
-                            .getValue(label)
+                    val withDone = profile.copy(skills = LinkedHashSet(profile.skills + done))
+                    val nowWithDone = if (done.isEmpty()) base else vm.repo.withEngine(withDone) { engine ->
+                        engine.scores(withDone).getValue(label)
                     } ?: base
                     val model = plannerModel(planned.steps, base, nowWithDone, marks, factOf, inDemand, notes)
                     render(model, profile)
