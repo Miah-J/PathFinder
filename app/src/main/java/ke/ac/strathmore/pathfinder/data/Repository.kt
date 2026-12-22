@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.google.gson.Gson
 import ke.ac.strathmore.pathfinder.BuildConfig
+import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.engine.MatchEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,6 +16,9 @@ class Repository(context: Context) {
     val dao: PathFinderDao = AppDatabase.get(context).dao()
     val catalog: CareerCatalog = CareerCatalog.load(context)
     val skillCatalog: SkillCatalog = SkillCatalog.load(context)
+    /** Developer profiles behind the scores: the on-device models' in play, the model API's in study. */
+    val trainRows: Int = context.resources.getInteger(R.integer.pf_model_train_rows).takeIf { it > 0 }
+        ?: skillCatalog.trainRows
     /** assets/calibration.json: the figures for model.pfm in play, for the model API's model in study. */
     val calibration: Calibration = Calibration.load(context)
     /** assets/calibration_wants.json, for model_wants.pfm (play only; study has no such file, so it is empty). */

@@ -530,6 +530,9 @@ Welcome's six routes take their family colours, cased, with shaped stops and the
 trunk with a cased branch per family to a shaped stop, the closest filled and glowing; the closest-match card takes the
 two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on bg, surface, soft or raised.
 
+**Figures (play).** Where the study version quotes 120,450 developer profiles and the 2023 to 2025 surveys, the play
+version quotes its own models' training data: 134,013 profiles and 2023 to 2026.
+
 **Compare two families (play, `R.bool.pf_compare`; off in study).** Opens from "Compare" beside "Open details" in an
 open Matches row (under it from 150% text) and from a saved family's menu, where it is also a TalkBack action. A saved
 family offers it only when the latest run has another family. A sheet, "Compare Data & AI with", lists the run's other

@@ -374,7 +374,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
     private fun setUpAbout() {
         b.aboutVersion.text = getString(R.string.profile_about_version, BuildConfig.VERSION_NAME)
         b.aboutCompared.text = getString(
-            R.string.profile_about_compared, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+            R.string.profile_about_compared, NumberFormat.getIntegerInstance().format(vm.repo.trainRows)
         )
         b.btnScores.setOnClickListener {
             val latest = vm.runs.value.firstOrNull() ?: return@setOnClickListener

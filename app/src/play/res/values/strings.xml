@@ -19,4 +19,9 @@
     <!-- Onboarding has four steps in play: About you, Skills, Interests, then matching. -->
     <string name="step_of">Step %1$d of 4</string>
     <string name="step_progress_desc">Step %1$d of 4: %2$s</string>
+    <!-- The on-device models also learned from the 2026 survey; the study build's model did not. -->
+    <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2026 surveys</string>
+    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2026 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
+    <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2026 surveys. A starting point for a conversation, not a verdict.</string>
+    <string name="profile_about_survey_credit">Skill data: Stack Overflow Developer Survey 2023 to 2026, under the Open Database License (ODbL).</string>
 </resources>

@@ -57,7 +57,7 @@ class ScoreSheet : BottomSheetDialogFragment() {
         }
         b.earlyCareer.isVisible = ScoreReading.showsEarlyCareerCaveat(years)
         b.compared.text = getString(
-            R.string.score_sheet_compared, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+            R.string.score_sheet_compared, NumberFormat.getIntegerInstance().format(vm.repo.trainRows)
         )
         b.btnClose.setOnClickListener { dismiss() }
         return b.root

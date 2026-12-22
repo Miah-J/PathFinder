@@ -31,8 +31,7 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
   and tests that run on every pull request.
 - **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
   and Kiswahili, then a privacy page with data deletion, its own app id, signing and the store listing.
-- **Also open:** Profile and the score notes in the play version still quote the study model's figures (120,450
-  profiles, surveys 2023 to 2025); an upgrade of the Android Gradle Plugin; a licence.
+- **Also open:** an upgrade of the Android Gradle Plugin; a licence.
 
 ## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the

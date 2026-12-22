@@ -344,7 +344,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             header.btnBack.setOnClickListener { cancel() }
             cancelRefused = false
             b.footnote.text = getString(
-                R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+                R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.trainRows)
             )
             shownStep = -1
             drawn = null

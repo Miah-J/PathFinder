@@ -29,7 +29,7 @@ class SkillCatalog(json: String) {
     data class ListChanges(val removed: Set<String>, val inserted: List<IndexedValue<SkillOption>>)
 
     val categories: List<Category>
-    /** Developer profiles the model was trained on (the Matching footnote). */
+    /** Developer profiles the study model was trained on. Screens show [Repository.trainRows]. */
     val trainRows: Int
     val modelVersion: String
     /** Every survey question an option belongs to, in catalog order. A request always carries all of them. */
