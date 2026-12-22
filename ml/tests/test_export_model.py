@@ -200,6 +200,17 @@ def test_family_facts_use_asked_training_rows_only():
     assert "YearsCode" not in data_ai["options"] and not any(c.startswith("EdLevel") for c in data_ai["options"])
 
 
+def test_family_facts_give_each_option_its_asked_rows_and_years():
+    model, X, y, years = synthetic()
+    facts = family_facts(X, y, years, "toy", [str(c) for c in model.classes_])
+    data_ai = facts["families"]["Data/AI"]["options"]
+    numpy = data_ai["MiscTechHaveWorkedWith_NumPy"]
+    assert numpy["n"] == int(((y == "Data/AI") & (years == 2024)).sum()) and numpy["years"] == [2024]
+    python = data_ai["LanguageHaveWorkedWith_Python"]
+    assert python["n"] == int((y == "Data/AI").sum()) and python["years"] == [2025, 2024]
+    assert set(numpy) == {"share", "lift", "n", "years"}
+
+
 def test_skill_links_keep_strong_frequent_pairs_strongest_first():
     model, X, y, years = synthetic()
     links = skill_links(X, "toy")["links"]

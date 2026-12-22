@@ -117,6 +117,27 @@ Bands shipped in `calibration.json` (2025 test rows, mean shown / share right / 
 | 80-90 | 0.850 / 0.852 / 927 | 0.848 / 0.872 / 831 |
 | 90-100 | 0.944 / 0.942 / 1,539 | 0.945 / 0.956 / 1,292 |
 
+For reference only (not shipped): the same bands over the 2025 and 2024 test rows pooled.
+| Band | No wants | Wants rows |
+|---|---|---|
+| 0-40 | 0.358 / 0.367 / 305 | 0.355 / 0.368 / 220 |
+| 40-60 | 0.521 / 0.548 / 2,983 | 0.508 / 0.504 / 1,790 |
+| 60-80 | 0.685 / 0.705 / 3,631 | 0.703 / 0.716 / 2,738 |
+| 80-90 | 0.850 / 0.847 / 2,511 | 0.849 / 0.856 / 2,383 |
+| 90-100 | 0.950 / 0.943 / 5,354 | 0.951 / 0.950 / 4,940 |
+
+The 90% set among test rows with 0-2 years of coding (coverage / n), also in each `calibration.json` as
+`early_career_set_coverage` (the 2025 figure leads). One threshold serves every band; the 0-2 band is not given its own.
+| Set | No wants | Wants rows |
+|---|---|---|
+| 2025 | 0.838 / 117 | 0.862 / 58 |
+| 2024 | 0.924 / 277 | 0.917 / 253 |
+| 2026 | 0.841 / 69 | 0.767 / 30 |
+| 2026_asked | 0.867 / 30 | 0.750 / 28 |
+
+The 2026 miss: the set holds 1,306 test rows asked none of the four technology questions. The app never sends such a
+profile, because it needs at least 3 skills. On 2026_asked, which leaves them out, the target is met.
+
 ## 6. Per family
 F1 (test rows of the family), no-wants model:
 | Set | Data/AI | DevOps/Cloud | Game/Graphics | Mobile | Systems/Embedded | Web |

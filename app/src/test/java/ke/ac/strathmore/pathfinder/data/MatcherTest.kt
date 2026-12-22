@@ -19,7 +19,7 @@ class MatcherTest {
     private val catalog = SkillCatalog(File("src/main/assets/skill_catalog.json").readText())
     private val modelBytes = File("src/play/assets/model.pfm").readBytes()
     private val factsJson = File("src/play/assets/family_facts.json").readText()
-    private val calibration = Calibration(File("src/main/assets/calibration.json").readText())
+    private val calibration = Calibration(File("src/play/assets/calibration.json").readText())
     private val profile = Profile("some", 2, linkedSetOf("Python", "SQL", "JavaScript", "MySQL"))
 
     private fun engine(withCatalog: SkillCatalog = catalog): MatchEngine =
@@ -59,7 +59,7 @@ class MatcherTest {
     fun theLocalMatcherGivesTheEnginesMatch() = runBlocking {
         val result = LocalMatcher(engine()).recommend(profile)
         assertEquals(engine().match(profile), result)
-        assertEquals("2026-10-13-hgb-sqrt-2023-25-allq", result.modelVersion)
+        assertEquals("2026-12-22-hgb-plain-tau-2023-26-allq-thin1", result.modelVersion)
         assertEquals(6, result.recommendations.size)
     }
 

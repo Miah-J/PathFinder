@@ -86,4 +86,13 @@ class EarlierModelTest {
         assertEquals(false, scoredByEarlierModel(null, "2026-10-13-hgb-sqrt-2023-25-allq"))
         assertEquals(false, scoredByEarlierModel("", "2026-10-13-hgb-sqrt-2023-25-allq"))
     }
+
+    @Test
+    fun aRunFromEitherOfThePlayModelsIsNotAnEarlierOne() {
+        val current = setOf("pair-plain", "pair-wants")
+        assertEquals(false, scoredByEarlierModel("pair-plain", current::contains))
+        assertEquals(false, scoredByEarlierModel("pair-wants", current::contains))
+        assertEquals(true, scoredByEarlierModel("2026-10-13-hgb-sqrt-2023-25-allq", current::contains))
+        assertEquals(false, scoredByEarlierModel(null, current::contains))
+    }
 }

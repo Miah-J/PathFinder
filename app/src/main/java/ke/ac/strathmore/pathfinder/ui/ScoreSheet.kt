@@ -50,7 +50,7 @@ class ScoreSheet : BottomSheetDialogFragment() {
         ViewCompat.setAccessibilityPaneTitle(b.root, getString(R.string.score_sheet_title))
 
         // The figure belongs to the model that was measured, so it is shown only for a run that model scored.
-        vm.repo.calibration.bandForRun(topScore, modelVersion)?.let { band ->
+        vm.repo.calibrations.forVersion(modelVersion).bandForRun(topScore, modelVersion)?.let { band ->
             b.calibration.text =
                 getString(R.string.score_sheet_calibration, band.min, band.max, ScoreReading.timesInTen(band))
             b.calibration.isVisible = true

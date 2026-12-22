@@ -55,7 +55,8 @@ class SavedScreenshotTest(look: Look) : ScreenTest(look) {
         navigate(R.id.matchesFragment)
         navigate(R.id.savedFragment)
         tapText("13 Oct 2026")
-        shot("saved_run_sheet")
+        // Per flavour: play's two models are newer than the seeded runs' model, so its sheet says "earlier version".
+        flavourShot("saved_run_sheet")
     }
 
     @Test
