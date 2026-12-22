@@ -284,7 +284,8 @@ def family_facts(X_train, y_train, years, model_version, classes):
 
 def skill_links(X_train, model_version):
     """For each option, up to 12 others most often ticked with it: lift at least 1.5 and at least 200 rows together,
-    strongest (highest lift) first. Counted over training rows whose year asked both questions; the same option under
+    then most rows together first (ties by lift, then name). Ranking by lift alone favoured rare options (COBOL, VBA
+    beside SQL); the lift filter still keeps out options that are merely common everywhere. Counted over training rows whose year asked both questions; the same option under
     a second question (Supabase) is not a link.
 
     Key format: keys and linked "column" values are model column names, "<Question>_<Option>", as in family_facts.
@@ -305,7 +306,7 @@ def skill_links(X_train, model_version):
         found = [(float(lift[i, j]), int(together[i, j]), skills[j]) for j in range(len(skills))
                  if j != i and option[j] != option[i] and together[i, j] >= LINK_MIN_ROWS
                  and lift[i, j] >= LINK_MIN_LIFT]
-        found.sort(key=lambda f: (-f[0], -f[1], f[2]))
+        found.sort(key=lambda f: (-f[1], -f[0], f[2]))
         links[column] = [{"column": c, "lift": l, "rows": n} for l, n, c in found[:LINKS_PER_OPTION]]
     return {"model_version": model_version, "min_lift": LINK_MIN_LIFT, "min_rows": LINK_MIN_ROWS, "links": links}
 

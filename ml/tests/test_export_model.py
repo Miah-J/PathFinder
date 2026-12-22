@@ -211,7 +211,7 @@ def test_family_facts_give_each_option_its_asked_rows_and_years():
     assert set(numpy) == {"share", "lift", "n", "years"}
 
 
-def test_skill_links_keep_strong_frequent_pairs_strongest_first():
+def test_skill_links_keep_strong_frequent_pairs_most_shared_rows_first():
     model, X, y, years = synthetic()
     links = skill_links(X, "toy")["links"]
     rust = links["LanguageHaveWorkedWith_Rust"]
@@ -219,10 +219,23 @@ def test_skill_links_keep_strong_frequent_pairs_strongest_first():
     for column, found in links.items():
         assert len(found) <= 12
         assert all(link["lift"] >= 1.5 and link["rows"] >= 200 for link in found)
-        assert [link["lift"] for link in found] == sorted((link["lift"] for link in found), reverse=True)
+        assert [link["rows"] for link in found] == sorted((link["rows"] for link in found), reverse=True)
         assert column not in [link["column"] for link in found]
     # the same option under a second question is not a link
     assert "PlatformHaveWorkedWith_Supabase" not in [l["column"] for l in links["DatabaseHaveWorkedWith_Supabase"]]
+
+
+def test_a_common_strong_link_outranks_a_rare_high_lift_one():
+    # 4,000 rows. SQL in 2,000; Python in 2,400, 1,900 of them with SQL (lift 1.58); COBOL in 220, all with SQL (lift 2.0).
+    n = 4000
+    sql = np.zeros(n); sql[:2000] = 1
+    python = np.zeros(n); python[100:2000] = 1; python[2000:2500] = 1
+    cobol = np.zeros(n); cobol[:220] = 1
+    X = pd.DataFrame({"LanguageHaveWorkedWith_SQL": sql, "LanguageHaveWorkedWith_Python": python,
+                      "LanguageHaveWorkedWith_COBOL": cobol, "YearsCode": np.ones(n)})
+    found = skill_links(X, "toy")["links"]["LanguageHaveWorkedWith_SQL"]
+    assert [link["column"] for link in found] == ["LanguageHaveWorkedWith_Python", "LanguageHaveWorkedWith_COBOL"]
+    assert found[0]["lift"] < found[1]["lift"] and found[0]["rows"] == 1900 and found[1]["rows"] == 220
 
 
 # --- the adjustment a bundle carries (prior and temperature) ------------------------------------------------------
