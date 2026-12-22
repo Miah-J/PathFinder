@@ -12,8 +12,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The phone's profile encoder against the server's: encoder_golden.json holds 200 requests and the row
- * features.encode_profile (the encoder serve.py calls) gives each, as the positions of its ones plus years.
+ * The phone's profile encoder against the Python one: encoder_golden_play.json holds 200 requests and the row
+ * features.encode_profile gives each for the play flavour's no-wants model (src/play/assets/model.pfm), as the
+ * positions of its ones plus years. It replaced the shipped model's encoder_golden.json on 22 Dec 2026, whose model
+ * file is no longer in the app; the two have the same 266 columns.
  */
 class ProfileEncoderTest {
 
@@ -33,7 +35,8 @@ class ProfileEncoderTest {
 
     private val model = TreeModel.read(File("src/play/assets/model.pfm").readBytes())
     private val catalog = SkillCatalog(File("src/main/assets/skill_catalog.json").readText())
-    private val golden = Gson().fromJson(File("src/test/resources/encoder_golden.json").readText(), Golden::class.java)
+    private val golden =
+        Gson().fromJson(File("src/test/resources/encoder_golden_play.json").readText(), Golden::class.java)
     private val encoder = ProfileEncoder(model.columns, catalog)
     private val yearsAt = model.columns.indexOf("YearsCode")
 

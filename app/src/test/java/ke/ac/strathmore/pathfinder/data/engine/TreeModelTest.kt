@@ -9,43 +9,68 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** One golden file written by ml/export_model.py from the same bundle as a .pfm: rows and their probabilities. */
+internal class EngineGolden(
+    @com.google.gson.annotations.SerializedName("model_version") val modelVersion: String,
+    val classes: List<String>,
+    val columns: List<String>,
+    val rows: List<Row>
+) {
+    class Row(val kind: String, val x: List<Double?>, val p: List<Double>) {
+        fun input() = DoubleArray(x.size) { x[it] ?: Double.NaN }
+    }
+
+    companion object {
+        fun read(path: String): EngineGolden = Gson().fromJson(File(path).readText(), EngineGolden::class.java)
+    }
+}
+
 /**
- * The phone's tree evaluator against scikit-learn: every row of engine_golden.json (written by ml/export_model.py
- * from the same model as assets/model.pfm) must score within 1e-12 of the stored probabilities.
+ * Every golden row scored by [model] must come within 1e-12 of scikit-learn's calibrated probabilities (temperature
+ * and prior adjustment applied, as in the bundle). Returns the largest difference.
+ */
+internal fun assertScoresLikeScikitLearn(model: TreeModel, golden: EngineGolden): Double {
+    assertEquals(golden.modelVersion, model.version)
+    assertEquals(golden.classes, model.classes)
+    assertEquals(golden.columns, model.columns)
+    assertEquals(250, golden.rows.count { it.kind == "test" })
+    assertEquals(250, golden.rows.count { it.kind == "app" })
+    var largest = 0.0
+    val out = DoubleArray(model.classes.size)
+    for (row in golden.rows) {
+        model.probabilities(row.input(), out)
+        for (c in out.indices) largest = maxOf(largest, Math.abs(out[c] - row.p[c]))
+    }
+    println("TreeModel ${model.version}: largest difference from scikit-learn over ${golden.rows.size} rows = $largest")
+    assertTrue("largest difference $largest", largest < 1e-12)
+    return largest
+}
+
+/**
+ * The phone's tree evaluator against scikit-learn, on the play flavour's no-wants model: every row of
+ * engine_golden_play.json (written by ml/export_model.py from the same bundle as src/play/assets/model.pfm) must score
+ * within 1e-12 of the stored probabilities. The wants model has its own test (WantsTreeModelTest). The shipped
+ * model's engine_golden.json was retired on 22 Dec 2026: its model file is no longer in the app (the study flavour
+ * asks the API), so there was nothing left for it to check.
  */
 class TreeModelTest {
 
-    private class Golden(val classes: List<String>, val columns: List<String>, val rows: List<Row>)
-    private class Row(val kind: String, val x: List<Double?>, val p: List<Double>)
-
     private val bytes = File("src/play/assets/model.pfm").readBytes()
     private val model = TreeModel.read(bytes)
-    private val golden = Gson().fromJson(File("src/test/resources/engine_golden.json").readText(), Golden::class.java)
-
-    private fun Row.input() = DoubleArray(x.size) { x[it] ?: Double.NaN }
+    private val golden = EngineGolden.read("src/test/resources/engine_golden_play.json")
 
     @Test
     fun everyGoldenRowScoresLikeScikitLearn() {
-        assertEquals(golden.classes, model.classes)
-        assertEquals(golden.columns, model.columns)
-        assertEquals(250, golden.rows.count { it.kind == "test" })
-        assertEquals(250, golden.rows.count { it.kind == "app" })
         assertTrue("the real rows must include missing cells", golden.rows.any { r -> r.x.any { it == null } })
-        var largest = 0.0
-        val out = DoubleArray(model.classes.size)
-        for (row in golden.rows) {
-            model.probabilities(row.input(), out)
-            for (c in out.indices) largest = maxOf(largest, Math.abs(out[c] - row.p[c]))
-        }
-        println("TreeModel: largest difference from scikit-learn over ${golden.rows.size} rows = $largest")
-        assertTrue("largest difference $largest", largest < 1e-12)
+        assertScoresLikeScikitLearn(model, golden)
     }
 
     @Test
-    fun theFileCarriesTheShippedModel() {
-        assertEquals("2026-10-13-hgb-sqrt-2023-25-allq", model.version)
+    fun theFileCarriesTheNoWantsModel() {
+        assertEquals("2026-12-22-hgb-plain-tau-2023-26-allq-thin1", model.version)
         assertEquals(6, model.classes.size)
         assertEquals(266, model.columns.size)
+        assertTrue(model.columns.none { "WantToWorkWith" in it })
     }
 
     @Test
