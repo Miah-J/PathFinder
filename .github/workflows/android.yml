@@ -8,7 +8,7 @@ name: Android
 on:
   pull_request:
   push:
-    branches: [main, all-out]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -136,7 +136,7 @@ jobs:
   ml-tests:
     name: ML tests
     needs: changes
-    # Runs on pull requests that touch ml/, and on every push, so main and all-out are always checked.
+    # Runs on pull requests that touch ml/, and on every push, so main is always checked.
     if: github.event_name != 'pull_request' || needs.changes.outputs.ml == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20

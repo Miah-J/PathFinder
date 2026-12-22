@@ -1,11 +1,9 @@
 # Weekly dependency updates, grouped so each week brings at most a few pull requests.
-# Pull requests target all-out, the integration branch: main deploys the live API and takes nothing before the
-# evaluation ends.
+# Merging one that changes ml/ redeploys the API, so not during a study session.
 version: 2
 updates:
   - package-ecosystem: gradle
     directory: /
-    target-branch: all-out
     schedule:
       interval: weekly
       day: monday
@@ -38,7 +36,6 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: all-out
     schedule:
       interval: weekly
       day: monday
@@ -48,7 +45,6 @@ updates:
 
   - package-ecosystem: pip
     directory: /ml
-    target-branch: all-out
     schedule:
       interval: weekly
       day: monday
