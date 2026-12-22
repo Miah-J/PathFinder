@@ -16,8 +16,8 @@ enum class StopShape { CIRCLE, DIAMOND, SQUARE, ROUNDED_SQUARE, CAPSULE, HEXAGON
  *
  * Declared in the order the families are listed on Welcome (alphabetical by display name).
  *
- * The shapes are taste calls (Draft 4 README, "Taste calls"): change one here. Mobile uses the rounded square the
- * controller chose on 22 Dec; the README drew a capsule, which [StopShape.CAPSULE] still draws.
+ * The shapes are taste calls (Draft 4 README, "Taste calls"): change one here. Mobile uses the capsule the artboards
+ * draw; the rounded square ([StopShape.ROUNDED_SQUARE]) read too close to DevOps's square at small stop sizes.
  *
  * @param label the model's class label, as in careers.json and the API's `career` field.
  */
@@ -39,7 +39,7 @@ enum class FamilyLine(
         R.string.family_short_game
     ),
     MOBILE(
-        "Mobile Developer", R.color.pf_family_line_mobile, StopShape.ROUNDED_SQUARE, R.drawable.ic_family_mobile,
+        "Mobile Developer", R.color.pf_family_line_mobile, StopShape.CAPSULE, R.drawable.ic_family_mobile,
         R.string.family_short_mobile
     ),
     SYSTEMS(
