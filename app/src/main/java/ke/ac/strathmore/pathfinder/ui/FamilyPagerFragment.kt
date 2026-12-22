@@ -45,6 +45,8 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
     /** The pager's position, fractional while it slides; the top bar and status bar follow it. */
     private var position = 0f
     private var settledPage = -1
+    /** The page Save speaks for. The pager also reports the page it is already on, each time it builds another. */
+    private var selectedPage = -1
     /** Opened from a Matches card with the container transform on: the card grows into this screen. */
     private var transform = false
 
@@ -141,6 +143,7 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         pager.setCurrentItem(startPage, false)
         position = startPage.toFloat()
         settledPage = startPage
+        selectedPage = startPage
         // The hero's name and score lag at half the page's speed. With motion off pages change without it.
         if (requireContext().motionEnabled()) {
             val rtl = pager.layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -181,6 +184,8 @@ class FamilyPagerFragment : Fragment(R.layout.fragment_family_pager), FamilyPage
         }
 
         override fun onPageSelected(page: Int) {
+            if (page == selectedPage) return
+            selectedPage = page
             // Save now speaks for another family: its state shows at once, never as a change.
             save?.forget()
             save?.render(vm.isSaved(families[page]))
