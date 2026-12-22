@@ -10,11 +10,11 @@ from screens_a import SCORES, RANK, word
 # ---------------------------------------------------------------------------
 # Share card: 1080 x 1350 image, drawn here at 0.4 (432 x 540)
 # ---------------------------------------------------------------------------
-def mini_map(w, h, keys, scores, x0=34, label=True, you_label=True):
+def mini_map(w, h, keys, scores, x0=34, label=True, you_label=True, label_w=150):
     cy = h / 2
     n = len(keys)
     ys = [cy + (i - (n - 1) / 2) * (h - 30) / max(n - 1, 1) for i in range(n)]
-    xe = w - (150 if label else 30)
+    xe = w - (label_w if label else 30)
     s = glow_defs()
     order = sorted(range(n), key=lambda i: abs(ys[i] - cy), reverse=True)
     lead = max(keys, key=lambda k: scores[k])
@@ -42,7 +42,7 @@ def share_card(theme):
 position:relative;font-variant-numeric:tabular-nums;box-shadow:0 30px 60px -24px rgba(12,30,50,.5)">
 <div class="row gap8">{A.logo(30)}<span class="t-section semi">PathFinder</span><span class="sp"></span><span class="t-small muted">19 Dec 2026</span></div>
 <div class="t-display" style="margin-top:16px">My closest routes</div>
-<div class="card" style="margin-top:12px;border-radius:20px;padding:4px 0;display:flex;justify-content:center">{mini_map(372, 132, top3, SCORES)}</div>
+<div class="card" style="margin-top:12px;border-radius:20px;padding:4px 0;display:flex;justify-content:center">{mini_map(372, 132, top3, SCORES, x0=30, label_w=176)}</div>
 <div style="margin-top:8px">{rows}</div>
 <p class="t-cap muted" style="position:absolute;left:26px;right:26px;bottom:18px">Scores show how closely my skills resemble developers in the Stack Overflow 2023 to 2025 surveys. They are not job odds.</p>
 </div>"""

@@ -323,7 +323,7 @@ def matches_open(theme, annotate=True):
     for k, yy in [("systems", 640), ("devops", 734), ("mobile", 828)]:
         svg += cased(f"M34 {yy - 26} C 34 {yy - 8}, 38 {yy}, 52 {yy} H66", f"var(--l-{k})", 3)
         svg += fstop(k, 52, yy, 6.5, False, 2.8)
-    a = ('<div class="annot" style="right:10px;top:520px">Compare opens a sheet to pick the second family</div>' if annotate else "")
+    a = ('<div class="annot" style="right:26px;top:150px;max-width:150px">Compare, at the foot of this row, opens a sheet to pick the second family</div>' if annotate else "")
     return f"""
 <svg width="412" height="915" viewBox="0 0 412 915" style="position:absolute;left:0;top:0" aria-hidden="true">{svg}</svg>
 <div style="position:absolute;left:60px;right:20px;top:40px" class="card">
