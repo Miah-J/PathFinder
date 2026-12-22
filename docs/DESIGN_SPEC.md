@@ -516,5 +516,6 @@ dark, are in `docs/design-reference/draft4/` (open `index.html`). `docs/design-r
 tokens with their hex values, the six family lines (a colour, a stop shape and an icon each), type, components, the
 motion storyboard with the proposed `Motion.kt` additions, the accessibility notes, the measured contrast (text
 4.66:1 or better, lines and outlines 3.63:1 or better) and colour-blind figures (closest family pair 12.0 under
-simulated colour blindness), the review scores (Nielsen 34/40, native audit 17/20, against 27/40 and 12/20 on
-13 Oct), and the taste calls left open.
+simulated colour blindness), the one-score rule (each score shown once, as its number with the calibrated word), the
+200% text artboards, the review scores (Nielsen 35/40, native audit 18/20, against 27/40 and 12/20 on 13 Oct),
+and the taste calls left open.

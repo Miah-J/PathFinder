@@ -32,6 +32,7 @@ The files are generated. To change one, edit `_build/` (Python 3, standard libra
 | `share-card.html`, `widget.html` | The share image; the 2 x 2 and 4 x 2 widgets |
 | `empty-matches.html`, `empty-journey.html`, `error-model.html` | Empty and error states |
 | `reduced-motion.html` | What each animated moment shows when animations are removed |
+| `xl-skills.html`, `xl-matches.html`, `xl-family.html`, `xl-planner.html` | 200% text: each on arrival and scrolled, light and dark |
 | `large-screens.html` | Tablet (1280 x 800, navigation rail, two panes) and an open foldable |
 | `local-character.html` | Taste call: two options for local character, labelled as options |
 | `system.html` | Every token in both themes, the six lines, shapes, icons, depth and data graphics |
@@ -65,15 +66,15 @@ new ones are marked.
 | grid | #E3F0F9 | #1A3447 | ghost lines on the map |
 | trunk (new) | #64748B | #8CA0B3 | the student's own line before it branches |
 | casing (new) | #FFFFFF | #132B3D | the gap drawn under a line where it crosses another |
-| track (new) | #E0F2FE | #183A52 | empty part of a track bar |
+| track (new) | #E0F2FE | #183A52 | empty part of an effect bar (Career family) |
 | green / green-bg / green-ink / green-icon | #15803D / #DCFCE7 / #14532D / #15803D | #1C8A47 / #103224 / #9BEDBB / #5ADB8E | skills you have, done steps |
 | disabled / disabled-ink | #E2EAF0 / #56657A | #1B2D3C / #8497A6 | disabled buttons |
 | danger / danger-bg (new) | #B42318 / #FEF3F2 | #FDA29B / #3A1A1A | delete my data, the model error |
 
 ## Family lines
 
-Each family has a colour, a stop shape and an icon, so a line is never told apart by colour alone. Line weight and
-stop size show strength; the closest family's stop is filled and glows.
+Each family has a colour, a stop shape and an icon, so a line is never told apart by colour alone. Lines and stops
+are one size everywhere; the closest family's stop is filled and glows, which marks rank, not amount.
 
 | Family | Light | Dark | Stop | Icon |
 |---|---|---|---|---|
@@ -90,6 +91,16 @@ closest simulated pair to at least 12. Web keeps the app's own accent.
 
 Mobile's stop is a capsule rather than the plan's rounded square: at 10 to 14 dp the rounded square reads as
 DevOps's square. This is a taste call (below).
+
+## One score, one form
+
+A family's score is shown once, in one form: the number with its calibrated word beside it ("44%" then "Partial",
+on one baseline; TalkBack reads "44 percent, partial resemblance"). Nothing else encodes it: no track bars, no line
+weight, no stop size. The reason line under a family names skills ("C and C++ would count most here") and never
+restates the score. This holds on Matches, the Career family hero, Compare, Journey, the share card, the widgets,
+returning Home, the planner and the large-screen layouts. Where space is short (the 4 x 2 widget, 200% text) the
+word may drop below the number, never away. The words and their bands are placeholders until `calibration.json`
+version 2 fixes them (X2). Charts are the exception by nature: Journey's history chart plots scores over time.
 
 ## Type, shape and depth
 
@@ -109,7 +120,7 @@ DevOps's square. This is a taste call (below).
 - **Matches route**: a neutral trunk (the student's own line) runs down the left; each family leaves it on a short
   branch in its own colour to its stop. This is the fix for the 13 Oct "metaphor gap": families read as different
   destinations from one origin, not as stops on one line. The closest-match card has the gradient fill; each other
-  row carries the icon, name, reason, percentage, a resemblance word and a track bar that ends in the family's stop.
+  row carries the icon and name, then the score (number with its word), then the reason line.
 - **Live strip** (Skills): from three picks, a strip of the six family stops that grow and shrink with each
   family's live score, with a quiet "Closest so far: Data & AI." line. No percentages before a run.
 - **Suggestions** (Skills): "Often used with Python." chips, read from the catalog's co-occurrence, not the model.
@@ -169,7 +180,11 @@ Proposed additions to `Feel`: `LEAD` (a family takes the lead on the live strip;
 - The Skills hint's "right about 6 times in 10" is sample copy: the real figure must come from calibration.json
   version 2 for the number of skills picked.
 - Large text: names never split inside a word; the Draft 3 rules carry over (score under the name when it will not
-  fit, "&" joined to the word before it).
+  fit, "&" joined to the word before it). The `xl-` artboards draw 200% for Skills, Matches, Career family and the
+  planner, with sizes close to Android 14's non-linear scaling: what wraps (names, subtitles, button labels, the
+  snackbar), what stacks (row parts, effect rows, Learning and Done, the two planner scores) and what scrolls away
+  (Skills header while search and tabs stay pinned; the Career family hero, which keeps its fixed height only up to
+  130%). Skills' tabs and picks tray scroll sideways; the live strip gives way to its text hint from 130%.
 - Reduced motion: every moment has a final state (table above, `reduced-motion.html`).
 
 ## Measured contrast and colour blindness
@@ -353,47 +368,47 @@ Proposed additions to `Feel`: `LEAD` (a family takes the lead on the live strip;
 Scored with the Impeccable critique (Nielsen heuristics, 0 to 4 each) and native audit (five dimensions, 0 to 4)
 on the artboards, against the 13 Oct review of the shipped app (`docs/ui-review/2026-10-13/`). The native path
 has no automated detector, so these are design-review scores. Behaviour only a running build shows (TalkBack
-order, frame timing) is judged from the spec, not measured.
+order, frame timing) is judged from the spec, not measured. Round 1 is the first pass; round 2 re-ran the same
+rubric after the one-score rule and the 200% artboards.
 
-| Nielsen heuristic | 13 Oct | Draft 4 | Why |
-|---|---|---|---|
-| Visibility of system status | 3 | 4 | live strip while picking, honest steps, sync and offline lines, "Matched on" dates |
-| Match with the real world | 3 | 4 | branches from one origin fix the metaphor gap; resemblance words beside numbers |
-| User control and freedom | 2 | 3 | Undo on removes (Draft 3), Learning/Done reversible in the planner, change answers from anywhere, delete all my data behind a confirm |
-| Consistency and standards | 3 | 4 | one route grammar for maps, rows, planner, charts, share card and widget |
-| Error prevention | 3 | 3 | disabled actions say why; delete asks first; planner says "not job odds" |
-| Recognition rather than recall | 3 | 4 | icon + shape + name everywhere a family appears; suggestions on Skills |
-| Flexibility and efficiency | 2 | 3 | search aliases, planner, compare, widget, tablet two-pane |
-| Aesthetic and minimalist design | 3 | 3 | Matches rows show one number four ways (percentage, word, bar, stop size); see open finding |
-| Error recovery | 3 | 3 | model error offers earlier results and the store; copy blames nothing the student did |
-| Help and documentation | 2 | 3 | the score sheet, privacy screen and calibrated words; no first-run tour (not wanted) |
-| **Total** | **27/40** | **34/40** | target 36 |
+| Nielsen heuristic | 13 Oct | Round 1 | Round 2 | Why (round 2) |
+|---|---|---|---|---|
+| Visibility of system status | 3 | 4 | 4 | live strip while picking, honest steps, sync and offline lines, "Matched on" dates |
+| Match with the real world | 3 | 4 | 4 | branches from one origin fix the metaphor gap; resemblance words beside numbers |
+| User control and freedom | 2 | 3 | 3 | Undo on removes, Learning/Done reversible, change answers from anywhere, delete behind a confirm; planner Done has no undo in its snackbar |
+| Consistency and standards | 3 | 4 | 4 | one route grammar for maps, rows, planner, charts, share card and widget; one score form everywhere |
+| Error prevention | 3 | 3 | 3 | disabled actions say why; delete asks first; planner says "not job odds" |
+| Recognition rather than recall | 3 | 4 | 4 | icon + shape + name everywhere a family appears; suggestions on Skills |
+| Flexibility and efficiency | 2 | 3 | 3 | search aliases, planner, compare, widget, tablet two-pane |
+| Aesthetic and minimalist design | 3 | 3 | 4 | each score shown once; lines and stops one size; reasons name skills instead of repeating the score |
+| Error recovery | 3 | 3 | 3 | model error offers earlier results and the store; copy blames nothing the student did |
+| Help and documentation | 2 | 3 | 3 | the score sheet, privacy screen and calibrated words; no first-run tour (not wanted) |
+| **Total** | **27/40** | **34/40** | **35/40** | target 36 |
 
-| Native audit | 13 Oct | Draft 4 | Why |
-|---|---|---|---|
-| Accessibility | 2 | 4 | measured contrast in both themes, colour-blind check, shape + icon + text, 48 dp, TalkBack wording |
-| Performance | 3 | 3 | glows, gradients and cased strokes cost draws; the storyboard keeps hot paths to transform, alpha and canvas, but nothing is measured yet |
-| Theming | 3 | 4 | every role in both themes, new roles named, all pairs measured |
-| Platform conformance | 2 | 3 | Material 3 bar and rail, predictive back, container transform, widgets, system share; the step header and pager dots stay custom |
-| Adaptivity | 2 | 3 | tablet two-pane with rail and an open foldable; no 200% text artboard yet |
-| **Total** | **12/20** | **17/20** | target 18 |
+| Native audit | 13 Oct | Round 1 | Round 2 | Why (round 2) |
+|---|---|---|---|---|
+| Accessibility | 2 | 4 | 4 | measured contrast in both themes, colour-blind check, shape + icon + text, 48 dp, TalkBack wording |
+| Performance | 3 | 3 | 3 | glows, gradients and cased strokes cost draws; hot paths kept to transform, alpha and canvas, but nothing is measured yet |
+| Theming | 3 | 4 | 4 | every role in both themes, new roles named, all pairs measured |
+| Platform conformance | 2 | 3 | 3 | Material 3 bar and rail, predictive back, container transform, widgets, system share; the step header and pager dots stay custom |
+| Adaptivity | 2 | 3 | 4 | 200% text drawn for the four densest screens; tablet two-pane with rail and an open foldable, status bar clear of the rail |
+| **Total** | **12/20** | **17/20** | **18/20** | target 18 |
 
-Fixed during the review: the Matches row-open note covered the Compare button; the share card cut off "Systems &
-embedded". Earlier fix passes (before the scores): Matches rows overlapping the closest card, the Planner caption
-over "You", Career family annotations over Save, Journey axis labels over end labels, the widget's stops past its
-edge.
+Fixed in round 2: each score shown once (the number with its word) on every artboard that showed it; lines and
+stops one size; reason lines that repeated "little overlap" now name skills; four 200% artboard pairs; the tablet
+and foldable status bar over the rail and panes; the foldable and tablet heroes, which still showed a bare number;
+the Career family description running into the hero's edge. Round 1 fixes: the Matches row-open note over Compare,
+the share card cutting off "Systems & embedded", Matches rows overlapping the closest card, the Planner caption over
+"You", Career family annotations over Save, Journey axis labels, the widget's stops past its edge, and a coloured
+glow under dark cards (now a neutral shadow).
 
-Open findings, in priority order:
-1. **P2, Matches density.** Percentage, resemblance word, track bar and stop size all encode the same number. Keep
-   the percentage and bar; the word could move to the opened row only. Left as is because the word is the honesty
-   cue until calibration v2 settles the bands (taste call 4).
-2. **P2, no 200% text artboard.** Draft 3's large-text rules carry over in words, but Matches and the planner need a
-   drawn 200% state before build.
-3. **P3, tablet status bar** sits slightly over the rail's logo on `large-screens.html`.
-4. **P3, performance unmeasured.** Glows and casings should be checked on the Galaxy with `gfxinfo` at the first
-   build; drop the glow before the casing if frames slip.
-
-Closing 1 and 2 is what the remaining Nielsen (aesthetic) and audit (adaptivity) points depend on.
+What still stands between round 2 and 36/40, none of it fixable on artboards without a taste call or a build:
+- **User control (3) and error prevention (3):** the planner's Done adds a skill to the answers and its snackbar
+  offers "Update my matches", not Undo. Material allows one snackbar action; choosing which is a product call.
+- **Error recovery (3) and help (3):** judged from copy; they need the running app (TalkBack order, the score sheet
+  in use) to score higher honestly.
+- **Performance (3):** glows and casings must be measured with `gfxinfo` on the Galaxy at the first build; drop the
+  glow before the casing if frames slip.
 
 ## Deviations from the plan
 
