@@ -59,3 +59,25 @@ class PriorAdjusted:
 
     def predict_proba(self, X):
         return adjust(self.model.predict_proba(X), self.log_prior, self.tau)
+
+
+class Tempered:
+    """A prior-adjusted model with a temperature (calibrate.py): z = (raw - tau * log_prior) / temperature, worked
+    out as raw / temperature - (tau / temperature) * log_prior, then a softmax, in exactly the order PFM1's reader
+    uses (export_model.pfm_predict_proba), so the phone can reproduce it to the bit. raw is the model's
+    decision_function. Every row keeps the order of families the prior adjustment gives it."""
+
+    def __init__(self, model, log_prior, tau, temperature):
+        if not temperature > 0:
+            raise ValueError("temperature must be above 0")
+        self.model, self.log_prior = model, np.asarray(log_prior, dtype=np.float64)
+        self.temperature = float(temperature)
+        self.tau_in_file = float(tau) / self.temperature
+        self.classes_ = model.classes_
+
+    def predict_proba(self, X):
+        z = np.asarray(self.model.decision_function(X), dtype=np.float64) / self.temperature \
+            - self.tau_in_file * self.log_prior
+        z -= z.max(axis=1, keepdims=True)
+        e = np.exp(z)
+        return e / e.sum(axis=1, keepdims=True)
