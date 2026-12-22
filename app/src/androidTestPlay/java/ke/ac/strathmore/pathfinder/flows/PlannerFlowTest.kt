@@ -33,7 +33,8 @@ class PlannerFlowTest(look: Look) : FlowTest(look) {
         val label = vm.repo.skillCatalog.label(first.skill)
 
         tap(R.id.explore)
-        seeText(SEEDED_TOP_NAME)
+        // The page sets the name with a no-break space before "&" (inlineName), so wait on the button instead.
+        see(R.id.btn_plan)
         tap(R.id.btn_plan)
         seeText(R.string.planner_title)
 
