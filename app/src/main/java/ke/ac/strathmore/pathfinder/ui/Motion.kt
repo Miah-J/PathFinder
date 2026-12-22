@@ -133,7 +133,7 @@ object Motion {
     /** An expanded row's stop growing. */
     val EXPAND = Spring(380f, 0.8f)
     /** A live strip stop on Skills growing or shrinking with its family's score as skills are picked. */
-    val LIVE = Spring(500f, 0.85f)
+    val LIVE = Spring(stiffness = 500f, damping = 0.85f)
 
     // Value stepper (years)
     /** A new value rolling in. */
@@ -253,8 +253,8 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 
 /**
  * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away ([spoken]) so
- * it never reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps the
- * final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
+ * it never reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps
+ * the final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
  * where its end edge should stay put.
  */
 fun TextView.countUp(to: Int, suffix: CharSequence = "%", spoken: String = "$to$suffix") {

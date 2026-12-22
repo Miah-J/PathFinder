@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.ui
 
 import ke.ac.strathmore.pathfinder.data.Calibration
+import ke.ac.strathmore.pathfinder.data.ScoreReading
 import ke.ac.strathmore.pathfinder.data.SkillLinks
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -28,10 +29,11 @@ const val STRIP_EQUAL_SIZE = 0.5f
  */
 fun stripState(scores: Map<String, Double>?, picks: Int, previous: FamilyLine?): StripState {
     val lines = FamilyLine.entries
-    if (scores == null || picks < STRIP_MIN_PICKS) return StripState(lines.map { STRIP_EQUAL_SIZE }, null, false)
-    val values = lines.map { (scores[it.label] ?: 0.0).coerceAtLeast(0.0) }
+    val values = lines.map { (scores?.get(it.label) ?: 0.0).coerceAtLeast(0.0) }
     val top = values.max()
-    if (top <= 0.0) return StripState(lines.map { STRIP_EQUAL_SIZE }, null, false)
+    if (scores == null || picks < STRIP_MIN_PICKS || top <= 0.0) {
+        return StripState(lines.map { STRIP_EQUAL_SIZE }, null, false)
+    }
     val rounded = values.map { it.roundToInt() }
     val best = rounded.max()
     val tied = lines.filterIndexed { i, _ -> rounded[i] == best }
@@ -70,13 +72,7 @@ fun suggestions(
  * [modelVersion] (the one that will score the run). No figure is ever shown that the file does not carry.
  */
 fun strengthFigure(count: Int, calibration: Calibration, modelVersion: String?): Int? {
-    if (count < STRIP_MIN_PICKS) return null
-    if (modelVersion == null || calibration.modelVersion != modelVersion) return null
-    return calibration.skillCountBand(count)?.let { timesInTen(it.top1Correct) }
-}
-
-/** "About n in 10", never 10 unless every test row was right (as ScoreReading.timesInTen). */
-internal fun timesInTen(share: Double): Int {
-    val rounded = (share * 10).roundToInt()
-    return if (rounded >= 10 && share < 1.0) 9 else rounded
+    val sameModel = modelVersion != null && calibration.modelVersion == modelVersion
+    if (count < STRIP_MIN_PICKS || !sameModel) return null
+    return calibration.skillCountBand(count)?.let { ScoreReading.timesInTen(it.top1Correct) }
 }

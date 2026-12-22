@@ -1,7 +1,11 @@
 package ke.ac.strathmore.pathfinder.data
 
 import android.content.Context
-import com.google.gson.Gson
+import android.util.Log
+import com.google.gson.JsonElement
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import java.io.IOException
 
 /**
  * Which options developers often ticked together, from assets/skill_links.json (ml/export_model.py, `skill_links`):
@@ -11,50 +15,73 @@ import com.google.gson.Gson
  */
 class SkillLinks(json: String) {
 
+    /** Why the file gave no links, when it could not be read as JSON; null when it parsed (even with no links). */
+    val problem: JsonParseException?
+
     private val byOption: Map<String, List<String>>
 
     init {
+        var failure: JsonParseException? = null
         byOption = try {
             parse(json)
-        } catch (e: RuntimeException) {
-            emptyMap() // a missing or damaged file means no suggestions, never a crash
+        } catch (e: JsonParseException) {
+            // A damaged file means no suggestions, never a crash; the cause is kept for whoever loaded it.
+            failure = e
+            emptyMap()
         }
+        problem = failure
     }
 
     /** Options often used with [option], strongest first; empty when the file has none. */
     fun linked(option: String): List<String> = byOption[option].orEmpty()
 
-    private class FileShape(val links: Map<String, List<LinkShape?>?>?)
-
-    private class LinkShape(val column: String?, val lift: Double?)
-
     companion object {
+        private const val TAG = "SkillLinks"
+
         /** "LanguageHaveWorkedWith_C++" -> "C++". Question names hold no underscore; option names may. */
         fun optionOf(column: String): String = column.substringAfter('_', column)
 
+        /**
+         * Reads the file as a JSON tree and keeps only what has the right shape: a `links` object of arrays of
+         * objects with a string `column` and a numeric `lift`. Anything else is skipped, so only a file that is not
+         * JSON at all throws.
+         */
         private fun parse(json: String): Map<String, List<String>> {
-            val file = Gson().fromJson(json, FileShape::class.java) ?: return emptyMap()
+            val root = JsonParser.parseString(json)
+            val links = if (root.isJsonObject) root.asJsonObject.get("links") else null
+            if (links == null || !links.isJsonObject) return emptyMap()
             val merged = LinkedHashMap<String, MutableMap<String, Double>>()
-            file.links.orEmpty().forEach { (key, links) ->
+            links.asJsonObject.entrySet().forEach { (key, list) ->
                 val from = optionOf(key)
                 val into = merged.getOrPut(from) { LinkedHashMap() }
-                links.orEmpty().filterNotNull().forEach { link ->
-                    val to = link.column?.let(::optionOf) ?: return@forEach
-                    val lift = link.lift ?: return@forEach
-                    if (to == from) return@forEach
-                    if (lift > (into[to] ?: Double.NEGATIVE_INFINITY)) into[to] = lift
-                }
+                if (list.isJsonArray) list.asJsonArray.forEach { add(from, it, into) }
             }
             return merged.mapValues { (_, lifts) -> lifts.entries.sortedByDescending { it.value }.map { it.key } }
         }
 
+        /** Adds one link from [from], keeping the higher lift when the option already has one. */
+        private fun add(from: String, element: JsonElement, into: MutableMap<String, Double>) {
+            if (!element.isJsonObject) return
+            val link = element.asJsonObject
+            val column = link.get("column")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+            val lift = link.get("lift")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            val to = column?.asString?.let(::optionOf)
+            if (to == null || lift == null || to == from) return
+            val value = lift.asDouble
+            if (value > (into[to] ?: Double.NEGATIVE_INFINITY)) into[to] = value
+        }
+
         /** Reads the play flavour's assets/skill_links.json; absent (study) or unreadable gives no links. */
-        fun load(context: Context): SkillLinks = SkillLinks(
-            try {
+        fun load(context: Context): SkillLinks {
+            val text = try {
                 context.assets.open("skill_links.json").bufferedReader().use { it.readText() }
-            } catch (e: java.io.IOException) {
+            } catch (e: IOException) {
+                Log.w(TAG, "No skill links: assets/skill_links.json could not be read", e)
                 ""
             }
-        )
+            return SkillLinks(text).also { links ->
+                links.problem?.let { Log.w(TAG, "No skill links: assets/skill_links.json is not valid JSON", it) }
+            }
+        }
     }
 }

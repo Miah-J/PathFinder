@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.data
 
 import android.content.Context
+import android.util.Log
 import com.google.gson.Gson
 import ke.ac.strathmore.pathfinder.BuildConfig
 import ke.ac.strathmore.pathfinder.data.engine.MatchEngine
@@ -53,14 +54,16 @@ class Repository(context: Context) {
     val skillLinks: SkillLinks by lazy { SkillLinks.load(appContext) }
 
     /**
-     * Each family's live score for [profile] on the phone (the Skills live strip), or null in the study flavour and when
-     * the model file cannot be loaded. Never throws.
+     * Each family's live score for [profile] on the phone (the Skills live strip), or null in the study flavour and
+     * when the model file cannot be loaded. Never throws.
      */
     suspend fun liveScores(profile: Profile): Map<String, Double>? {
         if (!matchingIsLocal) return null
         return try {
             withContext(Dispatchers.Default) { localMatcher }.scores(profile)
         } catch (e: ModelUnavailableException) {
+            // The strip waits instead; the same failure reaches the student as the match error when they match.
+            Log.w(TAG, "Live scores unavailable", e)
             null
         }
     }
@@ -102,6 +105,10 @@ class Repository(context: Context) {
         gson.fromJson(json, Array<Recommendation>::class.java).toList()
 
     fun decodeProfile(json: String): Profile = decodeProfile(json, skillCatalog)
+
+    private companion object {
+        const val TAG = "Repository"
+    }
 }
 
 /**

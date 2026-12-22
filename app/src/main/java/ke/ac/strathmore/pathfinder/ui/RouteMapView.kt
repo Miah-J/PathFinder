@@ -149,13 +149,23 @@ class RouteMapView @JvmOverloads constructor(
         }
         stops = targets.map { stopX to it }
 
-        // Two faint lines of a wider network, running in from the card's edges. They stay above the top stop and below
-        // the bottom one, where no route goes, so a ghost never lies along a real route at any size.
+        ghosts = ghostLines(targets, run, stopX)
+        if (progress.size != routes.size) {
+            progress = FloatArray(routes.size) { 1f }
+            stopScale = FloatArray(routes.size) { 1f }
+        }
+    }
+
+    /**
+     * Two faint lines of a wider network, running in from the card's edges. They stay above the top stop and below
+     * the bottom one, where no route goes, so a ghost never lies along a real route at any size.
+     */
+    private fun ghostLines(targets: List<Float>, run: Float, stopX: Float): List<Path> {
         val drawLeft = paddingLeft.toFloat()
         val bottom = height.toFloat()
         val topY = (targets.minOrNull() ?: 0f) * GHOST_BAND
         val bottomY = bottom - (bottom - (targets.maxOrNull() ?: bottom)) * GHOST_BAND
-        ghosts = listOf(
+        return listOf(
             Path().apply {
                 moveTo(drawLeft + run * 0.28f, 0f)
                 lineTo(drawLeft + run * 0.28f + topY, topY)
@@ -167,10 +177,6 @@ class RouteMapView @JvmOverloads constructor(
                 lineTo(drawLeft + run * 0.62f, bottomY)
             }
         )
-        if (progress.size != routes.size) {
-            progress = FloatArray(routes.size) { 1f }
-            stopScale = FloatArray(routes.size) { 1f }
-        }
     }
 
     // ---------------------------------------------------------------- drawing

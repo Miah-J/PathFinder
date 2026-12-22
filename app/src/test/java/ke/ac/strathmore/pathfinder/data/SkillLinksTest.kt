@@ -1,6 +1,8 @@
 package ke.ac.strathmore.pathfinder.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SkillLinksTest {
@@ -29,5 +31,11 @@ class SkillLinksTest {
         assertEquals(emptyList<String>(), SkillLinks("").linked("Python"))
         assertEquals(emptyList<String>(), SkillLinks("{").linked("Python"))
         assertEquals(emptyList<String>(), SkillLinks("""{"links":{"Q_A":[null,{"lift":2}]}}""").linked("A"))
+        assertEquals(emptyList<String>(), SkillLinks("""{"links":{"Q_A":[{"column":3,"lift":"x"}]}}""").linked("A"))
+        assertEquals(emptyList<String>(), SkillLinks("""{"links":[1,2]}""").linked("A"))
+        // Not JSON at all keeps its cause; a file that parses but holds nothing useful has none.
+        assertNotNull(SkillLinks("{").problem)
+        assertNull(SkillLinks("").problem)
+        assertNull(SkillLinks("""{"links":[1,2]}""").problem)
     }
 }

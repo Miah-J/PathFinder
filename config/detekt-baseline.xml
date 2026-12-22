@@ -18,6 +18,7 @@
     <ID>LongMethod:MatchesFragment.kt$MatchesFragment$private fun startReveal(model: MatchesModel, fromLoading: Boolean)</ID>
     <ID>LongMethod:MigrationTest.kt$MigrationTest$@Test fun migrate1To2KeepsRowsAndAddsUuids()</ID>
     <ID>LongMethod:UpgradeFrom050Test.kt$UpgradeFrom050Test$@Test fun aStudyPhonesDatabaseIsReadInFull()</ID>
+    <ID>LongParameterList:RoutePainter.kt$RoutePainter$( canvas: Canvas, x: Float, y: Float, outer: Float, inner: Float, ringWidth: Float, ringColor: Int, scale: Float )</ID>
     <ID>LongParameterList:TreeModel.kt$TreeModel$( val version: String, /** The six family labels, in model order. */ val classes: List&lt;String&gt;, /** Input columns, in model order. */ val columns: List&lt;String&gt;, private val temperature: Double, private val tau: Double, private val baseline: DoubleArray, private val logPrior: DoubleArray, private val roots: IntArray, private val feature: ShortArray, private val threshold: DoubleArray, private val missingLeft: BooleanArray, private val left: IntArray, private val right: IntArray, private val value: DoubleArray )</ID>
     <ID>LoopWithTooManyJumpStatements:RouteDecoration.kt$RouteDecoration$for</ID>
     <ID>MagicNumber:AboutFragment.kt$AboutFragment$0.4f</ID>
@@ -120,11 +121,11 @@
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$// Arrival, including the row filling in late after a restart (the run list still loading), never animates or talks.</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, _, _ -&gt; draft }</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$else</ID>
-    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (announce == ProfileAnnounce.REASON) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (announce == ProfileAnnounce.TITLE) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (crossFade) binding.statusTitle.crossFadeText(title) else if (titleChanges) binding.statusTitle.text = title</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (part == SyncPart.MATCHES) R.plurals.study_sync_matches else R.plurals.study_sync_answers</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$picksByTab(picks, catalog.categories).map { (key, n) -&gt; resources.getQuantityString(tabCountPlural(key), n, n) }</ID>
     <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$text = if (skillsExpanded) getString(R.string.profile_show_fewer) else getString(R.string.profile_more, chips.hidden)</ID>
     <ID>MaxLineLength:ProfileFragment.kt$if (blocker == UpdateBlocker.UP_TO_DATE) return ProfileUpdateUi(ProfileStatus.CURRENT, showButton = false, reason = null)</ID>
@@ -219,6 +220,7 @@
     <ID>TooManyFunctions:ProfileFragment.kt$ke.ac.strathmore.pathfinder.ui.ProfileFragment.kt</ID>
     <ID>TooManyFunctions:RouteDecoration.kt$RouteDecoration : ItemDecoration</ID>
     <ID>TooManyFunctions:RouteMapView.kt$RouteMapView : FrameLayout</ID>
+    <ID>TooManyFunctions:RoutePainter.kt$RoutePainter</ID>
     <ID>TooManyFunctions:SavedFragment.kt$SavedFragment : Fragment</ID>
     <ID>TooManyFunctions:SkillChip.kt$ChipMark : Drawable</ID>
     <ID>TooManyFunctions:SkillsFragment.kt$SkillsFragment : Fragment</ID>

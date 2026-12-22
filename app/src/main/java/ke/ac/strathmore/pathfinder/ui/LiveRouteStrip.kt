@@ -83,7 +83,7 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
         val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
         for (i in 0 until n) {
             val slot = if (rtl) n - 1 - i else i
-            xs[i] = paddingLeft + column * (slot + 0.5f)
+            xs[i] = paddingLeft + column * (slot + HALF)
         }
         firstX = xs.min()
         lastX = xs.max()
@@ -116,5 +116,7 @@ class LiveRouteStrip @JvmOverloads constructor(context: Context, attrs: Attribut
         /** Between a full-size stop and its name, in dp. */
         const val GAP = 4f
         const val LABEL_SP = 13f
+        /** A stop sits in the middle of its column. */
+        const val HALF = 0.5f
     }
 }

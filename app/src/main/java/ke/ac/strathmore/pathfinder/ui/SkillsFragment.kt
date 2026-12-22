@@ -411,8 +411,14 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             else -> getString(R.string.skills_suggest_title, latest)
         }
         val next = title to options
-        if (next == shownSuggestions) return
-        shownSuggestions = next
+        if (next != shownSuggestions) {
+            shownSuggestions = next
+            swapSuggestions(group, title, options, animate)
+        }
+    }
+
+    /** Puts [title] and chips for [options] in the row, by cross-fade when [animate] and motion is on. */
+    private fun swapSuggestions(group: View, title: String, options: List<String>, animate: Boolean) {
         val swap = {
             suggestTitle?.text = title
             suggestChips?.let { chips ->
