@@ -1,9 +1,10 @@
 import java.util.Properties
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.detekt)
 }
 
 val localProperties = Properties().apply {
@@ -86,6 +87,14 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    lint {
+        // Any new lint warning fails the build. Issues that predate this rule are listed in lint-baseline.xml (shared
+        // by both flavours); fix one and delete its entry. Severity tweaks live in lint.xml.
+        warningsAsErrors = true
+        abortOnError = true
+        baseline = file("lint-baseline.xml")
+        lintConfig = file("lint.xml")
+    }
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
         getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
@@ -113,48 +122,74 @@ androidComponents {
     }
 }
 
+// detekt runs over every Kotlin source set, both flavours and all tests. Findings that predate it are recorded in
+// config/detekt-baseline.xml; only new ones fail `./gradlew detekt` (also part of `check`).
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt.yml"))
+    baseline = rootProject.file("config/detekt-baseline.xml")
+    source.setFrom(
+        "src/main/java", "src/study/java", "src/play/java",
+        "src/test/java", "src/testStudy/java", "src/testPlay/java", "src/androidTest/java",
+    )
+    parallel = true
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "17"
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        sarif.required.set(true)
+        txt.required.set(false)
+        md.required.set(false)
+    }
+}
+tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach {
+    jvmTarget = "17"
+}
+
 ksp {
     // Room writes one JSON per database version here; MigrationTest reads them.
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.core:core-splashscreen:1.0.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("com.google.android.material:material:1.13.0")
-    // Material brings Transition 1.5.0, which ignores animateToEnd() on a seekable transition that has not started
-    // yet. A pop from the back key or button then froze half way. 1.5.1 fixes it (b/338624457).
-    implementation("androidx.transition:transition:1.5.1")
-    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
-    implementation("androidx.fragment:fragment-ktx:1.8.9")
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
-    implementation("androidx.navigation:navigation-fragment-ktx:2.8.9")
-    implementation("androidx.navigation:navigation-ui-ktx:2.8.9")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.appcompat)
+    implementation(libs.material)
+    // Pinned above Material's 1.5.0: see gradle/libs.versions.toml.
+    implementation(libs.androidx.transition)
+    implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.kotlinx.coroutines.android)
 
     // Room (offline storage of runs, saved families and feedback)
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // WorkManager (sends study participants' runs and feedback once the phone is online)
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Retrofit (calls the FastAPI /recommend endpoint)
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-    implementation("com.google.code.gson:gson:2.11.0")
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.gson)
 
-    // JVM tests (skill catalog, API client). mockwebserver 3.14.9 matches the OkHttp that Retrofit 2.11 uses.
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:3.14.9")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // JVM tests (skill catalog, API client)
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Instrumented tests (Room migrations)
-    androidTestImplementation("androidx.room:room-testing:2.6.1")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

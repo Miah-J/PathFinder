@@ -1,0 +1,27 @@
+# detekt settings on top of detekt's defaults (buildUponDefaultConfig = true in app/build.gradle.kts).
+# Existing findings are in detekt-baseline.xml; this file only changes rules that do not fit an Android XML-views app.
+
+config:
+  validation: true
+
+complexity:
+  LongParameterList:
+    # View binders and Room DAOs take several parameters by design.
+    functionThreshold: 8
+    constructorThreshold: 10
+    ignoreDefaultParameters: true
+
+naming:
+  FunctionNaming:
+    # JUnit tests are named in backticks as sentences.
+    excludes: ['**/test/**', '**/testStudy/**', '**/testPlay/**', '**/androidTest/**']
+
+style:
+  MagicNumber:
+    # Tests and resource-like constants (durations, sizes) read better inline.
+    excludes: ['**/test/**', '**/testStudy/**', '**/testPlay/**', '**/androidTest/**']
+  MaxLineLength:
+    # Matches the 120-column limit the code is written to.
+    maxLineLength: 120
+  WildcardImport:
+    active: true
