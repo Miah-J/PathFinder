@@ -206,6 +206,10 @@ class RoutePainter(
         canvas.drawPath(shapePath, stroke)
     }
 
+    /** A stop two lines share (Compare's double line): a surface disc ringed in ink, in neither family's colour. */
+    fun drawInterchange(canvas: Canvas, x: Float, y: Float) =
+        drawMarker(canvas, x, y, StopShape.CIRCLE, STOP_RADIUS, surface, ink, INTERCHANGE_RING)
+
     private fun outlinePath(shape: StopShape, x: Float, y: Float, r: Float) {
         shapePath.rewind()
         when (val o = StopGeometry.outline(shape, x, y, r)) {
@@ -273,6 +277,7 @@ class RoutePainter(
         /** Draft 4 stop: one size everywhere (README, "Family lines"); the closest is a little larger and filled. */
         const val STOP_RADIUS = 7f
         const val STOP_RING = 3f
+        const val INTERCHANGE_RING = 2.5f
         const val ORIGIN_RADIUS = 10f
         const val ORIGIN_DOT = 4f
         /** Casing on each side of a Draft 4 line. */

@@ -290,7 +290,8 @@ class PlannerFragment : Fragment(R.layout.fragment_planner) {
     }
 }
 
-private fun scoreText(score: Int, words: ScoreWords, color: Int): CharSequence =
+/** A score as its number, then "%" and the resemblance word set small in [color]. */
+internal fun scoreText(score: Int, words: ScoreWords, color: Int): CharSequence =
     SpannableStringBuilder().append(score.toString()).append(words.suffix(score, color))
 
 /**

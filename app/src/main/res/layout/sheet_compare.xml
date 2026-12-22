@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picks the second family to compare. The handle stays put; the list scrolls, so large type reaches Cancel. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Decorative, as on the score sheet -->
+    <View android:layout_width="32dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:layout_marginBottom="16dp" android:background="@drawable/bg_sheet_handle" android:importantForAccessibility="no" />
+
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="24dp">
+            <TextView android:id="@+id/title" style="@style/PF.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/pf_gutter" android:layout_marginEnd="@dimen/pf_gutter" android:layout_marginBottom="8dp" />
+            <LinearLayout android:id="@+id/choices" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btn_cancel" style="@style/Widget.PF.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/pf_gutter" android:layout_marginTop="16dp" android:layout_marginEnd="@dimen/pf_gutter" android:text="@string/cancel" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

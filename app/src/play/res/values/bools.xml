@@ -8,4 +8,5 @@
     <bool name="pf_container_transform">true</bool>
     <!-- The Interests step: model_wants.pfm scores a profile with wants (see main/res/values/bools.xml). -->
     <bool name="pf_interests">true</bool>
+    <bool name="pf_compare">true</bool>
 </resources>
