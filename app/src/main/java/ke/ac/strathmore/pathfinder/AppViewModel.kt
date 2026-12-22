@@ -20,9 +20,11 @@ import ke.ac.strathmore.pathfinder.data.SyncWorker
 import ke.ac.strathmore.pathfinder.data.WarmUpGate
 import ke.ac.strathmore.pathfinder.data.matchingIsLocal
 import ke.ac.strathmore.pathfinder.data.minStepMsFor
+import ke.ac.strathmore.pathfinder.ui.LOADING_GRACE_MS
 import ke.ac.strathmore.pathfinder.ui.isOnline
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +86,12 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
     var failedModelDamaged = false
         private set
     private var matchJob: Job? = null
+    /**
+     * False for the first [ke.ac.strathmore.pathfinder.ui.LOADING_GRACE_MS] of a run on the phone, so Matches shows
+     * its loading state only for a run that is slow. Always true for a remote run.
+     */
+    val loadingGraceOver = MutableStateFlow(true)
+    private var graceJob: Job? = null
     private val runner = MatchRunner(
         recommend = { repo.recommend(it) },
         save = { profile, result -> saveRun(profile, result) },
@@ -163,6 +171,15 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         val profile = draft.value
         revealDue = true
         rejectDue = true
+        graceJob?.cancel()
+        if (matchingIsLocal) {
+            // Set before the run starts, so the screen never sees the new run with the last run's grace.
+            loadingGraceOver.value = false
+            graceJob = viewModelScope.launch {
+                delay(LOADING_GRACE_MS)
+                loadingGraceOver.value = true
+            }
+        }
         matchJob = viewModelScope.launch {
             runner.replace(previous)
             runner.run(profile).collect {

@@ -14,6 +14,9 @@ const val VERY_LARGE_TEXT = 1.5f
 
 val Context.fontScale: Float get() = resources.configuration.fontScale
 
+/** Whether the Skills live strip draws its stops at [fontScale]; from [LARGE_TEXT] its leader line stands alone. */
+fun liveStripShowsStops(fontScale: Float): Boolean = fontScale < LARGE_TEXT
+
 /**
  * At very large text, Skills drops the body paragraph under the title and uses a shorter search hint, so the
  * first chip rows show on a fresh entry instead of only after a drag.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Where each resemblance word starts, in whole percentage points (ScoreReading.ResemblanceBands). Placeholders
+         until calibration.json version 2 fixes the bands; below the last one a score reads "Little overlap yet". -->
+    <integer name="pf_resemblance_strong_min">60</integer>
+    <integer name="pf_resemblance_partial_min">25</integer>
+    <integer name="pf_resemblance_slight_min">10</integer>
+</resources>

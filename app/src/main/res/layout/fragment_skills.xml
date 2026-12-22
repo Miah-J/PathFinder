@@ -106,6 +106,14 @@
                 android:paddingEnd="@dimen/pf_gutter"
                 android:paddingBottom="20dp">
 
+                <!-- Play only: the "Often used with" row (view_skill_suggestions). A stub takes no space in study. -->
+                <ViewStub
+                    android:id="@+id/suggestions_stub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inflatedId="@+id/suggestions_group"
+                    android:layout="@layout/view_skill_suggestions" />
+
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chips"
                     android:layout_width="match_parent"
@@ -204,6 +212,14 @@
                     app:singleLine="true" />
             </HorizontalScrollView>
         </FrameLayout>
+
+        <!-- Play only: the live strip (view_live_strip). A stub takes no space in study. -->
+        <ViewStub
+            android:id="@+id/live_strip_stub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inflatedId="@+id/live_strip_group"
+            android:layout="@layout/view_live_strip" />
 
         <TextView
             android:id="@+id/hint"
