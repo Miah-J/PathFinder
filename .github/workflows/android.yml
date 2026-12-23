@@ -2,7 +2,8 @@
 # lint, the instrumented tests on an emulator, and the model API's tests when ml/ changes.
 #
 # Nothing here deploys or publishes. Requiring these checks on main is a repository setting the owner turns on
-# (Settings > Branches): "Build, JVM tests and lint", "Instrumented tests (API 34)" and "ML tests".
+# (Settings > Branches): "Build, JVM tests and lint", "Instrumented tests (Play)",
+# "Instrumented tests (Study)" and "ML tests".
 name: Android
 
 on:
@@ -70,9 +71,14 @@ jobs:
             app/build/outputs/roborazzi/
 
   instrumented:
-    name: Instrumented tests (API 34)
+    name: Instrumented tests (${{ matrix.flavour }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    # One emulator per flavour, side by side, and one flavour's failure does not stop the other.
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [Play, Study]
     steps:
       - uses: actions/checkout@v4
 
@@ -92,11 +98,12 @@ jobs:
 
       # Build the APKs before the emulator starts, so its boot time is not spent compiling.
       - name: Build the app and test APKs
-        run: ./gradlew assemblePlayDebug assemblePlayDebugAndroidTest assembleStudyDebug assembleStudyDebugAndroidTest
+        run: ./gradlew assemble${{ matrix.flavour }}Debug assemble${{ matrix.flavour }}DebugAndroidTest
 
       # The Room tests and the flow tests (androidTest/.../flows) run in both flavours: play matches on the phone,
       # study answers through FakeApi, a local MockWebServer. Animations stay on: each flow also runs with them
-      # removed, and at font scale 2.0, setting the device itself and putting it back.
+      # removed, and at font scale 2.0, setting the device itself and putting it back. Error dialogs are hidden: when
+      # another app on the image stops responding, its dialog takes the focus and every test after it fails.
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -106,13 +113,15 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew connectedPlayDebugAndroidTest connectedStudyDebugAndroidTest
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew connected${{ matrix.flavour }}DebugAndroidTest
 
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: instrumented-reports
+          name: instrumented-reports-${{ matrix.flavour }}
           retention-days: 14
           if-no-files-found: ignore
           path: |
