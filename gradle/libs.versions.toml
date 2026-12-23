@@ -1,8 +1,8 @@
 # Every dependency and plugin version in one place. Dependabot reads this file (.github/dependabot.yml).
 [versions]
-agp = "8.7.3"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 detekt = "1.23.8"
 
 core = "1.13.1"
