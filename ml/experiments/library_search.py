@@ -165,7 +165,7 @@ def main(argv=None):
     ap.add_argument("--libraries", nargs="+", default=list(SPACES))
     ap.add_argument("--hgb-oof", help="stage 3: the current HGB recipe's OOF (.npz from evaluate.py --save-oof)")
     args = ap.parse_args(argv)
-    base = joblib.load(args.base)   # a bundle this team trained
+    base = joblib.load(args.base)   # a bundle I trained
     data = bundle_dataset(base, args.data_dir, args.csv_2026)
     train = np.asarray(data.train_rows)
     classes = np.unique(data.y[train])

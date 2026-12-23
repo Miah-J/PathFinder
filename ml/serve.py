@@ -6,7 +6,7 @@ Azure (from ml/): gunicorn -w 2 -k uvicorn.workers.UvicornWorker --timeout 120 -
 Emulator base URL: http://10.0.2.2:8000/     Docs: http://localhost:8000/docs
 
 The model bundle is models/pathfinder_model.joblib (next to this file) unless PATHFINDER_MODEL names another path.
-Only load a bundle this team trained: joblib is pickle, and loading someone else's file can run their code.
+Only load a bundle I trained: joblib is pickle, and loading someone else's file can run their code.
 Request bodies are never logged: this module has no logging, and uvicorn's access log records only the path.
 POST /study/sync (Phase 2 study data, study_api.py) is mounted below; it is off (503) unless STUDY_API_KEY is set.
 """
@@ -36,7 +36,7 @@ def model_path():
         os.path.dirname(os.path.abspath(__file__)), "models", "pathfinder_model.joblib")
 
 
-# Safe: the bundle is this team's own artefact, committed in the repo (joblib is pickle).
+# Safe: the bundle is my own artefact, committed in the repo (joblib is pickle).
 BUNDLE = joblib.load(model_path())
 MODEL = BUNDLE["model"]
 COLUMNS = list(BUNDLE["columns"])

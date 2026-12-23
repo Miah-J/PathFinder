@@ -11,7 +11,7 @@ app retypes option names: this script reads them from the bundle and writes
 Run from ml/:
   python export_catalog.py --model models/pathfinder_model.joblib --app ../app
 
-Only load a bundle this team trained: joblib is pickle, and loading someone else's file can run their code.
+Only load a bundle I trained: joblib is pickle, and loading someone else's file can run their code.
 """
 import argparse
 import json
@@ -162,7 +162,7 @@ def main(argv=None):
     parser.add_argument("--labels", default=LABELS_FILE, help="hand-maintained short labels and aliases")
     args = parser.parse_args(argv)
 
-    bundle = joblib.load(args.model)                            # our own bundle, see the module docstring
+    bundle = joblib.load(args.model)                            # my own bundle, see the module docstring
     with open(args.labels, encoding="utf-8") as f:
         labels = json.load(f)
     assets = os.path.join(args.app, "src", "main", "assets")

@@ -73,7 +73,7 @@ def main(argv=None):
     if file_sha256(args.csv_2026) != SURVEY_2026_SHA256:
         sys.exit(f"{args.csv_2026} is not the checked 2026 file.")
 
-    base = joblib.load(args.base)   # a bundle this team trained
+    base = joblib.load(args.base)   # a bundle I trained
     meta = base["meta"]
     weights = meta.get("weights", "sqrt")
     paths = {int(yr): os.path.join(args.data_dir, f) for yr, f in meta["data_files"].items()}

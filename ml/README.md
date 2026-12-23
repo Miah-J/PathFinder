@@ -63,7 +63,7 @@
    Then audit the saved model (a few minutes, it trains six more models): `python check_model.py | tee check_report.txt`.
    It rebuilds the data from the files named in the bundle, refuses to run if their SHA-256 differs, and exits with
    status 1 if the re-score does not equal the train report. Run the unit tests (the API ones use the committed bundle) with `python -m pytest`.
-   Only load a joblib bundle your own team trained (joblib is pickle).
+   Only load a joblib bundle you trained yourself (joblib is pickle).
 
    **After a retrain** (a new version string, new rows or new columns), regenerate what the app and the tests carry. From `ml/`:
    1. `python export_catalog.py --model models/pathfinder_model.joblib --app ../app` rewrites `skill_catalog.json` (the
@@ -117,7 +117,7 @@ O\*NET flags that match no catalog option, which is where to look when extending
 
 Attribution (required by the licence, also shown in the app under the labels): This product includes information from
 the O\*NET 31.0 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under
-the CC BY 4.0 license. The PathFinder team has modified all or some of this information. USDOL/ETA has not approved,
+the CC BY 4.0 license. The author of PathFinder has modified all or some of this information. USDOL/ETA has not approved,
 endorsed, or tested these modifications. O\*NET® is a trademark of USDOL/ETA.
 
 ## Study sync (Phase 2)
@@ -131,7 +131,7 @@ in the repo, the chat or code):
 | `STUDY_API_KEY` | The value the app sends in the `X-PathFinder-Key` header. Unset or empty: every `/study/sync` request is 503 and the study database is not touched (a plain `/recommend` run makes no `study.db`). Wrong or missing header: 401. |
 | `DATABASE_URL` | SQLAlchemy URL of the study database. Default `sqlite:///` + `study.db` beside `serve.py` (gitignored). Production: `postgresql+psycopg://user:pass@host:5432/pathfinder?sslmode=require` (a plain `postgresql://` URL is read as the same). |
 
-The app sends the key only if it was built with `pathfinder.studyKey` in `local.properties` (see the main README); other
+The app sends the key only if it was built with `pathfinder.studyKey` in `local.properties` (see `docs/STUDY.md`, "The study key"); other
 builds never sync.
 
 The tables `study_runs` and `study_feedback` are created when the server starts (and on the first sync if the database was
@@ -163,8 +163,7 @@ SELECT participant_code, career, fits, reason, created_at FROM (
 ) AS latest WHERE n = 1 AND NOT deleted ORDER BY participant_code, career;
 ```
 The query is standard SQL for SQLite and PostgreSQL (tried on SQLite). The study key is compiled into the participant
-APK, so when cleaning the data also compare `received_at` with the session times (main README, "Participant builds need
-the study key").
+APK, so when cleaning the data also compare `received_at` with the session times (`docs/STUDY.md`, "The study key").
 
 `skills` and `results` are JSON columns (text in SQLite; on PostgreSQL use `skills::jsonb` and `jsonb_array_elements`).
 `created_at` is the phone's clock in epoch milliseconds, `received_at` the server's (UTC). Neither the key nor a

@@ -1,12 +1,12 @@
 # Model card: the PathFinder on-device pair (frozen 22 Dec 2026)
 
-Facts and tables only. The team writes the wording around them. The shipped model
+Facts and tables only. The shipped model
 (`ml/models/pathfinder_model.joblib`, `2026-10-13-hgb-sqrt-2023-25-allq`, the live API) is not this card's subject
 and does not change; ML_PIPELINE §4e describes it.
 
 Sources: `ml/experiments/LOG.md` (gates G4, G4b, M7), `ml/experiments/reports/gate-m7-{nowants,wants}.json`,
-`ml/experiments/reports/model-card-tables.json` (from `ml/experiments/model_card_tables.py`). Every figure below is from
-those files.
+`ml/experiments/reports/model-card-tables.json` (from `ml/experiments/model_card_tables.py`) and
+`ml/experiments/reports/top3-baseline.json`. Every figure below is from those files.
 
 ## 1. The two models
 | | No-wants model | Wants model |
@@ -59,6 +59,19 @@ question (rejected at gate G3a), want answers without thinned copies (rejected a
 | 2025_asked, 2024_asked | test rows that ticked at least one model skill (2025 and 2024 had no section chooser, so a blank technology section reads as "asked, none ticked") |
 | wants rows | for the wants model: rows of the set that ticked at least one want, the rows the app gives it |
 Baseline: share of the most common family (Web Developer) in that set.
+
+Top-3 has its own baseline, because naming the three biggest families (Web Developer, Systems/Embedded, Data/AI)
+for everyone is already right most of the time. On the same rows, for the no-wants model:
+| Set | n | Always the three biggest | Model top-3 | Misses, baseline -> model |
+|---|---|---|---|---|
+| 2025 | 6,032 | 0.8735 | 0.9425 | 12.6% -> 5.8% |
+| 2024 | 8,752 | 0.8803 | 0.9763 | 12.0% -> 2.4% |
+| 2026 | 3,391 | 0.8723 | 0.9316 | 12.8% -> 6.8% |
+| 2026_asked | 2,085 | 0.8743 | 0.9592 | 12.6% -> 4.1% |
+| 2025, 0-2 years coding | 117 | 0.7863 | 0.855 | 21.4% -> 14.5% |
+
+The baseline is in `ml/experiments/reports/top3-baseline.json` (from `ml/experiments/top3_baseline.py`), with every
+years band.
 
 ## 4. Headline metrics
 No-wants model, every row of each set:

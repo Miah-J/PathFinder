@@ -478,7 +478,7 @@ and "Hardware Engineer" do not exist as 2025 options but are real 2023–24 role
 
 **Why each exclusion:**
 - Architect – seniority, not a skill profile (F1 0.09 in exploration). QA/test – too few rows to learn (F1 0.02).
-- Cybersecurity – not one of the six families; adding a seventh needs a team decision (non-negotiable #1).
+- Cybersecurity – not one of the six families; adding a seventh is a scope decision (non-negotiable #1).
 - **Rule for the three ambiguous 2025 roles:** a role joins a family only if (a) the job fits that family's description
   in `careers.json` **and** (b) a model trained on the unambiguous roles places most of its respondents in that family.
   Tested 13 Oct 2026 (HGB + sqrt weights, same split):

@@ -48,7 +48,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    skip, side_a, side_b = (joblib.load(p) for p in (args.skip, args.wants_side, args.nowants_side))   # our bundles
+    skip, side_a, side_b = (joblib.load(p) for p in (args.skip, args.wants_side, args.nowants_side))   # my bundles
     data = bundle_dataset(skip, args.data_dir, args.csv_2026)
     data_b = bundle_dataset(side_b, args.data_dir, args.csv_2026)
     if list(side_a["columns"]) != list(data.X.columns):

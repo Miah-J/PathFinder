@@ -78,7 +78,7 @@ tests[("full", 0)] = {f"{yr % 100}": (full[yr], data.test_idx[yr]) for yr in (20
 majority = {yr: float((y[data.test_idx[yr]] == "Web Developer").mean()) for yr in (2025, 2024)}
 print("majority baseline:", majority, " (cells are acc/macroF1/top3)")
 
-shipped = joblib.load(os.path.join("models", "pathfinder_model.joblib"))["model"]   # the team's own artefact
+shipped = joblib.load(os.path.join("models", "pathfinder_model.joblib"))["model"]   # my own artefact
 print("\nSHIPPED MODEL")
 for key, sets in tests.items():
     line(f"{key[0]} k<={key[1]}" if key[1] else "full profiles", shipped, sets)

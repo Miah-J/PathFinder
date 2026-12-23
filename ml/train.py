@@ -467,7 +467,7 @@ def score(model, X, y, majority):
 
 
 def report_test_set(year, model, X, y, country, majority):
-    """Print and return everything we report for one test set."""
+    """Print and return everything reported for one test set."""
     m, pred, proba = score(model, X, y, majority)
     print(f"\n=== {year} test set: {m['n']:,} held-out rows ===")
     print(f"Majority baseline ({majority}): {m['baseline']:.3f}   Random guess: {1 / len(model.classes_):.3f}")

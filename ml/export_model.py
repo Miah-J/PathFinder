@@ -31,7 +31,7 @@ probabilities = softmax(z).
 # app/src/test/resources/engine_golden.json and encoder_golden.json. Every output is deterministic (seed 42): running
 # the exporter twice gives byte-identical files. The survey files are needed for the training-row facts, the links and
 # the real test rows in the engine golden file; they are checked against the bundle's SHA-256.
-# joblib is pickle: only load a bundle your own team trained.
+# joblib is pickle: only load a bundle you trained yourself.
 import argparse
 import json
 import math
@@ -485,7 +485,7 @@ def main(argv=None):
     ap.add_argument("--no-companions", action="store_true", help="skip family_facts.json and skill_links.json")
     args = ap.parse_args(argv)
 
-    bundle = joblib.load(args.model)   # a bundle this team trained
+    bundle = joblib.load(args.model)   # a bundle I trained
     adjustment = bundle_adjustment(bundle)
     meta, model, columns = bundle["meta"], bundle["model"], list(bundle["columns"])
     data = bundle_dataset(bundle, args.data_dir, args.csv_2026)   # checks the survey SHA-256 and the columns
