@@ -6,11 +6,11 @@ import android.text.TextPaint
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.children
+import androidx.core.view.isGone
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
@@ -76,7 +76,7 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         var side = 0
         for (i in 1 until childCount) {
             val child = getChildAt(i)
-            if (child.visibility == View.GONE) continue
+            if (child.isGone) continue
             child.measure(
                 MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
@@ -89,7 +89,7 @@ class NameRow @JvmOverloads constructor(context: Context, attrs: AttributeSet? =
         measure.set(name.paint)
         measure.textSize = base
         val restFits = rest.all {
-            it.visibility == View.GONE ||
+            it.isGone ||
                 it.paint.longestWord(it.text) <= (width - side - columnInsets - it.horizontalInsets()) * FIT_SLACK
         }
         val fit = fitName(
