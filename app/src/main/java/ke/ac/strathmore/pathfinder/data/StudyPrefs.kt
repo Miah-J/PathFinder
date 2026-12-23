@@ -10,7 +10,7 @@ import java.util.Locale
  */
 class StudyPrefs(context: Context) {
 
-    private val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences(dataFileName(FILE), Context.MODE_PRIVATE)
 
     var participantCode: String?
         get() = prefs.getString(KEY_CODE, null)

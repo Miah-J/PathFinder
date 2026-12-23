@@ -29,10 +29,12 @@ import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.AppDatabase
+import ke.ac.strathmore.pathfinder.data.DB_NAME
 import ke.ac.strathmore.pathfinder.data.Profile
 import ke.ac.strathmore.pathfinder.data.Recommendation
 import ke.ac.strathmore.pathfinder.data.RunEntity
 import ke.ac.strathmore.pathfinder.data.SavedFamilyEntity
+import ke.ac.strathmore.pathfinder.data.StudyPrefs
 import ke.ac.strathmore.pathfinder.data.TestOverrides
 import ke.ac.strathmore.pathfinder.data.encodeProfile
 import ke.ac.strathmore.pathfinder.shell
@@ -54,8 +56,9 @@ import java.io.File
  * Base of the flow tests: one user journey per test class, each run three times ([Look]): as the phone is set, with
  * animations removed, and at font scale 2.0. The flavour decides how a match succeeds, fails or hangs ([Flavour]).
  *
- * The app's database is set aside before each test and put back after it, so a run on a phone that has the app in use
- * leaves its data as it was; the device settings a look changes are put back too.
+ * The tests keep their data in files of their own and never open the app's, so a run on a phone that has the app in
+ * use leaves its data alone, even when the run is killed. The device settings a look changes are put back after each
+ * test, or before the next one if a run was killed. tools/interrupted_run_check.py kills a run to prove both.
  */
 @RunWith(Parameterized::class)
 abstract class FlowTest(private val look: Look) {
@@ -69,19 +72,25 @@ abstract class FlowTest(private val look: Look) {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private var scenario: ActivityScenario<MainActivity>? = null
     private var activity: MainActivity? = null
-    private val savedSettings = mutableMapOf<String, String>()
+
+    init {
+        // Before any set-up or tear-down can run: from here on this process never opens the user's own files.
+        TestOverrides.filePrefix = TEST_PREFIX
+    }
 
     @Before
     fun setUpFlow() {
+        restoreLook()
         applyLook()
-        setAsideDatabase()
+        startWithNoData()
     }
 
     @After
     fun tearDownFlow() {
         scenario?.close()
         TestOverrides.matcher = null
-        putDatabaseBack()
+        closeDatabase()
+        clearTestData()
         restoreLook()
     }
 
@@ -96,30 +105,34 @@ abstract class FlowTest(private val look: Look) {
         if (look != Look.STANDARD) Thread.sleep(SETTINGS_SETTLE_MS)
     }
 
+    /** The settings a look changed, one "namespace key value" a line, kept in a file so a killed run can be undone. */
+    private val settingsFile get() = File(app.noBackupFilesDir, "flow-test-settings")
+
     private fun set(namespace: String, key: String, value: String) {
-        savedSettings["$namespace $key"] = shell("settings get $namespace $key")
+        val old = shell("settings get $namespace $key")
+        settingsFile.appendText("$namespace $key $old\n") // written down before it is changed
         shell("settings put $namespace $key $value")
     }
 
     /**
-     * Puts the settings back. A deleted animation scale leaves the window manager on the last value it read, so a
-     * setting that was not set before is first put to 1.0, its default, and deleted once that has been read.
+     * Puts the settings back, also those a killed run left behind. A deleted animation scale leaves the window manager
+     * on the last value it read, so a setting that was not set before is first put to 1.0, its default, and deleted
+     * once that has been read.
      */
     private fun restoreLook() {
-        val (unset, wasSet) = savedSettings.entries.partition { it.value == "null" || it.value.isEmpty() }
-        wasSet.forEach { (namespaceKey, old) -> shell("settings put $namespaceKey $old") }
+        if (!settingsFile.exists()) return
+        val old = settingsFile.readLines().map { it.split(' ', limit = 3) }.filter { it.size == 3 }
+        val (unset, wasSet) = old.partition { it[2] == "null" || it[2].isEmpty() }
+        wasSet.forEach { (namespace, key, value) -> shell("settings put $namespace $key $value") }
         if (unset.isNotEmpty()) {
-            unset.forEach { shell("settings put ${it.key} $DEFAULT_SCALE") }
+            unset.forEach { (namespace, key) -> shell("settings put $namespace $key $DEFAULT_SCALE") }
             Thread.sleep(SETTINGS_SETTLE_MS)
-            unset.forEach { shell("settings delete ${it.key}") }
+            unset.forEach { (namespace, key) -> shell("settings delete $namespace $key") }
         }
-        savedSettings.clear()
+        settingsFile.delete()
     }
 
-    // ---- The database ----
-
-    private val backupDir get() = File(app.cacheDir, "flow-test-db")
-    private val dbFiles get() = DB_SUFFIXES.map { app.getDatabasePath("$DB_NAME$it") }
+    // ---- The test's own database ----
 
     private fun closeDatabase() {
         val field = AppDatabase::class.java.getDeclaredField("instance").apply { isAccessible = true }
@@ -127,19 +140,18 @@ abstract class FlowTest(private val look: Look) {
         field.set(null, null)
     }
 
-    private fun setAsideDatabase() {
+    /**
+     * Starts the test with no data, in files of its own ([TestOverrides.filePrefix]). The prefix stays set for the
+     * rest of the process, so nothing that outlives a test can reach the user's files either.
+     */
+    private fun startWithNoData() {
         closeDatabase()
-        backupDir.deleteRecursively()
-        backupDir.mkdirs()
-        dbFiles.filter { it.exists() }.forEach { it.copyTo(File(backupDir, it.name), overwrite = true) }
-        app.deleteDatabase(DB_NAME)
+        clearTestData()
     }
 
-    private fun putDatabaseBack() {
-        closeDatabase()
-        app.deleteDatabase(DB_NAME)
-        backupDir.listFiles().orEmpty().forEach { it.copyTo(app.getDatabasePath(it.name), overwrite = true) }
-        backupDir.deleteRecursively()
+    private fun clearTestData() {
+        app.deleteDatabase(TEST_PREFIX + DB_NAME)
+        StudyPrefs(app).participantCode = null
     }
 
     /** Stores a finished run before the app starts, so it opens as a returning user's. */
@@ -325,8 +337,7 @@ abstract class FlowTest(private val look: Look) {
         private val ANIMATION_SCALES =
             listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
         private const val DEFAULT_SCALE = "1.0"
-        private const val DB_NAME = "pathfinder.db"
-        private val DB_SUFFIXES = listOf("", "-wal", "-shm")
+        private const val TEST_PREFIX = "flow-test-"
         private const val DAY_MS = 86_400_000L
         private const val SETTINGS_SETTLE_MS = 1_500L
         private const val WAIT_MS = 20_000L

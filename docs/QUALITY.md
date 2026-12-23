@@ -79,6 +79,13 @@ the page cache; a first load from storage was not measured.
 Sizes in the APK, stored compressed: `model.pfm` 999,672 to 290,232 bytes, `model_wants.pfm` 1,008,020 to 291,209. The
 pair is 581 KB, over the plan's 500 KB growth budget; either model alone is under it.
 
+## Flow tests on a phone in use
+The flow tests keep their data in files of their own (`TestOverrides.filePrefix`), so they never open the app's database.
+A killed run leaves the data alone, and the next run puts back the font size and animation settings it had changed.
+`tools/interrupted_run_check.py` kills a run on GitHub's emulator on every pull request to check both.
+**Never run `connected...AndroidTest` against a phone in use:** Gradle uninstalls the app when it finishes, and its data
+goes with it. Install both APKs with `adb install -r` and start the tests with `am instrument`.
+
 ## Running them
 1. Read `settings get global animator_duration_scale`. **Null does not prove animations are on:** if a test set 0 and
    then deleted the setting, the phone stays at 0. Put `1.0`, then delete, and check that Welcome draws about 150 frames
