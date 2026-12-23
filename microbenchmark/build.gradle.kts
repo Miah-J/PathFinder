@@ -66,6 +66,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
 
     androidTestImplementation(libs.androidx.benchmark.junit4)

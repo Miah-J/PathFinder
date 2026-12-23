@@ -206,6 +206,7 @@ dependencies {
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
     implementation(libs.gson)
 
     // JVM tests (skill catalog, API client)
