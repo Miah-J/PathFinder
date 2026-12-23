@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Lint severities for the app. warningsAsErrors is on (app/build.gradle.kts), so every warning here fails the
+     build unless it is in lint-baseline.xml. Only checks that cannot be acted on are switched off. -->
+<lint>
+    <!-- Dependency and SDK version nags: version bumps go through Dependabot and are tested on their own. -->
+    <issue id="GradleDependency" severity="informational" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="informational" />
+    <issue id="OldTargetApi" severity="informational" />
+</lint>

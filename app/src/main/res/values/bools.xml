@@ -2,4 +2,24 @@
 <resources>
     <!-- Dark status/navigation bar icons on light screens -->
     <bool name="pf_light_bars">true</bool>
+    <!-- Draft 4 "living map": family lines, cased routes and the branching Matches route. Off in main, so the study
+         build keeps Draft 3; src/play/res/values/bools.xml turns it on. RoutePainter reads it. -->
+    <bool name="pf_draft4">false</bool>
+    <!-- The resemblance word beside each Matches score ("44%" then "Partial"). Off in main, so the study build shows
+         the number alone; the play flavour turns it on. -->
+    <bool name="pf_score_words">false</bool>
+    <!-- Career family version 2: the six families in a pager, with each skill's effect and a family fact. Off in main,
+         so the study build keeps FamilyFragment; the play flavour turns it on. -->
+    <bool name="pf_family_pager">false</bool>
+    <!-- Opening a family from its Matches card grows the card into the family pager (ui/ContainerBack.kt), with its
+         own predictive back. Off here, so the study build is unchanged; the play flavour turns it on (checked on a
+         phone with Android 17). The fallback is shared axis Z. Has no effect without pf_family_pager. -->
+    <bool name="pf_container_transform">false</bool>
+    <!-- The Interests step after Skills ("What do you want to work with next?"), the four-stop step header and
+         Profile's "Want to work with" row. Off here, so the study build keeps three steps; the play flavour, whose
+         wants model reads the answers, turns it on. -->
+    <bool name="pf_interests">false</bool>
+    <!-- Compare two families: "Compare" in an open Matches row and on a saved family (CompareFragment). Off here: the
+         study build has no model on the phone to compare with. -->
+    <bool name="pf_compare">false</bool>
 </resources>

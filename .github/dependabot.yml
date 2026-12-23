@@ -1,0 +1,56 @@
+# Weekly dependency updates, grouped so each week brings at most a few pull requests.
+# Merging one that changes ml/ redeploys the API, so not during a study session.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Dependabot puts a dependency in the first group that matches, so test libraries come before androidx.
+      test:
+        patterns:
+          - "junit*"
+          - "org.robolectric*"
+          - "io.github.takahirom.roborazzi*"
+          - "androidx.test*"
+      kotlin-and-build:
+        patterns:
+          - "com.android.application"
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp"
+          - "io.gitlab.arturbosch.detekt"
+      androidx:
+        patterns:
+          - "androidx.*"
+          - "com.google.android.material*"
+      network:
+        patterns:
+          - "com.squareup.*"
+          - "com.google.code.gson*"
+      kotlinx:
+        patterns:
+          - "org.jetbrains.kotlinx*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /ml
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      # The shipped model was trained and pickled with scikit-learn 1.9.1; a new version may not load it.
+      - dependency-name: scikit-learn

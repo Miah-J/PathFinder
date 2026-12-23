@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4 tokens for the play flavour only (docs/design-reference/draft4/README.md, "Tokens"), light values; dark
+     ones are in values-night. The family lines, trunk and casing that shared code reads are in main/res/values/lines.xml. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Changed from Draft 3: the ghost lines on the Welcome map -->
+    <color name="pf_grid">#E3F0F9</color>
+    <!-- The closest-match card and the hero: a two-stop fill -->
+    <color name="pf_grad_a">#0B70AC</color>
+    <color name="pf_grad_b">#075A8C</color>
+
+    <!-- Reserved for the Draft 4 screens still to come (rows, sheets, Career family, Privacy) -->
+    <!-- Sheets and the open row: one step above surface in dark -->
+    <color name="pf_raised" tools:ignore="UnusedResources">#FFFFFF</color>
+    <!-- Borders of things you tap or type in (3:1 or better on every surface) -->
+    <color name="pf_outline" tools:ignore="UnusedResources">#557F9E</color>
+    <!-- The empty part of an effect bar -->
+    <color name="pf_track" tools:ignore="UnusedResources">#E0F2FE</color>
+    <!-- Delete my data, the model error -->
+    <color name="pf_danger" tools:ignore="UnusedResources">#B42318</color>
+    <color name="pf_danger_bg" tools:ignore="UnusedResources">#FEF3F2</color>
+</resources>

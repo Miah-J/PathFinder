@@ -6,3 +6,9 @@ gradlew text eol=lf
 *.ttf binary
 *.png binary
 *.webp binary
+*.joblib binary
+# Files ml/export_model.py generates: kept byte-exact, so a checkout equals the exporter's output
+*.pfm binary
+app/src/play/assets/*.json -text
+app/src/test/resources/engine_golden*.json -text
+app/src/test/resources/encoder_golden.json -text

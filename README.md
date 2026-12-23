@@ -1,23 +1,43 @@
 # PathFinder
 
+[![Android](https://github.com/Miah-J/PathFinder/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Miah-J/PathFinder/actions/workflows/android.yml)
+
 PathFinder is an Android app that looks at what you have actually worked with (languages, databases, tools,
 frameworks), how long you have been coding and how far you are in your education, and tells you which families of
-technology careers your skills most resemble. I built it as a third-year Computer Science student at Strathmore
-University in Nairobi, for computing students choosing a specialisation and for the Careers Office that
-advises them.
+technology careers your skills most resemble. It then shows you why, and which skills would bring you closer.
 
-Version 0.5.0 is the build for the student evaluation in November 2026.
+I built it as a third-year Computer Science student at Strathmore University in Nairobi, for computing students choosing
+a specialisation and for the Careers Office that advises them.
 
 <p>
-  <img src="docs/readme/welcome.png" width="200" alt="Welcome screen with six routes leading from You to each career family">
-  <img src="docs/readme/matches.png" width="200" alt="Matches screen with Data and AI as the closest match at 36 percent">
-  <img src="docs/readme/career-family.png" width="200" alt="Career family screen for Data and AI with its common roles">
+  <img src="docs/readme/welcome.png" width="200" alt="Welcome screen with six coloured routes leading from You to each career family">
+  <img src="docs/readme/matches.png" width="200" alt="Matches screen with Data and AI as the closest match at 44 percent">
+  <img src="docs/readme/family.png" width="200" alt="Career family page for Data and AI showing how many points each skill adds">
+  <img src="docs/readme/planner.png" width="200" alt="Route planner listing the skills that would add most to Data and AI">
 </p>
+
+## Contents
+
+- [Why I built it](#why-i-built-it)
+- [Two versions of the app](#two-versions-of-the-app)
+- [What it does](#what-it-does)
+- [How matching works](#how-matching-works)
+- [The models and how good they are](#the-models-and-how-good-they-are)
+- [Privacy](#privacy)
+- [Building the app](#building-the-app)
+- [Testing](#testing)
+- [Speed](#speed)
+- [The ML side](#the-ml-side)
+- [The student study](#the-student-study)
+- [Where things live](#where-things-live)
+- [Troubleshooting](#troubleshooting)
+- [Status and what is next](#status-and-what-is-next)
+- [Questions and problems](#questions-and-problems)
 
 ## Why I built it
 
-The project started with an interview with Godwin, the Careers Office Administrator at Strathmore. Computing students often come to
-the office asking which specialisation to pursue, and the office helps them by talking it through: what do you want
+The project started with an interview with Godwin, the Careers Office Administrator at Strathmore. Computing students
+often come to the office asking which specialisation to pursue, and the office helps them by talking it through: what do you want
 to do, and where are you starting from. There is no questionnaire or assessment behind that conversation. The office
 records a student's name, year and course, and has no structured way to relate a student's skills to the roles that
 exist in the job market. Students who look for work-based learning guidance late can miss the placements that would
@@ -26,11 +46,65 @@ have suited them.
 PathFinder is my attempt at a structured starting point for that conversation. It doesn't replace an adviser, and the
 app says so: the scores are meant to start a conversation with the Careers Office, not to close one.
 
-## How it works
+## Two versions of the app
 
-You pick the skills you have used, even in a class project, from the same option lists the Stack Overflow Developer
-Survey uses. You add your education level and your years of coding. The app sends those answers over HTTPS to a small
-API on Render, which runs a classifier and returns a score for each of six career families:
+The same code builds two versions, as Gradle product flavours.
+
+| | `study` | `play` |
+|---|---|---|
+| For | The students taking part in my evaluation | Everyone, through Google Play later on |
+| Version | 0.5.0 | 0.6.0-dev |
+| Where matching happens | On a small API I host | On the phone |
+| Internet | Needed for new matches | Never needed; the app doesn't ask for the permission |
+| Screens | Welcome, About you, Skills, Matches, Career family, Saved, Profile | The same, plus Interests, the route planner, Compare and a family pager |
+| Look | The route map in blue | The route map with a colour, a stop shape and an icon for each family |
+| App id | `ke.ac.strathmore.pathfinder` | `ke.ac.strathmore.pathfinder.play` |
+
+The study version stays as it is so that every participant judges the same app. New work goes into the play version. It
+has its own id, so both can be installed side by side; its launcher name is "PathFinder dev". It is not on Google Play
+yet.
+
+## What it does
+
+The design treats careers as routes on a transit map, with you as the first stop. The screenshots here and at the top
+come from the play version's screenshot tests, so they show made-up sample data.
+
+<p>
+  <img src="docs/readme/skills.png" width="200" alt="Skills screen with Python, SQL and JavaScript picked and suggestions below the tabs">
+  <img src="docs/readme/interests.png" width="200" alt="Interests screen asking what you want to work with next">
+  <img src="docs/readme/compare.png" width="200" alt="Compare screen with one route to Data and AI and one to Web development">
+  <img src="docs/readme/matches-dark.png" width="200" alt="Matches screen in dark mode">
+</p>
+
+- **Welcome** draws six equal routes from "You", one to each family, because nothing is known about you yet. A
+  returning user sees "See my matches" instead of "Build my profile".
+- **About you** asks for your education and years of coding. Zero years is a fine answer.
+- **Skills** has four tabs (languages, databases, tools, frameworks) with 255 options between them, and a search that
+  understands short names such as "js", "postgres" or "k8s". You need at least three picks. In the play version a small
+  live route shows how the six families move with each pick, and it suggests skills often used with yours.
+- **Interests** (play) asks what you want to work with next. It is optional. Your answers help tell apart families that
+  use the same tools.
+- **Matches** draws the route: your closest family in a card, the other five as stops you can open in place. The play
+  version puts a word such as "Partial" or "Strong" beside each score.
+- **Career family** has the roles, why it fits you, skills to build next, a "Does this match feel right?" question and
+  a plain-text summary you can share with an adviser. In the play version you swipe between the six families, and each
+  of your skills shows how many points it adds or takes away.
+- **Route planner** (play) lists the skills that would bring a family closest, in order, with the points each one adds
+  and how many of that family's developers use it. Mark one as "Learning" or "Done"; "Done" adds it to your answers.
+- **Compare** (play) puts two families side by side: the skills that help both, the ones that help only one, and what
+  would add most to each.
+- **Saved** keeps the families you saved and a timeline of how your matches moved between runs. It works offline.
+- **Profile** lists the answers behind your matches, lets you change any of them, and offers "Update my matches" once
+  they differ from your last run.
+
+The app follows the system dark mode, works at 200% text size, labels its controls for TalkBack and shows each screen's
+final state at once when "Remove animations" is on. Every colour, size, motion and line of copy is specified in
+[docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md).
+
+## How matching works
+
+You pick skills from the same option lists the Stack Overflow Developer Survey uses. The app turns your answers into the
+same columns the model was trained on, and the model returns a score for each of six career families:
 
 - Web development
 - Data and AI
@@ -40,91 +114,117 @@ API on Render, which runs a classifier and returns a score for each of six caree
 - Game and graphics
 
 A score says how closely your skills resemble those of working developers in that family. It is not a probability that
-you will succeed there, and the app explains this on a "What does this score mean?" sheet. Each family has a page with
-common roles, the skills you already have that point there, and skills worth adding next (marked when US job ads list
-them as in demand, from O\*NET). Your runs, saved families and feedback are kept on the phone in Room, so earlier
-results still open offline. New matches need a connection.
+you will succeed there, and the app explains this on a "What does this score mean?" sheet.
 
-### The model
+```mermaid
+flowchart LR
+    S["Stack Overflow surveys"] --> T["ml/train.py"]
+    T --> A["ml/serve.py, the hosted API"]
+    T --> X["ml/export_model.py"]
+    X --> F["model.pfm and model_wants.pfm, inside the app"]
+    A -->|HTTPS| ST["study version"]
+    F -->|on the phone| PL["play version"]
+    ST --> R["Room database on the phone"]
+    PL --> R
+```
 
-The classifier is a scikit-learn `HistGradientBoostingClassifier` with square-root class weights. It was trained on the
-official Stack Overflow Developer Surveys for 2023, 2024 and 2025: 135,234 respondents whose role falls in one of the
-six families, of which 120,450 train the model and the rest are held out for testing. A question a year did not ask is
-treated as missing, not as "no". Age, gender and country are not used.
+The play version carries two models as small binary files, about 1 MB each. One is used when you skip Interests, the other
+when you answer it, because a skipped question is not the same as "I want none of these". A plain Kotlin engine
+([data/engine](app/src/main/java/ke/ac/strathmore/pathfinder/data/engine)) reads them and gives the same probabilities as
+scikit-learn; tests compare the two on saved profiles. Having the model on the phone is also what makes the planner,
+Compare and the points on each skill possible: the app adds or removes a skill and scores you again, in under a
+millisecond.
 
-On the held-out rows:
+Runs, saved families, plans and feedback are kept on the phone in a Room database, so earlier results always open
+offline.
 
-| Test set | Rows | Top-3 accuracy | Accuracy | Macro F1 | Always guessing Web development |
+## The models and how good they are
+
+All the models are scikit-learn `HistGradientBoostingClassifier`s trained on the official Stack Overflow Developer
+Surveys. Only respondents whose role falls in one of the six families count. A question a year did not ask is treated as
+missing, not as "no". Age, gender and country are not used. Every result below is on rows held out from training.
+
+Top-3 is the number I lead with, because the app shows a ranked list rather than a single answer. The last column is
+what you would score by always answering "Web development", since most developers in the survey are web developers.
+
+**Study version.** Trained on 120,450 respondents from 2023, 2024 and 2025, with square-root class weights so the smaller
+families get found more often.
+
+| Test set | Rows | Top-3 accuracy | Accuracy | Macro F1 | Always Web development |
 |---|---|---|---|---|---|
 | 2025 respondents | 6,032 | 93.7% | 72.6% | 0.499 | 68.9% |
 | 2024 respondents | 8,752 | 97.4% | 78.3% | 0.615 | 72.1% |
 
-Top-3 is the number I lead with, because the app shows a ranked list rather than a single answer. Accuracy only sits
-a few points above the baseline, because most developers in the survey are web developers and that is hard to beat on
-a single guess. The weighting gives up a little accuracy so the smaller families (game, DevOps, data) get found more
-often.
+**Play version.** Trained on 134,013 respondents from 2023 to 2026, plus a thinned copy of each so that people with few
+skills are scored better. This is the model used when Interests is skipped:
 
-The weakest group matters most for this project. On the 2025 test rows, people with 0 to 2 years of coding are matched
-correctly 59.0% of the time against a 53.8% baseline, with 87.2% top-3, on only 117 rows. Most students sit in that
-band. The model learned from working developers, so for beginners its suggestions are a rough guide, and I report it
-that way. Only 20 Kenyan respondents landed in the 2025 test set, far too few to say anything about Kenya, which is why
-the second phase of the project asks Strathmore students to judge their own recommendations.
+| Test set | Rows | Top-3 accuracy | Accuracy | Macro F1 | Always Web development |
+|---|---|---|---|---|---|
+| 2025 respondents | 6,032 | 94.2% | 74.2% | 0.491 | 68.9% |
+| 2024 respondents | 8,752 | 97.6% | 80.1% | 0.619 | 72.1% |
+| 2026 respondents | 3,391 | 93.2% | 71.8% | 0.459 | 67.5% |
 
-The full story, including the ten datasets I tried and rejected, every experiment and the robustness checks, is in
-[docs/ML_PIPELINE.md](docs/ML_PIPELINE.md).
+The model used when Interests is answered is scored only on respondents who answered the matching survey question, so its
+numbers are not comparable with the table above: top-3 is 97.4% on 2025 rows, 98.0% on 2024 rows and 96.2% on 2026 rows.
 
-## A tour of the app
+**Where it is weak.** Three things to keep in mind:
 
-<p>
-  <img src="docs/readme/skills.png" width="200" alt="Skills screen with Python, SQL and JavaScript picked">
-  <img src="docs/readme/saved.png" width="200" alt="Saved screen with a saved family and the run timeline">
-  <img src="docs/readme/profile.png" width="200" alt="Profile screen showing the answers behind the matches">
-</p>
+- **Beginners.** On the 2025 test rows, people with 0 to 2 years of coding are matched correctly 59.0% of the time by the
+  study model and 60.7% by the play model, against a 53.8% baseline, on only 117 rows. Most students sit in that band.
+  The models learned from working developers, so for beginners the suggestions are a rough guide, and I report it that
+  way.
+- **Small families.** Game and graphics is the hardest to recognise (F1 of 0.27 on 2025 rows for the study model and 0.23
+  for the play model).
+- **Kenya.** Only 20 Kenyan respondents landed in the 2025 test set, far too few to say anything about Kenya. That is why
+  the second phase of the project asks Strathmore students to judge their own recommendations.
 
-The design treats careers as routes on a transit map, with you as the first stop.
+The full story, including the public datasets I tried and rejected, every experiment and the robustness checks, is in
+[docs/ML_PIPELINE.md](docs/ML_PIPELINE.md). [docs/MODEL_CARD.md](docs/MODEL_CARD.md) has every number for the play
+models, and [ml/experiments/LOG.md](ml/experiments/LOG.md) records each time a test set was looked at.
 
-- **Welcome** draws six equal routes from "You", one to each family, because nothing is known about you yet. A
-  returning user sees "See my matches" instead of "Build my profile".
-- **About you** asks for your education and years of coding. Zero years is a fine answer.
-- **Skills** has four tabs (languages, databases, tools, frameworks) and a search that understands short names such as
-  "js", "postgres" or "k8s". You need at least three picks.
-- **Matches** shows the steps of the match while it runs, then draws the route: your closest family in a card, the
-  other five as stops you can open in place.
-- **Career family** has the roles, why it fits you, skills to build next, a "Does this match feel right?" question and
-  a plain-text summary you can share with an adviser.
-- **Saved** keeps the families you saved and a timeline of how your matches moved between runs. It works offline.
-- **Profile** lists the answers behind your matches, lets you change any of them, and offers "Update my matches" once
-  they differ from your last run.
+## Privacy
 
-The app follows the system dark mode, works at 200% text size, labels every control for TalkBack and shows its final
-state at once when "Remove animations" is on. The design rules are in [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md).
+- **Play version:** your answers are matched on the phone and the app has no internet permission, so it cannot send them
+  anywhere. The planner's "Guide" links open in your browser, after telling you so.
+- **Study version:** your answers go to my API over HTTPS to work out the matches. The server doesn't store or log them.
+  The one exception is a study participant who enters a study code; see [The student study](#the-student-study).
+- **Both:** no account, no ads and no analytics. If Android's own backup is on, the app's database (runs, saved families
+  and feedback) is part of your phone's backup. A study code is never backed up.
 
 ## Building the app
 
-You need Android Studio (or just the command line) and a JDK between 17 and 21. The project uses Kotlin 2.0.21, Gradle
-8.9 (the wrapper is included), compile and target SDK 35 and min SDK 24. It is written with XML views, ViewBinding,
-the Navigation component, Room, Retrofit and coroutines, which match the labs of the mobile development unit, so there
-is no Compose.
-
-1. Open this folder in Android Studio with **File > Open** (the folder with `settings.gradle.kts`) and let Gradle sync.
-2. Pick an emulator, API 34 or newer, or a phone with USB debugging, and press **Run**.
-
-From a terminal:
+You need Android Studio (or just the command line), the Android SDK for API 36 and a JDK between 17 and 21. The project
+uses Kotlin 2.0.21, the Android Gradle Plugin 8.7.3 and Gradle 8.9 (the wrapper is included). It compiles for and targets
+SDK 36, and runs on Android 7.0 (SDK 24) and later. It is written with XML views, ViewBinding, the Navigation component,
+Room, Retrofit, WorkManager and coroutines, which match the labs of my mobile development unit, so there is no Compose.
 
 ```bash
-./gradlew assembleDebug
-./gradlew installDebug
+git clone https://github.com/Miah-J/PathFinder.git
+cd PathFinder
+./gradlew installPlayDebug     # the play version, on a connected phone or emulator
+./gradlew installStudyDebug    # the study version
 ```
 
-Android Studio's bundled runtime is Java 25, which is too new for Gradle 8.9. If a command-line build fails before it
-starts, point `JAVA_HOME` at a JDK 17 to 21, for example Eclipse Adoptium 21.
+On Windows without a Unix shell, use `gradlew.bat`. There is nothing to configure: no key or account is needed for either
+version.
 
-Unit tests and lint run with `./gradlew testDebugUnitTest lintDebug`.
+In Android Studio, open this folder with **File > Open** (the one with `settings.gradle.kts`), let Gradle sync, choose
+`playDebug` or `studyDebug` under **Build Variants**, pick a phone or an emulator with API 34 or newer, and press
+**Run**.
 
-### Using a local API
+| Command | What it builds |
+|---|---|
+| `./gradlew assembleDebug` | Debug APKs of both versions, in `app/build/outputs/apk/` |
+| `./gradlew assemblePlayRelease` | The play version shrunk with R8, unsigned |
+| `./gradlew assemblePlayBenchmark` | The same, signed with the debug key so it installs, for the speed tests |
 
-By default the app calls the API at `https://pathfinder-xwsf.onrender.com/`, so there is nothing to set up. To
-work against a server on your own computer:
+`local.properties` holds settings for your computer only and is never committed. Two optional lines matter to this
+project, `pathfinder.apiBaseUrl` (next section) and `pathfinder.studyKey` ([The study key](#the-study-key)).
+
+### Using a local API (study version)
+
+Only the study version talks to a server. By default it calls the API at
+`https://pathfinder-xwsf.onrender.com/`, so there is nothing to set up. To work against a server on your own computer:
 
 1. Start the server from `ml/` with `uvicorn serve:app --host 0.0.0.0 --port 8000` (setup in
    [ml/README.md](ml/README.md)).
@@ -161,13 +261,71 @@ Each `career` must equal a `label` in `app/src/main/assets/careers.json` (`Data/
 reads them from `assets/skill_catalog.json`, which `ml/export_catalog.py` generates from the model, so nobody retypes
 them. The full contract and its limits are in [docs/ML_PIPELINE.md](docs/ML_PIPELINE.md), section 7.
 
+## Testing
+
+| What | Command | Needs |
+|---|---|---|
+| Unit and screenshot tests | `./gradlew testPlayDebugUnitTest testStudyDebugUnitTest` | Nothing |
+| Static analysis | `./gradlew detekt lintPlayDebug lintStudyDebug` | Nothing |
+| Whole flows on a device | `./gradlew connectedPlayDebugAndroidTest connectedStudyDebugAndroidTest` | A phone or emulator |
+| Model and API | `python -m pytest`, from `ml/` | Python 3.12 |
+
+- **Screenshot tests** draw the screens in light and dark at 100% and 200% text and compare them with the images in
+  `app/src/test/snapshots`. A changed colour or layout fails the build and leaves a `*_compare.png` in
+  `app/build/outputs/roborazzi`. If the change is intended, record new images with
+  `./gradlew recordRoborazziStudyDebug recordRoborazziPlayDebug` and look at them before committing.
+- **Flow tests** walk the app the way a person does: first run, cancelled and failed matches, saving and undoing,
+  feedback, the planner, Interests and Compare. They also check that data from older versions survives an upgrade.
+- **Device tests clear the app's data.** Use an emulator, or a phone whose PathFinder data you don't need. Keep the
+  screen on and unlocked while they run.
+- lint and detekt fail on anything new. Older findings are listed in `app/lint-baseline.xml` and
+  `config/detekt-baseline.xml`.
+
+GitHub Actions runs all four on every pull request ([android.yml](.github/workflows/android.yml)); the model tests run
+when `ml/` changes.
+
+## Speed
+
+Measured on 22 December 2026 on my own phone (Galaxy SM-A566B, Android 17, 120 Hz), play version, release settings:
+
+| | Median | Budget |
+|---|---|---|
+| Cold start to first frame | 400 ms | 1,000 ms |
+| One match, all six families with reasons | 0.7 ms | 1 ms |
+| Rescoring on each skill you pick | 0.2 ms | 8 ms |
+| A five-step plan | 4.8 ms | 100 ms |
+
+The one moment that still misses a 16 ms frame is the first draw of the results, at 44 to 57 ms. All the numbers, how
+they were taken and how to repeat them are in [docs/QUALITY.md](docs/QUALITY.md).
+
 ## The ML side
 
-Everything in `ml/` is Python 3.12 with pandas, scikit-learn 1.9.1 (pinned), joblib and FastAPI. `train.py` builds the
-model from the three survey files, `check_model.py` re-scores the saved model and runs the robustness checks, and
-`serve.py` is the API. The trained model, `ml/models/pathfinder_model.joblib` (1.8 MB), is committed; the survey CSVs
-are not, and [ml/README.md](ml/README.md) explains how to download them, check their hashes and reproduce the numbers
-above. `python -m pytest` runs the tests.
+Everything in `ml/` is Python 3.12 with pandas, scikit-learn 1.9.1 (pinned), joblib and FastAPI.
+
+```bash
+cd ml
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest
+uvicorn serve:app --port 8000  # then open http://localhost:8000/docs
+```
+
+| File | What it does |
+|---|---|
+| `train.py` | Builds a model from the survey files |
+| `features.py` | Turns survey answers, or an app request, into model columns |
+| `evaluate.py` | Scores a model, or compares two on the same rows |
+| `check_model.py` | Re-scores the saved model and runs the robustness checks |
+| `calibrate.py` | Makes scores mean what they say, and freezes a model |
+| `export_model.py` | Writes the files the play version carries |
+| `export_catalog.py` | Writes the app's skill lists from the model |
+| `serve.py`, `study_api.py` | The API and the study sync |
+
+Three trained models are committed: `models/pathfinder_model.joblib` serves the API, and the two in `models/candidates`
+are the ones exported to the play version. The survey files are too large to commit; [ml/README.md](ml/README.md)
+explains how to download them, check their hashes and reproduce the numbers above. Only load a `.joblib` file you trust,
+because loading one can run code.
 
 ### Hosting and deploys
 
@@ -185,6 +343,12 @@ restarts the site and new matches fail for a minute or two.
 
 ## The student study
 
+<p>
+  <img src="docs/readme/study-matches.png" width="200" alt="Study version, Matches with Data and AI as the closest match at 36 percent">
+  <img src="docs/readme/study-career-family.png" width="200" alt="Study version, Career family page for Data and AI with its common roles">
+  <img src="docs/readme/study-saved.png" width="200" alt="Study version, Saved with one saved family and the timeline of runs">
+</p>
+
 The second phase of the project asks 20 to 30 Strathmore computing students whether their recommendations feel right.
 Only participants share anything. A participant enters a study code (`P01` to `P30`; `P00` is the test code) on the
 Profile screen, and from then on their runs and "Does this match feel right?" answers are sent in the background to
@@ -195,7 +359,7 @@ in the Room table `feedback`, which you can read with Android Studio's Database 
 
 ### The study key
 
-Only a build made with the study key shows the study card on Profile. The key is the `STUDY_API_KEY` environment
+Only a study build made with the study key shows the study card on Profile. The key is the `STUDY_API_KEY` environment
 variable of the Render web service (Render dashboard, the service's Environment tab). Copy it into `local.properties`
 as `pathfinder.studyKey=<key>`. The command below reads the old key from the Azure backup instead (Git Bash, after
 `az login`):
@@ -217,7 +381,8 @@ rebuild; an APK with the old key gets HTTP 401 and stops syncing), and when clea
 
 ### Running a study session
 
-Before the session, build the participant APK with the key and check it end to end. A wrong key fails quietly: the
+Before the session, build the participant APK with the key (`./gradlew assembleStudyDebug`, which writes
+`app/build/outputs/apk/study/debug/`) and check it end to end. A wrong key fails quietly: the
 phone just keeps retrying, so you would not notice during a session. Install that exact APK on a test phone, join with
 `P00`, build a profile, open a family and answer the feedback question. Then open the database to your own IP and look
 for the `P00` rows with the "who has synced" query (both are in [ml/README.md](ml/README.md), "Read the study data" and
@@ -255,14 +420,56 @@ earlier answer on the server.
 
 ## Where things live
 
-- `app/src/main/java/ke/ac/strathmore/pathfinder/data` holds Room, the API clients and the study sync;
-  `.../ui` holds the screens, motion (`Motion.kt`) and haptics (`Haptics.kt`).
-- `app/src/main/assets/careers.json` has the family descriptions, roles and skills; `skill_catalog.json` has the
-  survey option names.
-- `app/src/main/res/values` (and `values-night`) hold the colour, type and theme tokens. The fonts are Space Grotesk
-  and DM Sans.
-- `ml/` has training, checks and the API.
-- `docs/` has the project context, the ML write-up, the design spec and the roadmap.
+```
+app/                 the Android app
+  src/main/          code, layouts and text shared by both versions
+  src/study/         what only the study version has
+  src/play/          what only the play version has: models, colours, feature switches
+  src/test*/         unit and screenshot tests, with their images in snapshots/
+  src/androidTest*/  flow tests and database upgrade tests
+  schemas/           every version of the Room database, for the upgrade tests
+benchmark/           start-up and frame timing on a phone
+microbenchmark/      timing of the on-device engine
+ml/                  training, evaluation, export and the API
+docs/                design spec, ML write-up, model card, speed, project context and roadmap
+tools/               scripts that drive a phone or emulator for checks
+config/              detekt rules
+```
+
+Inside `app/src/main`:
+
+- `java/.../data` holds Room, the API clients, the on-device engine and the study sync; `java/.../ui` holds the screens,
+  motion (`Motion.kt`) and haptics (`Haptics.kt`).
+- `assets/careers.json` has the family descriptions, roles and skills; `assets/skill_catalog.json` has the survey option
+  names.
+- `res/values` and `res/values-night` hold the colour, type and theme tokens. The fonts are Space Grotesk and DM Sans.
+- Features that only the play version shows are switches in `res/values/bools.xml`, off here and on in `src/play`.
+
+## Troubleshooting
+
+- **The build fails before it starts, or mentions a Java version.** Android Studio's bundled runtime is Java 25, which is
+  too new for Gradle 8.9. Point `JAVA_HOME` at a JDK 17 to 21, for example Eclipse Adoptium 21.
+- **The first match in the study version takes most of a minute, or fails.** The free server sleeps when idle and needs
+  about 40 seconds to wake. Try again.
+- **A screenshot test fails on a change you didn't mean to make.** Open the `*_compare.png` in
+  `app/build/outputs/roborazzi` to see what moved.
+- **`INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The phone has a build signed with another computer's debug key. Uninstalling
+  it fixes this but deletes the app's data.
+- **Device tests hang or time out.** Check that the screen is on and unlocked, and that nothing (a call banner, for
+  example) covers the app.
+
+## Status and what is next
+
+The study version is finished. The play version is in progress, and the next steps are a fuller history of your runs, a
+share card and a home screen widget, layouts for tablets, Kiswahili, and a privacy page with a way to delete everything,
+before it goes to Google Play. The plan and the decisions behind it are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Questions and problems
+
+Open an [issue](https://github.com/Miah-J/PathFinder/issues) and say which version you used (Profile shows it), your phone
+and what you expected to happen. Please don't put a study code or key in an issue.
+
+There is no licence file yet, so the code is here to read and learn from, but it isn't licensed for reuse. Ask me first.
 
 ## Author
 
@@ -275,7 +482,7 @@ interview and is helping find student evaluators.
 
 ## Credits
 
-- Skill data: the Stack Overflow Developer Survey 2023, 2024 and 2025, under the Open Database License (ODbL).
+- Skill data: the Stack Overflow Developer Survey 2023, 2024, 2025 and 2026, under the Open Database License (ODbL).
 - In-demand labels: O\*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted for
   PathFinder and not endorsed by USDOL/ETA. O\*NET is a trademark of USDOL/ETA.
 - Fonts: Space Grotesk and DM Sans, both under the SIL Open Font License (DM Sans's licence text is in `docs/licenses/`).

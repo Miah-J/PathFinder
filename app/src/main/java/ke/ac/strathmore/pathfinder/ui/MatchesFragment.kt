@@ -2,6 +2,8 @@ package ke.ac.strathmore.pathfinder.ui
 
 import android.animation.ValueAnimator
 import android.os.Bundle
+import android.os.Looper
+import android.os.MessageQueue
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
@@ -20,21 +22,30 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.fragment.FragmentNavigatorExtras
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navOptions
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.Transition
+import androidx.transition.TransitionListenerAdapter
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.transition.MaterialElevationScale
 import com.google.android.material.transition.MaterialSharedAxis
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.MainActivity
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.data.MatchesHeader
 import ke.ac.strathmore.pathfinder.data.Profile
+import ke.ac.strathmore.pathfinder.data.ScoreReading
+import ke.ac.strathmore.pathfinder.data.matchingIsLocal
 import ke.ac.strathmore.pathfinder.databinding.FragmentMatchesBinding
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.util.concurrent.TimeUnit
 
 /**
  * Matches, including matching itself. Opened with `run = true` (Find my matches) it starts the run and shows it
@@ -62,6 +73,8 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private var revealing = false
     /** True once the screen is going back to Skills: it draws nothing more on its way out. */
     private var leaving = false
+    /** A family opened with the container transform is on top: on the way back this screen waits for its card. */
+    private var returningFromCard = false
     /** True once Cancel came too late because the run is saving: back then does nothing until the run ends. */
     private var cancelRefused = false
     private var familiesReached = 0
@@ -76,6 +89,12 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private val online = MutableStateFlow(true)
 
     /**
+     * False while the screen's entering transition still runs on a run started here, when matching is on the phone:
+     * the results wait for it so the route draws itself in full view ([reduce]). Kept by the fragment, not its view.
+     */
+    private val entered = MutableStateFlow(true)
+
+    /**
      * The bottom bar this view last asked for, or null before it has asked. It is shown or hidden only while Matches is
      * the current screen ([setNavBarShown]), and applied when Matches becomes current again.
      */
@@ -88,7 +107,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             when (val ui = shown) {
-                is MatchesUi.Loading -> cancel()
+                is MatchesUi.Loading, MatchesUi.Pending -> cancel()
                 is MatchesUi.Failed -> leaveError(ui.hasEarlier)
                 else -> Unit
             }
@@ -104,11 +123,34 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         fadeThrough()
         // Arriving from Skills it is step 3 of the same flow, so it slides in like the steps before it.
         if (runRequested && enterTransition != null) {
-            enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true).setDuration(Motion.SCREEN)
+            enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, true).setDuration(Motion.SCREEN).also {
+                if (matchingIsLocal && savedInstanceState == null) waitForEntrance(it)
+            }
         }
         // Start the run once per screen: not again when the view is rebuilt after Career family, and not when the
         // app comes back after being closed in the background (the saved results show instead).
         if (runRequested && savedInstanceState == null) vm.runMatching()
+    }
+
+    /**
+     * Holds this run's results until [transition] has brought the screen in ([entered]). A transition that never
+     * reports its end (the system skipped it) lets them through once it should have finished.
+     */
+    private fun waitForEntrance(transition: Transition) {
+        entered.value = false
+        transition.addListener(object : TransitionListenerAdapter() {
+            override fun onTransitionEnd(transition: Transition) {
+                entered.value = true
+            }
+
+            override fun onTransitionCancel(transition: Transition) {
+                entered.value = true
+            }
+        })
+        lifecycleScope.launch {
+            delay(Motion.SCREEN + ENTRANCE_SLACK_MS)
+            entered.value = true
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -124,23 +166,42 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         findNavController().addOnDestinationChangedListener(becameCurrent)
         view.padForSystemBars(top = true, bottom = false)
         padForBottomNav()
+        if (returningFromCard) {
+            // The card must be laid out before the transform can shrink the family into it.
+            postponeEnterTransition(Motion.CONTAINER, TimeUnit.MILLISECONDS)
+            view.postDelayed(::afterCardReturn, Motion.CONTAINER)
+        }
 
         val adapter = MatchesAdapter(
             vm.repo.catalog,
             vm.repo.skillCatalog,
-            onOpen = { label ->
-                findNavController().navigateFrom(R.id.matchesFragment, R.id.toFamily, bundleOf("family" to label))
-            },
+            onOpen = ::openFamily,
             onExplain = { topScore ->
                 vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }
             },
-            onUpdateAnswers = ::updateMatches
+            onUpdateAnswers = ::updateMatches,
+            // On the phone the lead line names the close set of families: one, two, or several.
+            leadFor = if (matchingIsLocal) {
+                { results ->
+                    val calibration = vm.repo.calibrations.forVersion(vm.resultsModelVersion)
+                    ScoreReading.closeLead(results, calibration.setThreshold)
+                }
+            } else {
+                ScoreReading::lead
+            },
+            onCompare = if (resources.getBoolean(R.bool.pf_compare)) {
+                { label -> CompareSheet.show(childFragmentManager, label) }
+            } else {
+                null
+            }
         ).also { this.adapter = it }
+        // A family opened as a card leaves its own exit behind; Compare opens with the screen's usual one.
+        openCompareOnPick(R.id.matchesFragment, R.id.toCompare, before = ::fadeThrough)
         b.list.layoutManager = WholeListLayoutManager(requireContext())
         b.list.adapter = adapter
         // Rows open with a layout transition (MatchesAdapter.toggle); an item animator would fight it.
         b.list.itemAnimator = null
-        val route = RouteDecoration(requireContext(), adapter::strengthAt).also { this.route = it }
+        val route = RouteDecoration(requireContext(), adapter::strengthAt, adapter::lineAt).also { this.route = it }
         b.list.addItemDecoration(route)
         adapter.onExpandedChanged = { label, position ->
             vm.setExpandedFamily(label)
@@ -171,12 +232,17 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 // screen (the study sync stamping a stored run) stop here.
                 // The banner's button follows the draft and the connection too (updateBlock).
                 val banner = combine(vm.draft, vm.draftChanged, online, ::DraftState)
-                combine(vm.matchState, vm.results, vm.runProfile, vm.runs, online) { state, results, profile, runs, isOnline ->
+                // A run on the phone also waits out its grace and the screen's entrance (MatchesUi.Pending).
+                val run = combine(vm.matchState, vm.loadingGraceOver, entered, ::RunGate)
+                combine(run, vm.results, vm.runProfile, vm.runs, online) { gate, results, profile, runs, isOnline ->
                     // Whenever there are results, they are a run kept on this phone.
-                    val ui = reduce(state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue)
+                    val ui = reduce(
+                        gate.state, hasEarlier = results.isNotEmpty(), revealed = !vm.revealDue,
+                        local = matchingIsLocal, graceOver = gate.graceOver, entered = gate.entered
+                    )
                     MatchesModel(
                         ui, results, profile, resultsFromFor(runs, isOnline), hasEarlierRun = null,
-                        failure = failureCopy(ui, online = vm.failedOnline)
+                        failure = failureCopy(ui, online = vm.failedOnline, modelDamaged = vm.failedModelDamaged)
                     )
                 }.combine(vm.hasEarlierRun) { model, hadRun -> model.copy(hasEarlierRun = hadRun) }
                     .combine(banner) { model, draft -> model.withBanner(draft.draft, draft.changed, draft.online) }
@@ -212,17 +278,52 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         // The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal
         // keep the bar's space, so the list does not change height as the bar arrives mid-reveal.
         b.root.setBottomNavAway(ui is MatchesUi.Failed)
+        show(ui, previous, model)
+        if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
+    }
+
+    /** Moves the screen from [previous] to [ui]; a state shown again only refreshes what changed. */
+    private fun show(ui: MatchesUi, previous: MatchesUi?, model: MatchesModel) {
         when (ui) {
             is MatchesUi.Loading -> showLoading(ui.step, entering = previous !is MatchesUi.Loading)
-            MatchesUi.Revealing -> startReveal(model, fromLoading = previous is MatchesUi.Loading)
+            MatchesUi.Pending -> if (previous != MatchesUi.Pending) showPending()
+            MatchesUi.Revealing -> startReveal(model, previous)
             MatchesUi.Shown -> if (previous == MatchesUi.Shown) refreshResults(model) else showResults(model)
             is MatchesUi.Failed -> showFailed(ui.hasEarlier, model.failure ?: FailureCopy.OFFLINE)
             MatchesUi.Empty -> showEmpty()
         }
-        if (ui != MatchesUi.Revealing) setNavBarShown(navBarShownFor(ui))
     }
 
     // ---- Loading ----
+
+    /**
+     * Matching on the phone, before it has been slow enough to show the loading state, or while its results wait for
+     * the screen to finish arriving: "Your matches" and "You are here" only, so they come in with the screen and the
+     * route grows from them once it has arrived. The subtitle describes the answers being matched, the run's own.
+     */
+    private fun showPending() {
+        stopPulse()
+        b.loadingHeader.animate().cancel()
+        b.loadingHeader.isVisible = false
+        b.errorGroup.isVisible = false
+        b.empty.isVisible = false
+        b.list.translationY = 0f
+        b.list.updatePadding(top = listTop)
+        b.list.isVisible = true
+        drawn = null
+        adapter?.showHeaderOnly(subtitleFor(MatchesHeader.of(vm.draft.value)))
+        route?.setExpanded(null, animate = false)
+        route?.skeleton = false
+        route?.progress = 0f
+        b.list.scrollToPosition(0)
+        Looper.myQueue().addIdleHandler(rowsAhead)
+    }
+
+    /** While the results wait, builds their rows one at a time between frames ([MatchesAdapter.buildRowAhead]). */
+    private val rowsAhead = MessageQueue.IdleHandler {
+        val list = _b?.list
+        shown == MatchesUi.Pending && list != null && adapter?.buildRowAhead(list) == true
+    }
 
     private fun showLoading(step: Int, entering: Boolean) {
         if (entering) {
@@ -234,7 +335,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             b.loadingHeader.translationY = 0f
             b.loadingHeader.isVisible = true
             val header = b.stepHeader
-            setupStepHeader(header, 2, getString(R.string.matching_title), getString(R.string.matching_sub))
+            setupStepHeader(header, Step.MATCHING, getString(R.string.matching_title), getString(R.string.matching_sub))
             header.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             header.body.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             // The step header's back button is Cancel here, like system back.
@@ -243,7 +344,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
             header.btnBack.setOnClickListener { cancel() }
             cancelRefused = false
             b.footnote.text = getString(
-                R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.skillCatalog.trainRows)
+                R.string.matching_footnote, NumberFormat.getIntegerInstance().format(vm.repo.trainRows)
             )
             shownStep = -1
             drawn = null
@@ -385,16 +486,35 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         findNavController().navigate(R.id.runMatching, bundleOf("run" to true))
     }
 
+    /**
+     * Opens a family. With the container transform on (play, R.bool.pf_container_transform) the tapped [card] grows
+     * into the family pager while this screen sinks back a little, and it rises again on the way back; the screen's
+     * usual fade through comes back once that return has started (see onViewCreated).
+     */
+    private fun openFamily(label: String, card: View) {
+        val nav = findNavController()
+        if (nav.currentDestination?.id != R.id.matchesFragment) return
+        val action = familyAction(R.id.toFamily, R.id.toFamilyPager)
+        val transform = action == R.id.toFamilyPager && useContainerTransform(
+            flag = resources.getBoolean(R.bool.pf_container_transform),
+            motion = requireContext().motionEnabled(),
+            fromMatches = true,
+            restored = false
+        )
+        if (!transform) {
+            nav.navigateFrom(R.id.matchesFragment, action, bundleOf("family" to label))
+            return
+        }
+        exitTransition = MaterialElevationScale(false).setDuration(Motion.CONTAINER)
+        reenterTransition = MaterialElevationScale(true).setDuration(Motion.CONTAINER)
+        returningFromCard = true
+        val extras = FragmentNavigatorExtras(card to familyTransitionName(label))
+        nav.navigate(action, bundleOf("family" to label, FamilyPagerFragment.ARG_TRANSFORM to true), null, extras)
+    }
+
     private fun submit(model: MatchesModel, reveal: Boolean) {
         // The subtitle and "you already have" describe the run these results came from, not the draft.
-        val subtitle = vm.header()?.let {
-            getString(
-                R.string.matches_subtitle,
-                resources.getQuantityString(R.plurals.skills_count, it.skillCount, it.skillCount),
-                getString(it.educationPhrase),
-                resources.getQuantityString(R.plurals.years_count, it.years, it.years)
-            )
-        }.orEmpty()
+        val subtitle = vm.header()?.let(::subtitleFor).orEmpty()
         // A plain show brings back the row that was open. A reveal is a new run, and a new run starts with every
         // row closed (AppViewModel.saveRun), since the line draws past them.
         adapter?.restoreExpanded(if (reveal) null else vm.expandedFamily.value)
@@ -404,27 +524,71 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         )
         route?.setExpanded(if (reveal) null else adapter?.expandedPosition(), animate = false)
         drawn = model
+        if (returningFromCard) b.list.doOnPreDraw {
+            startPostponedEnterTransition()
+            b.list.post(::afterCardReturn)
+        }
     }
+
+    /** Once the return from a card has started, other screens get the usual fade through again. */
+    private fun afterCardReturn() {
+        if (!returningFromCard) return
+        returningFromCard = false
+        startPostponedEnterTransition()
+        fadeThrough()
+    }
+
+    /** "Based on 5 skills, a bachelor's degree and 2 years of coding." */
+    private fun subtitleFor(header: MatchesHeader) = getString(
+        R.string.matches_subtitle,
+        resources.getQuantityString(R.plurals.skills_count, header.skillCount, header.skillCount),
+        getString(header.educationPhrase),
+        resources.getQuantityString(R.plurals.years_count, header.years, header.years)
+    )
 
     /**
      * The focal moment: matching hands over to the results in one move (motion reference, scene 1). The header
      * leaves while the route slides up into its place; "Your matches" arrives; then the trunk grows from "You" and
      * each family's row arrives as the line reaches its stop. The navigation bar comes after the third family.
      */
-    private fun startReveal(model: MatchesModel, fromLoading: Boolean) {
+    /** With animations removed: the results at once, then focus and the announcement, and the bottom bar. */
+    private fun showResultsAtOnce(model: MatchesModel) {
+        showResults(model)
+        // Focus first, then the announcement, so moving the focus does not cut it off.
+        b.list.doOnPreDraw {
+            focusHeading()
+            _b?.root?.announceForAccessibility(getString(R.string.matching_title_done))
+        }
+        shown = MatchesUi.Shown
+        setNavBarShown(true)
+    }
+
+    /** The loading header says it is done and rises out as the results take over. */
+    private fun retireLoadingHeader() {
+        renderSteps(STEPS)
+        // Said by the screen, not by the title's live region: the title fades out at once, and an update on a
+        // view that is leaving can go unread.
+        b.stepHeader.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        b.stepHeader.title.text = getString(R.string.matching_title_done)
+        b.root.announceForAccessibility(getString(R.string.matching_title_done))
+        // Hide the header this animation moved: by its end the screen may have a new view.
+        val header = b.loadingHeader
+        header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
+            .setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction { header.isVisible = false }
+            .start()
+    }
+
+    private fun startReveal(model: MatchesModel, previous: MatchesUi?) {
+        val fromLoading = previous is MatchesUi.Loading
+        // From Pending, "Your matches" and "You" came in with the screen and stay put; only the route grows.
+        val fromPending = previous == MatchesUi.Pending
         vm.revealDue = false
         b.root.feel(Feel.CONFIRM)
         val list = b.list
         val decoration = route ?: return
         if (!requireContext().motionEnabled()) {
-            showResults(model)
-            // Focus first, then the announcement, so moving the focus does not cut it off.
-            list.doOnPreDraw {
-                focusHeading()
-                _b?.root?.announceForAccessibility(getString(R.string.matching_title_done))
-            }
-            shown = MatchesUi.Shown
-            setNavBarShown(true)
+            showResultsAtOnce(model)
             return
         }
         revealing = true
@@ -436,20 +600,10 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
 
         // Where "You" sits now, so the route can start from there and slide into its new place.
         val youBefore = if (fromLoading) originTop() else null
-        if (fromLoading && b.loadingHeader.isVisible) {
-            renderSteps(STEPS)
-            // Said by the screen, not by the title's live region: the title fades out at once, and an update on a
-            // view that is leaving can go unread.
-            b.stepHeader.title.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
-            b.stepHeader.title.text = getString(R.string.matching_title_done)
-            b.root.announceForAccessibility(getString(R.string.matching_title_done))
-            // Hide the header this animation moved: by its end the screen may have a new view.
-            val header = b.loadingHeader
-            header.animate().alpha(0f).translationY(-HEADER_RISE.dpF).setStartDelay(0)
-                .setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE)
-                .withEndAction { header.isVisible = false }
-                .start()
-        }
+        val fromHeader = fromLoading && b.loadingHeader.isVisible
+        // Without the loading header (a run on the phone goes straight to its results) the screen says it all the same.
+        if (!fromHeader) b.root.announceForAccessibility(getString(R.string.matching_title_done))
+        if (fromHeader) retireLoadingHeader()
         list.updatePadding(top = listTop)
         submit(model, reveal = true)
         decoration.skeleton = false
@@ -464,14 +618,14 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
                 list.animate().translationY(0f).setStartDelay(0).setDuration(Motion.ROUTE_SETTLE)
                     .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
             }
-            list.findViewHolderForAdapterPosition(0)?.itemView?.let { header ->
+            if (!fromPending) list.findViewHolderForAdapterPosition(0)?.itemView?.let { header ->
                 header.alpha = 0f
                 header.translationY = HEADER_DROP.dpF
                 header.animate().alpha(1f).translationY(0f).setStartDelay(Motion.HEADER_HANDOVER)
                     .setDuration(Motion.ENTER).setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
             }
             trunk = ValueAnimator.ofFloat(0f, 1f).apply {
-                startDelay = Motion.TRUNK_DELAY
+                startDelay = trunkDelayAfter(previous)
                 duration = Motion.TRUNK
                 interpolator = Motion.EMPHASIZED_DECELERATE
                 addUpdateListener { route?.progress = it.animatedValue as Float }
@@ -543,6 +697,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         val (title, body) = when (copy) {
             FailureCopy.OFFLINE -> R.string.error_title to R.string.error_body
             FailureCopy.SERVER -> R.string.error_server_title to R.string.error_server_body
+            FailureCopy.MODEL -> ModelFailureCopy.title to ModelFailureCopy.body
         }
         if (b.errorTitle.text.toString() != getString(title)) {
             b.errorTitle.setText(title)
@@ -638,6 +793,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         trunk?.cancel()
         trunk = null
         stopPulse()
+        Looper.myQueue().removeIdleHandler(rowsAhead)
         route?.cancel()
         route = null
         adapter = null
@@ -653,6 +809,9 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
     /** The draft, whether it changed since the run on screen, and the connection: what the banner's button follows. */
     private data class DraftState(val draft: Profile, val changed: Boolean, val online: Boolean)
 
+    /** The match state with what holds a run on the phone back: its loading grace and the screen's entrance. */
+    private data class RunGate(val state: AppViewModel.MatchState, val graceOver: Boolean, val entered: Boolean)
+
     private companion object {
         /** Steps in the progress card. */
         const val STEPS = 3
@@ -664,5 +823,7 @@ class MatchesFragment : Fragment(R.layout.fragment_matches) {
         const val POP_FROM = 0.4f
         /** The skeleton's faintest point in its pulse. */
         const val PULSE_LOW = 0.45f
+        /** How long past the entering transition's length its results wait at most if its end never comes. */
+        const val ENTRANCE_SLACK_MS = 100L
     }
 }

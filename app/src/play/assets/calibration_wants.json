@@ -1,0 +1,284 @@
+{
+ "version": 2,
+ "model_version": "2026-12-22-hgb-plain-tau-2023-26-allq-thin1-wants",
+ "temperature": 0.8994596113390886,
+ "source": {
+  "population": "wants_answered",
+  "bands": "test rows of the 2025 survey (held out), shown score after the temperature",
+  "set_threshold": "split conformal on out-of-fold predictions of the training rows, 90%",
+  "early_career": "out-of-fold predictions of the training rows with at most 2 years of coding",
+  "early_career_set_coverage": "held-out test rows with at most 2 years of coding: share whose family was in the 90% set",
+  "by_skill_count": "held-out 2025 test rows by the number of model skills ticked",
+  "by_skills": "held-out test rows by the number of model skills ticked"
+ },
+ "bands": [
+  {
+   "min": 0,
+   "max": 40,
+   "top1_correct": 0.3962,
+   "n": 106,
+   "mean_shown": 0.3508
+  },
+  {
+   "min": 40,
+   "max": 60,
+   "top1_correct": 0.5107,
+   "n": 699,
+   "mean_shown": 0.5048
+  },
+  {
+   "min": 60,
+   "max": 80,
+   "top1_correct": 0.7276,
+   "n": 995,
+   "mean_shown": 0.7032
+  },
+  {
+   "min": 80,
+   "max": 90,
+   "top1_correct": 0.8724,
+   "n": 831,
+   "mean_shown": 0.8479
+  },
+  {
+   "min": 90,
+   "max": 100,
+   "top1_correct": 0.9559,
+   "n": 1292,
+   "mean_shown": 0.9449
+  }
+ ],
+ "set_threshold": 0.7408978645172486,
+ "early_career": {
+  "max_years": 2,
+  "top1_correct": 0.7361,
+  "n": 269,
+  "year": 2025
+ },
+ "early_career_by_year": {
+  "2026": {
+   "max_years": 2,
+   "n": 90,
+   "top1_correct": 0.6444,
+   "top3_correct": 0.9,
+   "top1_interval95": [
+    0.5444,
+    0.7444
+   ]
+  },
+  "2025": {
+   "max_years": 2,
+   "n": 269,
+   "top1_correct": 0.7361,
+   "top3_correct": 0.9331,
+   "top1_interval95": [
+    0.684,
+    0.7881
+   ]
+  },
+  "2024": {
+   "max_years": 2,
+   "n": 946,
+   "top1_correct": 0.8034,
+   "top3_correct": 0.9387,
+   "top1_interval95": [
+    0.7759,
+    0.8288
+   ]
+  },
+  "2023": {
+   "max_years": 2,
+   "n": 1720,
+   "top1_correct": 0.8267,
+   "top3_correct": 0.9616,
+   "top1_interval95": [
+    0.8093,
+    0.8442
+   ]
+  }
+ },
+ "by_skill_count": [
+  {
+   "min": 3,
+   "max": 3,
+   "top1_correct": 0.7536,
+   "n": 69
+  },
+  {
+   "min": 4,
+   "max": 5,
+   "top1_correct": 0.7386,
+   "n": 176
+  },
+  {
+   "min": 6,
+   "max": 8,
+   "top1_correct": 0.7431,
+   "n": 397
+  },
+  {
+   "min": 9,
+   "max": 12,
+   "top1_correct": 0.7689,
+   "n": 623
+  },
+  {
+   "min": 13,
+   "max": null,
+   "top1_correct": 0.804,
+   "n": 2561
+  }
+ ],
+ "by_skills": {
+  "2025": [
+   {
+    "skills": "3",
+    "min": 3,
+    "max": 3,
+    "n": 69,
+    "top1_correct": 0.7536,
+    "top3_correct": 0.9565
+   },
+   {
+    "skills": "4-5",
+    "min": 4,
+    "max": 5,
+    "n": 176,
+    "top1_correct": 0.7386,
+    "top3_correct": 0.9489
+   },
+   {
+    "skills": "6-8",
+    "min": 6,
+    "max": 8,
+    "n": 397,
+    "top1_correct": 0.7431,
+    "top3_correct": 0.9698
+   },
+   {
+    "skills": "9-12",
+    "min": 9,
+    "max": 12,
+    "n": 623,
+    "top1_correct": 0.7689,
+    "top3_correct": 0.9679
+   },
+   {
+    "skills": "13+",
+    "min": 13,
+    "max": null,
+    "n": 2561,
+    "top1_correct": 0.804,
+    "top3_correct": 0.9793
+   }
+  ],
+  "2024": [
+   {
+    "skills": "3",
+    "min": 3,
+    "max": 3,
+    "n": 90,
+    "top1_correct": 0.7889,
+    "top3_correct": 0.9778
+   },
+   {
+    "skills": "4-5",
+    "min": 4,
+    "max": 5,
+    "n": 333,
+    "top1_correct": 0.7568,
+    "top3_correct": 0.967
+   },
+   {
+    "skills": "6-8",
+    "min": 6,
+    "max": 8,
+    "n": 714,
+    "top1_correct": 0.7759,
+    "top3_correct": 0.9776
+   },
+   {
+    "skills": "9-12",
+    "min": 9,
+    "max": 12,
+    "n": 1396,
+    "top1_correct": 0.808,
+    "top3_correct": 0.9821
+   },
+   {
+    "skills": "13+",
+    "min": 13,
+    "max": null,
+    "n": 5540,
+    "top1_correct": 0.8181,
+    "top3_correct": 0.9812
+   }
+  ],
+  "2026_asked": [
+   {
+    "skills": "3",
+    "min": 3,
+    "max": 3,
+    "n": 41,
+    "top1_correct": 0.6829,
+    "top3_correct": 0.9756
+   },
+   {
+    "skills": "4-5",
+    "min": 4,
+    "max": 5,
+    "n": 95,
+    "top1_correct": 0.7158,
+    "top3_correct": 0.9474
+   },
+   {
+    "skills": "6-8",
+    "min": 6,
+    "max": 8,
+    "n": 218,
+    "top1_correct": 0.7339,
+    "top3_correct": 0.9679
+   },
+   {
+    "skills": "9-12",
+    "min": 9,
+    "max": 12,
+    "n": 307,
+    "top1_correct": 0.7622,
+    "top3_correct": 0.9511
+   },
+   {
+    "skills": "13+",
+    "min": 13,
+    "max": null,
+    "n": 1029,
+    "top1_correct": 0.7843,
+    "top3_correct": 0.9699
+   }
+  ]
+ },
+ "early_career_set_coverage": {
+  "max_years": 2,
+  "coverage": 0.8621,
+  "n": 58,
+  "set": "2025",
+  "by_set": {
+   "2025": {
+    "coverage": 0.8621,
+    "n": 58
+   },
+   "2024": {
+    "coverage": 0.917,
+    "n": 253
+   },
+   "2026_asked": {
+    "coverage": 0.75,
+    "n": 28
+   },
+   "2026": {
+    "coverage": 0.7667,
+    "n": 30
+   }
+  }
+ }
+}

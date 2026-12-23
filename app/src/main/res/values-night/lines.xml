@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4 tokens, dark values (see values/lines.xml). -->
+<resources>
+    <color name="pf_family_line_data">#AF99F6</color>
+    <color name="pf_family_line_devops">#48E5BF</color>
+    <color name="pf_family_line_game">#F473B6</color>
+    <color name="pf_family_line_mobile">#F9BE24</color>
+    <color name="pf_family_line_systems">#CBD6E4</color>
+    <color name="pf_family_line_web">#6CC6F2</color>
+
+    <color name="pf_trunk">#8CA0B3</color>
+    <color name="pf_casing">#132B3D</color>
+</resources>

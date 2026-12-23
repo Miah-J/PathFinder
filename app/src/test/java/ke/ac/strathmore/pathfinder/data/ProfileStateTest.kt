@@ -2,6 +2,7 @@ package ke.ac.strathmore.pathfinder.data
 
 import androidx.lifecycle.SavedStateHandle
 import ke.ac.strathmore.pathfinder.R
+import ke.ac.strathmore.pathfinder.ui.keepGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,6 +81,103 @@ class ProfileStateTest {
         assertEquals("some", restored.educationId)
         assertEquals(2, restored.years)
         assertEquals(listOf("SQL", "Python", "Kotlin"), restored.skills.toList())
+    }
+
+    @Test
+    fun wantsSurviveProcessDeathInPickOrder() {
+        val handle = SavedStateHandle()
+        ProfileState(handle).setWants(linkedSetOf("Rust", "Python"))
+
+        val restored = ProfileState(restoredAfterProcessDeath(handle)).draft.value
+
+        assertEquals(listOf("Rust", "Python"), restored.wants.toList())
+    }
+
+    @Test
+    fun changedWantsCountAsChangedAnswers() {
+        val state = ProfileState(SavedStateHandle())
+        state.recordRun(ran)
+        state.setWants(setOf("Rust"))
+        assertTrue(state.draftChanged.value)
+        state.setWants(emptySet())
+        assertFalse(state.draftChanged.value)
+    }
+
+    @Test
+    fun aRunWithWantsBringsThemBackAsTheDraft() {
+        val withWants = ran.copy(wants = linkedSetOf("Rust"))
+        val state = ProfileState(SavedStateHandle())
+        state.restoreRun(withWants)
+        assertEquals(setOf("Rust"), state.draft.value.wants)
+    }
+
+    // ---- Skills added after the Interests step was answered ----
+
+    /** Python kept, SQL and Django left behind, Rust to try. */
+    private fun answered(handle: SavedStateHandle = SavedStateHandle()) =
+        ProfileState(handle).apply { recordRun(ran.copy(wants = linkedSetOf("Python", "Rust"))) }
+
+    @Test
+    fun aNewPickIsTickedAndALeftBehindOneStaysUnticked() {
+        val state = answered()
+        state.setSkill("Kotlin", picked = true)
+
+        assertEquals(listOf("Python", "Rust", "Kotlin"), state.draft.value.wants.toList())
+        val keep = keepGroup(state.draft.value.skills.toList(), state.draft.value.wants)
+        assertEquals(mapOf("Python" to true, "SQL" to false, "Django" to false, "Kotlin" to true),
+            keep.associate { it.name to it.ticked })
+    }
+
+    @Test
+    fun aRemovedPickAddedAgainCountsAsNew() {
+        val state = answered()
+        state.setSkill("SQL", picked = false)
+        assertFalse("SQL" in state.draft.value.wants)
+        state.setSkill("SQL", picked = true)
+        assertTrue("SQL" in state.draft.value.wants)
+    }
+
+    @Test
+    fun pickingASkillAlreadyPickedLeavesItsTickAlone() {
+        val state = answered()
+        state.setSkill("SQL", picked = true)
+        assertFalse("SQL" in state.draft.value.wants)
+        assertFalse(state.draftChanged.value)
+    }
+
+    @Test
+    fun aSkippedStepStaysSkipped() {
+        val state = ProfileState(SavedStateHandle())
+        state.recordRun(ran)
+        state.setSkill("Kotlin", picked = true)
+        assertTrue(state.draft.value.wants.isEmpty())
+    }
+
+    @Test
+    fun undoingANewPickUndoesItsTickToo() {
+        val handle = SavedStateHandle()
+        answered(handle).setSkill("Kotlin", picked = true)
+
+        // The app may be killed between the two taps.
+        val state = ProfileState(restoredAfterProcessDeath(handle))
+        state.restoreRun(ran.copy(wants = linkedSetOf("Python", "Rust")))
+        state.setSkill("Kotlin", picked = false)
+        assertEquals(setOf("Python", "Rust"), state.draft.value.wants)
+        assertFalse(state.draftChanged.value)
+    }
+
+    @Test
+    fun aWantTheStudentChoseOutlivesItsSkill() {
+        val state = answered()
+        state.setSkill("Rust", picked = true)
+        state.setSkill("Rust", picked = false)
+        assertTrue("Rust" in state.draft.value.wants)
+
+        // Ticked for them first, then kept by them on Interests: from then on it is their choice.
+        state.setSkill("Kotlin", picked = true)
+        state.setWants(state.draft.value.wants)
+        state.setSkill("Kotlin", picked = false)
+        assertTrue("Kotlin" in state.draft.value.wants)
     }
 
     @Test

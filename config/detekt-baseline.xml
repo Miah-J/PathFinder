@@ -1,0 +1,230 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AboutFragment.kt$AboutFragment$event.x &lt; -slop || event.y &lt; -slop || event.x &gt; v.width + slop || event.y &gt; v.height + slop</ID>
+    <ID>ComplexCondition:Calibration.kt$Calibration.Companion$years == null || share == null || n == null || n &lt;= 0 || share !in 0.0..1.0</ID>
+    <ID>ComplexCondition:EnabledFade.kt$backgroundList == null || fromBackground == null || !isLaidOut || !context.motionEnabled()</ID>
+    <ID>CyclomaticComplexMethod:AboutFragment.kt$AboutFragment$@SuppressLint("ClickableViewAccessibility") // the touch listener only times the hold; taps still go to performClick private fun holdToRepeat(button: View, step: Int)</ID>
+    <ID>CyclomaticComplexMethod:Calibration.kt$Calibration.Companion$private fun parse(json: String): Parsed</ID>
+    <ID>CyclomaticComplexMethod:EnabledFade.kt$fun MaterialButton.setEnabledFading(enabled: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:FamilyFragment.kt$FamilyFragment$private fun renderSave(saved: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:ProfileFragment.kt$ProfileFragment$private fun renderUpdate()</ID>
+    <ID>CyclomaticComplexMethod:RouteDecoration.kt$RouteDecoration$override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State)</ID>
+    <ID>CyclomaticComplexMethod:RouteDecoration.kt$RouteDecoration$private fun measure(parent: RecyclerView): Boolean</ID>
+    <ID>CyclomaticComplexMethod:StudySync.kt$StudySync$suspend fun syncPending(code: String): Boolean</ID>
+    <ID>InstanceOfCheckForException:MatchRunner.kt$MatchRunner$e is CancellationException</ID>
+    <ID>LongMethod:MatchesFragment.kt$MatchesFragment$override fun onViewCreated(view: View, savedInstanceState: Bundle?)</ID>
+    <ID>LongMethod:MatchesFragment.kt$MatchesFragment$private fun startReveal(model: MatchesModel, fromLoading: Boolean)</ID>
+    <ID>LongMethod:MigrationTest.kt$MigrationTest$@Test fun migrate1To2KeepsRowsAndAddsUuids()</ID>
+    <ID>LongMethod:UpgradeFrom050Test.kt$UpgradeFrom050Test$@Test fun aStudyPhonesDatabaseIsReadInFull()</ID>
+    <ID>LongParameterList:FeedbackCard.kt$FeedbackCard$( private val vm: AppViewModel, private val content: ViewGroup, private val title: TextView, private val ask: View, private val yes: MaterialButton, private val no: MaterialButton, private val reasons: LinearLayout, private val done: View, private val thanks: TextView, private val change: View )</ID>
+    <ID>LongParameterList:RoutePainter.kt$RoutePainter$( canvas: Canvas, x: Float, y: Float, outer: Float, inner: Float, ringWidth: Float, ringColor: Int, scale: Float )</ID>
+    <ID>LongParameterList:RoutePainter.kt$RoutePainter$( canvas: Canvas, x: Float, y: Float, shape: StopShape, radius: Float, fillColor: Int, ringColor: Int, ringWidth: Float, )</ID>
+    <ID>LongParameterList:TreeModel.kt$TreeModel$( val version: String, /** The six family labels, in model order. */ val classes: List&lt;String&gt;, /** Input columns, in model order. */ val columns: List&lt;String&gt;, private val temperature: Double, private val tau: Double, private val baseline: DoubleArray, private val logPrior: DoubleArray, private val roots: IntArray, private val feature: ShortArray, private val threshold: DoubleArray, private val missingLeft: BooleanArray, private val left: IntArray, private val right: IntArray, private val value: DoubleArray )</ID>
+    <ID>LoopWithTooManyJumpStatements:RouteDecoration.kt$RouteDecoration$for</ID>
+    <ID>MagicNumber:AboutFragment.kt$AboutFragment$0.4f</ID>
+    <ID>MagicNumber:AboutFragment.kt$AboutFragment$16f</ID>
+    <ID>MagicNumber:AboutFragment.kt$AboutFragment$3</ID>
+    <ID>MagicNumber:AboutFragment.kt$AboutFragment$5</ID>
+    <ID>MagicNumber:FamilyFragment.kt$FamilyFragment$0.5f</ID>
+    <ID>MagicNumber:FamilyFragment.kt$FamilyFragment$3</ID>
+    <ID>MagicNumber:Haptics.kt$30</ID>
+    <ID>MagicNumber:MatchEngine.kt$MatchEngine$100</ID>
+    <ID>MagicNumber:MatchRunner.kt$500</ID>
+    <ID>MagicNumber:Matcher.kt$400L</ID>
+    <ID>MagicNumber:MatchesAdapter.kt$MatchesAdapter$3</ID>
+    <ID>MagicNumber:MatchesAdapter.kt$MatchesAdapter.OtherVH$180f</ID>
+    <ID>MagicNumber:MatchesAdapter.kt$MatchesAdapter.OtherVH$3</ID>
+    <ID>MagicNumber:Motion.kt$26</ID>
+    <ID>MagicNumber:Motion.kt$CubicBezier$3f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.05f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.15f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.1f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.2f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.3f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.6f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.7f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.8f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$0.9f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$1400f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$380f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$700f</ID>
+    <ID>MagicNumber:Motion.kt$Motion$800f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$16f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$22f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$26f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$30f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$32f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$3f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$40f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$43f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$44f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$47f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$4f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$5f</ID>
+    <ID>MagicNumber:RouteDecoration.kt$RouteDecoration$6f</ID>
+    <ID>MagicNumber:RouteMapView.kt$RouteMapView$0.12f</ID>
+    <ID>MagicNumber:RouteMapView.kt$RouteMapView$0.28f</ID>
+    <ID>MagicNumber:RouteMapView.kt$RouteMapView$0.62f</ID>
+    <ID>MagicNumber:ScoreReading.kt$ScoreReading$10</ID>
+    <ID>MagicNumber:ScoreReading.kt$ScoreReading$9</ID>
+    <ID>MagicNumber:SegmentedControl.kt$SegmentedControl$0.5f</ID>
+    <ID>MagicNumber:SegmentedControl.kt$SegmentedControl$255</ID>
+    <ID>MagicNumber:SkillChip.kt$ChipMark$255</ID>
+    <ID>MagicNumber:TreeModel.kt$TreeModel.Companion$0xFFFF</ID>
+    <ID>MagicNumber:TreeModel.kt$TreeModel.Companion$27</ID>
+    <ID>MatchingDeclarationName:Haptics.kt$Feel</ID>
+    <ID>MaxLineLength:AboutFragment.kt$AboutFragment$b.eduGroup.addView(rb, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))</ID>
+    <ID>MaxLineLength:Database.kt$AppDatabase$@Database(entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class], version = 2, exportSchema = true)</ID>
+    <ID>MaxLineLength:Database.kt$AppDatabase.Companion.&lt;no name provided&gt;$"INSERT INTO `feedback_v2` (`id`, `uuid`, `runId`, `runUuid`, `label`, `fits`, `reason`, `createdAt`) "</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$*</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$if (gaps.isNotEmpty()) appendLine(getString(R.string.share_gaps, gaps.joinToString(", ") { skills.label(it) }))</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$it.animate().alpha(0f).setStartDelay(0).setDuration(Motion.EXIT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start()</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$leaving.forEach { it.animate().alpha(0f).setDuration(Motion.EFFECT).setInterpolator(Motion.EMPHASIZED_ACCELERATE).start() }</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$row.root.contentDescription</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$val (bg, stroke, text) = colours.map { (from, to) -&gt; blend.evaluate(it.animatedFraction, from, to) as Int }</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$val all = results.joinToString(", ") { getString(R.string.share_match, catalog.displayName(it.label), it.score) }</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$val arriving = if (saved) listOf(binding.savedIcon, binding.savedLabel) else listOf(binding.saveIcon, binding.saveLabel)</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$val fill = ContextCompat.getColor(requireContext(), if (saved) R.color.pf_on_primary else R.color.pf_primary_deep)</ID>
+    <ID>MaxLineLength:FamilyFragment.kt$FamilyFragment$val leaving = if (saved) listOf(binding.saveIcon, binding.saveLabel) else listOf(binding.savedIcon, binding.savedLabel)</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if (navBarShown == false &amp;&amp; bottom - top != oldBottom - oldTop) bar.translationY = navBarOffset(false, bar.height)</ID>
+    <ID>MaxLineLength:MatchEngineTest.kt$MatchEngineTest$listOf("A", "B", "C", "D", "E", "F").joinToString(",") { """{"name":"$it","columns":["LanguageHaveWorkedWith"]}""" }</ID>
+    <ID>MaxLineLength:MatchEngineTest.kt$MatchEngineTest$put(12) { putShort(classes.size.toShort()); putShort(columns.size.toShort()); putInt(roots.size); putInt(nodes.size) }</ID>
+    <ID>MaxLineLength:MatchRunner.kt$MatchRunner$*</ID>
+    <ID>MaxLineLength:MatchRunnerTest.kt$MatchRunnerTest$private val result = RecommendResult("v1", listOf(Recommendation("Data/AI", 64), Recommendation("Web Developer", 21)))</ID>
+    <ID>MaxLineLength:MatchRunnerTest.kt$MatchRunnerTest$runner(recommend = { tries++; throw ModelUnavailableException("model.pfm is damaged", null) }, online = { true })</ID>
+    <ID>MaxLineLength:MatchesAdapter.kt$MatchesAdapter$*</ID>
+    <ID>MaxLineLength:MatchesAdapter.kt$MatchesAdapter.RouteRow$if (show) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS</ID>
+    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$/** Steps before [step] are done, [step] is in progress, later ones wait. A step that just finished pops its check. */</ID>
+    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$// The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal</ID>
+    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$combine</ID>
+    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$parentFragmentManager</ID>
+    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }</ID>
+    <ID>MaxLineLength:MatchesState.kt$*</ID>
+    <ID>MaxLineLength:MatchesStateTest.kt$MatchesStateTest$assertEquals(FailureCopy.MODEL, failureCopy(MatchesUi.Failed(hasEarlier = false), online, modelDamaged = true))</ID>
+    <ID>MaxLineLength:MigrationTest.kt$MigrationTest$"(3, 1760000000000, 5, 'Data/AI', 64, '[{\"label\":\"Data/AI\",\"score\":64}]', '{\"years\":2}'), "</ID>
+    <ID>MaxLineLength:MigrationTest.kt$MigrationTest$"(7, 1760100000000, 8, 'Web Developer', 71, '[{\"label\":\"Web Developer\",\"score\":71}]', '{\"years\":3}'), "</ID>
+    <ID>MaxLineLength:MigrationTest.kt$MigrationTest$uuid = "22222222-2222-4222-8222-222222222222"</ID>
+    <ID>MaxLineLength:OpenRow.kt$OpenRow$/** A new run starts with every row closed: the family that was open may now rank elsewhere or be the closest match. */</ID>
+    <ID>MaxLineLength:PathFinderDaoTest.kt$PathFinderDaoTest$db</ID>
+    <ID>MaxLineLength:ProfileAnnounceTest.kt$ProfileAnnounceTest$assertEquals(ProfileAnnounce.NONE, profileAnnounce(titleChanges = false, reasonChanges = false, arrival = false))</ID>
+    <ID>MaxLineLength:ProfileAnnounceTest.kt$ProfileAnnounceTest$assertEquals(ProfileAnnounce.REASON, profileAnnounce(titleChanges = false, reasonChanges = true, arrival = false))</ID>
+    <ID>MaxLineLength:ProfileAnnounceTest.kt$ProfileAnnounceTest$assertEquals(ProfileAnnounce.TITLE, profileAnnounce(titleChanges = true, reasonChanges = false, arrival = false))</ID>
+    <ID>MaxLineLength:ProfileEncoder.kt$ProfileEncoder$*</ID>
+    <ID>MaxLineLength:ProfileEncoder.kt$ProfileEncoder$else -&gt; throw IllegalArgumentException("model column \"$name\" is not one this encoder knows how to fill")</ID>
+    <ID>MaxLineLength:ProfileEncoderTest.kt$ProfileEncoderTest$assertEquals(setOf(0.0, 50.0, 60.0), profiles.map { it.yearsCode }.filter { it in setOf(0.0, 50.0, 60.0) }.toSet())</ID>
+    <ID>MaxLineLength:ProfileEncoderTest.kt$ProfileEncoderTest$assertThrows(IllegalArgumentException::class.java) { encoder.encode(Profile("bach", 1, emptySet()), DoubleArray(3)) }</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$/** Nav argument for About and Skills: opened from Profile to change one answer, so the button reads "Done" and goes back. */</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$.</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$/** A check while the matches use these answers; a route while a new run is due. Tinted, not told apart by colour alone. */</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$/** False until the update area has been drawn with the run list loaded; until then every change counts as arrival. */</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$// Arrival, including the row filling in late after a restart (the run list still loading), never animates or talks.</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$combine(vm.draft, vm.draftChanged, vm.runProfile, vm.studyCode, vm.runs) { draft, _, _, _, _ -&gt; draft }</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$else</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (announce == ProfileAnnounce.REASON) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (announce == ProfileAnnounce.TITLE) View.ACCESSIBILITY_LIVE_REGION_POLITE else View.ACCESSIBILITY_LIVE_REGION_NONE</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (crossFade) binding.statusTitle.crossFadeText(title) else if (titleChanges) binding.statusTitle.text = title</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if (part == SyncPart.MATCHES) R.plurals.study_sync_matches else R.plurals.study_sync_answers</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$if</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$picksByTab(picks, catalog.categories).map { (key, n) -&gt; resources.getQuantityString(tabCountPlural(key), n, n) }</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$ProfileFragment$text = if (skillsExpanded) getString(R.string.profile_show_fewer) else getString(R.string.profile_more, chips.hidden)</ID>
+    <ID>MaxLineLength:ProfileFragment.kt$if (blocker == UpdateBlocker.UP_TO_DATE) return ProfileUpdateUi(ProfileStatus.CURRENT, showButton = false, reason = null)</ID>
+    <ID>MaxLineLength:ProfileSkillsTest.kt$ProfileSkillsTest$assertEquals(ProfileChips(labels, hidden = 0, expandable = false), profileChips(labels, expanded = false, max = 12))</ID>
+    <ID>MaxLineLength:ProfileSkillsTest.kt$ProfileSkillsTest$assertEquals(ProfileChips(labels, hidden = 0, expandable = true), profileChips(labels, expanded = true, max = 12))</ID>
+    <ID>MaxLineLength:ProfileSkillsTest.kt$ProfileSkillsTest$assertEquals(ProfileChips(labels.take(12), hidden = 2, expandable = true), profileChips(labels, expanded = false, max = 12))</ID>
+    <ID>MaxLineLength:ProfileState.kt$MatchesHeader.Companion$fun of(profile: Profile)</ID>
+    <ID>MaxLineLength:ProfileStatusTest.kt$ProfileStatusTest$assertEquals(ProfileUpdateUi(ProfileStatus.CURRENT, showButton = false, reason = null), ui(UpdateBlocker.UP_TO_DATE))</ID>
+    <ID>MaxLineLength:ProfileStatusTest.kt$ProfileStatusTest$assertEquals(ProfileUpdateUi(ProfileStatus.STUDY_OWED, showButton = true, reason = null), ui(null, study = true))</ID>
+    <ID>MaxLineLength:ProfileStatusTest.kt$ProfileStatusTest$assertEquals(ProfileUpdateUi(null, showButton = true, reason = blocker), ui(blocker, hasRun = false, changed = true))</ID>
+    <ID>MaxLineLength:ProfileUpdateTest.kt$ProfileUpdateTest$assertEquals(UpdateBlocker.NEED_ANSWERS, updateBlocker(noEducation, hasRun = true, changed = true, online = true))</ID>
+    <ID>MaxLineLength:ProguardRulesTest.kt$ProguardRulesTest$*</ID>
+    <ID>MaxLineLength:ProguardRulesTest.kt$ProguardRulesTest$assertTrue("$name is in a keep rule but no such class exists", runCatching { Class.forName(name) }.isSuccess)</ID>
+    <ID>MaxLineLength:RouteDecoration.kt$RouteDecoration$*</ID>
+    <ID>MaxLineLength:RouteGeometryTest.kt$RouteGeometryTest$assertEquals(listOf(9), RouteGeometry.newlyReached(Float.NEGATIVE_INFINITY, RouteGeometry.tipY(origin, end, 1f), listOf(last)))</ID>
+    <ID>MaxLineLength:RouteGeometryTest.kt$RouteGeometryTest$val pairs = listOf(98.37927f to 2734.5432f, 382.74573f to 2594.5378f, 352.62213f to 1929.9772f, 68.12262f to 1926.6154f)</ID>
+    <ID>MaxLineLength:RouteMapView.kt$RouteMapView$label.text.split(' ').maxOf { label.paint.measureText(it) } + label.totalPaddingLeft + label.totalPaddingRight</ID>
+    <ID>MaxLineLength:RouteMapView.kt$RouteMapView$val content = max(labelColumn.measuredHeight, (2 * (ORIGIN_R.dpF + YOU_GAP.dpF + youLabel.measuredHeight)).toInt())</ID>
+    <ID>MaxLineLength:RouteMapView.kt$RouteMapView$youLabel.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))</ID>
+    <ID>MaxLineLength:RunViewTest.kt$EarlierModelTest$assertEquals(false, scoredByEarlierModel("2026-10-13-hgb-sqrt-2023-25-allq", "2026-10-13-hgb-sqrt-2023-25-allq"))</ID>
+    <ID>MaxLineLength:RunViewTest.kt$RunViewTest$"""[{"label":"Web Developer","score":31},{"label":"Data/AI","score":44},{"label":"Mobile Developer","score":9}]"""</ID>
+    <ID>MaxLineLength:RunViewTest.kt$RunViewTest$private val results: (String) -&gt; List&lt;Recommendation&gt; = { gson.fromJson(it, Array&lt;Recommendation&gt;::class.java).toList() }</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$*</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$.</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$b.btnRunsAll.text = if (runsExpanded) getString(R.string.runs_show_fewer) else getString(R.string.runs_show_all, total)</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$b.runs.getChildAt(before - 1)?.findViewById&lt;View&gt;(R.id.line)?.let { styleRunLine(it, before - 1, after - 1) }</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment$row.card</ID>
+    <ID>MaxLineLength:SavedFragment.kt$SavedFragment.DropFromTop$)</ID>
+    <ID>MaxLineLength:SavedFragment.kt$val now = latest?.firstOrNull { it.label == label }?.score ?: return SavedLine(savedScore, latest = false, change = null)</ID>
+    <ID>MaxLineLength:ScoreReadingTest.kt$ScoreReadingTest$private fun results(vararg scores: Pair&lt;String, Int&gt;)</ID>
+    <ID>MaxLineLength:SkillCatalog.kt$SkillCatalog.Companion$Education("sec", "Secondary school", "Secondary school (e.g. American high school, German Realschule or Gymnasium, etc.)")</ID>
+    <ID>MaxLineLength:SkillsFragment.kt$SkillsFragment$/** Fades the footer in or out. It goes only once the keyboard is fully open, and comes back as it starts to close. */</ID>
+    <ID>MaxLineLength:StudyPrefs.kt$StudyPrefs.Companion$/** Same rule as the server. `[0-9]`, not `\d`: Android's ICU regex engine lets `\d` match other scripts' digits. */</ID>
+    <ID>MaxLineLength:StudySync.kt$StudySync$// The server names every row it stored. One left out would be sent again on every pass, so stop and retry later.</ID>
+    <ID>MaxLineLength:StudySync.kt$StudySync$val (sentDeleted, sentLive) = feedback.filter { it.uuid in acceptedFeedback }.partition { it.deletedAt != null }</ID>
+    <ID>MaxLineLength:StudySync.kt$StudySync.Rejected$/** The server refused the request as invalid (HTTP [status]). That is an app bug: the same rows would fail again. */</ID>
+    <ID>MaxLineLength:StudySyncTest.kt$FakeDao$feedback.replaceAll { if (it.id == id &amp;&amp; it.deletedAt == null) it.copy(deletedAt = at, syncedAt = null) else it }</ID>
+    <ID>MaxLineLength:StudySyncTest.kt$FakeDao$replaceAll { if (markingWorks &amp;&amp; it.uuid in uuids &amp;&amp; (it.deletedAt != null) == deleted) it.copy(syncedAt = at) else it }</ID>
+    <ID>MaxLineLength:StudySyncTest.kt$StudySyncTest$dao.feedback += feedback("fb-new", code = "P07", runUuid = "run-new", fits = false, reason = "I would not enjoy this work")</ID>
+    <ID>MaxLineLength:TextFit.kt$// Already watching. The listener runs when the view's bounds change, so a new text that keeps them is not re-fitted.</ID>
+    <ID>MaxLineLength:TreeModelTest.kt$TreeModelTest$val e = assertThrows(IllegalArgumentException::class.java) { TreeModel.read(withLeftChildOfRoot(Int.MAX_VALUE)) }</ID>
+    <ID>MaxLineLength:UpgradeFrom050Test.kt$UpgradeFrom050Test$"(1, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 1762300000000, 3, 'Data/AI', 64, '$results', '$profile', "</ID>
+    <ID>MaxLineLength:UpgradeFrom050Test.kt$UpgradeFrom050Test$"(1, 'dddddddddddddddddddddddddddddddd', 2, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'Data/AI', 1, NULL, "</ID>
+    <ID>MaxLineLength:UpgradeFrom050Test.kt$UpgradeFrom050Test$"(2, 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 1762400000000, 3, 'Data/AI', 64, '$results', '$profile', "</ID>
+    <ID>MaxLineLength:UpgradeFrom050Test.kt$UpgradeFrom050Test$"(3, 'cccccccccccccccccccccccccccccccc', 1762500000000, 3, 'Data/AI', 64, '$results', '$profile', "</ID>
+    <ID>MaxLineLength:UpgradeFrom050Test.kt$UpgradeFrom050Test$val results = """[{"label":"Data/AI","score":64,"reasons":["Python","SQL"]},{"label":"Web Developer","score":21,"reasons":[]}]"""</ID>
+    <ID>MaxLineLength:WelcomeFragment.kt$WelcomeFragment$*</ID>
+    <ID>MaxLineLength:WelcomeFragment.kt$WelcomeFragment$item.layoutParams</ID>
+    <ID>MaxLineLength:WelcomeFragment.kt$WelcomeFragment$label.layoutParams = (label.layoutParams as LinearLayout.LayoutParams).apply { topMargin = 0; marginStart = 14.dp }</ID>
+    <ID>MaxLineLength:WelcomeFragment.kt$WelcomeFragment.Companion$*</ID>
+    <ID>MayBeConst:StudyFeature.kt$StudyFeature$val available: Boolean = false</ID>
+    <ID>ReturnCount:AboutFragment.kt$AboutFragment$private fun stepYears(step: Int): Boolean</ID>
+    <ID>ReturnCount:FamilyFragment.kt$FamilyFragment$private fun renderSave(saved: Boolean)</ID>
+    <ID>ReturnCount:MatchEngine.kt$MatchEngine$fun closeSet(scores: Map&lt;String, Double&gt;): List&lt;String&gt;</ID>
+    <ID>ReturnCount:MatchEngine.kt$MatchEngine$fun plan(profile: Profile, family: String, steps: Int = 5): List&lt;PlanStep&gt;</ID>
+    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun cancel()</ID>
+    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun originTop(): Float?</ID>
+    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun render(model: MatchesModel)</ID>
+    <ID>ReturnCount:Motion.kt$CubicBezier$override fun getInterpolation(input: Float): Float</ID>
+    <ID>ReturnCount:Motion.kt$fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true)</ID>
+    <ID>ReturnCount:SavedFragment.kt$internal fun topMovement(run: RunEntity, older: RunEntity?, results: (RunEntity) -&gt; List&lt;Recommendation&gt;?): Int?</ID>
+    <ID>ReturnCount:SegmentedControl.kt$SegmentedControl$fun select(index: Int?)</ID>
+    <ID>ReturnCount:SegmentedControl.kt$SegmentedControl$private fun reserveCountLine(): Boolean</ID>
+    <ID>ReturnCount:SkillsFragment.kt$SkillsFragment$private fun setTrayPlaceholder(show: Boolean): Boolean</ID>
+    <ID>ReturnCount:SkillsFragment.kt$SkillsFragment$private fun showFooter(show: Boolean)</ID>
+    <ID>ReturnCount:StudySync.kt$StudySync$suspend fun syncPending(code: String): Boolean</ID>
+    <ID>ReturnCount:WarmUpGate.kt$WarmUpGate$fun tryStart(online: Boolean): Boolean</ID>
+    <ID>SwallowedException:AppViewModel.kt$AppViewModel$e: Exception</ID>
+    <ID>SwallowedException:Calibration.kt$Calibration$e: RuntimeException</ID>
+    <ID>SwallowedException:Calibration.kt$Calibration.Companion$e: java.io.IOException</ID>
+    <ID>SwallowedException:RecommendClientTest.kt$RecommendClientTest$e: IOException</ID>
+    <ID>SwallowedException:RunSheet.kt$e: RuntimeException</ID>
+    <ID>SwallowedException:SavedFragment.kt$e: RuntimeException</ID>
+    <ID>SwallowedException:StudySync.kt$StudySync$e: IOException</ID>
+    <ID>TooGenericExceptionCaught:AppViewModel.kt$AppViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Calibration.kt$Calibration$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:MatchRunner.kt$MatchRunner$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Matcher.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RunSheet.kt$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:SavedFragment.kt$e: RuntimeException</ID>
+    <ID>TooManyFunctions:AboutFragment.kt$AboutFragment : Fragment</ID>
+    <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:Database.kt$PathFinderDao</ID>
+    <ID>TooManyFunctions:FamilyFragment.kt$FamilyFragment : Fragment</ID>
+    <ID>TooManyFunctions:Insets.kt$ke.ac.strathmore.pathfinder.ui.Insets.kt</ID>
+    <ID>TooManyFunctions:MatchesAdapter.kt$MatchesAdapter : Adapter</ID>
+    <ID>TooManyFunctions:MatchesFragment.kt$MatchesFragment : Fragment</ID>
+    <ID>TooManyFunctions:MatchesState.kt$ke.ac.strathmore.pathfinder.ui.MatchesState.kt</ID>
+    <ID>TooManyFunctions:Motion.kt$ke.ac.strathmore.pathfinder.ui.Motion.kt</ID>
+    <ID>TooManyFunctions:ProfileFragment.kt$ProfileFragment : Fragment</ID>
+    <ID>TooManyFunctions:ProfileFragment.kt$ke.ac.strathmore.pathfinder.ui.ProfileFragment.kt</ID>
+    <ID>TooManyFunctions:RouteDecoration.kt$RouteDecoration : ItemDecoration</ID>
+    <ID>TooManyFunctions:RouteMapView.kt$RouteMapView : FrameLayout</ID>
+    <ID>TooManyFunctions:RoutePainter.kt$RoutePainter</ID>
+    <ID>TooManyFunctions:SavedFragment.kt$SavedFragment : Fragment</ID>
+    <ID>TooManyFunctions:SkillChip.kt$ChipMark : Drawable</ID>
+    <ID>TooManyFunctions:SkillsFragment.kt$SkillsFragment : Fragment</ID>
+    <ID>UseCheckOrError:RunMovementTest.kt$RunMovementTest$throw IllegalStateException("bad json")</ID>
+  </CurrentIssues>
+</SmellBaseline>

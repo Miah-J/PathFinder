@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
+import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -18,19 +19,24 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.transition.ChangeBounds
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import ke.ac.strathmore.pathfinder.AppViewModel
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.data.MIN_SKILLS
 import ke.ac.strathmore.pathfinder.data.SkillCatalog
 import ke.ac.strathmore.pathfinder.data.SkillOption
+import ke.ac.strathmore.pathfinder.data.matchingIsLocal
 import ke.ac.strathmore.pathfinder.databinding.FragmentSkillsBinding
 import ke.ac.strathmore.pathfinder.databinding.ViewSegmentBinding
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Tray chips to take away and skills to add at the end, from what the tray shows and what is picked. */
 internal class TrayChanges(val removed: List<String>, val added: List<String>)
@@ -71,6 +77,19 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     /** Whether "Your picks will appear here" is shown or on its way in. The layout starts with it shown. */
     private var trayPlaceholderShown = true
 
+    // Play only (matching on the phone): the live strip and the "Often used with" row, inflated from their stubs.
+    private var live: View? = null
+    private var liveStrip: LiveRouteStrip? = null
+    private var closest: TextView? = null
+    private var suggest: View? = null
+    private var suggestTitle: TextView? = null
+    private var suggestChips: ChipGroup? = null
+    /** The family leading on the strip, or null while it waits for three picks. */
+    private var leader: FamilyLine? = null
+    private var liveJob: Job? = null
+    /** What the suggestion row shows now: its title and options, so an unchanged row is never faded. */
+    private var shownSuggestions: Pair<String, List<String>>? = null
+
     /** Copy for the "Show all" / "Show fewer" toggle and its status line, per tab and for search results. */
     private class ListCopy(val showAll: Int, val showFewer: Int, val showingAll: Int)
     private val listCopy = mapOf(
@@ -104,7 +123,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
             if (!view.keyboardMoving) showFooter(!insets.isVisible(WindowInsetsCompat.Type.ime()))
         }
         view.followKeyboard(b.footer) { opening -> if (!opening) showFooter(true) }
-        setupStepHeader(b.header, 1, getString(R.string.skills_title), getString(R.string.skills_body))
+        setupStepHeader(b.header, Step.SKILLS, getString(R.string.skills_title), getString(R.string.skills_body))
         b.header.root.scrollAwayWithLargeText()
         compactSkillsForLargeText(b)
 
@@ -139,18 +158,35 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         }
         // A spring drives the button's scale (press and wake-up), so it has no press StateListAnimator.
         b.btnFind.springOnPress()
-        // Matches starts the run and shows it loading, then draws the results in place.
-        b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
+        setUpNext()
 
+        if (matchingIsLocal) inflateLiveViews()
         renderChips()
-        renderFooter()
+        renderFooter(first = true)
 
-        // Opened from Profile to change the picks: they are already kept, so the button just goes back.
         if (editing) {
             b.header.progress.isVisible = false
             b.header.eyebrow.isVisible = false
-            b.btnFind.setText(R.string.done)
-            b.btnFind.setOnClickListener { findNavController().navigateUp() }
+        }
+    }
+
+    /** The main button: find matches (study), continue to Interests (play), or Done when opened from Profile. */
+    private fun setUpNext() {
+        when (skillsNext(resources.getBoolean(R.bool.pf_interests), editing)) {
+            // Matches starts the run and shows it loading, then draws the results in place.
+            SkillsNext.FIND_MATCHES ->
+                b.btnFind.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
+            SkillsNext.INTERESTS -> {
+                b.btnFind.setText(R.string.skills_continue)
+                b.btnFind.setOnClickListener {
+                    findNavController().navigateFrom(R.id.skillsFragment, R.id.toInterests)
+                }
+            }
+            // Opened from Profile to change the picks: they are already kept, so the button just goes back.
+            SkillsNext.DONE -> {
+                b.btnFind.setText(R.string.done)
+                b.btnFind.setOnClickListener { findNavController().navigateUp() }
+            }
         }
     }
 
@@ -197,6 +233,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         b.chips.removeAllViews()
         items.forEach { b.chips.addView(chipFor(it)) }
         shownNames = items.map { it.name }
+        renderSuggestions(animate = false)
         b.chips.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
         b.noResults.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         b.noResultsTitle.text = getString(R.string.skills_none_title, query)
@@ -299,15 +336,24 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
     }
 
     /** Footer: the picks tray, the hint and the "Find my matches" button, which needs three picks. */
-    private fun renderFooter() {
+    private fun renderFooter(first: Boolean = false) {
         val picked = vm.skills.value
         syncTray(picked)
         val total = picked.size
         val missing = MIN_SKILLS - total
+        // On the phone, a large enough profile also says how often matches of its size were right in testing, from the
+        // calibration file of the model that will score it (the wants model's when wants are picked).
+        val figure = if (matchingIsLocal) {
+            val calibration = vm.repo.calibrations.forProfile(vm.draft.value)
+            strengthFigure(total, calibration, calibration.modelVersion)
+        } else {
+            null
+        }
         b.hint.crossFadeText(
             when {
                 // Opened from Profile: Profile's own line explains a short list, so this just counts.
                 editing -> resources.getQuantityString(R.plurals.skills_hint_editing, total, total)
+                figure != null -> resources.getQuantityString(R.plurals.skills_strength, figure, figure)
                 missing <= 0 -> resources.getQuantityString(R.plurals.skills_hint_enough, total, total)
                 total > 0 -> resources.getQuantityString(R.plurals.skills_hint_more, missing, missing)
                 else -> getString(R.string.skills_hint_none, MIN_SKILLS)
@@ -315,6 +361,128 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         )
         setFindEnabled(editing || total >= MIN_SKILLS)
         renderTabs()
+        if (live != null) {
+            updateLive(animate = !first)
+            renderSuggestions(animate = !first)
+        }
+    }
+
+    // ---- Live strip and suggestions (play) ----
+
+    private fun inflateLiveViews() {
+        live = b.liveStripStub.inflate().also { group ->
+            liveStrip = group.findViewById(R.id.live_strip)
+            closest = group.findViewById(R.id.closest)
+            // From 130% text the stops give way to the leader's name alone. Below that the leader is named under its
+            // stop, so the line would say it twice; it stays out to keep the footer short.
+            val stops = liveStripShowsStops(requireContext().fontScale)
+            liveStrip?.isVisible = stops
+            if (stops) closest?.isVisible = false
+            group.contentDescription = getString(R.string.skills_strip_waiting)
+        }
+        suggest = b.suggestionsStub.inflate().also { group ->
+            suggestTitle = group.findViewById(R.id.suggest_title)
+            suggestChips = group.findViewById(R.id.suggest_chips)
+        }
+    }
+
+    /**
+     * Brings the strip in line with the picks: from three picks it asks the engine for each family's score (off the
+     * main thread, under the engine's lock) and springs the stops; the leader's name changes by cross-fade, and a new
+     * leader plays [Feel.LEAD] and is announced once. A newer pick cancels a score still being worked out.
+     */
+    private fun updateLive(animate: Boolean) {
+        liveJob?.cancel()
+        val profile = vm.draft.value
+        val picks = profile.skills.size
+        liveJob = viewLifecycleOwner.lifecycleScope.launch {
+            val scores = if (picks >= STRIP_MIN_PICKS) vm.repo.liveScores(profile) else null
+            val group = live ?: return@launch
+            val previous = leader
+            val state = stripState(scores, picks, previous)
+            leader = state.leader
+            liveStrip?.show(state, animate)
+            val name = state.leader?.let { inlineName(getString(it.shortName)) }
+            val text = name?.let { getString(R.string.skills_closest, it) }
+            closest?.takeIf { liveStrip?.isVisible != true }?.let { line ->
+                if (text != null) {
+                    line.crossFadeText(text, animate)
+                    line.visibility = View.VISIBLE
+                } else {
+                    line.visibility = View.INVISIBLE
+                }
+            }
+            group.contentDescription = text ?: getString(R.string.skills_strip_waiting)
+            if (animate && leadChanged(previous, state.leader)) group.feel(Feel.LEAD)
+            if (animate && text != null && leadAnnounced(previous, state.leader)) group.announceForAccessibility(text)
+        }
+    }
+
+    /**
+     * The "Often used with" row: options linked to the latest pick, in the tab on screen (every tab while searching),
+     * not picked yet. It changes only when the picks, the tab or the search change, by cross-fade, at a fixed height.
+     */
+    private fun renderSuggestions(animate: Boolean) {
+        val group = suggest ?: return
+        val picks = vm.skills.value.toList()
+        val inTab = if (query.isNotEmpty()) null
+        else catalog.categories.firstOrNull { it.key == tab }?.options?.map { it.name }?.toSet()
+        val found = suggestions(picks, vm.repo.skillLinks, inTab)
+        // No pick yet: an invitation. Picks without links in this tab: the row empties but keeps its height.
+        val title = when {
+            found != null -> getString(R.string.skills_suggest_title, catalog.label(found.from))
+            picks.isEmpty() -> getString(R.string.skills_suggest_empty)
+            else -> ""
+        }
+        val options = found?.options.orEmpty()
+        val next = title to options
+        if (next != shownSuggestions) {
+            shownSuggestions = next
+            swapSuggestions(group, title, options, animate)
+        }
+    }
+
+    /** Puts [title] and chips for [options] in the row, by cross-fade when [animate] and motion is on. */
+    private fun swapSuggestions(group: View, title: String, options: List<String>, animate: Boolean) {
+        val swap = {
+            suggestTitle?.text = title
+            suggestChips?.let { chips ->
+                chips.removeAllViews()
+                options.mapNotNull(catalog::option).forEach { chips.addView(suggestionChip(chips, it)) }
+            }
+        }
+        if (!animate || !requireContext().motionEnabled() || !group.isLaidOut) {
+            group.animate().cancel()
+            group.alpha = 1f
+            swap()
+            return
+        }
+        group.animate().alpha(0f).setStartDelay(0).setDuration(Motion.QUICK_EXIT)
+            .setInterpolator(Motion.EMPHASIZED_ACCELERATE)
+            .withEndAction {
+                if (_b == null) return@withEndAction
+                swap()
+                group.animate().alpha(1f).setStartDelay(0).setDuration(Motion.EFFECT)
+                    .setInterpolator(Motion.STANDARD).start()
+            }
+            .start()
+    }
+
+    /** A suggested option: tapping it picks the skill, checks its chip in the grid if shown, and refreshes the row. */
+    private fun suggestionChip(parent: ChipGroup, option: SkillOption): SkillChip {
+        val name = option.name
+        val chip = layoutInflater.inflate(R.layout.chip_filter, parent, false) as SkillChip
+        chip.text = option.label
+        chip.tag = name
+        chip.isChecked = false
+        chip.setOnCheckedChangeListener { v, isChecked ->
+            if (!isChecked || name in vm.skills.value) return@setOnCheckedChangeListener
+            vm.setSkill(name, true)
+            v.feel(Feel.TOGGLE_ON)
+            b.chips.findViewWithTag<SkillChip>(name)?.isChecked = true
+            renderFooter()
+        }
+        return chip
     }
 
     /** Brings the tray in line with the picks: removed picks leave, new ones join at the end. */
@@ -459,6 +627,16 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         super.onDestroyView()
         // The keyboard callback holds the footer and the root; drop it with the view.
         _b?.footer?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
+        liveJob?.cancel()
+        liveJob = null
+        live = null
+        liveStrip = null
+        closest = null
+        suggest = null
+        suggestTitle = null
+        suggestChips = null
+        shownSuggestions = null
+        leader = null
         _b = null
     }
 

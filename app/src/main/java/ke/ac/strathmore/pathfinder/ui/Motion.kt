@@ -10,6 +10,8 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.provider.Settings
+import android.text.Layout
+import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -130,6 +132,8 @@ object Motion {
     val SLIDE = Spring(1400f, 0.9f)
     /** An expanded row's stop growing. */
     val EXPAND = Spring(380f, 0.8f)
+    /** A live strip stop on Skills growing or shrinking with its family's score as skills are picked. */
+    val LIVE = Spring(stiffness = 500f, damping = 0.85f)
 
     // Value stepper (years)
     /** A new value rolling in. */
@@ -140,6 +144,14 @@ object Motion {
     const val HOLD_DELAY = 400L
     /** Gap between repeats while +/- is held. */
     const val HOLD_REPEAT = 100L
+
+    // Career family pager (Draft 4, play)
+    /** The hero's name and score move at this share of the page's speed while the pager slides. */
+    const val PARALLAX = 0.5f
+    /** A Matches card growing into the Career family hero (container transform, behind a flag). */
+    const val CONTAINER = 400L
+    /** The scale a page shrinks to while a back swipe previews the screen behind. */
+    const val BACK_SCALE = 0.9f
 }
 
 /**
@@ -167,6 +179,9 @@ fun <D : Drawable> Context.gateSelectorFades(drawable: D, fadeIn: Boolean = true
             is StateListDrawable -> {
                 d.setEnterFadeDuration(if (fadeIn) fade else 0)
                 d.setExitFadeDuration(fade)
+                // A selector from XML starts its own fade as it is inflated. Finish it now: DrawableContainer divides
+                // the time left of a running fade by the fade duration, which may have just become 0.
+                d.jumpToCurrentState()
             }
             is LayerDrawable -> for (i in 0 until d.numberOfLayers) gate(d.getDrawable(i)) // RippleDrawable too
             is InsetDrawable -> gate(d.drawable)
@@ -245,24 +260,26 @@ fun View.jumpTo(property: FloatPropertyCompat<View>, value: Float) {
 }
 
 /**
- * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away so it never
- * reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps the
- * final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
+ * Counts a number up from 0 to [to] with [suffix] after it. TalkBack gets the final value straight away ([spoken]) so
+ * it never reads a half-counted number. With motion off the final text is set at once. While it counts, the view keeps
+ * the final number's width, so the text beside it neither moves nor re-wraps on every frame; give it `gravity="end"`
  * where its end edge should stay put.
  */
-fun TextView.countUp(to: Int, suffix: String = "%") {
+fun TextView.countUp(to: Int, suffix: CharSequence = "%", spoken: String = "$to$suffix") {
     (getTag(R.id.pf_count_animator) as? ValueAnimator)?.cancel()
-    contentDescription = "$to$suffix"
+    contentDescription = spoken
     if (!context.motionEnabled()) {
-        text = "$to$suffix"
+        text = TextUtils.concat("$to", suffix)
         return
     }
     val restWidth = minWidth.coerceAtLeast(0)
-    minWidth = ceil(paint.measureText("$to$suffix")).toInt() + compoundPaddingLeft + compoundPaddingRight
+    // Measured with its spans (a smaller word after the number, see ScoreWords).
+    minWidth = ceil(Layout.getDesiredWidth(TextUtils.concat("$to", suffix), paint)).toInt() +
+        compoundPaddingLeft + compoundPaddingRight
     val counter = ValueAnimator.ofInt(0, to).apply {
         duration = Motion.COUNT
         interpolator = Motion.STANDARD_DECELERATE
-        addUpdateListener { text = "${it.animatedValue}$suffix" }
+        addUpdateListener { text = TextUtils.concat("${it.animatedValue}", suffix) }
         doOnEnd { minWidth = restWidth } // also runs when a new count cancels this one
     }
     setTag(R.id.pf_count_animator, counter)

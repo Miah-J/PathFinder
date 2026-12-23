@@ -11,15 +11,21 @@ import kotlinx.coroutines.flow.asStateFlow
  * The answers being edited ([draft]) and the answers behind the results on screen ([runProfile]) are kept apart, so
  * results always describe the run that made them, even after the user goes back and changes something.
  * The draft lives in the [SavedStateHandle], so a phone that kills the app in the background doesn't lose picks;
- * skills keep the order they were picked in.
+ * skills and wants keep the order they were picked in.
  */
 class ProfileState(private val handle: SavedStateHandle) {
+
+    /** Wants ticked because their skill was picked after the Interests step, not by the student. */
+    private var autoWants: Set<String>
+        get() = handle.get<ArrayList<String>>(KEY_AUTO_WANTS).orEmpty().toSet()
+        set(value) { handle[KEY_AUTO_WANTS] = ArrayList(value) }
 
     private val _draft = MutableStateFlow(
         Profile(
             educationId = handle.get<String>(KEY_EDUCATION),
             years = handle.get<Int>(KEY_YEARS),
-            skills = handle.get<ArrayList<String>>(KEY_SKILLS).orEmpty().toCollection(LinkedHashSet())
+            skills = handle.get<ArrayList<String>>(KEY_SKILLS).orEmpty().toCollection(LinkedHashSet()),
+            wants = handle.get<ArrayList<String>>(KEY_WANTS).orEmpty().toCollection(LinkedHashSet())
         )
     )
     val draft: StateFlow<Profile> = _draft.asStateFlow()
@@ -39,10 +45,29 @@ class ProfileState(private val handle: SavedStateHandle) {
 
     fun setYears(years: Int?) = edit { it.copy(years = years) }
 
+    /**
+     * Picks a skill or takes it back. The tick a new pick brings ([Profile.withSkill]) goes with it when it is taken
+     * back; a want the student chose stays.
+     */
     fun setSkill(name: String, picked: Boolean) = edit {
-        val skills = LinkedHashSet(it.skills)
-        if (picked) skills += name else skills -= name
-        it.copy(skills = skills)
+        if (picked) {
+            val added = it.withSkill(name)
+            if (added.wants != it.wants) autoWants += name
+            added
+        } else {
+            val wants = if (name in autoWants) LinkedHashSet(it.wants - name) else it.wants
+            autoWants -= name
+            it.copy(skills = LinkedHashSet(it.skills - name), wants = wants)
+        }
+    }
+
+    /**
+     * The options the student wants to work with (the Interests step), in the order chosen; empty when skipped. The
+     * step shows every tick, so from here on they are all the student's own.
+     */
+    fun setWants(wants: Set<String>) {
+        autoWants = emptySet()
+        edit { it.copy(wants = LinkedHashSet(wants)) }
     }
 
     /**
@@ -73,6 +98,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         handle[KEY_EDUCATION] = profile.educationId
         handle[KEY_YEARS] = profile.years
         handle[KEY_SKILLS] = ArrayList(profile.skills)
+        handle[KEY_WANTS] = ArrayList(profile.wants)
         refreshChanged()
     }
 
@@ -85,6 +111,8 @@ class ProfileState(private val handle: SavedStateHandle) {
         const val KEY_EDUCATION = "draft_education"
         const val KEY_YEARS = "draft_years"
         const val KEY_SKILLS = "draft_skills"
+        const val KEY_WANTS = "draft_wants"
+        const val KEY_AUTO_WANTS = "draft_auto_wants"
         const val KEY_EDITED = "draft_edited"
     }
 }

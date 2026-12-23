@@ -124,6 +124,41 @@
         <item quantity="other">Close call: %2$s is %1$d points behind</item>
     </plurals>
     <string name="lead_tied">Close call: tied with %1$s</string>
+    <!-- Lead line from the close set of families (play): two families, then three or more -->
+    <string name="lead_between">Close call between %1$s and %2$s</string>
+    <string name="lead_several">Your skills fit several families</string>
+    <!-- Resemblance words beside a score (play), short then as read or written in full. Placeholders until the
+         calibration file fixes their bands (values/integers.xml). -->
+    <string name="resemblance_strong">Strong</string>
+    <string name="resemblance_partial">Partial</string>
+    <string name="resemblance_slight">Slight</string>
+    <string name="resemblance_little">Little overlap</string>
+    <string name="resemblance_strong_long">Strong resemblance</string>
+    <string name="resemblance_partial_long">Partial resemblance</string>
+    <string name="resemblance_slight_long">Slight resemblance</string>
+    <string name="resemblance_little_long">Little overlap yet</string>
+    <!-- A score with its word, as TalkBack reads it: "44 percent, Partial resemblance" -->
+    <plurals name="score_with_word">
+        <item quantity="one">%1$d percent, %2$s</item>
+        <item quantity="other">%1$d percent, %2$s</item>
+    </plurals>
+    <!-- Skills, live strip and suggestions (play) -->
+    <string name="family_short_data">Data &amp; AI</string>
+    <string name="family_short_devops">DevOps</string>
+    <string name="family_short_game">Game</string>
+    <string name="family_short_mobile">Mobile</string>
+    <string name="family_short_systems">Systems</string>
+    <string name="family_short_web">Web</string>
+    <string name="skills_closest">Closest so far: %1$s.</string>
+    <string name="skills_strip_waiting">The six career families. They start to move once you pick 3 skills.</string>
+    <plurals name="skills_strength">
+        <item quantity="one">About %1$d in 10 right at this size in testing.</item>
+        <item quantity="other">About %1$d in 10 right at this size in testing.</item>
+    </plurals>
+    <string name="skills_suggest_title">Often used with %1$s. Have you used any of these?</string>
+    <string name="skills_suggest_empty">Suggestions appear here once you pick a skill.</string>
+    <string name="match_top_desc_word">Closest match: %1$s, %2$s. %3$s</string>
+    <string name="match_row_desc_word">%1$s, %2$s. %3$s</string>
     <string name="score_explain">What does this score mean?</string>
     <string name="little_overlap">Little overlap with your skills yet</string>
     <string name="score_caption">Resemblance to developers in this family</string>
@@ -402,4 +437,107 @@
     <string name="runs_show_all" tools:ignore="PluralsCandidate">Show all %1$d runs</string>
     <string name="runs_show_fewer">Show fewer runs</string>
     <string name="runs_showing_all" tools:ignore="PluralsCandidate">Showing all %1$d runs</string>
+
+    <!-- Career family version 2 (play, R.bool.pf_family_pager) -->
+    <string name="family_position">%1$s, family %2$d of %3$d</string>
+    <string name="effects_today">With today’s model</string>
+    <string name="effects_pulls">Pulling you elsewhere</string>
+    <string name="effects_none">None of your skills moves this family much yet. The skills below are where to start.</string>
+    <plurals name="effect_points_add">
+        <item quantity="one">+%d point</item>
+        <item quantity="other">+%d points</item>
+    </plurals>
+    <plurals name="effect_points_pull">
+        <item quantity="one">-%d point</item>
+        <item quantity="other">-%d points</item>
+    </plurals>
+    <plurals name="effect_add_desc">
+        <item quantity="one">%1$s, adds about %2$d point</item>
+        <item quantity="other">%1$s, adds about %2$d points</item>
+    </plurals>
+    <plurals name="effect_pull_desc">
+        <item quantity="one">%1$s, about %2$d point toward other families</item>
+        <item quantity="other">%1$s, about %2$d points toward other families</item>
+    </plurals>
+    <string name="fact_share">%1$d%% of developers in this family use %2$s.</string>
+    <string name="fact_caption">Of %1$s %2$s developers in the Stack Overflow surveys, %3$d to %4$d.</string>
+    <string name="plan_route">Plan this route</string>
+    <!-- Route planner (play only) -->
+    <string name="planner_title">Plan your route</string>
+    <string name="planner_to">To %s</string>
+    <string name="planner_now">now</string>
+    <string name="planner_with_all">with every stop below</string>
+    <string name="planner_scores_desc">%1$s now. %2$s with every stop below.</string>
+    <string name="planner_caption">Points show how much closer your skills would be to developers in this family. They are not job odds.</string>
+    <plurals name="planner_you">
+        <item quantity="one">You, with %d skill</item>
+        <item quantity="other">You, with %d skills</item>
+    </plurals>
+    <plurals name="planner_gain">
+        <item quantity="one">about +%d point</item>
+        <item quantity="other">about +%d points</item>
+    </plurals>
+    <string name="planner_share">%1$d%% of %2$s developers use it</string>
+    <string name="planner_learning">Learning</string>
+    <string name="planner_done">Done</string>
+    <string name="planner_guide">Guide</string>
+    <string name="planner_guide_desc">Open a free guide for %s. Opens your browser.</string>
+    <string name="planner_guide_title">Open a free guide</string>
+    <string name="planner_guide_body">Opens %1$s in your browser. It needs a connection, the page is about 2 MB, and the site has its own ads and analytics.</string>
+    <string name="planner_guide_open">Open</string>
+    <string name="planner_added">%s added to your answers</string>
+    <string name="planner_removed">%s taken out of your answers</string>
+    <string name="planner_empty_title">You already have the skills that matter most here</string>
+    <string name="planner_empty_body">No single skill would move this score by more than a point.</string>
+    <string name="planner_back_to">Back to %s</string>
+    <!-- Interests (play only, R.bool.pf_interests): the optional step after Skills. -->
+    <string name="step_name_interests">Interests</string>
+    <string name="skills_continue">Continue</string>
+    <string name="interests_title">What do you want to work with next?</string>
+    <string name="interests_body">Optional. It helps PathFinder tell apart families that use the same tools.</string>
+    <string name="interests_keep">Keep working with</string>
+    <plurals name="interests_kept">
+        <item quantity="one">%1$d of %2$d kept</item>
+        <item quantity="other">%1$d of %2$d kept</item>
+    </plurals>
+    <string name="interests_keep_hint">Untick anything you’d rather leave behind.</string>
+    <string name="interests_try">Want to try</string>
+    <string name="interests_try_hint">Suggested from what people with your skills also use.</string>
+    <string name="interests_try_none">Search for anything you’d like to learn.</string>
+    <string name="interests_search_hint">Search all skills</string>
+    <string name="interests_skip">Skip this step</string>
+    <!-- Profile: the Interests answers, with the same Change pattern as the other rows. -->
+    <string name="profile_wants">Want to work with</string>
+    <string name="profile_change_wants">Change what you want to work with</string>
+    <string name="profile_no_wants">Not answered. Matches use your skills alone.</string>
+    <!-- Compare two families (play only, R.bool.pf_compare) -->
+    <string name="compare">Compare</string>
+    <string name="compare_row_desc">Compare %s with another family</string>
+    <string name="compare_title">%1$s and %2$s</string>
+    <string name="compare_caption">Skills without a number are ones you have. Gains show how many points a skill would add to that score.</string>
+    <string name="compare_earlier_model">These scores come from an earlier version of PathFinder. The skills and gains use today’s model.</string>
+    <string name="compare_helps_both">%s helps both</string>
+    <string name="compare_no_score">Not in your latest run</string>
+    <string name="compare_score_desc">%1$s, %2$s</string>
+    <string name="compare_route_desc">Two routes from you. %1$s. %2$s.</string>
+    <string name="compare_shared">Shared</string>
+    <plurals name="compare_shared_skills">
+        <item quantity="one">%s counts toward both.</item>
+        <item quantity="other">%s count toward both.</item>
+    </plurals>
+    <string name="compare_shared_none">None of your skills counts toward both.</string>
+    <string name="compare_only">Only %s</string>
+    <string name="compare_only_skills">You have %s.</string>
+    <string name="compare_only_none">None of your skills counts toward this family alone.</string>
+    <string name="compare_gain">%1$s +%2$d</string>
+    <string name="compare_gains">Would add most: %s.</string>
+    <plurals name="compare_gain_desc">
+        <item quantity="one">%1$s, about %2$d point</item>
+        <item quantity="other">%1$s, about %2$d points</item>
+    </plurals>
+    <string name="compare_gains_none">No single skill would add a whole point.</string>
+    <string name="compare_change">Change the second family</string>
+    <string name="compare_sheet_title">Compare %s with</string>
+    <string name="compare_unavailable_title">These two can’t be compared</string>
+    <string name="compare_unavailable_body">PathFinder’s model on this phone couldn’t work out one of these families. Your matches are unchanged.</string>
 </resources>

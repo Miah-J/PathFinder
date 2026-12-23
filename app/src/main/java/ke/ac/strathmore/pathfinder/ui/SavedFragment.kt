@@ -112,6 +112,8 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         }
         b.btnBuild.setOnClickListener { findNavController().navigateFrom(R.id.savedFragment, R.id.toAboutFromSaved) }
 
+        openCompareOnPick(R.id.savedFragment, R.id.toCompareFromSaved)
+
         shownOnline = null
         watchConnection(::setOnline)
 
@@ -154,10 +156,18 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
                 row.root.contentDescription = getString(R.string.saved_row_desc, name, line.score)
             }
             row.root.setOnClickListener {
-                findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))
+                val action = familyAction(R.id.toFamilyFromSaved, R.id.toFamilyPagerFromSaved)
+                findNavController().navigateFrom(R.id.savedFragment, action, bundleOf("family" to s.label))
             }
             row.btnMore.contentDescription = getString(R.string.saved_more, catalog.displayName(s.label))
-            row.btnMore.setOnClickListener { showRowMenu(it, s) }
+            val comparable = canCompare(s.label, latest)
+            row.btnMore.setOnClickListener { showRowMenu(it, s, comparable) }
+            if (comparable) {
+                ViewCompat.addAccessibilityAction(row.root, getString(R.string.compare)) { _, _ ->
+                    CompareSheet.show(childFragmentManager, s.label)
+                    true
+                }
+            }
             // The same action from TalkBack's actions menu, without finding the small button.
             ViewCompat.addAccessibilityAction(row.root, getString(R.string.remove_from_saved)) { view, _ ->
                 remove(view, s)
@@ -269,11 +279,18 @@ class SavedFragment : Fragment(R.layout.fragment_saved) {
         else -> getString(if (spoken) R.string.saved_change_same_desc else R.string.saved_change_same)
     }
 
-    /** The overflow on a saved family. It holds one action for now: Remove from Saved. */
-    private fun showRowMenu(anchor: View, family: SavedFamilyEntity) {
+    /** Compare is offered where the build has it and the latest run has another family to compare with. */
+    private fun canCompare(label: String, latest: List<Recommendation>?): Boolean =
+        resources.getBoolean(R.bool.pf_compare) && compareChoices(latest.orEmpty().map { it.label }, label).isNotEmpty()
+
+    /** The overflow on a saved family: Compare, where it is offered, and Remove from Saved. */
+    private fun showRowMenu(anchor: View, family: SavedFamilyEntity, comparable: Boolean) {
         PopupMenu(requireContext(), anchor).apply {
-            menu.add(R.string.remove_from_saved)
-            setOnMenuItemClickListener {
+            if (comparable) menu.add(R.string.compare).setOnMenuItemClickListener {
+                CompareSheet.show(childFragmentManager, family.label)
+                true
+            }
+            menu.add(R.string.remove_from_saved).setOnMenuItemClickListener {
                 remove(anchor, family)
                 true
             }

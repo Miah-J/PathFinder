@@ -1,0 +1,1598 @@
+{
+ "name": "gate-m7-nowants",
+ "date": "2026-12-22",
+ "model_version": "2026-12-22-hgb-plain-tau-2023-26-allq-thin1",
+ "population": "all",
+ "temperature": 0.8488673438449248,
+ "set_threshold": 0.772025154876635,
+ "sets": {
+  "2025": {
+   "rows_in_population": 6032,
+   "rows_in_set": 6032,
+   "metrics": {
+    "n": 6032,
+    "accuracy": 0.7415450928381963,
+    "macro_f1": 0.4914418160491578,
+    "top3": 0.942473474801061,
+    "top5": 0.9932029177718833,
+    "log_loss": 0.7824222866722278,
+    "ece": 0.02581956205829307,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.5489614243323442,
+      "recall": 0.39029535864978904,
+      "f1": 0.4562268803945746,
+      "support": 474
+     },
+     "DevOps/Cloud": {
+      "precision": 0.4642857142857143,
+      "recall": 0.29620253164556964,
+      "f1": 0.3616692426584235,
+      "support": 395
+     },
+     "Game/Graphics": {
+      "precision": 0.30357142857142855,
+      "recall": 0.18888888888888888,
+      "f1": 0.2328767123287671,
+      "support": 90
+     },
+     "Mobile Developer": {
+      "precision": 0.7164948453608248,
+      "recall": 0.5,
+      "f1": 0.5889830508474576,
+      "support": 278
+     },
+     "Systems/Embedded": {
+      "precision": 0.5653153153153153,
+      "recall": 0.39280125195618154,
+      "f1": 0.46352723915050786,
+      "support": 639
+     },
+     "Web Developer": {
+      "precision": 0.7925879132448936,
+      "recall": 0.9056785370548605,
+      "f1": 0.8453677709152162,
+      "support": 4156
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.6889920424403183,
+    "interval95": {
+     "accuracy": [
+      0.7302718832891246,
+      0.7526566644562335
+     ],
+     "macro_f1": [
+      0.46805305501501493,
+      0.5136085827264226
+     ],
+     "top3": [
+      0.9366710875331565,
+      0.9482758620689655
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 142,
+     "mean_shown": 0.3576760563380282,
+     "top1_correct": 0.3380281690140845,
+     "gap": -0.01964788732394368,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1680,
+     "mean_shown": 0.5257916666666667,
+     "top1_correct": 0.5660714285714286,
+     "gap": 0.0402797619047619,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1744,
+     "mean_shown": 0.6686754587155963,
+     "top1_correct": 0.7075688073394495,
+     "gap": 0.038893348623853186,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 927,
+     "mean_shown": 0.8495253505933118,
+     "top1_correct": 0.8522114347357066,
+     "gap": 0.0026860841423947956,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 1539,
+     "mean_shown": 0.9442560103963612,
+     "top1_correct": 0.9421702404158544,
+     "gap": -0.002085769980506802,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 231,
+     "mean_shown": 0.35168831168831166,
+     "top1_correct": 0.354978354978355,
+     "gap": 0.003290043290043343,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 2539,
+     "mean_shown": 0.5088381252461599,
+     "top1_correct": 0.6175659708546672,
+     "gap": 0.10872784560850735,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1296,
+     "mean_shown": 0.7034567901234569,
+     "top1_correct": 0.7762345679012346,
+     "gap": 0.07277777777777772,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1050,
+     "mean_shown": 0.8481238095238095,
+     "top1_correct": 0.9028571428571428,
+     "gap": 0.0547333333333333,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 916,
+     "mean_shown": 0.9304912663755458,
+     "top1_correct": 0.9486899563318777,
+     "gap": 0.018198689956331893,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": true,
+   "coverage": 0.888262599469496,
+   "mean_set_size": 1.8839522546419099,
+   "set_sizes": {
+    "1": 2599,
+    "2": 1644,
+    "3": 1679,
+    "4": 110
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 117,
+     "coverage": 0.8376068376068376,
+     "mean_set_size": 2.4017094017094016,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 658,
+     "coverage": 0.8936170212765957,
+     "mean_set_size": 2.103343465045593,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 1523,
+     "coverage": 0.8877216021011162,
+     "mean_set_size": 1.8929743926460931,
+     "in_check": true
+    },
+    "11+": {
+     "n": 3734,
+     "coverage": 0.8891269416175683,
+     "mean_set_size": 1.8253883235136583,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 87,
+     "top1_correct": 0.7011494252873564,
+     "top3_correct": 0.9425287356321839
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 218,
+     "top1_correct": 0.7110091743119266,
+     "top3_correct": 0.944954128440367
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 465,
+     "top1_correct": 0.7118279569892473,
+     "top3_correct": 0.9526881720430107
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 691,
+     "top1_correct": 0.7525325615050651,
+     "top3_correct": 0.9652677279305355
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 2853,
+     "top1_correct": 0.7875920084121977,
+     "top3_correct": 0.9740623904661759
+    }
+   ]
+  },
+  "2024": {
+   "rows_in_population": 8752,
+   "rows_in_set": 8752,
+   "metrics": {
+    "n": 8752,
+    "accuracy": 0.8011882998171846,
+    "macro_f1": 0.6191328750515525,
+    "top3": 0.9763482632541134,
+    "top5": 0.9978290676416819,
+    "log_loss": 0.582976445478557,
+    "ece": 0.011546090090296614,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.6117021276595744,
+      "recall": 0.6472795497185742,
+      "f1": 0.6289881494986327,
+      "support": 533
+     },
+     "DevOps/Cloud": {
+      "precision": 0.53315649867374,
+      "recall": 0.3996023856858847,
+      "f1": 0.45681818181818185,
+      "support": 503
+     },
+     "Game/Graphics": {
+      "precision": 0.5491803278688525,
+      "recall": 0.475177304964539,
+      "f1": 0.5095057034220533,
+      "support": 141
+     },
+     "Mobile Developer": {
+      "precision": 0.7012658227848101,
+      "recall": 0.6856435643564357,
+      "f1": 0.6933667083854819,
+      "support": 404
+     },
+     "Systems/Embedded": {
+      "precision": 0.5708762886597938,
+      "recall": 0.5133256083429896,
+      "f1": 0.5405735204392923,
+      "support": 863
+     },
+     "Web Developer": {
+      "precision": 0.8712795335992636,
+      "recall": 0.900285351934052,
+      "f1": 0.8855449867456728,
+      "support": 6308
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.7207495429616088,
+    "interval95": {
+     "accuracy": [
+      0.7923874542961609,
+      0.8099862888482633
+     ],
+     "macro_f1": [
+      0.6007689047026652,
+      0.6371811301860851
+     ],
+     "top3": [
+      0.9730347349177331,
+      0.9795475319926874
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 163,
+     "mean_shown": 0.35889570552147243,
+     "top1_correct": 0.39263803680981596,
+     "gap": 0.03374233128834353,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1303,
+     "mean_shown": 0.514336147352264,
+     "top1_correct": 0.5257099002302379,
+     "gap": 0.01137375287797393,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1887,
+     "mean_shown": 0.6995495495495496,
+     "top1_correct": 0.703232644409115,
+     "gap": 0.0036830948595654167,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1584,
+     "mean_shown": 0.8498611111111112,
+     "top1_correct": 0.8440656565656566,
+     "gap": -0.005795454545454604,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 3815,
+     "mean_shown": 0.952254259501966,
+     "top1_correct": 0.9433813892529489,
+     "gap": -0.008872870249017062,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 256,
+     "mean_shown": 0.3559375,
+     "top1_correct": 0.390625,
+     "gap": 0.03468749999999998,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1691,
+     "mean_shown": 0.5097930218805441,
+     "top1_correct": 0.5671200473092844,
+     "gap": 0.05732702542874035,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 2211,
+     "mean_shown": 0.7032473993668024,
+     "top1_correct": 0.7548620533695161,
+     "gap": 0.0516146540027137,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1977,
+     "mean_shown": 0.8502832574607991,
+     "top1_correct": 0.8952959028831563,
+     "gap": 0.04501264542235717,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 2617,
+     "mean_shown": 0.9400458540313337,
+     "top1_correct": 0.9606419564386702,
+     "gap": 0.02059610240733656,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": true,
+   "coverage": 0.9042504570383912,
+   "mean_set_size": 1.436471663619744,
+   "set_sizes": {
+    "1": 5637,
+    "2": 2430,
+    "3": 665,
+    "4": 20
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 277,
+     "coverage": 0.924187725631769,
+     "mean_set_size": 1.55956678700361,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 1232,
+     "coverage": 0.898538961038961,
+     "mean_set_size": 1.4610389610389611,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 2554,
+     "coverage": 0.9044635865309318,
+     "mean_set_size": 1.4303054032889584,
+     "in_check": true
+    },
+    "11+": {
+     "n": 4689,
+     "coverage": 0.9044572403497547,
+     "mean_set_size": 1.4261036468330135,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 99,
+     "top1_correct": 0.7777777777777778,
+     "top3_correct": 0.9797979797979798
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 351,
+     "top1_correct": 0.7378917378917379,
+     "top3_correct": 0.9572649572649573
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 762,
+     "top1_correct": 0.7690288713910761,
+     "top3_correct": 0.9763779527559056
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 1458,
+     "top1_correct": 0.8065843621399177,
+     "top3_correct": 0.9828532235939643
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 5731,
+     "top1_correct": 0.814343046588728,
+     "top3_correct": 0.9809806316524167
+    }
+   ]
+  },
+  "2026": {
+   "rows_in_population": 3391,
+   "rows_in_set": 3391,
+   "metrics": {
+    "n": 3391,
+    "accuracy": 0.7174874668239457,
+    "macro_f1": 0.4588500400482977,
+    "top3": 0.9315836036567384,
+    "top5": 0.9914479504570923,
+    "log_loss": 0.8754027744954147,
+    "ece": 0.048239232833918524,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.5376344086021505,
+      "recall": 0.34843205574912894,
+      "f1": 0.42283298097251587,
+      "support": 287
+     },
+     "DevOps/Cloud": {
+      "precision": 0.5254237288135594,
+      "recall": 0.26609442060085836,
+      "f1": 0.35327635327635326,
+      "support": 233
+     },
+     "Game/Graphics": {
+      "precision": 0.3191489361702128,
+      "recall": 0.23809523809523808,
+      "f1": 0.2727272727272727,
+      "support": 63
+     },
+     "Mobile Developer": {
+      "precision": 0.6233766233766234,
+      "recall": 0.35036496350364965,
+      "f1": 0.4485981308411215,
+      "support": 137
+     },
+     "Systems/Embedded": {
+      "precision": 0.5518672199170125,
+      "recall": 0.34908136482939633,
+      "f1": 0.42765273311897106,
+      "support": 381
+     },
+     "Web Developer": {
+      "precision": 0.7623071271124173,
+      "recall": 0.9061135371179039,
+      "f1": 0.8280127693535515,
+      "support": 2290
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.6753170156296078,
+    "interval95": {
+     "accuracy": [
+      0.7027425538189325,
+      0.7322397522854616
+     ],
+     "macro_f1": [
+      0.4289512477540742,
+      0.4873602251726229
+     ],
+     "top3": [
+      0.923326452373931,
+      0.9401356531996461
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 88,
+     "mean_shown": 0.36465909090909093,
+     "top1_correct": 0.42045454545454547,
+     "gap": 0.05579545454545454,
+     "checked": false,
+     "within": false
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1319,
+     "mean_shown": 0.5220015163002274,
+     "top1_correct": 0.5883244882486732,
+     "gap": 0.06632297194844583,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 977,
+     "mean_shown": 0.663971340839304,
+     "top1_correct": 0.7287615148413511,
+     "gap": 0.06479017400204712,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 415,
+     "mean_shown": 0.8463614457831325,
+     "top1_correct": 0.8481927710843373,
+     "gap": 0.001831325301204778,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 592,
+     "mean_shown": 0.9429898648648648,
+     "top1_correct": 0.9391891891891891,
+     "gap": -0.0038006756756756577,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 156,
+     "mean_shown": 0.3587179487179487,
+     "top1_correct": 0.40384615384615385,
+     "gap": 0.045128205128205146,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1839,
+     "mean_shown": 0.5002066340402392,
+     "top1_correct": 0.636215334420881,
+     "gap": 0.13600870038064172,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 632,
+     "mean_shown": 0.702120253164557,
+     "top1_correct": 0.7784810126582279,
+     "gap": 0.07636075949367094,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 446,
+     "mean_shown": 0.8499551569506727,
+     "top1_correct": 0.9035874439461884,
+     "gap": 0.0536322869955157,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 318,
+     "mean_shown": 0.9328301886792453,
+     "top1_correct": 0.9591194968553459,
+     "gap": 0.026289308176100645,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": false,
+   "coverage": 0.8846947803007962,
+   "mean_set_size": 2.1232674727219107,
+   "set_sizes": {
+    "1": 1084,
+    "2": 851,
+    "3": 1410,
+    "4": 46
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 69,
+     "coverage": 0.8405797101449275,
+     "mean_set_size": 2.4927536231884058,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 325,
+     "coverage": 0.8861538461538462,
+     "mean_set_size": 2.233846153846154,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 786,
+     "coverage": 0.8816793893129771,
+     "mean_set_size": 2.178117048346056,
+     "in_check": true
+    },
+    "11+": {
+     "n": 2211,
+     "coverage": 0.8869289914066033,
+     "mean_set_size": 2.0759837177747626,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 55,
+     "top1_correct": 0.6909090909090909,
+     "top3_correct": 0.9272727272727272
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 131,
+     "top1_correct": 0.6564885496183206,
+     "top3_correct": 0.9541984732824428
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 251,
+     "top1_correct": 0.7211155378486056,
+     "top3_correct": 0.9681274900398407
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 374,
+     "top1_correct": 0.732620320855615,
+     "top3_correct": 0.9491978609625669
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 1165,
+     "top1_correct": 0.7836909871244635,
+     "top3_correct": 0.9690987124463519
+    }
+   ]
+  },
+  "2026_asked": {
+   "rows_in_population": 2085,
+   "rows_in_set": 2085,
+   "metrics": {
+    "n": 2085,
+    "accuracy": 0.7458033573141487,
+    "macro_f1": 0.564859537611422,
+    "top3": 0.9592326139088729,
+    "top5": 0.9961630695443645,
+    "log_loss": 0.7286794719788994,
+    "ece": 0.01589998376240283,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.5625,
+      "recall": 0.5806451612903226,
+      "f1": 0.5714285714285714,
+      "support": 155
+     },
+     "DevOps/Cloud": {
+      "precision": 0.5254237288135594,
+      "recall": 0.4189189189189189,
+      "f1": 0.46616541353383456,
+      "support": 148
+     },
+     "Game/Graphics": {
+      "precision": 0.3191489361702128,
+      "recall": 0.375,
+      "f1": 0.3448275862068966,
+      "support": 40
+     },
+     "Mobile Developer": {
+      "precision": 0.6233766233766234,
+      "recall": 0.6486486486486487,
+      "f1": 0.6357615894039735,
+      "support": 74
+     },
+     "Systems/Embedded": {
+      "precision": 0.5570175438596491,
+      "recall": 0.49609375,
+      "f1": 0.5247933884297521,
+      "support": 256
+     },
+     "Web Developer": {
+      "precision": 0.8336769759450172,
+      "recall": 0.8590651558073654,
+      "f1": 0.846180676665504,
+      "support": 1412
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.6772182254196643,
+    "interval95": {
+     "accuracy": [
+      0.7266187050359713,
+      0.7645083932853717
+     ],
+     "macro_f1": [
+      0.529448623373096,
+      0.5987607917042223
+     ],
+     "top3": [
+      0.9505875299760191,
+      0.9673860911270983
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 72,
+     "mean_shown": 0.3609722222222222,
+     "top1_correct": 0.3888888888888889,
+     "gap": 0.0279166666666667,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 464,
+     "mean_shown": 0.5059913793103449,
+     "top1_correct": 0.4892241379310345,
+     "gap": -0.016767241379310405,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 542,
+     "mean_shown": 0.6975276752767527,
+     "top1_correct": 0.7232472324723247,
+     "gap": 0.02571955719557195,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 415,
+     "mean_shown": 0.8463614457831325,
+     "top1_correct": 0.8481927710843373,
+     "gap": 0.001831325301204778,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 592,
+     "mean_shown": 0.9429898648648648,
+     "top1_correct": 0.9391891891891891,
+     "gap": -0.0038006756756756577,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 115,
+     "mean_shown": 0.3547826086956522,
+     "top1_correct": 0.3652173913043478,
+     "gap": 0.010434782608695625,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 574,
+     "mean_shown": 0.5017595818815331,
+     "top1_correct": 0.5452961672473867,
+     "gap": 0.043536585365853586,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 632,
+     "mean_shown": 0.702120253164557,
+     "top1_correct": 0.7784810126582279,
+     "gap": 0.07636075949367094,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 446,
+     "mean_shown": 0.8499551569506727,
+     "top1_correct": 0.9035874439461884,
+     "gap": 0.0536322869955157,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 318,
+     "mean_shown": 0.9328301886792453,
+     "top1_correct": 0.9591194968553459,
+     "gap": 0.026289308176100645,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": true,
+   "coverage": 0.8872901678657075,
+   "mean_set_size": 1.6105515587529975,
+   "set_sizes": {
+    "1": 1084,
+    "2": 743,
+    "3": 244,
+    "4": 14
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 30,
+     "coverage": 0.8666666666666667,
+     "mean_set_size": 1.9666666666666666,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 163,
+     "coverage": 0.9141104294478528,
+     "mean_set_size": 1.6932515337423313,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 455,
+     "coverage": 0.8901098901098901,
+     "mean_set_size": 1.589010989010989,
+     "in_check": true
+    },
+    "11+": {
+     "n": 1437,
+     "coverage": 0.883785664578984,
+     "mean_set_size": 1.6005567153792624,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 55,
+     "top1_correct": 0.6909090909090909,
+     "top3_correct": 0.9272727272727272
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 131,
+     "top1_correct": 0.6564885496183206,
+     "top3_correct": 0.9541984732824428
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 251,
+     "top1_correct": 0.7211155378486056,
+     "top3_correct": 0.9681274900398407
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 374,
+     "top1_correct": 0.732620320855615,
+     "top3_correct": 0.9491978609625669
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 1165,
+     "top1_correct": 0.7836909871244635,
+     "top3_correct": 0.9690987124463519
+    }
+   ]
+  },
+  "2025_asked": {
+   "rows_in_population": 4431,
+   "rows_in_set": 4431,
+   "metrics": {
+    "n": 4431,
+    "accuracy": 0.7655156849469645,
+    "macro_f1": 0.5647203452354638,
+    "top3": 0.967501692620176,
+    "top5": 0.997291807718348,
+    "log_loss": 0.6649218469138345,
+    "ece": 0.01655096209287336,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.5836065573770491,
+      "recall": 0.559748427672956,
+      "f1": 0.5714285714285714,
+      "support": 318
+     },
+     "DevOps/Cloud": {
+      "precision": 0.4642857142857143,
+      "recall": 0.40484429065743943,
+      "f1": 0.43253234750462105,
+      "support": 289
+     },
+     "Game/Graphics": {
+      "precision": 0.30357142857142855,
+      "recall": 0.2463768115942029,
+      "f1": 0.272,
+      "support": 69
+     },
+     "Mobile Developer": {
+      "precision": 0.7164948453608248,
+      "recall": 0.7202072538860104,
+      "f1": 0.7183462532299741,
+      "support": 193
+     },
+     "Systems/Embedded": {
+      "precision": 0.5707762557077626,
+      "recall": 0.499001996007984,
+      "f1": 0.5324813631522897,
+      "support": 501
+     },
+     "Web Developer": {
+      "precision": 0.844632768361582,
+      "recall": 0.879124469127736,
+      "f1": 0.8615335360973267,
+      "support": 3061
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.690814714511397,
+    "interval95": {
+     "accuracy": [
+      0.7533288196795306,
+      0.7772511848341233
+     ],
+     "macro_f1": [
+      0.5397819406122664,
+      0.5882301458727189
+     ],
+     "top3": [
+      0.9620853080568721,
+      0.9724667118032047
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 122,
+     "mean_shown": 0.3552459016393443,
+     "top1_correct": 0.319672131147541,
+     "gap": -0.03557377049180327,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 787,
+     "mean_shown": 0.5094917407878018,
+     "top1_correct": 0.4777636594663278,
+     "gap": -0.03172808132147398,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1056,
+     "mean_shown": 0.6998390151515151,
+     "top1_correct": 0.6979166666666666,
+     "gap": -0.0019223484848485128,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 927,
+     "mean_shown": 0.8495253505933118,
+     "top1_correct": 0.8522114347357066,
+     "gap": 0.0026860841423947956,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 1539,
+     "mean_shown": 0.9442560103963612,
+     "top1_correct": 0.9421702404158544,
+     "gap": -0.002085769980506802,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 176,
+     "mean_shown": 0.34960227272727273,
+     "top1_correct": 0.32954545454545453,
+     "gap": -0.020056818181818203,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 993,
+     "mean_shown": 0.5035750251762336,
+     "top1_correct": 0.5146022155085599,
+     "gap": 0.011027190332326242,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1296,
+     "mean_shown": 0.7034567901234569,
+     "top1_correct": 0.7762345679012346,
+     "gap": 0.07277777777777772,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1050,
+     "mean_shown": 0.8481238095238095,
+     "top1_correct": 0.9028571428571428,
+     "gap": 0.0547333333333333,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 916,
+     "mean_shown": 0.9304912663755458,
+     "top1_correct": 0.9486899563318777,
+     "gap": 0.018198689956331893,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": true,
+   "coverage": 0.8955089144662605,
+   "mean_set_size": 1.5012412547957572,
+   "set_sizes": {
+    "1": 2599,
+    "2": 1459,
+    "3": 357,
+    "4": 16
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 66,
+     "coverage": 0.7878787878787878,
+     "mean_set_size": 1.6818181818181819,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 407,
+     "coverage": 0.8968058968058968,
+     "mean_set_size": 1.5085995085995085,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 1089,
+     "coverage": 0.8999081726354453,
+     "mean_set_size": 1.4315886134067952,
+     "in_check": true
+    },
+    "11+": {
+     "n": 2869,
+     "coverage": 0.896131056117114,
+     "mean_set_size": 1.5224817009410945,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 87,
+     "top1_correct": 0.7011494252873564,
+     "top3_correct": 0.9425287356321839
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 218,
+     "top1_correct": 0.7110091743119266,
+     "top3_correct": 0.944954128440367
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 465,
+     "top1_correct": 0.7118279569892473,
+     "top3_correct": 0.9526881720430107
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 691,
+     "top1_correct": 0.7525325615050651,
+     "top3_correct": 0.9652677279305355
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 2853,
+     "top1_correct": 0.7875920084121977,
+     "top3_correct": 0.9740623904661759
+    }
+   ]
+  },
+  "2024_asked": {
+   "rows_in_population": 8486,
+   "rows_in_set": 8486,
+   "metrics": {
+    "n": 8486,
+    "accuracy": 0.8040301673344332,
+    "macro_f1": 0.627579652510646,
+    "top3": 0.9794956398774453,
+    "top5": 0.998114541597926,
+    "log_loss": 0.5674762215147459,
+    "ece": 0.010584467588649633,
+    "per_class": {
+     "Data/AI": {
+      "precision": 0.6117021276595744,
+      "recall": 0.6634615384615384,
+      "f1": 0.6365313653136532,
+      "support": 520
+     },
+     "DevOps/Cloud": {
+      "precision": 0.53315649867374,
+      "recall": 0.4178794178794179,
+      "f1": 0.46853146853146854,
+      "support": 481
+     },
+     "Game/Graphics": {
+      "precision": 0.5491803278688525,
+      "recall": 0.4855072463768116,
+      "f1": 0.5153846153846153,
+      "support": 138
+     },
+     "Mobile Developer": {
+      "precision": 0.7012658227848101,
+      "recall": 0.7176165803108808,
+      "f1": 0.7093469910371318,
+      "support": 386
+     },
+     "Systems/Embedded": {
+      "precision": 0.5723514211886305,
+      "recall": 0.5261282660332541,
+      "f1": 0.5482673267326733,
+      "support": 842
+     },
+     "Web Developer": {
+      "precision": 0.87783818356252,
+      "recall": 0.8972054257231574,
+      "f1": 0.8874161480643337,
+      "support": 6119
+     }
+    },
+    "majority": "Web Developer",
+    "baseline": 0.721069997643177,
+    "interval95": {
+     "accuracy": [
+      0.7956604996464766,
+      0.812635517322649
+     ],
+     "macro_f1": [
+      0.6089343378394662,
+      0.6449745038080329
+     ],
+     "top3": [
+      0.9765496111242046,
+      0.9823238274805562
+     ]
+    }
+   },
+   "bands": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 162,
+     "mean_shown": 0.3588271604938271,
+     "top1_correct": 0.3888888888888889,
+     "gap": 0.03006172839506177,
+     "checked": false,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1182,
+     "mean_shown": 0.5097038917089679,
+     "top1_correct": 0.5093062605752962,
+     "gap": -0.00039763113367174974,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 1743,
+     "mean_shown": 0.7044979919678716,
+     "top1_correct": 0.7010900745840505,
+     "gap": -0.0034079173838210686,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1584,
+     "mean_shown": 0.8498611111111112,
+     "top1_correct": 0.8440656565656566,
+     "gap": -0.005795454545454604,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 3815,
+     "mean_shown": 0.952254259501966,
+     "top1_correct": 0.9433813892529489,
+     "gap": -0.008872870249017062,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "bands_before_temperature": [
+    {
+     "min": 0,
+     "max": 40,
+     "n": 253,
+     "mean_shown": 0.3558102766798419,
+     "top1_correct": 0.383399209486166,
+     "gap": 0.02758893280632413,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "n": 1428,
+     "mean_shown": 0.5053851540616247,
+     "top1_correct": 0.5413165266106442,
+     "gap": 0.03593137254901957,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 60,
+     "max": 80,
+     "n": 2211,
+     "mean_shown": 0.7032473993668024,
+     "top1_correct": 0.7548620533695161,
+     "gap": 0.0516146540027137,
+     "checked": true,
+     "within": false
+    },
+    {
+     "min": 80,
+     "max": 90,
+     "n": 1977,
+     "mean_shown": 0.8502832574607991,
+     "top1_correct": 0.8952959028831563,
+     "gap": 0.04501264542235717,
+     "checked": true,
+     "within": true
+    },
+    {
+     "min": 90,
+     "max": 100,
+     "n": 2617,
+     "mean_shown": 0.9400458540313337,
+     "top1_correct": 0.9606419564386702,
+     "gap": 0.02059610240733656,
+     "checked": true,
+     "within": true
+    }
+   ],
+   "target_met": true,
+   "coverage": 0.9057270798962997,
+   "mean_set_size": 1.3911147772802261,
+   "set_sizes": {
+    "1": 5637,
+    "2": 2396,
+    "3": 436,
+    "4": 17
+   },
+   "coverage_in_check": true,
+   "coverage_by_years": {
+    "0-2": {
+     "n": 265,
+     "coverage": 0.9245283018867925,
+     "mean_set_size": 1.4830188679245282,
+     "in_check": false
+    },
+    "3-5": {
+     "n": 1173,
+     "coverage": 0.9002557544757033,
+     "mean_set_size": 1.3836317135549872,
+     "in_check": true
+    },
+    "6-10": {
+     "n": 2464,
+     "coverage": 0.9058441558441559,
+     "mean_set_size": 1.3729707792207793,
+     "in_check": true
+    },
+    "11+": {
+     "n": 4584,
+     "coverage": 0.9059773123909249,
+     "mean_set_size": 1.3974694589877836,
+     "in_check": true
+    }
+   },
+   "skills": [
+    {
+     "skills": "3",
+     "min": 3,
+     "max": 3,
+     "n": 99,
+     "top1_correct": 0.7777777777777778,
+     "top3_correct": 0.9797979797979798
+    },
+    {
+     "skills": "4-5",
+     "min": 4,
+     "max": 5,
+     "n": 351,
+     "top1_correct": 0.7378917378917379,
+     "top3_correct": 0.9572649572649573
+    },
+    {
+     "skills": "6-8",
+     "min": 6,
+     "max": 8,
+     "n": 762,
+     "top1_correct": 0.7690288713910761,
+     "top3_correct": 0.9763779527559056
+    },
+    {
+     "skills": "9-12",
+     "min": 9,
+     "max": 12,
+     "n": 1458,
+     "top1_correct": 0.8065843621399177,
+     "top3_correct": 0.9828532235939643
+    },
+    {
+     "skills": "13+",
+     "min": 13,
+     "max": null,
+     "n": 5731,
+     "top1_correct": 0.814343046588728,
+     "top3_correct": 0.9809806316524167
+    }
+   ]
+  }
+ },
+ "early_career": {
+  "2026": {
+   "max_years": 2,
+   "n": 243,
+   "top1_correct": 0.5761316872427984,
+   "top3_correct": 0.8559670781893004,
+   "top1_interval95": [
+    0.51440329218107,
+    0.6419753086419753
+   ]
+  },
+  "2025": {
+   "max_years": 2,
+   "n": 531,
+   "top1_correct": 0.6704331450094162,
+   "top3_correct": 0.8907721280602636,
+   "top1_interval95": [
+    0.6308851224105462,
+    0.7062146892655368
+   ]
+  },
+  "2024": {
+   "max_years": 2,
+   "n": 1073,
+   "top1_correct": 0.771668219944082,
+   "top3_correct": 0.9179869524697111,
+   "top1_interval95": [
+    0.7455731593662628,
+    0.7968313140726934
+   ]
+  },
+  "2023": {
+   "max_years": 2,
+   "n": 1857,
+   "top1_correct": 0.8266020463112547,
+   "top3_correct": 0.9547657512116317,
+   "top1_interval95": [
+    0.8099084544964997,
+    0.8443726440495423
+   ]
+  }
+ },
+ "oof_bands": [
+  {
+   "min": 0,
+   "max": 40,
+   "n": 2259,
+   "mean_shown": 0.3560380699424524,
+   "top1_correct": 0.35723771580345287,
+   "gap": 0.0011996458610004646,
+   "checked": true,
+   "within": true
+  },
+  {
+   "min": 40,
+   "max": 60,
+   "n": 24148,
+   "mean_shown": 0.5193813152227927,
+   "top1_correct": 0.5515570647672685,
+   "gap": 0.032175749544475774,
+   "checked": true,
+   "within": true
+  },
+  {
+   "min": 60,
+   "max": 80,
+   "n": 31388,
+   "mean_shown": 0.688391742067032,
+   "top1_correct": 0.7020517395182873,
+   "gap": 0.013659997451255235,
+   "checked": true,
+   "within": true
+  },
+  {
+   "min": 80,
+   "max": 90,
+   "n": 23331,
+   "mean_shown": 0.8497025416827397,
+   "top1_correct": 0.8427842784278428,
+   "gap": -0.0069182632548969725,
+   "checked": true,
+   "within": true
+  },
+  {
+   "min": 90,
+   "max": 100,
+   "n": 52887,
+   "mean_shown": 0.9520509766105092,
+   "top1_correct": 0.9458468054531359,
+   "gap": -0.006204171157373262,
+   "checked": true,
+   "within": true
+  }
+ ]
+}

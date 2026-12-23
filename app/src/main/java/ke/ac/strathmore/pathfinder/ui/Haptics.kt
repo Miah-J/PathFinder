@@ -21,7 +21,9 @@ enum class Feel {
     /** The work succeeded: results ready, feedback recorded. */
     CONFIRM,
     /** The work failed. */
-    REJECT
+    REJECT,
+    /** Another family takes the lead on the Skills live strip. */
+    LEAD
 }
 
 /**
@@ -36,6 +38,7 @@ fun Feel.constant(sdk: Int = Build.VERSION.SDK_INT): Int? = when (this) {
     Feel.SEGMENT_REPEAT -> HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK
     Feel.CONFIRM -> HapticFeedbackConstantsCompat.CONFIRM
     Feel.REJECT -> if (sdk >= 30) HapticFeedbackConstantsCompat.REJECT else null
+    Feel.LEAD -> HapticFeedbackConstantsCompat.SEGMENT_TICK
 }
 
 /** Plays [feel] on this view. The system's touch feedback setting still applies. */

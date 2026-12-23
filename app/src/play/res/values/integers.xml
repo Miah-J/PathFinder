@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Both on-device models train on these rows (2023 to 2026 surveys). PlayFlavourTest compares it with
+         family_facts.json, so a new export that changes the count fails until this does too. -->
+    <integer name="pf_model_train_rows">134013</integer>
+</resources>

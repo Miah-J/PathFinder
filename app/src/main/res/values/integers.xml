@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Where each resemblance word starts, in whole percentage points (ScoreReading.ResemblanceBands). Placeholders
+         until calibration.json version 2 fixes the bands; below the last one a score reads "Little overlap yet". -->
+    <integer name="pf_resemblance_strong_min">60</integer>
+    <integer name="pf_resemblance_partial_min">25</integer>
+    <integer name="pf_resemblance_slight_min">10</integer>
+    <!-- Developer profiles the models inside the app were trained on. 0 here: the study build has no model of its own,
+         so it shows the count in skill_catalog.json (the model API's). src/play sets its own. -->
+    <integer name="pf_model_train_rows">0</integer>
+</resources>

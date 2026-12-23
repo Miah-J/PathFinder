@@ -5,8 +5,6 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.CornerPathEffect
-import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
 import android.util.AttributeSet
@@ -40,15 +38,14 @@ class RouteMapView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : FrameLayout(context, attrs) {
 
-    private val routePaint = strokePaint(R.color.pf_accent, 4f.dpF)
-    private val ghostPaint = strokePaint(R.color.pf_grid, 6f.dpF)
-    private val stopFill = fillPaint(R.color.pf_surface)
-    private val stopRing = strokePaint(R.color.pf_accent, 3f.dpF).apply { pathEffect = null }
-    private val originFill = fillPaint(R.color.pf_ink)
+    private val painter = RoutePainter(context)
+    private val ghostColor = ContextCompat.getColor(context, R.color.pf_grid)
 
     private var routes: List<Path> = emptyList()
     private var lengths: FloatArray = FloatArray(0)
     private var stops: List<Pair<Float, Float>> = emptyList()
+    /** The order routes are drawn in: farthest from "You" first, so in Draft 4 the nearer lines' casings sit on top. */
+    private var drawOrder: IntArray = IntArray(0)
     private var ghosts: List<Path> = emptyList()
     private var originX = 0f
     private var originY = 0f
@@ -145,15 +142,30 @@ class RouteMapView @JvmOverloads constructor(
             }
         }
         lengths = FloatArray(routes.size) { measure.run { setPath(routes[it], false); length } }
+        drawOrder = if (painter.draft4) {
+            targets.indices.sortedByDescending { abs(targets[it] - originY) }.toIntArray()
+        } else {
+            IntArray(targets.size) { it }
+        }
         stops = targets.map { stopX to it }
 
-        // Two faint lines of a wider network, running in from the card's edges. They stay above the top stop and below
-        // the bottom one, where no route goes, so a ghost never lies along a real route at any size.
+        ghosts = ghostLines(targets, run, stopX)
+        if (progress.size != routes.size) {
+            progress = FloatArray(routes.size) { 1f }
+            stopScale = FloatArray(routes.size) { 1f }
+        }
+    }
+
+    /**
+     * Two faint lines of a wider network, running in from the card's edges. They stay above the top stop and below
+     * the bottom one, where no route goes, so a ghost never lies along a real route at any size.
+     */
+    private fun ghostLines(targets: List<Float>, run: Float, stopX: Float): List<Path> {
         val drawLeft = paddingLeft.toFloat()
         val bottom = height.toFloat()
         val topY = (targets.minOrNull() ?: 0f) * GHOST_BAND
         val bottomY = bottom - (bottom - (targets.maxOrNull() ?: bottom)) * GHOST_BAND
-        ghosts = listOf(
+        return listOf(
             Path().apply {
                 moveTo(drawLeft + run * 0.28f, 0f)
                 lineTo(drawLeft + run * 0.28f + topY, topY)
@@ -165,10 +177,6 @@ class RouteMapView @JvmOverloads constructor(
                 lineTo(drawLeft + run * 0.62f, bottomY)
             }
         )
-        if (progress.size != routes.size) {
-            progress = FloatArray(routes.size) { 1f }
-            stopScale = FloatArray(routes.size) { 1f }
-        }
     }
 
     // ---------------------------------------------------------------- drawing
@@ -178,30 +186,33 @@ class RouteMapView @JvmOverloads constructor(
         // The ghosts come in from under the card's 1dp outline, which stays unbroken.
         // Index loops: this runs every frame of the intro, and a for-each would allocate an iterator each time.
         canvas.withClip(0f, OUTLINE.dpF, width.toFloat(), height - OUTLINE.dpF) {
-            for (i in ghosts.indices) drawPath(ghosts[i], ghostPaint)
+            for (i in ghosts.indices) painter.drawGhost(this, ghosts[i], ghostColor, GHOST_WIDTH, CORNER)
         }
-        for (i in routes.indices) {
+        for (k in drawOrder.indices) {
+            val i = drawOrder[k]
             val p = progress.getOrElse(i) { 1f }
             if (p <= 0f) continue
             if (p >= 1f) {
-                canvas.drawPath(routes[i], routePaint)
+                painter.drawLine(canvas, routes[i], lineOf(i), ROUTE_WIDTH, CORNER)
             } else {
                 segment.reset()
                 measure.setPath(routes[i], false)
                 measure.getSegment(0f, lengths[i] * p, segment, true)
-                canvas.drawPath(segment, routePaint)
+                painter.drawLine(canvas, segment, lineOf(i), ROUTE_WIDTH, CORNER)
             }
         }
         for (i in stops.indices) {
             val s = stopScale.getOrElse(i) { 1f }
             if (s <= 0f) continue
             val (x, y) = stops[i]
-            canvas.drawCircle(x, y, STOP_R.dpF * s, stopFill)
-            canvas.drawCircle(x, y, STOP_R.dpF * s, stopRing)
+            painter.drawStop(canvas, x, y, lineOf(i), s, filled = false, radius = STOP_R, ringWidth = STOP_RING)
         }
-        canvas.drawCircle(originX, originY, ORIGIN_R.dpF, originFill)
-        canvas.drawCircle(originX, originY, ORIGIN_DOT.dpF, stopFill)
+        painter.drawOrigin(canvas, originX, originY, radius = ORIGIN_R, dotRadius = ORIGIN_DOT)
     }
+
+    /** The family of the [i]th label: the column lists all six in [FamilyLine] order. */
+    private fun lineOf(i: Int): FamilyLine? =
+        if (stops.size == FamilyLine.entries.size) FamilyLine.entries[i] else null
 
     // ---------------------------------------------------------------- draw-in
 
@@ -284,22 +295,6 @@ class RouteMapView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    // ---------------------------------------------------------------- paints
-
-    private fun strokePaint(color: Int, width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = width
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-        pathEffect = CornerPathEffect(CORNER.dpF)
-        this.color = ContextCompat.getColor(context, color)
-    }
-
-    private fun fillPaint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        this.color = ContextCompat.getColor(context, color)
-    }
-
     private companion object {
         const val COLUMN_SHARE = 0.56f
         /** The column may widen to this share for a long word; past it the routes would have no room to bend. */
@@ -313,6 +308,9 @@ class RouteMapView @JvmOverloads constructor(
         const val MIN_LEG = 14f
         const val STOP_X = 9f
         const val STOP_R = 7f
+        const val STOP_RING = 3f
+        const val ROUTE_WIDTH = 4f
+        const val GHOST_WIDTH = 6f
         const val ORIGIN_R = 10f
         const val ORIGIN_DOT = 4f
         const val YOU_GAP = 6f

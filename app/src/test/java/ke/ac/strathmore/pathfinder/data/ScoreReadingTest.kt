@@ -70,4 +70,56 @@ class ScoreReadingTest {
         assertEquals(9, ScoreReading.timesInTen(Band(90, 100, 0.9517, 601)))
         assertEquals(10, ScoreReading.timesInTen(Band(90, 100, 1.0, 40)))
     }
+    // ---- The close set's lead line (play) ----
+
+    @Test
+    fun closeLeadWithoutAThresholdIsClearAtTenPoints() {
+        assertEquals(
+            Lead.Clear(10, "Web Developer"),
+            ScoreReading.closeLead(results("Data/AI" to 50, "Web Developer" to 40), setThreshold = null)
+        )
+    }
+
+    @Test
+    fun closeLeadWithoutAThresholdNamesTwoFamiliesUnderTen() {
+        assertEquals(
+            Lead.Between("Web Developer"),
+            ScoreReading.closeLead(results("Data/AI" to 45, "Web Developer" to 36), setThreshold = null)
+        )
+        // A tie is the same two families, not a third wording.
+        assertEquals(
+            Lead.Between("Web Developer"),
+            ScoreReading.closeLead(results("Data/AI" to 40, "Web Developer" to 40), setThreshold = null)
+        )
+    }
+
+    @Test
+    fun closeLeadWithAThresholdCountsTheFamiliesItTakes() {
+        val r = results("Data/AI" to 50, "Web Developer" to 30, "DevOps/Cloud" to 15, "Mobile Developer" to 5)
+        assertEquals(Lead.Clear(20, "Web Developer"), ScoreReading.closeLead(r, setThreshold = 0.5))
+        assertEquals(Lead.Between("Web Developer"), ScoreReading.closeLead(r, setThreshold = 0.8))
+        assertEquals(Lead.Several, ScoreReading.closeLead(r, setThreshold = 0.9))
+    }
+
+    @Test
+    fun closeLeadOfOneResultStandsAlone() {
+        assertEquals(Lead.Alone, ScoreReading.closeLead(results("Data/AI" to 90), setThreshold = null))
+        assertEquals(Lead.Alone, ScoreReading.closeLead(results("Data/AI" to 90), setThreshold = 0.95))
+    }
+
+    // ---- Resemblance words ----
+
+    private val bands = ResemblanceBands(strong = 60, partial = 25, slight = 10)
+
+    @Test
+    fun resemblanceBandsStartAtTheirMinimum() {
+        assertEquals(Resemblance.STRONG, bands.of(60))
+        assertEquals(Resemblance.PARTIAL, bands.of(59))
+        assertEquals(Resemblance.PARTIAL, bands.of(25))
+        assertEquals(Resemblance.SLIGHT, bands.of(24))
+        assertEquals(Resemblance.SLIGHT, bands.of(10))
+        assertEquals(Resemblance.LITTLE, bands.of(9))
+        assertEquals(Resemblance.LITTLE, bands.of(0))
+        assertEquals(Resemblance.STRONG, bands.of(100))
+    }
 }

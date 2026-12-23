@@ -1,4 +1,4 @@
-"""Task A1: does training on several survey years and every question beat the 2025-only model?
+"""Does training on several survey years and every question beat the 2025-only model?
 
 Run from ml/ (a few minutes):
     .venv/Scripts/python experiments/all_questions.py                       # variants A, B, C1, C0.5 and the gate

@@ -1,3 +1,4 @@
+# Android builds and Android Studio (see github.com/github/gitignore, Android)
 *.iml
 .gradle/
 .kotlin/
@@ -6,20 +7,43 @@
 .DS_Store
 /build/
 /app/build/
+/benchmark/build/
+/microbenchmark/build/
 /captures/
 .externalNativeBuild/
 .cxx/
+/app/release/
+/app/debug/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+*.hprof
+*.log
+# Signing keys and service files: never committed
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
 # ML artefacts
 ml/.venv/
+ml/.venv-*/
 ml/*.joblib
 !ml/models/*.joblib
 ml/*.csv
 ml/metrics.json
-ml/__pycache__/
+__pycache__/
+.pytest_cache/
 # Phase 2 study data (local SQLite; production uses DATABASE_URL)
 ml/study.db*
 # O*NET 31.0 download for onet_demand.py (CC BY 4.0, not redistributed here)
 ml/onet/
+# Local editor and system files
+.vscode/
+Thumbs.db
 # Motion reference build output and screenshot passes
 docs/motion-reference/snapshots/
 docs/motion-reference/renders/

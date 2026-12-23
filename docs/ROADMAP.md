@@ -22,7 +22,18 @@ Kaggle source used: `kagglehub.dataset_download("edoardogalli/stack-overflow-ann
 Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/Survey archive) – the Kaggle copy is
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
-## Where we are (4 Nov 2026)
+## Where things stand (22 Dec 2026)
+- **Two versions of the app** come from one code base (README, "Two versions of the app"). The study version (0.5.0)
+  is finished and frozen for the evaluation. The play version (0.6.0-dev) is meant for Google Play.
+- **Play version, done:** matching on the phone with no internet permission, two calibrated models trained on 2023 to
+  2026 (`MODEL_CARD.md`), a colour and stop shape per family, live scores and suggestions on Skills, Interests, the
+  family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
+  and tests that run on every pull request.
+- **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
+  and Kiswahili, then a privacy page with data deletion, its own app id, signing and the store listing.
+- **Also open:** an upgrade of the Android Gradle Plugin; a licence.
+
+## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
 Azure student credit ran out. The app now calls Render by default, and the Azure API stays up as a backup.
 The accuracy, remote model and study data work
@@ -121,11 +132,15 @@ check (merged). Remaining:
   accuracy plan. 2021–22 tested and not adopted.
 - 13 Oct 2026 – **Extra skill columns:** tools (game engines, Docker) and libraries go in, because 2023–24 asked them
   and the all-questions model gains most there (Game/Graphics F1 0.32 to 0.52 on 2024 rows). Operating systems and
-  "which describes you" stay out (ML_PIPELINE §4f). The app asks for every option the model knows (plan Task B1).
+  "which describes you" stay out (ML_PIPELINE §4f). The app asks for every option the model knows (`ml/export_catalog.py`).
 - 13 Oct 2026 – **Shipped artefact** `ml/models/pathfinder_model.joblib`, version `2026-10-13-hgb-sqrt-2023-25-allq`,
   committed (1.8 MB). Report both test sets, 2025 and 2024, each with its own majority baseline (ML_PIPELINE §4e).
 - 13 Oct 2026 – **2026 survey is never trained on.** Its raw data is not in the archive yet (index entry `data` is null
   on 13 Oct), so the planned external later-year test is skipped for now. Re-check the archive before 6 Nov.
+- 11 Nov 2026 - **Candidate models may train on the 2026 survey**. 20% of its usable rows are held
+  out as a third test set and the 2025 and 2024 test rows do not move. The semester's shipped model, the study app,
+  the live API and the numbers in the deliverables stay on 2023 to 2025. Replaces the 13 Oct entry above for candidate
+  models only. The shipped model's 2026 forward test (11 Nov, before any training on 2026) is in ML_PIPELINE section 4e.
 - 13 Oct 2026 – **The model runs remotely, on Azure App Service B1** (Linux, South Africa North, about $17.74 a month
   from the student credit, budget alert at $20): https://pathfinder-api-ke.azurewebsites.net/. The app calls it by
   default and the demo recommender is removed, so new matches need a connection and earlier results open offline.
@@ -134,16 +149,15 @@ check (merged). Remaining:
 - 13 Oct 2026 – **Study codes are `P00` to `P99`** (`P00` is the test code, `P01` to `P30` the planned participants),
   because `participant_code` is a `VARCHAR(3)` column on the live database. More than 99 participants would need a
   schema change.
-- 13 Oct 2026 - **Matching becomes the loading state of Matches** (UI and motion plan, decision U7, approved by the
-  user). "Find my matches" and "Update my matches" open Matches directly, which shows the step header, the three honest
+- 13 Oct 2026 - **Matching becomes the loading state of Matches**. "Find my matches" and "Update my matches" open Matches directly, which shows the step header, the three honest
   steps (request built, model answered, run saved; each held at least 400 ms only when it was faster) and a skeleton
   with the result's shape, then draws the route. Cancel or back while loading shows the earlier results with "Update
   cancelled. These are your earlier matches.", or returns to Skills on a first run. The separate Matching screen is
-  removed. Built (B2).
-- 13 Oct 2026 - **Welcome draws six equal routes** (decision U11). One line from "You" to each
+  removed. Built.
+- 13 Oct 2026 - **Welcome draws six equal routes**. One line from "You" to each
   career family, none emphasised, because nothing is known about the user yet; Data & AI is no longer the thick line.
-  The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built (B7).
-- 13 Oct 2026 - **The first match warms the API up and retries once** (UI and motion plan, part of B9). A first match
+  The labels are real text in a column, so lines bend to each label's centre and never overlap text at 200%. Built.
+- 13 Oct 2026 - **The first match warms the API up and retries once**. A first match
   after a fresh install failed in a dry run. Measured, the server was not cold (first matches took 1.8 to 2.4 s); the
   failure was the emulator's DNS coming back 20 to 32 s after a network change. Screens that lead to a match (Welcome,
   About, Skills, Profile) now call `GET /health` in the background (at most every 3 minutes, never offline, nothing

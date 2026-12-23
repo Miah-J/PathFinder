@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Draft 4 family icon: Mobile development, a phone. Drawn in the family's line colour; tint it on primary fills. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#00000000" android:strokeColor="@color/pf_family_line_mobile" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M9.3,2.5h5.4a2.8,2.8 0,0 1,2.8,2.8v13.4a2.8,2.8 0,0 1,-2.8,2.8h-5.4a2.8,2.8 0,0 1,-2.8,-2.8v-13.4a2.8,2.8 0,0 1,2.8,-2.8z" />
+    <path android:fillColor="#00000000" android:strokeColor="@color/pf_family_line_mobile" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M10.5,18h3" />
+    <path android:fillColor="@color/pf_family_line_mobile" android:pathData="M10.6,7a1.4,1.4 0,1 0,2.8,0a1.4,1.4 0,1 0,-2.8,0z" />
+</vector>

@@ -65,6 +65,13 @@ internal fun scoredByEarlierModel(runModel: String?, current: String): Boolean =
     !runModel.isNullOrEmpty() && runModel != current
 
 /**
+ * True when the run records a model this build does not match with ([isCurrent] false for it). The play flavour has
+ * two current models (with and without wants), so a run from either is not an earlier one.
+ */
+internal fun scoredByEarlierModel(runModel: String?, isCurrent: (String) -> Boolean): Boolean =
+    !runModel.isNullOrEmpty() && !isCurrent(runModel)
+
+/**
  * An earlier run, opened from a row of "How your matches moved". Everything comes from the run as stored in Room, so it
  * opens offline. Only the run's uuid is an argument: after rotation or process death the sheet finds the run again.
  */
@@ -123,7 +130,7 @@ class RunSheet : BottomSheetDialogFragment() {
                     getString(header.educationPhrase),
                     resources.getQuantityString(R.plurals.years_count, header.years, header.years)
                 )
-                b.earlierModel.isVisible = scoredByEarlierModel(run.modelVersion, vm.repo.skillCatalog.modelVersion)
+                b.earlierModel.isVisible = scoredByEarlierModel(run.modelVersion, vm.repo.calibrations::isCurrent)
                 renderFamilies(b, view.families)
                 renderSkills(b, view.profile)
             }

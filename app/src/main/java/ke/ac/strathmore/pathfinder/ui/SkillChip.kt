@@ -38,10 +38,12 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
     private var fill = 0f
 
     private val surface = ContextCompat.getColor(context, R.color.pf_surface)
-    private val primary = ContextCompat.getColor(context, R.color.pf_primary)
     private val line = ContextCompat.getColor(context, R.color.pf_line)
     private val ink = ContextCompat.getColor(context, R.color.pf_ink)
-    private val onPrimary = ContextCompat.getColor(context, R.color.pf_on_primary)
+    // The picked colours: primary fill with white text, or the green "you have this" pair (useHaveColours).
+    private var pickedFill = ContextCompat.getColor(context, R.color.pf_primary)
+    private var pickedStroke = pickedFill
+    private var pickedText = ContextCompat.getColor(context, R.color.pf_on_primary)
 
     init {
         val icon = ChipMark(context)
@@ -51,6 +53,18 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
         isCheckedIconVisible = false
         icon.show(isChecked, animate = false)
         setFill(if (isChecked) 1f else 0f)
+    }
+
+    /**
+     * Picked, the chip takes the green pair Draft 3 uses for "you have this skill" (the Interests step's "Keep working
+     * with"), instead of the primary fill. Call before the chip is shown.
+     */
+    fun useHaveColours() {
+        pickedFill = ContextCompat.getColor(context, R.color.pf_green_bg)
+        pickedStroke = ContextCompat.getColor(context, R.color.pf_green)
+        pickedText = ContextCompat.getColor(context, R.color.pf_green_ink)
+        mark?.tintCheck(ContextCompat.getColor(context, R.color.pf_green_icon))
+        setFill(fill)
     }
 
     override fun setChecked(checked: Boolean) {
@@ -90,9 +104,9 @@ class SkillChip(context: Context, attrs: AttributeSet?) : Chip(context, attrs) {
     /** Blends background, outline and text between the not-picked and picked colours. */
     private fun setFill(value: Float) {
         fill = value
-        chipBackgroundColor = ColorStateList.valueOf(ColorUtils.blendARGB(surface, primary, value))
-        chipStrokeColor = ColorStateList.valueOf(ColorUtils.blendARGB(line, primary, value))
-        setTextColor(ColorUtils.blendARGB(ink, onPrimary, value))
+        chipBackgroundColor = ColorStateList.valueOf(ColorUtils.blendARGB(surface, pickedFill, value))
+        chipStrokeColor = ColorStateList.valueOf(ColorUtils.blendARGB(line, pickedStroke, value))
+        setTextColor(ColorUtils.blendARGB(ink, pickedText, value))
     }
 }
 
@@ -123,6 +137,12 @@ internal class ChipMark(context: Context) : Drawable() {
         spring = SpringForce().setStiffness(Motion.POP.stiffness).setDampingRatio(Motion.POP.damping)
         // A custom property defaults to a one-unit threshold, which would stop a 0.6-to-1 scale at once.
         minimumVisibleChange = DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
+    }
+
+    /** Paints the check in [color] (the picked text colour of the chip it sits on). */
+    fun tintCheck(color: Int) {
+        check.setTint(color)
+        invalidateSelf()
     }
 
     /** Shows the check ([checked]) or the plus, animated or at once. */

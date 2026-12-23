@@ -509,3 +509,50 @@ Added with the motion work (13 Oct):
 - Figma v1/v2: violet → teal, Lexend Deca; v2 tokens + components only.
 - Draft 3 (this): route map, #0369A1 on #F0F9FF, Space Grotesk + DM Sans. Figma snapshot (pre-polish):
   https://www.figma.com/design/vAmBfvsOAlK976rxNQWSvQ
+
+## Draft 4 "living map" (play version)
+The play version is being built to this draft; everything above stays the spec for the study version. Artboards for every screen and state, light and
+dark, are in `docs/design-reference/draft4/` (open `index.html`). `docs/design-reference/draft4/README.md` holds the
+tokens with their hex values, the six family lines (a colour, a stop shape and an icon each), type, components, the
+motion storyboard with the proposed `Motion.kt` additions, the accessibility notes, the measured contrast (text
+4.66:1 or better, lines and outlines 3.63:1 or better) and colour-blind figures (closest family pair 12.0 under
+simulated colour blindness), the one-score rule (each score shown once, as its number with the calibrated word), the
+200% text artboards, the review scores (Nielsen 35/40, native audit 18/20, against 27/40 and 12/20 on 13 Oct),
+and the design choices left open.
+
+**In code, play flavour only (22 Dec).** The play
+build turns on `R.bool.pf_draft4` (`src/play/res/values/bools.xml`); the study build keeps every Draft 3 value and
+draws exactly as before. Family lines, trunk and casing live in `res/values/lines.xml` (read by shared code); tokens
+only play screens use (gradient fill, raised, outline, track, danger, and Draft 4's lighter `pf_grid`) live in
+`src/play/res`. `ui/FamilyLine.kt` pairs each family with its colour, stop shape and icon (Mobile uses the README's
+capsule; the rounded square read too close to DevOps's square at small sizes; change it there). Every route line and stop is drawn by `ui/RoutePainter.kt`:
+Welcome's six routes take their family colours, cased, with shaped stops and the glowing "You"; Matches has a neutral
+trunk with a cased branch per family to a shaped stop, the closest filled and glowing; the closest-match card takes the
+two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on bg, surface, soft or raised.
+
+**Figures (play).** Where the study version quotes 120,450 developer profiles and the 2023 to 2025 surveys, the play
+version quotes its own models' training data: 134,013 profiles and 2023 to 2026.
+
+**Compare two families (play, `R.bool.pf_compare`; off in study).** Opens from "Compare" beside "Open details" in an
+open Matches row (under it from 150% text) and from a saved family's menu, where it is also a TalkBack action. A saved
+family offers it only when the latest run has another family. A sheet, "Compare Data & AI with", lists the run's other
+families in rank order, each with its icon, name and score; "Change the second family" opens the same sheet with a
+check on the current one.
+- **What counts where** (`ui/CompareState.kt`). The model on the phone works out what each skill adds to each family
+  for the run on screen, wants included. In whole points, a skill that adds to both is shared, one that adds to a
+  single family belongs to that branch, and one that adds to neither is left out. Each branch then takes its three best
+  gains. A gain can appear on both branches, with each family's own points.
+- **Drawing** (`ui/CompareRouteView.kt`, through `RoutePainter`). Two 5dp lines leave "You" 8dp apart; a skill that
+  helps both is an ink-ringed stop across them, "Python helps both". Then the lines part. Filled stops are skills the
+  student has, hollow ones are gains ("Pandas +11"), and both ends are larger filled stops with the family's name and
+  its score, shown once. From 150% text, or when a skill's longest word does not fit its column, the branches run one
+  under the other with labels at full width. The caption says what the numbers are.
+- **In words**, a soft box with three groups: "Shared", "Only Data & AI" and "Only Web development", each with the
+  skills held and "Would add most: ...". An empty group says so. TalkBack reads the drawing as one item (both families
+  and scores) and each group as one, with gains as "Pandas, about 11 points".
+- **Scores** are the run's own as stored. A run from an earlier model adds "These scores come from an earlier version of
+  PathFinder. The skills and gains use today's model." A saved family missing from the latest run shows "4% when you
+  saved it" in place of a score. If the model cannot work out one of the families, a note says so and nothing is drawn.
+- **Motion.** The screen opens with shared axis Z. Both lines draw over `ROUTE_DRAW`, the second `ROUTE_STAGGER` later,
+  each stop showing as its line gets there; the labels are there from the start. It draws once per pair, not on the way
+  back or after a rebuild, and is simply there when animations are removed. No haptic.
