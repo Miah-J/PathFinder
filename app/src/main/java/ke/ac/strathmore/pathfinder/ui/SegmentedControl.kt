@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import ke.ac.strathmore.pathfinder.R
@@ -111,7 +112,7 @@ class SegmentedControl @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         // First layout, or the row changed size (font size, rotation): put the tile under the active segment.
-        if ((changed || !placed) && childCount > 0) {
+        if ((changed || !placed) && isNotEmpty()) {
             placed = true
             if (selected != NONE) {
                 jumpTo(INDICATOR_X, getChildAt(selected).left.toFloat())

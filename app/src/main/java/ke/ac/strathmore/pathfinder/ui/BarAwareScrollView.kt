@@ -3,6 +3,7 @@ package ke.ac.strathmore.pathfinder.ui
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
+import androidx.core.view.isEmpty
 import androidx.core.widget.NestedScrollView
 
 /**
@@ -16,7 +17,7 @@ class BarAwareScrollView @JvmOverloads constructor(
 ) : NestedScrollView(context, attrs) {
 
     override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int =
-        if (childCount == 0) {
+        if (isEmpty()) {
             0
         } else {
             scrollDelta(rect.top, rect.bottom, scrollY + paddingTop, scrollY + height - paddingBottom)
