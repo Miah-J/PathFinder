@@ -9,7 +9,7 @@ displayed score, from the 2025 test rows). Add --calibration-only to write it an
 
 It rebuilds the data from the survey files named in the bundle and refuses to go on if their SHA-256 differs.
 Exits with status 1 if the re-score does not equal the numbers train.py saved.
-joblib is pickle: only load a bundle your own team trained.
+joblib is pickle: only load a bundle you trained yourself.
 """
 import argparse
 import json
@@ -121,7 +121,7 @@ def main(argv=None):
     if args.calibration_only and not args.export_calibration:
         ap.error("--calibration-only needs --export-calibration PATH")
 
-    bundle = joblib.load(args.model)   # a bundle this team trained
+    bundle = joblib.load(args.model)   # a bundle I trained
     model, meta = bundle["model"], bundle["meta"]
     paths = {year: os.path.join(args.data_dir, name) for year, name in meta["data_files"].items()}
     data = load_dataset(paths[PRIMARY_YEAR], [p for y, p in paths.items() if y != PRIMARY_YEAR], meta["questions"],

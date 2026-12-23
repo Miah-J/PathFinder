@@ -1,11 +1,14 @@
 # Roadmap, deadlines, status, open decisions
 
+The coursework and the student study are over. The deadlines, the 4 Nov snapshot and the task list below are kept as a
+record; current work is under "Where things stand".
+
 ## Deadlines (Aug–Nov 2026 semester)
 | When | What | Status (4 Nov 2026) |
 |---|---|---|
-| 2 Oct | ICS 3202 Deliverable 1 – dataset identification and exploration notebook (`<Dataset>_Exploration.ipynb`), GitHub repo **`SemProject_MLEngine`** (public, other members fork), link on e-learning | Should be done – confirm |
+| 2 Oct | ICS 3202 Deliverable 1 – dataset identification and exploration notebook (`<Dataset>_Exploration.ipynb`), GitHub repo **`SemProject_MLEngine`** (public), link on e-learning | Should be done – confirm |
 | 28 Sep – 6 Oct | CATs | – |
-| Research Methodology | Team Assessment 1 (problem statement presentation + one-page brief) | Done |
+| Research Methodology | Assessment 1 (problem statement presentation + one-page brief) | Done |
 | Research Methodology | Design Clinic brief + 90-second pitch | Done |
 | Week 11 / Week 12 (early Nov) | Retrofit lab / Room lab (ICS 3102) | App already uses both |
 | 1 Nov | UI freeze for the Phase 2 build (UI and motion plan: B1 to B5 must land, B6 to B9 may slip to after the evaluation) | Frozen as 0.4.0 on 4 Nov (versionCode 2; PR #4 merged `ui-world-class` into `ui-polish`; local tag `phase2-ui-freeze`) |
@@ -23,15 +26,15 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 68 responses and 2 columns short. Keep the D1 figures as they were, labelled "Kaggle copy"; see ML_PIPELINE §2.
 
 ## Where things stand (22 Dec 2026)
-- **Two versions of the app** come from one code base (README, "Two versions of the app"). The study version (0.5.0)
-  is finished and frozen for the evaluation. The play version (0.6.0-dev) is meant for Google Play.
+- **Two versions of the app** come from one code base (`FEATURES.md`, "Two versions of the app"). The study version (0.5.0)
+  is finished and frozen. The play version (0.6.0-dev) is meant for Google Play.
 - **Play version, done:** matching on the phone with no internet permission, two calibrated models trained on 2023 to
   2026 (`MODEL_CARD.md`), a colour and stop shape per family, live scores and suggestions on Skills, Interests, the
   family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
   and tests that run on every pull request.
 - **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
   and Kiswahili, then a privacy page with data deletion, its own app id, signing and the store listing.
-- **Also open:** an upgrade of the Android Gradle Plugin; a licence.
+- **Also open:** a licence.
 
 ## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
@@ -51,8 +54,8 @@ check (merged). Remaining:
 - The first run of the deploy workflow (`.github/workflows/deploy-api.yml`) after the merge to `main`; it only works
   once the file is on `main`.
 - Confirm in Azure Cost analysis, after a day, that the free B1ms offer covers the PostgreSQL server.
-- Ethics clearance and the consent form for student participants (Khillon).
-- Suraj's Deliverable 2 notebook, mirroring ML_PIPELINE §4 and `ml/README.md`.
+- Ethics clearance and the consent form for student participants.
+- The Deliverable 2 notebook, mirroring ML_PIPELINE §4 and `ml/README.md`.
 
 ## Next tasks (suggested order)
 1. **Build the Android app.** ~~Gradle wrapper, `assembleDebug`, compile fixes~~ – done, builds (13 Oct). Still to do:
@@ -92,16 +95,16 @@ check (merged). Remaining:
    my checklist walk, then the participant build with the study key on 7 Nov.
 3. **ML results** – ~~reproduce with `ml/train.py`~~ done 13 Oct on the official files, now with the 2025, 2024 and
    2023 surveys (ML_PIPELINE §4d–4e: 2025 test rows 72.6% acc, 0.499 macro F1, 93.7% top-3 vs 68.9%; 2024 test rows
-   78.3%, 0.615, 97.4% vs 72.1%). Still to do: Suraj mirrors the steps in his own Colab notebook in
-   `SemProject_MLEngine` for Deliverable 2 and confirms he gets the same numbers (same three file SHA-256, seed 42).
+   78.3%, 0.615, 97.4% vs 72.1%). Still to do: mirror the steps in a Colab notebook in
+   `SemProject_MLEngine` for Deliverable 2 and confirm the same numbers (same three file SHA-256, seed 42).
 4. **Serve the model** – ~~rewrite `serve.py` for the new bundle~~ done (API v2, ML_PIPELINE §7; `ml/tests/test_api.py` checks
    the labels against `careers.json`), and ~~host it~~ live on Azure App Service (13 Oct, `ml/README.md` "Azure deploy").
    A live match from my phone worked on 4 Nov; the study sync with `P00` is still to test (see "Where we
    are").
 5. **Phase 2 evaluation kit:** questionnaire (Likert + open questions, include "Is this career available in Kenya?
    yes/no/not sure" and a free-text box), consent form, ethics paperwork. The feedback export from Room is replaced by
-   study sync: participants' runs and answers go to PostgreSQL under their code (README "Running a study session").
-   The data-handling and ethics note must also mention the warm-up (team item): while a student fills in About you
+   study sync: participants' runs and answers go to PostgreSQL under their code (`STUDY.md`, "Running a study session").
+   The data-handling and ethics note must also mention the warm-up: while a student fills in About you
    and Skills, and on Welcome and Profile, the app calls the Azure API's `GET /health` in the background (at most
    every 3 minutes, only when online). It sends nothing about the student, but the phone does contact the server
    before the student asks for matches.
@@ -110,11 +113,11 @@ check (merged). Remaining:
 
 ## Open decisions
 - **Research question, gap and problem statement still say "offline" (raised 13 Oct 2026).** The model now runs on
-  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (README). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
+  Azure, so new matches need a connection; only earlier results, saved families and run history open offline (`FEATURES.md`). PROJECT_CONTEXT §2–4 still say prior systems "each needs a connection", that the model is delivered "on a
   phone that works offline" or "through an offline Android app", that the study develops "an offline Android
   application", and that the gap includes "no reviewed system reports offline mobile delivery". Revise the research
   question, the gap sentence and the problem statement to match, or defend the wording, before Deliverable 3; Phase 2
-  judgements will also be made on an app that needs a connection. The team writes the new wording.
+  judgements will also be made on an app that needs a connection.
 - Question 13 vs 14 (when the idea was revealed in the interview) – make consistent.
 - Mixed-methods label vs Likert-only Phase 2 (see PROJECT_CONTEXT §4).
 - Add optional free-text "Tell us more" to the feedback flow (supports the qualitative phase).

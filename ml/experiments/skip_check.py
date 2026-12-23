@@ -39,7 +39,7 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    bundle, base = joblib.load(args.model), joblib.load(args.base)   # bundles this team trained
+    bundle, base = joblib.load(args.model), joblib.load(args.base)   # bundles I trained
     data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
     base_data = bundle_dataset(base, args.data_dir, args.csv_2026)
     if not same_rows(data, base_data):

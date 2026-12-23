@@ -84,7 +84,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.trials > 40:
         ap.error("at most 40 trials")
-    base = joblib.load(args.base)   # a bundle this team trained
+    base = joblib.load(args.base)   # a bundle I trained
     meta = base["meta"]
     data = bundle_dataset(base, args.data_dir, args.csv_2026)
     train = np.asarray(data.train_rows)

@@ -3,7 +3,7 @@
 ## 1. Problem (from the stakeholder)
 In-person interview with **Godwin, Careers Office Administrator, Strathmore University**: 20 questions in five areas
 (current process, evidence the problem exists, what useful guidance needs, alternatives, evaluation).
-The team held back its own idea until late in the interview, at question 13 or 14 (**the slides and the brief disagree;
+The app idea was held back until late in the interview, at question 13 or 14 (**the slides and the brief disagree;
 pick one and use it everywhere**). Godwin gave permission to be named and quoted.
 
 Findings:
@@ -121,7 +121,7 @@ Faruque & Khushbu (2025, Education and Information Technologies, Springer) Bangl
 - *Why these stakeholders?* Careers Office = where students go for this decision; they see it first-hand; no assessment
   tool; agreed to help evaluate. Students = end users. Employers = future stakeholder (job-market alignment).
 - *Will you adapt the dataset to Kenya?* Not for training — deliberately. The question is whether global data transfers;
-  adapting first would leave nothing to test. We check locally two ways: the 2025 survey's 148 Kenyan respondents (only
+  adapting first would leave nothing to test. It is checked locally two ways: the 2025 survey's 148 Kenyan respondents (only
   20 fall in the 2025 test set with a usable role, and 32 in the 2024 test set – too few to evaluate on, which is itself
   the argument for Phase 2), and
   Strathmore students + Careers Office judging recommendations. A Kenyan dataset with the same questions is future work.
