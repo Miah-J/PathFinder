@@ -35,6 +35,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(qualifiers = "w432dp-h768dp-400dpi")
+@Suppress("TooManyFunctions") // one per picture
 class PlayStoreGraphicsTest(private val look: Look) : ScreenTest(look) {
 
     /** The store shows the app at normal text size, in light mode and once in dark. */
@@ -127,7 +128,7 @@ class PlayStoreGraphicsTest(private val look: Look) : ScreenTest(look) {
 
     /** The feature graphic: the name and what the app does, beside Welcome's own map of the six families. */
     @Test
-    @Config(qualifiers = "w512dp-h250dp-xhdpi")
+    @Config(qualifiers = "w683dp-h333dp-hdpi")
     fun featureGraphic() = lightOnly {
         val context = ContextThemeWrapper(app, R.style.Theme_PathFinder)
         val density = context.resources.displayMetrics.density
@@ -140,12 +141,13 @@ class PlayStoreGraphicsTest(private val look: Look) : ScreenTest(look) {
 
         val words = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            addView(ImageView(context).apply { setImageResource(R.drawable.ic_logo) }, dp(48), dp(48))
+            addView(ImageView(context).apply { setImageResource(R.drawable.ic_logo) }, dp(56), dp(56))
             addView(
                 TextView(context).apply {
                     setTextAppearance(R.style.PF_Hero)
                     typeface = context.resources.getFont(R.font.space_grotesk_bold)
                     text = "PathFinder"
+                    textSize = 48f
                 },
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
@@ -154,17 +156,18 @@ class PlayStoreGraphicsTest(private val look: Look) : ScreenTest(look) {
                     setTextAppearance(R.style.PF_Body)
                     typeface = context.resources.getFont(R.font.dm_sans_regular)
                     text = "See which tech careers your skills fit, and what to learn next."
+                    textSize = 22f
                 },
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
         val root = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(32), 0, dp(24), 0)
+            setPadding(dp(40), 0, dp(32), 0)
             setBackgroundColor(ContextCompat.getColor(context, R.color.pf_bg))
             addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(map, LinearLayout.LayoutParams(dp(MAP_DP), ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { marginStart = dp(20) })
+                .apply { marginStart = dp(28) })
         }
         root.measure(
             MeasureSpec.makeMeasureSpec(FEATURE_W, MeasureSpec.EXACTLY),
@@ -186,7 +189,7 @@ class PlayStoreGraphicsTest(private val look: Look) : ScreenTest(look) {
         private const val ICON_PX = 512
         private const val FEATURE_W = 1024
         private const val FEATURE_H = 500
-        private const val MAP_DP = 250
+        private const val MAP_DP = 290
 
         /** A second-year student who has met a bit of everything. */
         private val STUDENT = Profile(
