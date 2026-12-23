@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.isEmpty
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -494,7 +495,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
         // gone (see leaveTray), so the two are never on screen together.
         val entranceDelay = if (picked.isNotEmpty() && setTrayPlaceholder(false)) Motion.QUICK_EXIT else 0L
         changes.added.forEach { joinTray(it, entranceDelay) }
-        if (picked.isEmpty() && b.picks.childCount == 0) setTrayPlaceholder(true)
+        if (picked.isEmpty() && b.picks.isEmpty()) setTrayPlaceholder(true)
     }
 
     /**
@@ -553,7 +554,7 @@ class SkillsFragment : Fragment(R.layout.fragment_skills) {
                     picks, ChangeBounds().setDuration(Motion.CLOSE_GAP).setInterpolator(Motion.STANDARD)
                 )
                 picks.removeView(chip)
-                if (picks.childCount == 0 && vm.skills.value.isEmpty()) setTrayPlaceholder(true)
+                if (picks.isEmpty() && vm.skills.value.isEmpty()) setTrayPlaceholder(true)
             }
             .start()
     }

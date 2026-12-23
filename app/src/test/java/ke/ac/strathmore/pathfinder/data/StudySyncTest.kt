@@ -4,8 +4,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType
-import okhttp3.ResponseBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -284,7 +284,7 @@ private fun ok(runs: List<String> = emptyList(), feedback: List<String> = emptyL
     Response.success(SyncResponse(runs, feedback))
 
 private fun httpError(status: Int): Response<SyncResponse> =
-    Response.error(status, ResponseBody.create(MediaType.parse("application/json"), """{"detail": "x"}"""))
+    Response.error(status, """{"detail": "x"}""".toResponseBody("application/json".toMediaType()))
 
 /** Answers each request with the next scripted reply; with none left, accepts everything it was sent. */
 private class FakeStudyApi : StudyApi {

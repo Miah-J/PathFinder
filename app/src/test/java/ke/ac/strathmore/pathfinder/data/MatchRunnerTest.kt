@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -198,7 +199,7 @@ class MatchRunnerTest {
 
     // ---- One quiet retry ----
 
-    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, okhttp3.ResponseBody.create(null, "")))
+    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody()))
 
     @Test
     fun connectionTroubleAndServerErrorsAreWorthOneMoreTry() {

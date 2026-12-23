@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
     alias(libs.plugins.roborazzi)
@@ -20,7 +19,7 @@ val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").tri
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ke.ac.strathmore.pathfinder"
@@ -93,9 +92,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     lint {
         // Any new lint warning fails the build. Issues that predate this rule are listed in lint-baseline.xml (shared
         // by both flavours); fix one and delete its entry. Severity tweaks live in lint.xml.
@@ -111,7 +107,7 @@ android {
     }
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
-        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
+        getByName("androidTest").assets.directories.add("schemas")
     }
 }
 
@@ -199,6 +195,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    constraints {
+        // Navigation brings an older one, which breaks the migration tests: see gradle/libs.versions.toml.
+        implementation(libs.kotlinx.serialization.core)
+    }
 
     // WorkManager (sends study participants' runs and feedback once the phone is online)
     implementation(libs.androidx.work.runtime.ktx)
@@ -210,6 +210,7 @@ dependencies {
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
     implementation(libs.gson)
 
     // JVM tests (skill catalog, API client)

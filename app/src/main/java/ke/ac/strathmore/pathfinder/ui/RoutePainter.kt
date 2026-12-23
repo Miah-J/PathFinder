@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withTranslation
 import ke.ac.strathmore.pathfinder.R
 
 /**
@@ -175,11 +176,10 @@ class RoutePainter(
 
     private fun drawGlow(canvas: Canvas, x: Float, y: Float, radius: Float, index: Int) {
         glow.shader = glows[index]
-        canvas.save()
-        canvas.translate(x, y)
-        canvas.scale(radius, radius)
-        canvas.drawCircle(0f, 0f, 1f, glow)
-        canvas.restore()
+        canvas.withTranslation(x, y) {
+            scale(radius, radius)
+            drawCircle(0f, 0f, 1f, glow)
+        }
     }
 
     /**

@@ -467,7 +467,7 @@ class MatchesAdapter(
             }
             // Contents rise in top to bottom while the card grows; closing fades them with the shrinking card.
             if (open && motion) {
-                rise(b.details.children.filter { it.visibility == View.VISIBLE }.toList(),
+                rise(b.details.children.filter { it.isVisible }.toList(),
                     stagger = Motion.STAGGER_DETAIL, distance = 8f.dpF)
             }
             val context = b.root.context

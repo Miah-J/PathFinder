@@ -53,10 +53,11 @@ jobs:
           lintStudyDebug lintPlayDebug
 
       # The benchmarks run only on a real phone (docs/QUALITY.md); CI checks that they and the build they measure
-      # still compile.
-      - name: Compile the benchmarks
+      # still compile. The release builds go through R8, where a missing keep rule or class stops the build.
+      - name: Build the release versions and the benchmarks
         run: >-
           ./gradlew
+          :app:assembleRelease
           :app:assemblePlayBenchmark
           :benchmark:assembleBenchmark
           :microbenchmark:assembleReleaseAndroidTest

@@ -1,6 +1,7 @@
 package ke.ac.strathmore.pathfinder.data
 
 import android.content.Context
+import androidx.core.content.edit
 import java.util.Locale
 
 /**
@@ -15,7 +16,7 @@ class StudyPrefs(context: Context) {
         get() = prefs.getString(KEY_CODE, null)
         set(value) {
             require(value == null || CODE_PATTERN.matches(value)) { "Not a study code" }
-            prefs.edit().apply { if (value == null) remove(KEY_CODE) else putString(KEY_CODE, value) }.apply()
+            prefs.edit { if (value == null) remove(KEY_CODE) else putString(KEY_CODE, value) }
         }
 
     companion object {

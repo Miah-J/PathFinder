@@ -193,9 +193,9 @@ models, and [ml/experiments/LOG.md](ml/experiments/LOG.md) records each time a t
 
 ## Building the app
 
-You need Android Studio (or just the command line), the Android SDK for API 36 and a JDK between 17 and 21. The project
-uses Kotlin 2.0.21, the Android Gradle Plugin 8.7.3 and Gradle 8.9 (the wrapper is included). It compiles for and targets
-SDK 36, and runs on Android 7.0 (SDK 24) and later. It is written with XML views, ViewBinding, the Navigation component,
+You need Android Studio (or just the command line), the Android SDK for API 37 and a JDK between 17 and 21. The project
+uses Kotlin 2.5.0, the Android Gradle Plugin 9.5.3 and Gradle 9.9.4 (the wrapper is included). It compiles for SDK 37,
+targets SDK 36, and runs on Android 7.0 (SDK 24) and later. It is written with XML views, ViewBinding, the Navigation component,
 Room, Retrofit, WorkManager and coroutines, which match the labs of my mobile development unit, so there is no Compose.
 
 ```bash
@@ -447,8 +447,9 @@ Inside `app/src/main`:
 
 ## Troubleshooting
 
-- **The build fails before it starts, or mentions a Java version.** Android Studio's bundled runtime is Java 25, which is
-  too new for Gradle 8.9. Point `JAVA_HOME` at a JDK 17 to 21, for example Eclipse Adoptium 21.
+- **The build fails before it starts, or mentions a Java version.** I build and test with Java 21, and Android Studio's
+  bundled runtime is Java 25. Point `JAVA_HOME` at a JDK 17 to 21, for example Eclipse Adoptium 21. Android Studio
+  itself has to be Rabbit 2 (2026.2.2) or newer to open the project.
 - **The first match in the study version takes most of a minute, or fails.** The free server sleeps when idle and needs
   about 40 seconds to wake. Try again.
 - **A screenshot test fails on a change you didn't mean to make.** Open the `*_compare.png` in

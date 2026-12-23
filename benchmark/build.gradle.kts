@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.test)
-    alias(libs.plugins.kotlin.android)
 }
 
 // Macrobenchmarks and the baseline profile generator. They drive the play flavour's `benchmark` build (R8 on, debug
@@ -13,7 +12,7 @@ plugins {
 // app/src/play/baselineProfiles/baseline-prof.txt. CI only compiles this module.
 android {
     namespace = "ke.ac.strathmore.pathfinder.benchmark"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28
@@ -43,9 +42,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
 }
 
