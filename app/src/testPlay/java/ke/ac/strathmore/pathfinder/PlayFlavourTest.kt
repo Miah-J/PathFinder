@@ -1,5 +1,8 @@
 package ke.ac.strathmore.pathfinder
 
+import android.app.Application
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import ke.ac.strathmore.pathfinder.data.FamilyFacts
 import ke.ac.strathmore.pathfinder.data.MATCHER_LOCAL
@@ -8,8 +11,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** The play flavour is the public app: never the study, never a study key, installed beside the study app. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class PlayFlavourTest {
 
     @Test
@@ -54,9 +62,12 @@ class PlayFlavourTest {
     }
 
     @Test
-    fun thePlayManifestRemovesTheInternetPermission() {
-        // Matching runs on the phone, so the public app asks for no internet access.
-        val manifest = File("src/play/AndroidManifest.xml").readText()
-        assertTrue(manifest.contains("android.permission.INTERNET\" tools:node=\"remove\""))
+    fun theBuiltAppAsksForNothingButTheNetworkState() {
+        // The merged manifest, as the built app has it: a library's permission counts too. Privacy and your data
+        // says there is no internet permission.
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+        val android = info.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }
+        assertEquals(listOf("android.permission.ACCESS_NETWORK_STATE"), android)
     }
 }
