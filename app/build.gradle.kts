@@ -17,6 +17,29 @@ val apiBaseUrl = (localProperties.getProperty("pathfinder.apiBaseUrl") ?: "https
 val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").trim()
     .replace("\\", "\\\\").replace("\"", "\\\"")
 
+// The upload key for Google Play (docs/store/README.md): four settings, from a properties file outside the repository or
+// from environment variables. Without them a play release is built unsigned, as on GitHub. Nothing here prints a value.
+val uploadKeyFile = File(
+    System.getenv("PATHFINDER_UPLOAD_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.pathfinder/upload-key.properties"
+)
+val uploadKeyProperties = Properties().apply {
+    if (uploadKeyFile.isFile) uploadKeyFile.inputStream().use { load(it) }
+}
+val uploadKey: Map<String, String> = mapOf(
+    "storeFile" to "PATHFINDER_UPLOAD_STORE_FILE",
+    "storePassword" to "PATHFINDER_UPLOAD_STORE_PASSWORD",
+    "keyAlias" to "PATHFINDER_UPLOAD_KEY_ALIAS",
+    "keyPassword" to "PATHFINDER_UPLOAD_KEY_PASSWORD",
+).mapValues { (name, variable) -> (System.getenv(variable) ?: uploadKeyProperties.getProperty(name)).orEmpty() }
+    .filterValues { it.isNotBlank() }
+if (uploadKey.isNotEmpty() && uploadKey.size < 4) {
+    throw GradleException(
+        "The upload key is only partly set up. Missing: " +
+            (setOf("storeFile", "storePassword", "keyAlias", "keyPassword") - uploadKey.keys).joinToString()
+    )
+}
+
 android {
     namespace = "ke.ac.strathmore.pathfinder"
     compileSdk = 37
@@ -33,6 +56,17 @@ android {
         // the API on Render. For local development set it to http://10.0.2.2:8000/ (your computer, seen from the
         // Android emulator) or to a laptop's Wi-Fi IP for a real phone, and run `uvicorn serve:app` from ml/.
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+    }
+
+    signingConfigs {
+        if (uploadKey.isNotEmpty()) {
+            create("upload") {
+                storeFile = File(uploadKey.getValue("storeFile"))
+                storePassword = uploadKey.getValue("storePassword")
+                keyAlias = uploadKey.getValue("keyAlias")
+                keyPassword = uploadKey.getValue("keyPassword")
+            }
+        }
     }
 
     // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
@@ -55,6 +89,8 @@ android {
             buildConfigField("String", "STUDY_API_KEY", "\"\"")
             // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
             buildConfigField("String", "MATCHER", "\"local\"")
+            // Signs the release only: the debug and benchmark build types bring the debug key.
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
