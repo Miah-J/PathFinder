@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withScale
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -201,11 +202,8 @@ internal class ChipMark(context: Context) : Drawable() {
 
     private fun drawPart(canvas: Canvas, part: Drawable, partAlpha: Float, scale: Float) {
         if (partAlpha <= 0f || scale <= 0f) return
-        val saved = canvas.save()
-        canvas.scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
         part.alpha = (partAlpha * wholeAlpha).roundToInt().coerceIn(0, 255)
-        part.draw(canvas)
-        canvas.restoreToCount(saved)
+        canvas.withScale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY()) { part.draw(this) }
     }
 
     override fun onBoundsChange(bounds: Rect) {

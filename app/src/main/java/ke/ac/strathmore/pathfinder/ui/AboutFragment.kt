@@ -15,6 +15,7 @@ import androidx.appcompat.graphics.drawable.DrawableWrapperCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.withScale
 import androidx.core.view.isVisible
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatValueHolder
@@ -457,10 +458,9 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
 
         override fun draw(canvas: Canvas) {
             if (scale == 1f) return super.draw(canvas)
-            val save = canvas.save()
-            canvas.scale(scale, scale, bounds.left + INDICATOR_CENTRE_DP.dpF, bounds.exactCenterY())
-            super.draw(canvas)
-            canvas.restoreToCount(save)
+            canvas.withScale(scale, scale, bounds.left + INDICATOR_CENTRE_DP.dpF, bounds.exactCenterY()) {
+                super.draw(this)
+            }
         }
     }
 
