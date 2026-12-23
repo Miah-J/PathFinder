@@ -30,7 +30,9 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
   family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
   and tests that run on every pull request.
 - **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
-  and Kiswahili, then a privacy page with data deletion, its own app id, signing and the store listing.
+  and Kiswahili.
+- **Google Play (23 Dec):** the privacy screen with "Delete everything", release signing and the store listing are done
+  (`docs/store/README.md`). Left: its own app id, then the closed test Play asks of new personal accounts.
 - **Also open:** an upgrade of the Android Gradle Plugin; a licence.
 
 ## Snapshot, 4 Nov 2026
