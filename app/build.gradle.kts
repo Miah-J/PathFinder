@@ -19,7 +19,7 @@ val studyApiKey = (localProperties.getProperty("pathfinder.studyKey") ?: "").tri
 
 android {
     namespace = "ke.ac.strathmore.pathfinder"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ke.ac.strathmore.pathfinder"

@@ -8,7 +8,7 @@ plugins {
 // engineSources below), with the play flavour's model assets. CI only compiles this module.
 android {
     namespace = "ke.ac.strathmore.pathfinder.microbenchmark"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24

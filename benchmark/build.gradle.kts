@@ -12,7 +12,7 @@ plugins {
 // app/src/play/baselineProfiles/baseline-prof.txt. CI only compiles this module.
 android {
     namespace = "ke.ac.strathmore.pathfinder.benchmark"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 28
