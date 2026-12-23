@@ -7,7 +7,7 @@ Writes experiments/reports/model-card-tables.json and prints the tables as markd
 Per model and test set: accuracy, macro F1, top-3, log loss, ECE, baseline; per family precision, recall, F1 and
 support; accuracy and top-3 by years band; slices (education, Kenya, Africa). The wants model is scored twice: on every
 test row with wants as answered (as gated in G4b) and on the rows that picked at least one want (where the app uses
-it). joblib is pickle: only load a bundle your own team trained.
+it). joblib is pickle: only load a bundle you trained yourself.
 """
 import argparse
 import json
@@ -98,7 +98,7 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     report = {}
     for label, path, pops in (("no_wants", args.nowants, ("all",)), ("wants", args.wants, ("all", "wants_answered"))):
-        bundle = joblib.load(path)   # a bundle this team trained
+        bundle = joblib.load(path)   # a bundle I trained
         data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
         for pop in pops:
             key = f"{label}:{pop}"

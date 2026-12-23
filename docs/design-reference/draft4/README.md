@@ -426,6 +426,6 @@ What still stands between round 2 and 36/40, none of it fixable on artboards wit
    neither. Shown side by side on `local-character.html`.
 4. The resemblance words (Strong, Partial, Slight, Little overlap yet) and their bands are placeholders until
    calibration v2 fixes them.
-5. Home's note now says answers never leave the phone (true for the on-device engine). The team should approve the
-   wording, and the study build keeps its own line.
+5. Home's note now says answers never leave the phone (true for the on-device engine). The wording needs
+   approval, and the study build keeps its own line.
 6. Kiswahili copy is not drawn; decide whether it is in scope for the public release.

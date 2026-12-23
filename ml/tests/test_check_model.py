@@ -77,7 +77,7 @@ def test_the_shipped_calibration_file_describes_the_shipped_model():
     # Fails after a retrain until check_model.py --export-calibration has been run again (see ml/README.md).
     import joblib
     ml_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    bundle = joblib.load(os.path.join(ml_dir, "models", "pathfinder_model.joblib"))   # a bundle this team trained
+    bundle = joblib.load(os.path.join(ml_dir, "models", "pathfinder_model.joblib"))   # a bundle I trained
     path = os.path.join(os.path.dirname(ml_dir), "app", "src", "main", "assets", "calibration.json")
     with open(path, encoding="utf-8") as f:
         shipped = json.load(f)

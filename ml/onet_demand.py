@@ -16,7 +16,7 @@ Only the in_demand arrays in careers.json change; every other byte is kept. Run 
 catalog changes: this script only names options that are in skill_catalog.json.
 
 Includes information from the O*NET 31.0 Database by the U.S. Department of Labor, Employment and Training
-Administration (USDOL/ETA). Used under the CC BY 4.0 license. The PathFinder team has modified all or some of this
+Administration (USDOL/ETA). Used under the CC BY 4.0 license. The author of PathFinder has modified all or some of this
 information. USDOL/ETA has not approved, endorsed, or tested these modifications. O*NET is a trademark of USDOL/ETA.
 """
 import argparse

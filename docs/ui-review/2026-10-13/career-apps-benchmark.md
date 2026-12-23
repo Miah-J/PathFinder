@@ -216,7 +216,7 @@ BrighterMonday Jobs (4.6 stars, 5.7K reviews) is a job board app with saved jobs
 
 Patterns worth stealing:
 1. **Offline as a headline feature, with explicit "download on Wi-Fi".** Why: Kenyan users pay per bundle (around KSh 250 per GB for a monthly Safaricom bundle, per Business Daily Africa) and value apps that say how they save data. PathFinder is already offline-first; say so in the same plain terms and add a Wi-Fi-only option for anything heavy. (`fuzu_app_offline_experience.png`, `fuzu_app_low_data.png`)
-2. **Local job categories and counts.** Why: a family-level link to live Kenyan listings (Fuzu or BrighterMonday search) would answer Godwin's job-market request without PathFinder inventing demand numbers. Note: job listings are out of scope in PROJECT_CONTEXT §6, so treat this as an optional outbound link, and decide as a team. (`fuzu_kenya_landing_mobile.png`)
+2. **Local job categories and counts.** Why: a family-level link to live Kenyan listings (Fuzu or BrighterMonday search) would answer Godwin's job-market request without PathFinder inventing demand numbers. Note: job listings are out of scope in PROJECT_CONTEXT §6, so treat this as an optional outbound link, and decide on scope first. (`fuzu_kenya_landing_mobile.png`)
 3. **Explain what's missing.** From the BrighterMonday review: if anything is "incomplete", name it. Applies to PathFinder's skill minimum and to "Update my skills".
 
 Other local resources found but not examined in depth: Ajira Digital (government digital-skills programme), Generation Kenya (6-week programmes), Kenya Skills hub (posttraining.go.ke), Google Digital Skills for Africa, and two Kenyan school-leaver course matchers (Orbit Careers, DiraPath). These are good targets for "Worth adding" links.
@@ -225,7 +225,7 @@ Other local resources found but not examined in depth: Ajira Digital (government
 
 ## 11. Cross-product pattern table
 
-PathFinder column answered from the brief and DESIGN_SPEC only. Effort is a guess for the team in XML views + Room.
+PathFinder column answered from the brief and DESIGN_SPEC only. Effort is a guess for XML views + Room.
 
 | # | Pattern | Who does it | PathFinder already? | Value | Effort |
 |---|---|---|---|---|---|
@@ -309,7 +309,7 @@ PathFinder column answered from the brief and DESIGN_SPEC only. Effort is a gues
 ### (j) Kenya and Africa specifics
 - Data cost: around KSh 250 for a monthly 1 GB Safaricom bundle (Business Daily Africa); hourly bundles are cheaper but short. Fuzu markets offline reading and low data use. PathFinder should label outbound links that need data, avoid autoplay video, and keep any model call to one small request.
 - Localisation: Google sends Kenyan visitors to a Sub-Saharan Africa page with Digital Skills for Africa; nothing else examined adapts to Kenya. Local next steps (Ajira Digital, Generation Kenya, Kenya Skills hub, Strathmore Careers Office and alumni) would be unique to PathFinder.
-- Local job market: Fuzu and BrighterMonday have live IT listings. A link-out per family would respond to Godwin's request honestly, but job listings are out of scope in PROJECT_CONTEXT §6, so this is a team decision. Never show an invented demand figure.
+- Local job market: Fuzu and BrighterMonday have live IT listings. A link-out per family would respond to Godwin's request honestly, but job listings are out of scope in PROJECT_CONTEXT §6, so this is a scope decision. Never show an invented demand figure.
 - Devices: mid-range Android; no product examined offers a "lite" mode, but Fuzu's PWA-style install and low-data claims show the expectation.
 
 ---
@@ -329,6 +329,6 @@ Ordered by value to the evaluation (Phase 2 students judging accuracy) and to Go
 9. **Beginner path for 0-1 years.** Let students with fewer than three skills continue with a clear "early signal" framing and a beginner roadmap link rather than a hard block. From Duolingo's fork, CareerFitter's "Unsure?", roadmap.sh beginner versions. Effort S. Check with the ML side that 1-2 skill profiles still produce sensible scores before shipping.
 10. **Shareable image card alongside the text summary.** Rendered on device, with date and bands, good for WhatsApp and for the Careers Office. From 16Personalities and the Aptitude app's PDF. Effort M.
 11. **Resume and "what changed" polish.** A continue-or-start-over choice when an unfinished profile exists, the results date shown when offline, and "why is this disabled" text on every disabled button. From O*NET and the BrighterMonday review. Effort S.
-12. **Local next steps and an optional job-market link-out.** Link each family to Kenyan training programmes and the Careers Office, and (if the team agrees it fits scope) to a live Fuzu or BrighterMonday search for that family, labelled as needing data. From Fuzu, Google SSA, O*NET's separate outlook facet. Effort S. Answers Godwin's market question without inventing local numbers.
+12. **Local next steps and an optional job-market link-out.** Link each family to Kenyan training programmes and the Careers Office, and (if it fits the scope) to a live Fuzu or BrighterMonday search for that family, labelled as needing data. From Fuzu, Google SSA, O*NET's separate outlook facet. Effort S. Answers Godwin's market question without inventing local numbers.
 
 Not recommended: personality or interest questions (no model column, non-negotiable #3), proficiency sliders per skill (same reason), an email or account step, a full roadmap.sh-style node map on a phone, paywalled detail.

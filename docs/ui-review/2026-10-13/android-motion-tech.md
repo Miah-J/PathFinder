@@ -748,7 +748,7 @@ Notes:
 
 ---
 
-## 4. Risks for a student team (deadline mid-November, evaluation before 16 Nov)
+## 4. Risks for a student project (deadline mid-November, evaluation before 16 Nov)
 
 **Safe (do now, about 1 to 2 days, low regression risk)**
 1. Haptics: switch to `ViewCompat.performHapticFeedback` with semantic constants. No dependency change.
@@ -781,11 +781,11 @@ Notes:
 **Process risks**
 - Every motion change needs a check with "Remove animations" on. `R.anim` and springs below API 33 are the two
   places it silently fails.
-- Emulator fps tells you nothing. Measure on the slowest Android phone the team can borrow (an API 24 to 29 device
+- Emulator fps tells you nothing. Measure on the slowest Android phone I can borrow (an API 24 to 29 device
   is ideal for the compat paths), with a non-debuggable build.
 - Keep the evaluation build frozen about a week before Phase 2. Motion polish must not break the Room feedback
   export or the Matching flow.
-- The team must understand and own the code (ICS 3202 conduct clause). Prefer the smaller, explainable patterns
+- I must understand and own the code (ICS 3202 conduct clause). Prefer the smaller, explainable patterns
   above (one spring helper, one transition helper) over clever abstractions.
 
 ---

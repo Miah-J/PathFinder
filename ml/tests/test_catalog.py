@@ -1,5 +1,5 @@
 """Tests for export_catalog.py: the app's skill catalog and the common_skills in careers.json, both generated from the
-shipped model bundle (models/pathfinder_model.joblib, trained by this team - joblib is pickle, never load anyone else's).
+shipped model bundle (models/pathfinder_model.joblib, trained by me - joblib is pickle, never load anyone else's).
 Run from ml/:  .venv/Scripts/python -m pytest tests/test_catalog.py -v
 """
 import json

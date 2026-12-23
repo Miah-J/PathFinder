@@ -32,7 +32,7 @@ Usage (from ml/), after evaluate.py --save-oof has written <dir>/<name>.npz for 
         --csv-2026 <path>/survey_2026.csv --name gate-m7-<model> --calibration-out <file>
 `fit` writes a copy of the bundle with a "calibration" entry and the new version (touches no test row). `gate` scores
 the test sets once, prints and saves the report, and writes calibration.json version 2 for the app.
-joblib is pickle: only load a bundle your own team trained.
+joblib is pickle: only load a bundle you trained yourself.
 """
 import argparse
 import datetime as dt
@@ -326,7 +326,7 @@ def population_mask(X, population):
 def _load(args):
     import joblib
     from evaluate import bundle_dataset
-    bundle = joblib.load(args.model)   # a bundle this team trained
+    bundle = joblib.load(args.model)   # a bundle I trained
     data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
     oof = np.load(args.oof)            # numbers only (allow_pickle stays False)
     train = np.asarray(data.train_rows)

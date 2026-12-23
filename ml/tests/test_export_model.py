@@ -20,7 +20,7 @@ from export_model import (export_all, family_facts, pfm_predict_proba, pfm_proba
                           skill_links, write_pfm)
 from features import encode_profile
 
-BUNDLE = joblib.load(os.path.join(ML, "models", "pathfinder_model.joblib"))   # the team's own committed bundle
+BUNDLE = joblib.load(os.path.join(ML, "models", "pathfinder_model.joblib"))   # my own committed bundle
 MODEL, COLUMNS = BUNDLE["model"], list(BUNDLE["columns"])
 VERSION = BUNDLE["meta"]["model_version"]
 LOG_PRIOR = np.log(np.full(len(MODEL.classes_), 1 / len(MODEL.classes_))).tolist()

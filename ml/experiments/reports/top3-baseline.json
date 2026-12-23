@@ -1,0 +1,97 @@
+{
+ "families": [
+  "Web Developer",
+  "Systems/Embedded",
+  "Data/AI"
+ ],
+ "sets": {
+  "2025": {
+   "n": 6032,
+   "top3_baseline": 0.8735,
+   "years_bands": {
+    "0-2": {
+     "n": 117,
+     "top3_baseline": 0.7863
+    },
+    "3-5": {
+     "n": 658,
+     "top3_baseline": 0.8708
+    },
+    "6-10": {
+     "n": 1523,
+     "top3_baseline": 0.8746
+    },
+    "11+": {
+     "n": 3734,
+     "top3_baseline": 0.8763
+    }
+   }
+  },
+  "2024": {
+   "n": 8752,
+   "top3_baseline": 0.8803,
+   "years_bands": {
+    "0-2": {
+     "n": 277,
+     "top3_baseline": 0.87
+    },
+    "3-5": {
+     "n": 1232,
+     "top3_baseline": 0.8831
+    },
+    "6-10": {
+     "n": 2554,
+     "top3_baseline": 0.8755
+    },
+    "11+": {
+     "n": 4689,
+     "top3_baseline": 0.8827
+    }
+   }
+  },
+  "2026": {
+   "n": 3391,
+   "top3_baseline": 0.8723,
+   "years_bands": {
+    "0-2": {
+     "n": 69,
+     "top3_baseline": 0.8551
+    },
+    "3-5": {
+     "n": 325,
+     "top3_baseline": 0.8708
+    },
+    "6-10": {
+     "n": 786,
+     "top3_baseline": 0.8664
+    },
+    "11+": {
+     "n": 2211,
+     "top3_baseline": 0.8752
+    }
+   }
+  },
+  "2026_asked": {
+   "n": 2085,
+   "top3_baseline": 0.8743,
+   "years_bands": {
+    "0-2": {
+     "n": 30,
+     "top3_baseline": 0.8333
+    },
+    "3-5": {
+     "n": 163,
+     "top3_baseline": 0.8712
+    },
+    "6-10": {
+     "n": 455,
+     "top3_baseline": 0.8747
+    },
+    "11+": {
+     "n": 1437,
+     "top3_baseline": 0.8754
+    }
+   }
+  }
+ }
+}

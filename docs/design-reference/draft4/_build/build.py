@@ -25,7 +25,7 @@ def add(file, title, intro, boards, tags=(), notes=""):
 add("home-new.html", "Home, new user",
     "Six equal routes from You, one per family, each in its line colour and stop shape. Nothing is known yet, so none is emphasised. "
     "One slow pulse runs along each line twice, then the map rests.",
-    both(A.home_new), ("Proposed", "Note copy depends on the on-device engine; the team confirms it"))
+    both(A.home_new), ("Proposed", "Note copy depends on the on-device engine; to be confirmed"))
 add("home-returning.html", "Home, returning user",
     "A returning user's map is their map: the families in order from the latest run, the closest filled and glowing, and its score shown once below.",
     both(A.home_returning), ("Proposed", SAMPLE))

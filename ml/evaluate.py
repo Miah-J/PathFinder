@@ -3,7 +3,7 @@
 Usage (from ml/):
     python evaluate.py --model models/pathfinder_model.joblib --recipe shipped --data-dir . --name shipped
 
---model    a saved bundle to score (joblib is pickle: only load a bundle your own team trained). Without it, --recipe is
+--model    a saved bundle to score (joblib is pickle: only load a bundle you trained yourself). Without it, --recipe is
            fitted once on all training rows and that model is scored.
 --recipe   how to refit a model: needed for the early-career set, which is scored from 5-fold cross-fitting over the
            training rows (stratified on family, seed 42; test rows never included). "shipped" = train.fit_model with
@@ -98,7 +98,7 @@ def expected_calibration_error(confidence, right, bins=ECE_BINS):
 
 
 def metrics(y, proba, classes, majority):
-    """Every number we report for one set of rows. proba columns are in the order of classes."""
+    """Every number reported for one set of rows. proba columns are in the order of classes."""
     y, proba, classes = np.asarray(y), np.asarray(proba, dtype=float), np.asarray(classes)
     pred = classes[proba.argmax(axis=1)]
     k = len(classes)
@@ -736,7 +736,7 @@ def main(argv=None):
     make_model = RECIPES[args.recipe] if args.recipe in RECIPES else None
     extra = {"command": "python evaluate.py " + " ".join(argv if argv is not None else sys.argv[1:])}
     if args.model:
-        bundle = joblib.load(args.model)   # a bundle this team trained
+        bundle = joblib.load(args.model)   # a bundle I trained
         meta = bundle["meta"]
         data = bundle_dataset(bundle, args.data_dir, args.csv_2026)
         model = scorer(bundle)
@@ -760,7 +760,7 @@ def main(argv=None):
         sys.exit("The model's classes are not the sorted family labels.")
     against = None
     if args.against:
-        other = joblib.load(args.against)   # a bundle this team trained
+        other = joblib.load(args.against)   # a bundle I trained
         # Same columns and options: the other model reads these very rows (it may have trained on fewer of them, for
         # example without 2026; its early-career recipe is then cross-fitted on this model's training rows).
         same_columns = (args.model and other["columns"] == bundle["columns"]
