@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
     alias(libs.plugins.roborazzi)
@@ -93,9 +92,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     lint {
         // Any new lint warning fails the build. Issues that predate this rule are listed in lint-baseline.xml (shared
         // by both flavours); fix one and delete its entry. Severity tweaks live in lint.xml.
@@ -111,7 +107,7 @@ android {
     }
     sourceSets {
         // MigrationTestHelper reads the exported Room schemas from the test APK's assets.
-        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
+        getByName("androidTest").assets.directories.add("schemas")
     }
 }
 

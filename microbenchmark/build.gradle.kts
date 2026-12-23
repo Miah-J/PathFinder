@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 // Microbenchmarks of the on-device engine (model load, encode, match, effects, gains, plan, the Skills live re-score),
@@ -29,16 +28,13 @@ android {
     }
 
     sourceSets {
-        getByName("main").java.srcDir(layout.buildDirectory.dir("generated/engine"))
-        getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/engineAssets"))
+        getByName("main").kotlin.directories.add("build/generated/engine")
+        getByName("androidTest").assets.directories.add("build/generated/engineAssets")
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
 }
 
