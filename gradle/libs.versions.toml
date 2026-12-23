@@ -29,20 +29,18 @@ junit = "4.13.2"
 mockwebserver = "3.14.9"
 androidxTestExtJunit = "1.3.0"
 androidxTestRunner = "1.7.0"
-# Screenshot tests on the JVM (app/src/test/.../screens). Roborazzi 1.60.0 is the last release built with Kotlin
-# 2.0.21, the project's Kotlin (1.61 and later need Kotlin 2.3). Robolectric 4.18.1 renders the screenshots at
-# API 35 (pinned in ScreenTest, so the goldens stay put when compileSdk and targetSdk move) with native graphics.
-roborazzi = "1.60.0"
+# Screenshot tests on the JVM (app/src/test/.../screens). Robolectric renders the screenshots at API 35 (pinned in
+# ScreenTest, so the goldens stay put when compileSdk and targetSdk move) with native graphics.
+roborazzi = "1.82.0"
 robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
 # Espresso 3.7.0 goes with androidx.test runner 1.7.x (the flow tests). 3.6.1 reflects on
 # InputManager.getInstance, which Android 17 removed, so every flow test failed there.
 espresso = "3.7.0"
 # Performance: Macrobenchmark (benchmark/), microbenchmarks (microbenchmark/) and the baseline profile they generate.
-# benchmark 1.5.0 is built with Kotlin 2.1, which Kotlin 2.0.21 can still read.
 benchmark = "1.5.0"
 profileinstaller = "1.4.1"
-uiautomator = "2.3.0"
+uiautomator = "2.4.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
