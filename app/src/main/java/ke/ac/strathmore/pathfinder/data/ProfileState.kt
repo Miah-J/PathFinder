@@ -85,6 +85,14 @@ class ProfileState(private val handle: SavedStateHandle) {
         setDraft(profile)
     }
 
+    /** Forgets every answer and the run on screen, also in the handle, as on a first start ("Delete everything"). */
+    fun clear() {
+        KEYS.forEach { handle.remove<Any>(it) }
+        _runProfile.value = null
+        _draft.value = Profile(educationId = null, years = null, skills = linkedSetOf())
+        _draftChanged.value = false
+    }
+
     /** What the Matches subtitle says about the run on screen, or null before the first run. */
     fun header(): MatchesHeader? = runProfile.value?.let { MatchesHeader.of(it) }
 
@@ -114,6 +122,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         const val KEY_WANTS = "draft_wants"
         const val KEY_AUTO_WANTS = "draft_auto_wants"
         const val KEY_EDITED = "draft_edited"
+        val KEYS = listOf(KEY_EDUCATION, KEY_YEARS, KEY_SKILLS, KEY_WANTS, KEY_AUTO_WANTS, KEY_EDITED)
     }
 }
 

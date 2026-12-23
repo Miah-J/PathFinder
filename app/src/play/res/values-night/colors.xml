@@ -6,6 +6,4 @@
     <color name="pf_raised" tools:ignore="UnusedResources">#17344A</color>
     <color name="pf_outline" tools:ignore="UnusedResources">#6A93AF</color>
     <color name="pf_track" tools:ignore="UnusedResources">#183A52</color>
-    <color name="pf_danger" tools:ignore="UnusedResources">#FDA29B</color>
-    <color name="pf_danger_bg" tools:ignore="UnusedResources">#3A1A1A</color>
 </resources>

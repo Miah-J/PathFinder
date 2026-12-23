@@ -539,5 +539,26 @@
     <string name="compare_change">Change the second family</string>
     <string name="compare_sheet_title">Compare %s with</string>
     <string name="compare_unavailable_title">These two can’t be compared</string>
+    <!-- Privacy and your data (play) -->
+    <string name="privacy_title">Privacy and your data</string>
+    <string name="privacy_row_caption">What is kept on this phone, and how to delete it</string>
+    <string name="privacy_intro">PathFinder works out your matches on this phone. It has no account and no internet permission, so it can’t send your answers anywhere.</string>
+    <string name="privacy_kept">Kept on this phone</string>
+    <string name="privacy_answers">Your answers</string>
+    <string name="privacy_answers_detail">Education, years of coding, skills and what you want to work with</string>
+    <string name="privacy_matches">Your matches and saved families</string>
+    <string name="privacy_matches_detail">Each time you matched, with its date and scores</string>
+    <string name="privacy_plans">Your plans and feedback</string>
+    <string name="privacy_plans_detail">Stops you marked, and whether a match felt right</string>
+    <string name="privacy_backup">If Android backup is on</string>
+    <string name="privacy_backup_detail">Android keeps a copy of this data in your own Google account, so it can come back on a new phone or after a reinstall. PathFinder’s developer can’t see it. You can turn backup off in your phone’s settings.</string>
+    <string name="privacy_guides">Guides in the planner open in your browser, which follows its own privacy policy.</string>
+    <string name="privacy_delete">Delete everything</string>
+    <string name="privacy_delete_caption">Removes all of this from the phone and starts PathFinder again. It can’t be undone.</string>
+    <string name="privacy_dialog_title">Delete everything?</string>
+    <string name="privacy_dialog_body">This deletes your answers, all your matches, your saved families, your plans and your feedback from this phone. It can’t be undone.\n\nIf Android backup is on, the last copy stays in your Google account until the next backup replaces it.</string>
+    <string name="privacy_keep">Keep my data</string>
+    <string name="privacy_deleted">Everything is deleted from this phone.</string>
+    <string name="privacy_failed">PathFinder couldn’t delete your data. Free some space on the phone and try again.</string>
     <string name="compare_unavailable_body">PathFinder’s model on this phone couldn’t work out one of these families. Your matches are unchanged.</string>
 </resources>

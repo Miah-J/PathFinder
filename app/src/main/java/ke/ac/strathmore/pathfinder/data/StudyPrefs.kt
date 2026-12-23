@@ -1,5 +1,6 @@
 package ke.ac.strathmore.pathfinder.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.content.edit
 import java.util.Locale
@@ -18,6 +19,12 @@ class StudyPrefs(context: Context) {
             require(value == null || CODE_PATTERN.matches(value)) { "Not a study code" }
             prefs.edit { if (value == null) remove(KEY_CODE) else putString(KEY_CODE, value) }
         }
+
+    /** Empties the file and waits until that is on disk ("Delete everything"). Off the main thread. */
+    @SuppressLint("ApplySharedPref", "UseKtx") // the caller says it is deleted, so the write must have happened
+    fun clear() {
+        prefs.edit().clear().commit()
+    }
 
     companion object {
         /** Same rule as the server. `[0-9]`, not `\d`: Android's ICU regex engine lets `\d` match other scripts' digits. */

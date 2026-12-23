@@ -35,6 +35,9 @@
     <color name="pf_splash_icon_bg">#FFFFFF</color>
     <!-- Unselected radio ring (Draft 3 About screen) -->
     <color name="pf_ring">#94A3B8</color>
+    <!-- Deleting data: text, icon and outline of the button, and its press ripple. Never the only sign of danger -->
+    <color name="pf_danger">#B42318</color>
+    <color name="pf_danger_bg">#FEF3F2</color>
     <!-- Press ripples: primary at 12% on light surfaces, white at 20% on primary -->
     <color name="pf_ripple_soft">#1F0369A1</color>
     <color name="pf_ripple_on_primary">#33FFFFFF</color>

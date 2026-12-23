@@ -160,6 +160,17 @@ internal const val DB_NAME = "pathfinder.db"
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PathFinderDao
 
+    /**
+     * Deletes every row of every table and leaves no trace of them in the file: the row counters go too, the file is
+     * rebuilt without its old pages (Room's clearAllTables vacuums) and the write-ahead log, which held copies, is
+     * folded in and cut to nothing. Off the main thread.
+     */
+    fun eraseEverything() {
+        openHelper.writableDatabase.execSQL("DELETE FROM sqlite_sequence")
+        clearAllTables()
+        query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+    }
+
     companion object {
         @Volatile private var instance: AppDatabase? = null
 

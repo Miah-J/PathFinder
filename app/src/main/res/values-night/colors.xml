@@ -30,4 +30,6 @@
     <color name="pf_grid">#1A3447</color>
     <color name="pf_green_icon">#5ADB8E</color>
     <color name="pf_splash_icon_bg">#132B3D</color>
+    <color name="pf_danger">#FDA29B</color>
+    <color name="pf_danger_bg">#3A1A1A</color>
 </resources>

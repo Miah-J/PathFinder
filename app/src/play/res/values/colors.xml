@@ -15,7 +15,4 @@
     <color name="pf_outline" tools:ignore="UnusedResources">#557F9E</color>
     <!-- The empty part of an effect bar -->
     <color name="pf_track" tools:ignore="UnusedResources">#E0F2FE</color>
-    <!-- Delete my data, the model error -->
-    <color name="pf_danger" tools:ignore="UnusedResources">#B42318</color>
-    <color name="pf_danger_bg" tools:ignore="UnusedResources">#FEF3F2</color>
 </resources>
