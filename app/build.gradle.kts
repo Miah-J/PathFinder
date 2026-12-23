@@ -195,6 +195,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+    constraints {
+        // Navigation brings an older one, which breaks the migration tests: see gradle/libs.versions.toml.
+        implementation(libs.kotlinx.serialization.core)
+    }
 
     // WorkManager (sends study participants' runs and feedback once the phone is online)
     implementation(libs.androidx.work.runtime.ktx)
