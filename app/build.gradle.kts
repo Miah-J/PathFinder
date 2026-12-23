@@ -89,6 +89,8 @@ android {
             buildConfigField("String", "STUDY_API_KEY", "\"\"")
             // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
             buildConfigField("String", "MATCHER", "\"local\"")
+            // Nothing in play calls a server, so the study one's address stays out of the public app.
+            buildConfigField("String", "API_BASE_URL", "\"https://localhost/\"")
             // Signs the release only: the debug and benchmark build types bring the debug key.
             signingConfig = signingConfigs.findByName("upload")
         }

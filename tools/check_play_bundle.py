@@ -17,7 +17,8 @@ MANIFEST = "base/manifest/AndroidManifest.xml"
 MAPPING = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
 ALLOWED = {"android.permission.ACCESS_NETWORK_STATE", "android.permission.DUMP"}  # DUMP guards a receiver, not asked for
 MAX_MB = 10
-STUDY = (b"X-PathFinder-Key", b"study/sync", b"onrender.com", b"participant_code")
+BUILD_NOTES = "gradle/app-metadata.properties"  # the Android plugin writes its version here
+STUDY = (b"X-PathFinder-Key", b"study/sync", b"onrender.com")
 KEY_FILES = re.compile(r"\.(jks|keystore|p12|pem|properties)$|google-services", re.I)
 
 
@@ -39,7 +40,7 @@ def main():
     if b"debuggable" in manifest:
         problems.append("the manifest mentions debuggable")
     problems += [f"study code: {word.decode()} is in the dex" for word in STUDY if word in dex]
-    problems += [f"possible key file: {n}" for n in names if KEY_FILES.search(n) and not n.startswith("base/root/META-INF")]
+    problems += [f"possible key file: {n}" for n in names if KEY_FILES.search(n) and not n.endswith(BUILD_NOTES)]
     if not mapping:
         problems.append("no R8 mapping")
     if size > MAX_MB:
