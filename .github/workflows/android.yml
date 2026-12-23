@@ -29,15 +29,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
       # Caches Gradle's dependencies and build cache between runs, and validates the wrapper jar.
-      - uses: gradle/actions/setup-gradle@v4
+      # The basic cache is the open source one; the default needs Gradle's commercial terms accepted.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       # The JVM tests compare every screen with its golden (roborazzi.test.verify=true in gradle.properties), so a
       # visual change fails here and its *_compare.png is in the uploaded reports.
@@ -60,7 +63,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-reports
           retention-days: 14
@@ -80,14 +83,16 @@ jobs:
       matrix:
         flavour: [Play, Study]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       # Hardware acceleration for the emulator on GitHub's Linux runners.
       - name: Enable KVM
@@ -103,7 +108,8 @@ jobs:
       # The Room tests and the flow tests (androidTest/.../flows) run in both flavours: play matches on the phone,
       # study answers through FakeApi, a local MockWebServer. Animations stay on: each flow also runs with them
       # removed, and at font scale 2.0, setting the device itself and putting it back. Error dialogs are hidden: when
-      # another app on the image stops responding, its dialog takes the focus and every test after it fails.
+      # another app on the image stops responding, its dialog takes the focus and every test after it fails. The tests
+      # wait for the new emulator to settle, because it rebuilds the app's screen while it sets itself up.
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -115,11 +121,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb shell settings put global hide_error_dialogs 1
+            bash tools/wait_for_emulator.sh
             ./gradlew connected${{ matrix.flavour }}DebugAndroidTest
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: instrumented-reports-${{ matrix.flavour }}
           retention-days: 14
@@ -134,8 +141,8 @@ jobs:
     outputs:
       ml: ${{ steps.filter.outputs.ml }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -150,9 +157,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
