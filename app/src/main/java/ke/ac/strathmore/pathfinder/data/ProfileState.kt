@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * The draft lives in the [SavedStateHandle], so a phone that kills the app in the background doesn't lose picks;
  * skills and wants keep the order they were picked in.
  */
+@Suppress("TooManyFunctions") // one small setter per answer
 class ProfileState(private val handle: SavedStateHandle) {
 
     /** Wants ticked because their skill was picked after the Interests step, not by the student. */

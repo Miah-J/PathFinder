@@ -551,12 +551,12 @@
     <string name="privacy_plans">Your plans and feedback</string>
     <string name="privacy_plans_detail">Stops you marked, and whether a match felt right</string>
     <string name="privacy_backup">If Android backup is on</string>
-    <string name="privacy_backup_detail">Android keeps a copy of this data in your own Google account, so it can come back on a new phone or after a reinstall. PathFinder’s developer can’t see it. You can turn backup off in your phone’s settings.</string>
+    <string name="privacy_backup_detail">Android keeps a copy of this data in your own Google account, so it can come back on a new phone or after a reinstall. PathFinder’s developer can’t see it. After you delete everything here, the last copy stays there until the next backup replaces it. You can turn backup off in your phone’s settings.</string>
     <string name="privacy_guides">Guides in the planner open in your browser, which follows its own privacy policy.</string>
     <string name="privacy_delete">Delete everything</string>
     <string name="privacy_delete_caption">Removes all of this from the phone and starts PathFinder again. It can’t be undone.</string>
     <string name="privacy_dialog_title">Delete everything?</string>
-    <string name="privacy_dialog_body">This deletes your answers, all your matches, your saved families, your plans and your feedback from this phone. It can’t be undone.\n\nIf Android backup is on, the last copy stays in your Google account until the next backup replaces it.</string>
+    <string name="privacy_dialog_body">This deletes your answers, matches, saved families, plans and feedback from this phone. It can’t be undone.</string>
     <string name="privacy_keep">Keep my data</string>
     <string name="privacy_deleted">Everything is deleted from this phone.</string>
     <string name="privacy_failed">PathFinder couldn’t delete your data. Free some space on the phone and try again.</string>

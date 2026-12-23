@@ -23,8 +23,9 @@ class DeleteEverythingTest : ScreenTest(Look.LIGHT_100) {
 
     private val dao get() = AppDatabase.get(app).dao()
 
-    private fun count(table: String): Int =
-        AppDatabase.get(app).query("SELECT COUNT(*) FROM $table", null).use { it.moveToFirst(); it.getInt(0) }
+    /** Through the open helper: Room itself refuses a query on the main thread, where these tests run. */
+    private fun count(table: String): Int = AppDatabase.get(app).openHelper.writableDatabase
+        .query("SELECT COUNT(*) FROM $table").use { it.moveToFirst(); it.getInt(0) }
 
     private fun deleteAndWait() {
         vm.deleteEverything()

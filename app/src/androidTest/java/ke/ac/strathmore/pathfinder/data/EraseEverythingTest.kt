@@ -36,7 +36,9 @@ class EraseEverythingTest {
                 )
             }
             db.execSQL("INSERT INTO saved_families (label, score, savedAt) VALUES ('$MARKER', 64, 1)")
-            db.execSQL("INSERT INTO feedback (runId, label, fits, reason, createdAt) VALUES (1, 'Data/AI', 0, '$MARKER', 1)")
+            db.execSQL(
+                "INSERT INTO feedback (runId, label, fits, reason, createdAt) VALUES (1, 'Data/AI', 0, '$MARKER', 1)"
+            )
         }
         val db = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB)
             .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)

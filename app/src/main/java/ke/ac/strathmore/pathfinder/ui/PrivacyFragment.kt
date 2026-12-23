@@ -88,7 +88,8 @@ class PrivacyFragment : Fragment(R.layout.fragment_privacy) {
             .setNegativeButton(R.string.privacy_keep, null)
             .setOnDismissListener { dialog = null }
             .show()
-            .apply { getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(ContextCompat.getColor(context, R.color.pf_danger)) }
+        val danger = ContextCompat.getColor(requireContext(), R.color.pf_danger)
+        dialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(danger)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

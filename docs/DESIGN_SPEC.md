@@ -539,8 +539,9 @@ data", on Profile above About PathFinder. Off in study because a participant's a
   rows (answers, matches and saved families, plans and feedback); and what Android backup does: a copy in the user's own
   Google account, which the developer cannot see. The backup card replaces the artboard's "Never collected" list.
 - **Delete everything** is the secondary button in the danger colour (`Widget.PF.Button.Danger`, `pf_danger`), with a
-  bin icon and a caption, so colour is never the only sign. It asks first: the dialog names what goes, says it can't be
-  undone and that the last backup stays until the next one replaces it. "Keep my data" is the way out.
+  bin icon and a caption, so colour is never the only sign. It asks first: the dialog names what goes and says it
+  can't be undone, short enough that "Keep my data", the way out, is in view at 200% text. The backup card says that
+  the last backup stays until the next one replaces it.
 - **What it does** (`AppViewModel.deleteEverything`, `AppDatabase.eraseEverything`). Stops a match in progress, empties
   every table and the row counters, rebuilds the file so no deleted text stays in it, clears the preferences and the
   answers kept for a restart, and opens Welcome with an empty back stack as on a first start. Welcome says "Everything

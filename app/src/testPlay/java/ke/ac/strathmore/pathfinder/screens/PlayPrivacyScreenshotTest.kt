@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 
-/** Privacy and your data, which only play shows: the way in on Profile, the screen, and the question before deleting. */
+/** Privacy and your data, which only play shows: the way in on Profile, the screen, and the question it asks. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class PlayPrivacyScreenshotTest(look: Look) : ScreenTest(look) {
 
