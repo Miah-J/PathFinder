@@ -5,6 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,11 +29,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -151,6 +154,7 @@ private fun ChartHeader(canReplay: Boolean, replaying: Boolean, onReplay: () -> 
     }
 }
 
+/** As wide as the longer of its two words, so starting and stopping moves nothing around it. */
 @Composable
 private fun ReplayButton(replaying: Boolean, onClick: () -> Unit) {
     val spoken = stringResource(if (replaying) R.string.journey_replay_stop_desc else R.string.journey_replay_desc)
@@ -163,12 +167,19 @@ private fun ReplayButton(replaying: Boolean, onClick: () -> Unit) {
             painterResource(if (replaying) R.drawable.ic_stop else R.drawable.ic_replay), null,
             Modifier.padding(end = 4.dp).size(18.dp)
         )
-        Text(
-            stringResource(if (replaying) R.string.journey_replay_stop else R.string.journey_replay),
-            style = MaterialTheme.typography.labelMedium
-        )
+        Box {
+            ButtonWord(R.string.journey_replay, shown = !replaying)
+            ButtonWord(R.string.journey_replay_stop, shown = replaying)
+        }
     }
 }
+
+/** A word that keeps its room when it isn't the one shown. The button's description speaks for both. */
+@Composable
+private fun ButtonWord(word: Int, shown: Boolean) = Text(
+    stringResource(word), Modifier.alpha(if (shown) 1f else 0f).clearAndSetSemantics { },
+    style = MaterialTheme.typography.labelMedium
+)
 
 /** Which line is which: each family's stop, short name and score on the run shown. */
 @Composable

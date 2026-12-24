@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,19 +53,25 @@ class SavedFragment : Fragment() {
         fadeThrough()
     }
 
+    /**
+     * The frame is the screen's root, the view that is padded for the system bars. The ComposeView can't be: Compose
+     * puts its own insets listener on it when it is attached, which after a rotation or a theme change is later than ours.
+     */
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        ComposeView(requireContext()).apply {
-            // An id, so the list's place and the run picked survive a rotation.
-            id = R.id.journey
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                val context = LocalContext.current
-                val text = remember(context, LocalConfiguration.current) {
-                    JourneyText(context, vm.repo.catalog::displayName)
-                }
-                JourneyTheme { state?.let { JourneyScreen(it, text, motion, actions) } }
+        FrameLayout(requireContext()).apply { addView(journeyView()) }
+
+    private fun journeyView() = ComposeView(requireContext()).apply {
+        // An id, so the list's place and the run picked survive a rotation.
+        id = R.id.journey
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            val context = LocalContext.current
+            val text = remember(context, LocalConfiguration.current) {
+                JourneyText(context, vm.repo.catalog::displayName)
             }
+            JourneyTheme { state?.let { JourneyScreen(it, text, motion, actions) } }
         }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         view.padForSystemBars(top = true, bottom = false)
