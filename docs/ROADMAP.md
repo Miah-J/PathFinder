@@ -35,8 +35,8 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 - **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
   and Kiswahili.
 - **Google Play (23 Dec):** the privacy screen with "Delete everything", release signing and the store listing are done
-  (`docs/store/README.md`). Left: its own app id, then the closed test Play asks of new personal accounts.
-- **Also open:** a licence.
+  (`docs/store/README.md`). Next: its own app id and signing key, then a signed APK on GitHub Releases. Play follows
+  later, with the closed test it asks of new personal accounts.
 
 ## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the
