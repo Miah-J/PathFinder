@@ -128,7 +128,7 @@
         errorLine1="        &lt;TextView style=&quot;@style/PF.Display&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:accessibilityHeading=&quot;true&quot; android:text=&quot;@string/saved_title&quot; />"
         errorLine2="                                                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_saved.xml"
+            file="src/study/res/layout/fragment_saved.xml"
             line="32"
             column="118"/>
     </issue>
@@ -139,7 +139,7 @@
         errorLine1="            &lt;TextView style=&quot;@style/PF.Title&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;20dp&quot; android:accessibilityHeading=&quot;true&quot; android:text=&quot;@string/saved_families_title&quot; />"
         errorLine2="                                                                                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_saved.xml"
+            file="src/study/res/layout/fragment_saved.xml"
             line="35"
             column="152"/>
     </issue>
@@ -150,7 +150,7 @@
         errorLine1="            &lt;TextView style=&quot;@style/PF.Title&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;22dp&quot; android:accessibilityHeading=&quot;true&quot; android:text=&quot;@string/history_title&quot; />"
         errorLine2="                                                                                                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_saved.xml"
+            file="src/study/res/layout/fragment_saved.xml"
             line="40"
             column="152"/>
     </issue>
@@ -161,7 +161,7 @@
         errorLine1="            &lt;TextView style=&quot;@style/PF.Display&quot; android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;16dp&quot; android:accessibilityHeading=&quot;true&quot; android:letterSpacing=&quot;-0.023&quot; android:textSize=&quot;26sp&quot; android:text=&quot;@string/empty_title&quot; />"
         errorLine2="                                                                                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/fragment_saved.xml"
+            file="src/study/res/layout/fragment_saved.xml"
             line="53"
             column="154"/>
     </issue>
@@ -345,7 +345,7 @@
         errorLine1="    &lt;string name=&quot;saved_row_desc&quot;>%1$s, %2$d percent when you saved it&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/study/res/values/saved.xml"
             line="358"
             column="5"/>
     </issue>
@@ -356,7 +356,7 @@
         errorLine1="    &lt;string name=&quot;saved_row_desc_latest&quot;>%1$s, %2$d percent on your latest run, %3$s&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/study/res/values/saved.xml"
             line="366"
             column="5"/>
     </issue>
@@ -433,7 +433,7 @@
         errorLine1="                &lt;LinearLayout android:id=&quot;@+id/movement&quot; android:layout_width=&quot;wrap_content&quot; android:layout_height=&quot;wrap_content&quot; android:layout_marginTop=&quot;6dp&quot; android:gravity=&quot;center_vertical&quot; android:orientation=&quot;horizontal&quot; android:visibility=&quot;gone&quot;>"
         errorLine2="                 ~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/item_run.xml"
+            file="src/study/res/layout/item_run.xml"
             line="35"
             column="18"/>
     </issue>
@@ -477,7 +477,7 @@
         errorLine1="&lt;LinearLayout xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2=" ~~~~~~~~~~~~">
         <location
-            file="src/main/res/layout/item_run.xml"
+            file="src/study/res/layout/item_run.xml"
             line="4"
             column="2"/>
     </issue>
@@ -730,7 +730,7 @@
         errorLine1="        row.value.text = &quot;${run.topScore}%&quot;"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/ke/ac/strathmore/pathfinder/ui/SavedFragment.kt"
+            file="src/study/java/ke/ac/strathmore/pathfinder/ui/SavedFragment.kt"
             line="185"
             column="26"/>
     </issue>

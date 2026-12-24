@@ -6,10 +6,14 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.withContentDescription
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import ke.ac.strathmore.pathfinder.R
+import org.junit.Rule
 import org.junit.Test
 
 /** Saving a family and unsaving it, each undone from the snackbar; the family then shows on Saved. */
 class SaveUndoFlowTest(look: Look) : FlowTest(look) {
+    @get:Rule
+    val savedTab = SavedTab()
+
     @Test
     fun saveAndUnsaveWithUndo() {
         seedRun()
@@ -32,8 +36,7 @@ class SaveUndoFlowTest(look: Look) : FlowTest(look) {
 
         pressBack()
         tapTab(R.string.nav_saved)
-        seeText(R.string.saved_families_title)
-        seeText(SEEDED_TOP_NAME, inside = R.id.saved_list)
+        savedTab.lists(SEEDED_TOP_NAME)
     }
 
     private fun saveButtonReads(label: Int) {

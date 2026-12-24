@@ -4,21 +4,17 @@ import android.view.View
 import androidx.annotation.IdRes
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.pressBack
-import androidx.test.espresso.UiController
-import androidx.test.espresso.ViewAction
 import androidx.test.espresso.ViewInteraction
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.RootMatchers.isDialog
-import androidx.test.espresso.matcher.RootMatchers.isPlatformPopup
-import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.espresso.matcher.ViewMatchers.isDescendantOfA
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
-import androidx.test.espresso.matcher.ViewMatchers.withText
 import ke.ac.strathmore.pathfinder.R
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
+import org.junit.Rule
 import org.junit.Test
 
 /**
@@ -27,6 +23,9 @@ import org.junit.Test
  * returns to the screen it came from.
  */
 class CompareFlowTest(look: Look) : FlowTest(look) {
+
+    @get:Rule
+    val savedTab = SavedTab()
 
     @Test
     fun fromAnOpenRowThenChangeTheSecondFamily() {
@@ -63,16 +62,13 @@ class CompareFlowTest(look: Look) : FlowTest(look) {
         launch()
         openEarlierResults()
         tapTab(R.string.nav_saved)
-        seeText(R.string.saved_families_title)
-        // The button's 48dp box runs into the card's padding, which Espresso counts as hidden, so no tap by position.
-        onView(onPage(withId(R.id.btn_more))).perform(callOnClick())
-        Thread.sleep(SETTLE_MS)
-        onView(withText(R.string.compare)).inRoot(isPlatformPopup()).perform(click())
+        savedTab.openMenu(WEB)
+        savedTab.tap(R.string.compare)
         pick(SEEDED_TOP_NAME)
         seeText(str(R.string.compare_title, WEB, SEEDED_TOP_NAME))
         seeText(R.string.compare_shared)
         tapSettled(R.id.btn_back)
-        seeText(R.string.saved_families_title)
+        savedTab.lists(WEB)
     }
 
     /**
@@ -104,15 +100,5 @@ class CompareFlowTest(look: Look) : FlowTest(look) {
         const val WEB = "Web development"
         const val SAVED_SCORE = 28
         const val DEVOPS = "DevOps & cloud"
-    }
-}
-
-/** Runs the view's click listener without a touch. */
-private fun callOnClick(): ViewAction = object : ViewAction {
-    override fun getConstraints(): Matcher<View> = isAssignableFrom(View::class.java)
-    override fun getDescription() = "call the click listener"
-    override fun perform(uiController: UiController, view: View) {
-        view.performClick()
-        uiController.loopMainThreadUntilIdle()
     }
 }

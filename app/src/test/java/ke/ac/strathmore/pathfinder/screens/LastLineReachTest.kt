@@ -11,13 +11,11 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * TalkBack and the keyboard bring a control on screen with requestRectangleOnScreen. At 200% text the last control of
- * Saved and Profile starts below the fold, and it must stop above the bottom navigation, not behind it.
+ * Profile starts below the fold, and it must stop above the bottom navigation, not behind it. Saved's has a test per
+ * flavour: SavedLastLineReachTest and JourneyTest.
  */
 @RunWith(RobolectricTestRunner::class)
 class LastLineReachTest : ScreenTest(Look.LIGHT_200) {
-
-    @Test
-    fun savedLastControlClearsTheBottomBar() = lastControlClears(R.id.savedFragment, R.id.btn_update)
 
     @Test
     fun profileLastControlClearsTheBottomBar() = lastControlClears(R.id.profileFragment, R.id.btn_scores)

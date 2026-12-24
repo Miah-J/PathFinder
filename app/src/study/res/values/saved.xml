@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the study build's Saved screen uses these. Play has Journey in its place (src/play/res/values/journey.xml). -->
+<resources>
+    <string name="offline_banner">You’re offline. Everything on this screen still opens. New matches will wait until you reconnect.</string>
+    <string name="history_body">Each run is kept on this phone, newest first.</string>
+    <string name="more_options">More options</string>
+    <string name="saved_row_desc">%1$s, %2$d percent when you saved it</string>
+    <string name="saved_latest">%1$d%% on your latest run</string>
+    <string name="saved_row_desc_latest">%1$s, %2$d percent on your latest run, %3$s</string>
+    <plurals name="saved_change_up_desc">
+        <item quantity="one">up %d point since you saved it</item>
+        <item quantity="other">up %d points since you saved it</item>
+    </plurals>
+    <plurals name="saved_change_down_desc">
+        <item quantity="one">down %d point since you saved it</item>
+        <item quantity="other">down %d points since you saved it</item>
+    </plurals>
+    <string name="saved_change_same_desc">same as when you saved it</string>
+</resources>

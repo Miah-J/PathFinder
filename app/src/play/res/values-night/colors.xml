@@ -3,7 +3,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="pf_grad_a">#0C70AC</color>
     <color name="pf_grad_b">#09527F</color>
-    <color name="pf_raised" tools:ignore="UnusedResources">#17344A</color>
-    <color name="pf_outline" tools:ignore="UnusedResources">#6A93AF</color>
+    <color name="pf_raised">#17344A</color>
+    <color name="pf_outline">#6A93AF</color>
     <color name="pf_track" tools:ignore="UnusedResources">#183A52</color>
 </resources>

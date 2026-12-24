@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Journey: play's Saved, grown up (docs/design-reference/draft4/journey.html). The first block replaces the words the
+     study build uses for its Saved screen; the rest exist only here. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <item name="journey" type="id" />
+
+    <string name="nav_saved">Journey</string>
+    <string name="saved_title">Your journey</string>
+    <string name="empty_body">Your journey starts with your first match. Each later run adds a point to the chart.</string>
+    <string name="saved_snack">Saved. Find it in Journey, even offline.</string>
+    <string name="removed_snack">Removed from your saved families.</string>
+    <string name="remove_from_saved">Remove from saved families</string>
+
+    <!-- The sentence under the chart. A span, then what the closest match did over it. The counts are always 2 or more. -->
+    <string name="journey_across" tools:ignore="PluralsCandidate">Across %1$d runs</string>
+    <string name="journey_across_last" tools:ignore="PluralsCandidate">Across your last %1$d runs</string>
+    <string name="journey_rose">%1$s, %2$s rose from %3$d%% to %4$d%%.</string>
+    <string name="journey_fell">%1$s, %2$s fell from %3$d%% to %4$d%%.</string>
+    <string name="journey_held">%1$s, %2$s started and ended at %3$d%%.</string>
+    <string name="journey_first_run">Your first run put %1$s closest, at %2$d%%. Your next run adds a point here.</string>
+    <string name="journey_latest_run">Your latest run put %1$s closest, at %2$d%%.</string>
+    <!-- After the sentence when families share the top score; %s is one name or a joined list -->
+    <plurals name="journey_level">
+        <item quantity="one">%s is level with it.</item>
+        <item quantity="other">%s are level with it.</item>
+    </plurals>
+    <string name="journey_and">%1$s and %2$s</string>
+    <string name="journey_unreadable">PathFinder can’t read these runs, so there is no chart to show.</string>
+    <!-- Two of PathFinder's models can score a run (with and without the Interests answers), and new versions follow. -->
+    <string name="journey_models_differ">A gap in the lines means a different scoring model, so scores on either side aren’t compared.</string>
+    <plurals name="journey_left_out">
+        <item quantity="one">%d run can’t be read, so it’s left out.</item>
+        <item quantity="other">%d runs can’t be read, so they’re left out.</item>
+    </plurals>
+
+    <string name="journey_percent">%1$d%%</string>
+    <string name="journey_shown_latest">Latest run, %1$s</string>
+    <string name="journey_replay">Replay</string>
+    <string name="journey_replay_desc">Replay my journey</string>
+    <string name="journey_replay_stop">Stop</string>
+    <string name="journey_replay_stop_desc">Stop the replay</string>
+    <!-- TalkBack: the chart, the run it is on, and what a double tap does -->
+    <string name="journey_chart_desc">Chart of your matches, run by run</string>
+    <string name="journey_run_desc">Run %1$d of %2$d, %3$s. %4$s</string>
+    <string name="journey_chart_open">Show this run in the list</string>
+
+    <string name="journey_runs_title">Runs</string>
+    <string name="journey_on_latest">on your latest run</string>
+    <string name="journey_when_saved">when you saved it</string>
+    <string name="journey_saved_other_model">%1$d%% when you saved it, from a different scoring model</string>
+    <!-- "19 Oct 2026, 6 skills" -->
+    <string name="journey_run_header">%1$s, %2$s</string>
+    <string name="journey_run_other_model">Scored by a different model, so it isn’t compared with the run before.</string>
+</resources>
