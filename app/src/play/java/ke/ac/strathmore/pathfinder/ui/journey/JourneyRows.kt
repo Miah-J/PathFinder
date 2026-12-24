@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -44,11 +45,14 @@ import ke.ac.strathmore.pathfinder.ui.Motion
 /** The number style at the size of the text around it. */
 internal fun TextStyle.small(): TextStyle = copy(fontSize = 16.sp)
 
-/** A card that is one button: the whole of it takes the tap, dips a little under the finger and shows a ripple. */
+/**
+ * A card that is one button: the whole of it takes the tap, dips a little under the finger and shows a ripple.
+ * [semantics] goes on the part that takes the tap, the only one TalkBack stops at.
+ */
 @Composable
 internal fun TapCard(
     onClick: () -> Unit, modifier: Modifier = Modifier, clickLabel: String? = null, picked: Boolean = false,
-    content: @Composable RowScope.() -> Unit
+    semantics: SemanticsPropertyReceiver.() -> Unit = {}, content: @Composable RowScope.() -> Unit
 ) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
@@ -60,7 +64,9 @@ internal fun TapCard(
         border = if (picked) BorderStroke(2.dp, colors.primary) else BorderStroke(1.dp, colors.outlineVariant)
     ) {
         Row(
-            Modifier.clickable(touch, LocalIndication.current, onClickLabel = clickLabel, onClick = onClick),
+            Modifier
+                .clickable(touch, LocalIndication.current, onClickLabel = clickLabel, onClick = onClick)
+                .semantics(properties = semantics),
             verticalAlignment = Alignment.CenterVertically, content = content
         )
     }
@@ -93,8 +99,8 @@ internal fun RunRow(run: TimelineRun, text: RowText, place: RailPlace, picked: B
     Modifier.rail(place, picked).padding(start = 32.dp, bottom = 8.dp)
 ) {
     TapCard(
-        onOpen, Modifier.semantics { if (picked) selected = true },
-        clickLabel = stringResource(R.string.run_open), picked = picked
+        onOpen, clickLabel = stringResource(R.string.run_open), picked = picked,
+        semantics = { if (picked) selected = true }
     ) {
         Column(Modifier.weight(1f).padding(start = 16.dp, top = 12.dp, bottom = 12.dp)) {
             Text(

@@ -25,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ke.ac.strathmore.pathfinder.R
 import ke.ac.strathmore.pathfinder.ui.FamilyLine
@@ -50,8 +49,8 @@ internal fun SavedFamilyRow(
         add(stringResource(R.string.remove_from_saved) to { actions.removeFamily(family.entity) })
     }
     TapCard(
-        { actions.openFamily(family.label) },
-        modifier.semantics {
+        { actions.openFamily(family.label) }, modifier,
+        semantics = {
             customActions = menu.map { (label, act) -> CustomAccessibilityAction(label) { act(); true } }
         }
     ) {

@@ -19,6 +19,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
  * twelve runs, runs by two models with one that can't be read, a run in its sheet, and the empty state.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
+@Suppress("TooManyFunctions") // One screen, one test each for its states.
 class JourneyScreenshotTest(look: Look) : JourneyScreenTest(look) {
 
     private val model get() = requireNotNull(Repository(app).calibration.modelVersion)
@@ -85,6 +86,15 @@ class JourneyScreenshotTest(look: Look) : JourneyScreenTest(look) {
         journeyShot("two_models")
         reveal(R.string.update_skills)
         journeyShot("two_models_end")
+    }
+
+    /** With animations on, the title has "Replay" beside it, or under it at large text. */
+    @Test
+    fun replayButton() {
+        setAnimatorScale(1f)
+        seedJourney(count = 7, model)
+        open()
+        journeyShot("replay")
     }
 
     @Test

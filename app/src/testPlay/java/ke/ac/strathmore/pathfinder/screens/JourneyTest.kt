@@ -88,6 +88,17 @@ class JourneyTest : JourneyScreenTest(Look.LIGHT_200) {
         compose.onNode(row).assertIsDisplayed().assertIsSelected()
     }
 
+    /** The menu's entries are also actions of the row itself, the one TalkBack stops at. */
+    @Test
+    fun aSavedFamilysMenuIsInTalkBacksActions() {
+        seedSaved("Web Developer", 35)
+        open()
+        reveal(WEB)
+        val row = compose.onNode(hasText(WEB) and hasText("saved", substring = true) and hasClickAction())
+        val actions = row.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        assertEquals(listOf(R.string.compare, R.string.remove_from_saved).map(app::getString), actions.map { it.label })
+    }
+
     @Test
     fun removingAFamilyCanBeUndone() {
         seedSaved("Web Developer", 35)
