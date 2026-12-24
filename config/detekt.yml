@@ -13,13 +13,18 @@ complexity:
 
 naming:
   FunctionNaming:
+    # Composables are named like the things they draw.
+    ignoreAnnotated: ['Composable']
     # JUnit tests are named in backticks as sentences.
     excludes: ['**/test/**', '**/testStudy/**', '**/testPlay/**', '**/androidTest/**']
 
 style:
   MagicNumber:
     # Tests and resource-like constants (durations, sizes) read better inline.
-    excludes: ['**/test/**', '**/testStudy/**', '**/testPlay/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/testStudy/**', '**/testPlay/**', '**/androidTest/**', '**/*Previews.kt']
+  UnusedPrivateMember:
+    # Previews are run by Android Studio only.
+    ignoreAnnotated: ['Preview']
   MaxLineLength:
     # Matches the 120-column limit the code is written to.
     maxLineLength: 120
