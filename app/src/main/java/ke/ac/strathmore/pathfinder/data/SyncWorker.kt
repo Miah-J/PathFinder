@@ -53,8 +53,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
-        /** Drops any queued sync (the student stopped sharing). */
+        /** Drops any queued sync (the student stopped sharing). A build without a study key has no WorkManager. */
         fun cancel(context: Context) {
+            if (BuildConfig.STUDY_API_KEY.isEmpty()) return
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
 

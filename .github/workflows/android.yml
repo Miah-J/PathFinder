@@ -110,7 +110,8 @@ jobs:
       # study answers through FakeApi, a local MockWebServer. Animations stay on: each flow also runs with them
       # removed, and at font scale 2.0, setting the device itself and putting it back. Error dialogs are hidden: when
       # another app on the image stops responding, its dialog takes the focus and every test after it fails. The tests
-      # wait for the new emulator to settle, because it rebuilds the app's screen while it sets itself up.
+      # wait for the new emulator to settle, because it rebuilds the app's screen while it sets itself up. Last, a run
+      # is killed half way to check that the flow tests never touch the data of the app they run in.
       - name: Run instrumented tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -124,6 +125,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             bash tools/wait_for_emulator.sh
             ./gradlew connected${{ matrix.flavour }}DebugAndroidTest
+            python3 tools/interrupted_run_check.py --flavour ${{ matrix.flavour }}
 
       - name: Upload reports
         if: always()

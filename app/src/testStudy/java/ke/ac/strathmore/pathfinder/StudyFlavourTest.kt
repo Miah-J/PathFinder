@@ -35,4 +35,10 @@ class StudyFlavourTest {
         assertTrue(File("src/main/res/values/bools.xml").readText().contains("<bool name=\"pf_compare\">false</bool>"))
         assertFalse(File("src/study/res/values/bools.xml").exists())
     }
+
+    @Test
+    fun thePrivacyScreenIsNotOffered() {
+        // It says nothing leaves the phone, which is not true for a study participant.
+        assertTrue(File("src/main/res/values/bools.xml").readText().contains("<bool name=\"pf_privacy\">false</bool>"))
+    }
 }

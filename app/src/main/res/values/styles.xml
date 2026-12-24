@@ -146,6 +146,17 @@
         <item name="cornerRadius">@dimen/pf_radius_control</item>
         <item name="android:textSize">16sp</item>
     </style>
+    <!-- Deletes data: the secondary button in the danger colour, always with an icon and its own words -->
+    <style name="Widget.PF.Button.Danger" parent="Widget.PF.Button.Secondary">
+        <item name="strokeColor">@color/pf_danger</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="android:textColor">@color/pf_danger</item>
+        <item name="iconTint">@color/pf_danger</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">8dp</item>
+        <item name="iconSize">20dp</item>
+        <item name="rippleColor">@color/pf_danger_bg</item>
+    </style>
     <style name="Widget.PF.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:minHeight">@dimen/pf_touch</item>
         <item name="android:paddingStart">0dp</item>

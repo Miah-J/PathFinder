@@ -115,6 +115,12 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         } else {
             null
         }
+        if (resources.getBoolean(R.bool.pf_privacy)) {
+            val content = b.study.parent as ViewGroup
+            addPrivacyRow(content, content.indexOfChild(b.study) + 1) {
+                findNavController().navigateFrom(R.id.profileFragment, R.id.toPrivacy)
+            }
+        }
         // Matches runs the match itself and clears the stack, so back from the new results leaves the app.
         b.btnUpdate.setOnClickListener { findNavController().navigate(R.id.runMatching, bundleOf("run" to true)) }
 

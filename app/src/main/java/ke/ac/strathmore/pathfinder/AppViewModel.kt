@@ -1,10 +1,13 @@
 package ke.ac.strathmore.pathfinder
 
 import android.app.Application
+import android.database.sqlite.SQLiteException
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import ke.ac.strathmore.pathfinder.data.AppDatabase
 import ke.ac.strathmore.pathfinder.data.FeedbackEntity
 import ke.ac.strathmore.pathfinder.data.MatchRunner
 import ke.ac.strathmore.pathfinder.data.OpenRow
@@ -23,6 +26,7 @@ import ke.ac.strathmore.pathfinder.data.minStepMsFor
 import ke.ac.strathmore.pathfinder.ui.LOADING_GRACE_MS
 import ke.ac.strathmore.pathfinder.ui.isOnline
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** Shared by every screen (activityViewModels), so the profile survives moving between steps. */
@@ -292,6 +297,61 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         }
     }
 
+    /** Where "Delete everything" is; the Privacy screen follows it and calls [deletionSeen] once it has acted. */
+    enum class Deletion { NONE, RUNNING, DONE, FAILED }
+
+    private val _deletion = MutableStateFlow(Deletion.NONE)
+    val deletion: StateFlow<Deletion> = _deletion.asStateFlow()
+
+    /**
+     * Deletes everything PathFinder keeps on this phone and forgets it in memory, so the app is as it was when first
+     * installed. A match in progress is stopped first, or finishes saving and is then deleted with the rest. If the
+     * phone cannot do it (no space left, say) nothing on screen changes and the user can try again.
+     */
+    fun deleteEverything() {
+        if (_deletion.value == Deletion.RUNNING) return
+        _deletion.value = Deletion.RUNNING
+        viewModelScope.launch {
+            runner.replace(matchJob)
+            graceJob?.cancel()
+            SyncWorker.cancel(getApplication())
+            _deletion.value = try {
+                withContext(Dispatchers.IO) {
+                    AppDatabase.get(getApplication()).eraseEverything()
+                    studyPrefs.clear()
+                }
+                forgetEverything()
+                Deletion.DONE
+            } catch (e: SQLiteException) {
+                Log.w(TAG, "Delete everything failed", e)
+                Deletion.FAILED
+            }
+        }
+    }
+
+    fun deletionSeen() {
+        _deletion.value = Deletion.NONE
+    }
+
+    /** Back to the state of a first start: no answers, no run, no results, every row closed. */
+    private fun forgetEverything() {
+        profileState.clear()
+        openRow.set(null)
+        _skills.value = draft.value.skills
+        results.value = emptyList()
+        matchState.value = MatchState.Idle
+        lastRunId = null
+        lastRunUuid = null
+        resultsModelVersion = null
+        revealDue = false
+        rejectDue = false
+        failedOnline = false
+        failedModelDamaged = false
+        loadingGraceOver.value = true
+        _studyCode.value = null
+        hasEarlierRun.value = false
+    }
+
     /**
      * Joins the Phase 2 study under [code] (already checked with [StudyPrefs.parseCode]). Only runs and answers
      * created from now on are shared; earlier ones stay on this phone.
@@ -307,5 +367,9 @@ class AppViewModel(app: Application, handle: SavedStateHandle) : AndroidViewMode
         studyPrefs.participantCode = null
         _studyCode.value = null
         SyncWorker.cancel(getApplication())
+    }
+
+    private companion object {
+        const val TAG = "AppViewModel"
     }
 }

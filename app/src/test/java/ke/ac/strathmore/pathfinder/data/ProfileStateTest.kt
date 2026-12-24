@@ -238,4 +238,24 @@ class ProfileStateTest {
      */
     private fun restoredAfterProcessDeath(handle: SavedStateHandle) =
         SavedStateHandle(handle.keys().associateWith { handle.get<Any?>(it) })
+
+    @Test
+    fun clearForgetsTheAnswersTheRunAndTheHandle() {
+        val handle = SavedStateHandle()
+        val state = ProfileState(handle)
+        state.recordRun(ran)
+        state.setWants(setOf("SQL"))
+        state.setSkill("Kotlin", picked = true)
+
+        state.clear()
+
+        assertEquals(Profile(null, null, emptySet()), state.draft.value)
+        assertNull(state.runProfile.value)
+        assertFalse(state.draftChanged.value)
+        assertFalse(state.canContinue)
+        assertEquals(emptySet<String>(), handle.keys())
+        // A later run is restored as on any start: nothing says the draft was edited.
+        state.restoreRun(ran)
+        assertEquals(ran, state.draft.value)
+    }
 }

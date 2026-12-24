@@ -22,4 +22,8 @@
     <!-- Compare two families: "Compare" in an open Matches row and on a saved family (CompareFragment). Off here: the
          study build has no model on the phone to compare with. -->
     <bool name="pf_compare">false</bool>
+    <!-- "Privacy and your data" (PrivacyFragment), opened from Profile: what is kept on the phone, and Delete
+         everything. Off here: a study participant's answers are also on the study server, so the screen would not be
+         true there. -->
+    <bool name="pf_privacy">false</bool>
 </resources>

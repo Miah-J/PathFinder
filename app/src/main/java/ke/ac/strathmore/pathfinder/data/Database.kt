@@ -149,6 +149,9 @@ interface PathFinderDao {
 /** Room schema version: 3 adds the Route planner's plan_items table. */
 private const val DB_VERSION = 3
 
+/** The app's database file. res/xml/backup_rules.xml and data_extraction_rules.xml name it too. */
+internal const val DB_NAME = "pathfinder.db"
+
 @Database(
     entities = [RunEntity::class, SavedFamilyEntity::class, FeedbackEntity::class, PlanItemEntity::class],
     version = DB_VERSION,
@@ -156,6 +159,17 @@ private const val DB_VERSION = 3
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): PathFinderDao
+
+    /**
+     * Deletes every row of every table and leaves no trace of them in the file: the row counters go too, the file is
+     * rebuilt without its old pages (Room's clearAllTables vacuums) and the write-ahead log, which held copies, is
+     * folded in and cut to nothing. Off the main thread.
+     */
+    fun eraseEverything() {
+        openHelper.writableDatabase.execSQL("DELETE FROM sqlite_sequence")
+        clearAllTables()
+        query("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+    }
 
     companion object {
         @Volatile private var instance: AppDatabase? = null
@@ -215,7 +229,8 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "pathfinder.db")
+            instance ?: Room
+                .databaseBuilder(context.applicationContext, AppDatabase::class.java, dataFileName(DB_NAME))
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build().also { instance = it }
         }

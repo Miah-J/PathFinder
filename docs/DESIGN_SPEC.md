@@ -523,7 +523,7 @@ and the design choices left open.
 **In code, play flavour only (22 Dec).** The play
 build turns on `R.bool.pf_draft4` (`src/play/res/values/bools.xml`); the study build keeps every Draft 3 value and
 draws exactly as before. Family lines, trunk and casing live in `res/values/lines.xml` (read by shared code); tokens
-only play screens use (gradient fill, raised, outline, track, danger, and Draft 4's lighter `pf_grid`) live in
+only play screens use (gradient fill, raised, outline, track, and Draft 4's lighter `pf_grid`) live in
 `src/play/res`. `ui/FamilyLine.kt` pairs each family with its colour, stop shape and icon (Mobile uses the README's
 capsule; the rounded square read too close to DevOps's square at small sizes; change it there). Every route line and stop is drawn by `ui/RoutePainter.kt`:
 Welcome's six routes take their family colours, cased, with shaped stops and the glowing "You"; Matches has a neutral
@@ -532,6 +532,22 @@ two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on b
 
 **Figures (play).** Where the study version quotes 120,450 developer profiles and the 2023 to 2025 surveys, the play
 version quotes its own models' training data: 134,013 profiles and 2023 to 2026.
+
+**Privacy and your data (play, `R.bool.pf_privacy`; off in study).** Opens from a card with one row, "Privacy and your
+data", on Profile above About PathFinder. Off in study because a participant's answers are also on the study server.
+- **What it says.** That matching runs on the phone, with no account and no internet permission; what is kept, as three
+  rows (answers, matches and saved families, plans and feedback); and what Android backup does: a copy in the user's own
+  Google account, which the developer cannot see. The backup card replaces the artboard's "Never collected" list.
+- **Delete everything** is the secondary button in the danger colour (`Widget.PF.Button.Danger`, `pf_danger`), with a
+  bin icon and a caption, so colour is never the only sign. It asks first: the dialog names what goes and says it
+  can't be undone, short enough that "Keep my data", the way out, is in view at 200% text. The backup card says that
+  the last backup stays until the next one replaces it.
+- **What it does** (`AppViewModel.deleteEverything`, `AppDatabase.eraseEverything`). Stops a match in progress, empties
+  every table and the row counters, rebuilds the file so no deleted text stays in it, clears the preferences and the
+  answers kept for a restart, and opens Welcome with an empty back stack as on a first start. Welcome says "Everything
+  is deleted from this phone." If the phone cannot do it, nothing changes on screen and a snackbar says to free space.
+- **Motion and touch.** Shared axis X, as Profile's other rows; the CONFIRM haptic when it is done, REJECT if it fails.
+  Each kind of data is one TalkBack stop, and the card titles are headings.
 
 **Compare two families (play, `R.bool.pf_compare`; off in study).** Opens from "Compare" beside "Open details" in an
 open Matches row (under it from 150% text) and from a saved family's menu, where it is also a TalkBack action. A saved

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * The draft lives in the [SavedStateHandle], so a phone that kills the app in the background doesn't lose picks;
  * skills and wants keep the order they were picked in.
  */
+@Suppress("TooManyFunctions") // one small setter per answer
 class ProfileState(private val handle: SavedStateHandle) {
 
     /** Wants ticked because their skill was picked after the Interests step, not by the student. */
@@ -85,6 +86,14 @@ class ProfileState(private val handle: SavedStateHandle) {
         setDraft(profile)
     }
 
+    /** Forgets every answer and the run on screen, also in the handle, as on a first start ("Delete everything"). */
+    fun clear() {
+        KEYS.forEach { handle.remove<Any>(it) }
+        _runProfile.value = null
+        _draft.value = Profile(educationId = null, years = null, skills = linkedSetOf())
+        _draftChanged.value = false
+    }
+
     /** What the Matches subtitle says about the run on screen, or null before the first run. */
     fun header(): MatchesHeader? = runProfile.value?.let { MatchesHeader.of(it) }
 
@@ -114,6 +123,7 @@ class ProfileState(private val handle: SavedStateHandle) {
         const val KEY_WANTS = "draft_wants"
         const val KEY_AUTO_WANTS = "draft_auto_wants"
         const val KEY_EDITED = "draft_edited"
+        val KEYS = listOf(KEY_EDUCATION, KEY_YEARS, KEY_SKILLS, KEY_WANTS, KEY_AUTO_WANTS, KEY_EDITED)
     }
 }
 

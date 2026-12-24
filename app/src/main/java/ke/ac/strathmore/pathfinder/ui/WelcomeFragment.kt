@@ -27,15 +27,18 @@ import kotlinx.coroutines.launch
 
 class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
 
-    private companion object {
+    companion object {
+        /** Set when "Delete everything" has just brought the user back here. */
+        const val ARG_DELETED = "deleted"
+
         /** Steps rise once the first routes are out; the button and then the note finish by WELCOME_CTA_BY. */
-        const val STEPS_AT = Motion.SPLASH_FADE + Motion.ENTER
-        const val CTA_AT = Motion.SPLASH_FADE + Motion.WELCOME_CTA_BY - Motion.ENTER - Motion.STAGGER
+        private const val STEPS_AT = Motion.SPLASH_FADE + Motion.ENTER
+        private const val CTA_AT = Motion.SPLASH_FADE + Motion.WELCOME_CTA_BY - Motion.ENTER - Motion.STAGGER
         /**
          * If another window still holds focus by now, the finished screen shows instead of waiting for a touch. A slow
          * emulator's cold start reached focus within 3 s of the screen being created, so this leaves room for slow phones.
          */
-        const val FOCUS_TIMEOUT = 6000L
+        private const val FOCUS_TIMEOUT = 6000L
     }
 
     private val vm: AppViewModel by activityViewModels()
@@ -147,6 +150,10 @@ class WelcomeFragment : Fragment(R.layout.fragment_welcome) {
             val returning = vm.hasEarlierRun.filterNotNull().first()
             b.btnStart.setText(if (returning) R.string.welcome_cta_returning else R.string.welcome_cta)
             b.note.isVisible = !returning
+        }
+        if (arguments?.getBoolean(ARG_DELETED) == true) {
+            arguments?.remove(ARG_DELETED) // said once, not again when About is left
+            if (savedInstanceState == null) pfSnackbar(R.string.privacy_deleted, anchor = b.btnStart).show()
         }
         b.btnStart.setOnClickListener {
             val next = if (vm.hasEarlierRun.value == true) R.id.toMatchesFromWelcome else R.id.toAbout

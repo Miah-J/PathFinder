@@ -63,6 +63,8 @@ come from the play version's screenshot tests, so they show made-up sample data.
 - **Saved** keeps the families you saved and a timeline of how your matches moved between runs. It works offline.
 - **Profile** lists the answers behind your matches, lets you change any of them, and offers "Update my matches" once
   they differ from your last run.
+- **Privacy and your data** (play) says what is kept on the phone and what Android backup does with it, and deletes all
+  of it when you ask.
 
 The app follows the system dark mode, works at 200% text size, labels its controls for TalkBack and shows each screen's
 final state at once when "Remove animations" is on. Every colour, size, motion and line of copy is specified in
@@ -112,7 +114,8 @@ The models are described in [RESULTS.md](RESULTS.md) and the speed of the engine
 ## Privacy
 
 - **Play version:** your answers are matched on the phone and the app has no internet permission, so it cannot send them
-  anywhere. The planner's "Guide" links open in your browser, after telling you so.
+  anywhere. The planner's "Guide" links open in your browser, after telling you so. "Privacy and your data" on Profile
+  lists what is kept and has "Delete everything".
 - **Study version:** your answers go to my API over HTTPS to work out the matches. The server doesn't store or log them.
   The one exception is a study participant who enters a study code; see [STUDY.md](STUDY.md).
 - **Both:** no account, no ads and no analytics. If Android's own backup is on, the app's database (runs, saved families
