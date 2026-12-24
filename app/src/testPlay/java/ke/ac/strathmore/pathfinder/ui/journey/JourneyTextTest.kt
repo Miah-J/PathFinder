@@ -64,7 +64,7 @@ class JourneyTextTest {
         val runs = Runs(mapOf(A to 10) to "m1", mapOf(A to 40) to "m2", mapOf(A to 44) to "m2")
         assertEquals("Across your last 2 runs, Data & AI rose from 40% to 44%.", say(runs))
         assertEquals(
-            "A gap in the lines means a different scoring model, so scores on either side aren’t compared.",
+            "Runs scored by different models aren’t joined by a line, and their scores aren’t compared.",
             text.chartNote(runs.history())
         )
         assertEquals(

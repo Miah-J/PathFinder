@@ -27,7 +27,7 @@
     <string name="journey_and">%1$s and %2$s</string>
     <string name="journey_unreadable">PathFinder can’t read these runs, so there is no chart to show.</string>
     <!-- Two of PathFinder's models can score a run (with and without the Interests answers), and new versions follow. -->
-    <string name="journey_models_differ">A gap in the lines means a different scoring model, so scores on either side aren’t compared.</string>
+    <string name="journey_models_differ">Runs scored by different models aren’t joined by a line, and their scores aren’t compared.</string>
     <plurals name="journey_left_out">
         <item quantity="one">%d run can’t be read, so it’s left out.</item>
         <item quantity="other">%d runs can’t be read, so they’re left out.</item>
