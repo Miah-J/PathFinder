@@ -62,6 +62,18 @@ class PlayFlavourTest {
     }
 
     @Test
+    fun noLineNamesTheCareersOfficeOrATeam() {
+        // Anyone can install play. The study lines are left out: they show only with a study key, which play lacks.
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val lines = R.string::class.java.fields
+            .filter { it.declaringClass == R.string::class.java && !it.name.startsWith("study_") }
+            .associate { it.name to app.getString(it.getInt(null)) }
+        assertTrue(lines.containsKey("matches_note"))
+        val wrong = lines.filterValues { it.contains("Careers Office") || it.contains("PathFinder team") }
+        assertEquals(emptyMap<String, String>(), wrong)
+    }
+
+    @Test
     fun theBuiltAppAsksForNothingButTheNetworkState() {
         // The merged manifest, as the built app has it: a library's permission counts too. Privacy and your data
         // says there is no internet permission.

@@ -6,7 +6,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 
-/** Career family: the closest match's page, its feedback reasons after "Not really", and the thanks. */
+/**
+ * Career family: the closest match's page, its feedback reasons after "Not really", and the thanks. Play words the
+ * O*NET credit and "Talk it through" for everyone, so the screens that show them have a golden per flavour.
+ */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 class FamilyScreenshotTest(look: Look) : ScreenTest(look) {
 
@@ -26,7 +29,7 @@ class FamilyScreenshotTest(look: Look) : ScreenTest(look) {
         navigate(R.id.matchesFragment)
         navigate(R.id.familyFragment, bundleOf("family" to "Web Developer"))
         scrollTo(R.id.fits)
-        shot("family_skills")
+        flavourShot("family_skills")
     }
 
     @Test
@@ -38,7 +41,7 @@ class FamilyScreenshotTest(look: Look) : ScreenTest(look) {
         scrollTo(R.id.feedback)
         tap(R.string.fb_no)
         scrollTo(R.id.feedback)
-        shot("family_feedback_reasons")
+        flavourShot("family_feedback_reasons")
     }
 
     @Test
@@ -50,7 +53,7 @@ class FamilyScreenshotTest(look: Look) : ScreenTest(look) {
         scrollTo(R.id.feedback)
         tap(R.string.fb_yes)
         scrollTo(R.id.feedback)
-        shot("family_feedback_thanks")
+        flavourShot("family_feedback_thanks")
     }
 
     companion object {

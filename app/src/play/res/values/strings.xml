@@ -21,7 +21,11 @@
     <string name="step_progress_desc">Step %1$d of 4: %2$s</string>
     <!-- The on-device models also learned from the 2026 survey; the study build's model did not. -->
     <string name="matching_step2_detail">Skill sets from the Stack Overflow 2023–2026 surveys</string>
-    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2026 surveys. Use them to start a conversation with the Careers Office, not to close one.</string>
+    <string name="matches_note">These scores compare your skills with developers in the Stack Overflow 2023–2026 surveys. Use them to start a conversation with a careers adviser, not to close one.</string>
     <string name="share_footer">Scores compare my skills with developers in the Stack Overflow 2023–2026 surveys. A starting point for a conversation, not a verdict.</string>
     <string name="profile_about_survey_credit">Skill data: Stack Overflow Developer Survey 2023 to 2026, under the Open Database License (ODbL).</string>
+    <!-- Anyone can install play, so it names no university office and no team. -->
+    <string name="talk_body">Share this summary with a careers adviser so they can see what PathFinder suggested and why.</string>
+    <string name="score_sheet_conversation">Use your top two or three families to start a conversation with a careers adviser, not to close one.</string>
+    <string name="onet_attribution">Demand labels use O*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted for PathFinder and not endorsed by USDOL/ETA. O*NET is a trademark of USDOL/ETA.</string>
 </resources>
