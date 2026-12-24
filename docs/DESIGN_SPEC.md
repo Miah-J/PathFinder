@@ -533,6 +533,10 @@ two-stop fill. `LineContrastTest` fails the build if a line drops under 3:1 on b
 **Figures (play).** Where the study version quotes 120,450 developer profiles and the 2023 to 2025 surveys, the play
 version quotes its own models' training data: 134,013 profiles and 2023 to 2026.
 
+**Wording for everyone (play).** Anyone can install play, so where the study copy says "the Careers Office", play says
+"a careers adviser" (the Matches note, the score sheet and the summary card), and the O*NET credit says "adapted for
+PathFinder". `PlayFlavourTest` fails if a shared line brings either wording back.
+
 **Privacy and your data (play, `R.bool.pf_privacy`; off in study).** Opens from a card with one row, "Privacy and your
 data", on Profile above About PathFinder. Off in study because a participant's answers are also on the study server.
 - **What it says.** That matching runs on the phone, with no account and no internet permission; what is kept, as three
