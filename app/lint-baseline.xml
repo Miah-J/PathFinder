@@ -576,8 +576,8 @@
         errorLine1="        list.findViewHolderForAdapterPosition(0)?.itemView?.findViewById&lt;View>(R.id.title)"
         errorLine2="        ^">
         <location
-            file="src/main/java/ke/ac/strathmore/pathfinder/ui/MatchesFragment.kt"
-            line="514"
+            file="src/main/java/ke/ac/strathmore/pathfinder/ui/MatchesResults.kt"
+            line="135"
             column="9"/>
     </issue>
 
