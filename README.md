@@ -93,7 +93,10 @@ Built by Nehemiah Joel Wanjala: the Android app, the machine learning model and 
 deployment. I study Informatics and Computer Science at Strathmore University in Nairobi, and PathFinder began as my
 capstone there. Thanks to Godwin at the Careers Office, who gave time for the interview that started it.
 
-There is no licence file yet, so the code is here to read but isn't licensed for reuse. Ask me first.
+## Licence
+
+The code is under the [Apache License 2.0](LICENSE), copyright 2026 Nehemiah Joel Wanjala. The survey data, the O\*NET
+labels and the fonts keep their own licences, listed below.
 
 ## Credits
 
