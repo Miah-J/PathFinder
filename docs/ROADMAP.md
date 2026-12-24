@@ -30,9 +30,9 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
   is finished and frozen. The play version (0.6.0-dev) is meant for Google Play.
 - **Play version, done:** matching on the phone with no internet permission, two calibrated models trained on 2023 to
   2026 (`MODEL_CARD.md`), a colour and stop shape per family, live scores and suggestions on Skills, Interests, the
-  family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
+  family pager, the route planner, Compare, Journey (the run history as a chart, in Compose), target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
   and tests that run on every pull request.
-- **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
+- **Play version, next:** a share card and widget, a motion pass, large screens, higher contrast
   and Kiswahili.
 - **Google Play (23 Dec):** the privacy screen with "Delete everything", release signing and the store listing are done
   (`docs/store/README.md`). Left: its own app id, then the closed test Play asks of new personal accounts.

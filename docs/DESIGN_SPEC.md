@@ -572,3 +572,32 @@ check on the current one.
 - **Motion.** The screen opens with shared axis Z. Both lines draw over `ROUTE_DRAW`, the second `ROUTE_STAGGER` later,
   each stop showing as its line gets there; the labels are there from the start. It draws once per pair, not on the way
   back or after a rebuild, and is simply there when animations are removed. No haptic.
+
+**Journey (play; study keeps Saved, section 7).** The Saved tab grown up, labelled Journey with a chart icon. It is the
+one screen in Compose (`src/play/java/.../ui/journey`), hosted by play's own `SavedFragment`; study's `SavedFragment`
+and its layouts are in `src/study`. `JourneyTheme` reads the `pf_` colours and the PF text styles from the XML resources,
+so there is one source for both, and the chart draws through `RoutePainter`. From top to bottom:
+- **The chart**, "How your matches moved": the last twelve runs that can be read, evenly spaced, oldest first, one cased
+  line per family in its colour. Each line ends in its family's stop, the closest filled and glowing. The scale starts
+  at 0 and ends at the next 20 above the best score.
+- **The sentence** (`journeySummary`, tested) says what the latest closest match did: "Across 7 runs, Data & AI rose from
+  30% to 44%." It has its own words for a fall, no change, a tie, one run, and runs that can't be read.
+- **Models are kept apart.** A line breaks where the model that scored the runs changes, and a note says why. The
+  sentence, "Up 3 points" on a run and "Up 6 points since you saved it" compare scores from one model only; across two
+  models the row says so instead. Play has two models (with and without the Interests answers), so this happens without
+  an app update too. A run that does not record its model is compared with nothing.
+- **The legend** names each line with its stop, short name and score on the run shown, two columns, one from 150% text.
+  The artboard's names at the line ends would sit on top of each other, as four families are often within a few points.
+- **Picking a run.** The whole chart is one touch target: a tap takes the nearest run, marks it with a dashed line, moves
+  the stops and the legend's scores to it, and brings its row up the list with a heavier outline and a ringed stop.
+- **Saved families** and **Runs** keep what Saved does: the change since saving, Compare and "Remove from saved families"
+  in the row's menu and TalkBack's actions, Undo, the run sheet, "Show all N runs". There is no offline state, as
+  play never needs a connection.
+- **TalkBack** reads the chart as one adjustable control: "Run 3 of 7, 15 Oct 2026. Data & AI, 35 percent, ..."; swiping
+  up or down changes the run and a double tap goes to its row, which is marked selected.
+- **Motion.** The lines draw over `TRUNK` once, on first arrival. "Replay" steps through the runs at 400 ms each with
+  `SEGMENT` at each run, and becomes "Stop". With animations removed the chart is whole at once and there is no Replay.
+- **Empty:** "No routes saved yet", "Your journey starts with your first match. Each later run adds a point to the
+  chart." and "Build my profile".
+- **Storage.** It reads the `runs` and `saved_families` tables and keeps nothing of its own, so "Delete everything"
+  already clears it.

@@ -22,7 +22,7 @@ The same code builds two versions, as Gradle product flavours.
 | Version | 0.5.0 | 0.6.0-dev |
 | Where matching happens | On a small API I host | On the phone |
 | Internet | Needed for new matches | Never needed; the app doesn't ask for the permission |
-| Screens | Welcome, About you, Skills, Matches, Career family, Saved, Profile | The same, plus Interests, the route planner, Compare and a family pager |
+| Screens | Welcome, About you, Skills, Matches, Career family, Saved, Profile | The same, plus Interests, the route planner, Compare, a family pager and Journey in place of Saved |
 | Look | The route map in blue | The route map with a colour, a stop shape and an icon for each family |
 | App id | `ke.ac.strathmore.pathfinder` | `ke.ac.strathmore.pathfinder.play` |
 
@@ -61,6 +61,9 @@ come from the play version's screenshot tests, so they show made-up sample data.
 - **Compare** (play) puts two families side by side: the skills that help both, the ones that help only one, and what
   would add most to each.
 - **Saved** keeps the families you saved and a timeline of how your matches moved between runs. It works offline.
+- **Journey** (play, in place of Saved) opens with a chart of your last twelve runs, one line per family. A sentence under
+  it says what happened, such as "Across 7 runs, Data & AI rose from 30% to 44%." Tap a run to find it in the list, or
+  replay them all. Runs scored by a different model are kept apart, so a change of model never looks like your progress.
 - **Profile** lists the answers behind your matches, lets you change any of them, and offers "Update my matches" once
   they differ from your last run.
 - **Privacy and your data** (play) says what is kept on the phone and what Android backup does with it, and deletes all
