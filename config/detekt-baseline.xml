@@ -14,8 +14,6 @@
     <ID>CyclomaticComplexMethod:RouteDecoration.kt$RouteDecoration$private fun measure(parent: RecyclerView): Boolean</ID>
     <ID>CyclomaticComplexMethod:StudySync.kt$StudySync$suspend fun syncPending(code: String): Boolean</ID>
     <ID>InstanceOfCheckForException:MatchRunner.kt$MatchRunner$e is CancellationException</ID>
-    <ID>LongMethod:MatchesFragment.kt$MatchesFragment$override fun onViewCreated(view: View, savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:MatchesFragment.kt$MatchesFragment$private fun startReveal(model: MatchesModel, fromLoading: Boolean)</ID>
     <ID>LongMethod:MigrationTest.kt$MigrationTest$@Test fun migrate1To2KeepsRowsAndAddsUuids()</ID>
     <ID>LongMethod:UpgradeFrom050Test.kt$UpgradeFrom050Test$@Test fun aStudyPhonesDatabaseIsReadInFull()</ID>
     <ID>LongParameterList:FeedbackCard.kt$FeedbackCard$( private val vm: AppViewModel, private val content: ViewGroup, private val title: TextView, private val ask: View, private val yes: MaterialButton, private val no: MaterialButton, private val reasons: LinearLayout, private val done: View, private val thanks: TextView, private val change: View )</ID>
@@ -96,11 +94,6 @@
     <ID>MaxLineLength:MatchRunnerTest.kt$MatchRunnerTest$runner(recommend = { tries++; throw ModelUnavailableException("model.pfm is damaged", null) }, online = { true })</ID>
     <ID>MaxLineLength:MatchesAdapter.kt$MatchesAdapter$*</ID>
     <ID>MaxLineLength:MatchesAdapter.kt$MatchesAdapter.RouteRow$if (show) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS</ID>
-    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$/** Steps before [step] are done, [step] is in progress, later ones wait. A step that just finished pops its check. */</ID>
-    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$// The error's buttons sit at the bottom while the bottom bar is away. Only there: the loading view and the reveal</ID>
-    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$combine</ID>
-    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$parentFragmentManager</ID>
-    <ID>MaxLineLength:MatchesFragment.kt$MatchesFragment$vm.runProfile.value?.years?.let { ScoreSheet.show(childFragmentManager, topScore, it, vm.resultsModelVersion) }</ID>
     <ID>MaxLineLength:MatchesState.kt$*</ID>
     <ID>MaxLineLength:MatchesStateTest.kt$MatchesStateTest$assertEquals(FailureCopy.MODEL, failureCopy(MatchesUi.Failed(hasEarlier = false), online, modelDamaged = true))</ID>
     <ID>MaxLineLength:MigrationTest.kt$MigrationTest$"(3, 1760000000000, 5, 'Data/AI', 64, '[{\"label\":\"Data/AI\",\"score\":64}]', '{\"years\":2}'), "</ID>
@@ -183,9 +176,6 @@
     <ID>ReturnCount:FamilyFragment.kt$FamilyFragment$private fun renderSave(saved: Boolean)</ID>
     <ID>ReturnCount:MatchEngine.kt$MatchEngine$fun closeSet(scores: Map&lt;String, Double&gt;): List&lt;String&gt;</ID>
     <ID>ReturnCount:MatchEngine.kt$MatchEngine$fun plan(profile: Profile, family: String, steps: Int = 5): List&lt;PlanStep&gt;</ID>
-    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun cancel()</ID>
-    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun originTop(): Float?</ID>
-    <ID>ReturnCount:MatchesFragment.kt$MatchesFragment$private fun render(model: MatchesModel)</ID>
     <ID>ReturnCount:Motion.kt$CubicBezier$override fun getInterpolation(input: Float): Float</ID>
     <ID>ReturnCount:Motion.kt$fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true)</ID>
     <ID>ReturnCount:SavedFragment.kt$internal fun topMovement(run: RunEntity, older: RunEntity?, results: (RunEntity) -&gt; List&lt;Recommendation&gt;?): Int?</ID>

@@ -30,3 +30,33 @@ fun Fragment.pfSnackbar(@StringRes text: Int, anchor: View? = null): Snackbar {
  */
 fun Fragment.undoSnackbar(@StringRes text: Int, anchor: View? = null, undo: (View) -> Unit): Snackbar =
     pfSnackbar(text, anchor).setAction(R.string.undo) { undo(it) }.also { it.show() }
+
+/**
+ * A snackbar for a screen that has just brought the bottom bar back: it waits until the bar has slid in, so it is not
+ * anchored to where the hidden bar sat. It belongs to the screen's view and goes with it ([dismiss]).
+ */
+internal class SnackbarAfterNavBar(private val fragment: Fragment) {
+    private var snackbar: Snackbar? = null
+    /** The show that is waiting for the bottom bar, if any. */
+    private var pending: Runnable? = null
+
+    fun show(@StringRes text: Int) {
+        val root = fragment.requireView()
+        pending?.let(root::removeCallbacks)
+        val show = Runnable {
+            pending = null
+            snackbar?.dismiss()
+            val bar = fragment.requireActivity().findViewById<View>(R.id.nav_bar)
+            snackbar = fragment.pfSnackbar(text, anchor = bar).also { it.show() }
+        }
+        pending = show
+        root.postDelayed(show, if (root.context.motionEnabled()) Motion.ENTER else 0L)
+    }
+
+    fun dismiss() {
+        pending?.let { fragment.view?.removeCallbacks(it) }
+        pending = null
+        snackbar?.dismiss()
+        snackbar = null
+    }
+}
