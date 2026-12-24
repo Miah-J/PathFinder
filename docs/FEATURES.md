@@ -10,7 +10,8 @@ exist in the job market. Students who look for work-based learning guidance late
 have suited them.
 
 PathFinder is my attempt at a structured starting point for that conversation. It doesn't replace an adviser, and the
-app says so: the scores are meant to start a conversation with the Careers Office, not to close one.
+app says so: the scores are meant to start a conversation with a careers adviser (in the study version, the Careers
+Office), not to close one.
 
 ## Two versions of the app
 
