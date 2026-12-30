@@ -27,16 +27,16 @@ Model work from D2 on uses the **official file** (49,191 × 172, StackExchange/S
 
 ## Where things stand (22 Dec 2026)
 - **Two versions of the app** come from one code base (`FEATURES.md`, "Two versions of the app"). The study version (0.5.0)
-  is finished and frozen. The play version (0.6.0-dev) is meant for Google Play.
+  is finished and frozen. The play version (1.0.0) is meant for Google Play.
 - **Play version, done:** matching on the phone with no internet permission, two calibrated models trained on 2023 to
   2026 (`MODEL_CARD.md`), a colour and stop shape per family, live scores and suggestions on Skills, Interests, the
-  family pager, the route planner, Compare, target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
+  family pager, the route planner, Compare, Journey (the run history as a chart, in Compose), target SDK 36, a shrunk release build, speed budgets (`QUALITY.md`),
   and tests that run on every pull request.
-- **Play version, next:** a fuller run history, a share card and widget, a motion pass, large screens, higher contrast
+- **Play version, next:** a share card and widget, a motion pass, large screens, higher contrast
   and Kiswahili.
 - **Google Play (23 Dec):** the privacy screen with "Delete everything", release signing and the store listing are done
-  (`docs/store/README.md`). Next: its own app id and signing key, then a signed APK on GitHub Releases. Play follows
-  later, with the closed test it asks of new personal accounts.
+  (`docs/store/README.md`). It has its final app id and version, 1.0.0. Next: the signing key, then a signed APK on
+  GitHub Releases. Play follows later, with the closed test it asks of new personal accounts.
 
 ## Snapshot, 4 Nov 2026
 Hosting update, after this snapshot: the API and the study database moved from Azure to Render (https://pathfinder-xwsf.onrender.com/) when the

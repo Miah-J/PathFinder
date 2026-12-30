@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launcher name of the public app in progress, so it can be told apart from the study app beside it. -->
-    <string name="app_name">PathFinder dev</string>
     <!-- Welcome: in play the profile is matched on the phone and never sent anywhere. -->
     <string name="welcome_note">Takes about a minute. Your answers stay on this phone.</string>
     <!-- Score sheet, "How PathFinder works": matching runs on the phone, as the Welcome note says. -->

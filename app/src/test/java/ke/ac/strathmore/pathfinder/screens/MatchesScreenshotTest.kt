@@ -61,7 +61,7 @@ class MatchesScreenshotTest(look: Look) : ScreenTest(look) {
     fun empty() {
         launch()
         navigate(R.id.matchesFragment)
-        shot("matches_empty")
+        flavourShot("matches_empty")
     }
 
     companion object {

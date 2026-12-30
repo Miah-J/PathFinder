@@ -10,9 +10,9 @@
 
     <!-- Reserved for the Draft 4 screens still to come (rows, sheets, Career family, Privacy) -->
     <!-- Sheets and the open row: one step above surface in dark -->
-    <color name="pf_raised" tools:ignore="UnusedResources">#FFFFFF</color>
+    <color name="pf_raised">#FFFFFF</color>
     <!-- Borders of things you tap or type in (3:1 or better on every surface) -->
-    <color name="pf_outline" tools:ignore="UnusedResources">#557F9E</color>
+    <color name="pf_outline">#557F9E</color>
     <!-- The empty part of an effect bar -->
     <color name="pf_track" tools:ignore="UnusedResources">#E0F2FE</color>
 </resources>

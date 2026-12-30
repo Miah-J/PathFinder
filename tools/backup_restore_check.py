@@ -5,7 +5,7 @@ queue, backs the app up with bmgr through the local transport, clears it, restor
 the database must, the study code and the sync queue must not. Exits 1 on any failed check.
 
     python tools/backup_restore_check.py --apk app/build/outputs/apk/play/debug/app-play-debug.apk \
-        --package ke.ac.strathmore.pathfinder.play
+        --package io.github.miah_j.pathfinder
 
 It talks to emulator-5554 unless --serial names another device. It installs, clears and restores the given package's
 data, so it refuses the study app's id (a participant's data lives there); use a debug build of play. It switches the

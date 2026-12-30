@@ -8,7 +8,12 @@ working developers. Then it shows why, and which skills would bring you closer.
 
 The model runs on the phone. The Play version has no internet permission, so it can't send your answers anywhere.
 
-<!-- Demo video goes here -->
+<p>
+  <a href="docs/demo/pathfinder.mp4"><img src="docs/demo/preview.gif" width="260" alt="Picking skills until the closest family changes from Web to Data and AI, the matches drawing, a planner step marked done, and Journey replaying three runs"></a>
+</p>
+
+[Watch the full demo](docs/demo/pathfinder.mp4) (68 seconds, no sound). It was recorded on a real phone, with made-up
+answers.
 
 <p>
   <img src="docs/readme/skills.png" width="200" alt="Skills screen with Python, SQL and JavaScript picked and suggestions below the tabs">
@@ -56,7 +61,7 @@ cd PathFinder
 ./gradlew installPlayDebug     # on a connected phone or emulator
 ```
 
-It runs on Android 7.0 and later. The code has 523 JVM test functions (screenshot tests included), 24 that run on a
+It runs on Android 7.0 and later. The code has 599 JVM test functions (screenshot tests included), 26 that run on a
 device and 263 in Python, and GitHub Actions runs them on pull requests
 (the Python ones when `ml/` changes). Commands, the local API, the model training
 steps and troubleshooting are in [docs/BUILDING.md](docs/BUILDING.md).
@@ -103,7 +108,7 @@ labels and the fonts keep their own licences, listed below.
 - Skill data: the Stack Overflow Developer Survey 2023, 2024, 2025 and 2026, under the Open Database License (ODbL).
 - In-demand labels: O\*NET 31.0 data from the US Department of Labor (USDOL/ETA) under CC BY 4.0, adapted for
   PathFinder and not endorsed by USDOL/ETA. O\*NET is a trademark of USDOL/ETA.
-- Fonts: Space Grotesk and DM Sans, both under the SIL Open Font License (DM Sans's licence text is in `docs/licenses/`).
+- Fonts: Space Grotesk and DM Sans, both under the SIL Open Font License (licence texts in `docs/licenses/`).
 
 ## A note on AI assistance
 
