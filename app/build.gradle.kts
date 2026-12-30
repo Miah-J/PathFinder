@@ -71,7 +71,7 @@ android {
     }
 
     // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
-    // public app in progress; its id suffix lets it install beside a study install until it gets its own id.
+    // public app, with an id of its own that must never change once people have it. The two install side by side.
     flavorDimensions += "audience"
     productFlavors {
         create("study") {
@@ -84,8 +84,10 @@ android {
         }
         create("play") {
             dimension = "audience"
-            applicationIdSuffix = ".play"
-            versionName = "0.6.0-dev"
+            applicationId = "io.github.miah_j.pathfinder"
+            // Every public build needs a higher code than the last; the development builds before 1.0.0 all had 3.
+            versionCode = 4
+            versionName = "1.0.0"
             // The public app never carries the study key, whatever local.properties says (checked below).
             buildConfigField("String", "STUDY_API_KEY", "\"\"")
             // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.

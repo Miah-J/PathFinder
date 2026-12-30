@@ -9,7 +9,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 /** The play flavour's benchmark build (R8 on, debug key, profileable). Both build types here install this id. */
-const val PACKAGE = "ke.ac.strathmore.pathfinder.play.bench"
+const val PACKAGE = "io.github.miah_j.pathfinder.bench"
 
 /** How long a screen may take to show what a step waits for before the run fails. */
 private const val WAIT_MS = 10_000L
@@ -19,6 +19,12 @@ private const val REVEAL_SETTLE_MS = 2_500L
 
 /** Long enough for a fling, a swipe or a pick's springs to come to rest before the next one. */
 private const val SETTLE_MS = 600L
+
+/** A quick typist's pause between two letters. */
+private const val KEY_MS = 150L
+
+/** Typed in the skill search: every letter changes the chips on screen. */
+private const val SEARCH = "python"
 
 private const val EDUCATION = "At university, no degree yet"
 
@@ -51,9 +57,27 @@ fun MacrobenchmarkScope.pickSkills(skills: List<String> = SKILLS) {
     }
 }
 
-/** "Find my matches", then waits until the reveal has finished. */
-fun MacrobenchmarkScope.findMatches() {
+/** Types [SEARCH] into the skill search one letter at a time, then clears it. No keyboard opens. */
+fun MacrobenchmarkScope.typeInSkillSearch() {
+    val search = find(res("search"))
+    for (end in 1..SEARCH.length) {
+        search.text = SEARCH.take(end)
+        SystemClock.sleep(KEY_MS)
+    }
+    search.clear()
+    SystemClock.sleep(SETTLE_MS)
+}
+
+/** On from Skills to Interests, where every pick starts ticked. */
+fun MacrobenchmarkScope.openInterests() {
     find(res("btn_find")).click()
+    find(res("btn_interests_find"))
+    SystemClock.sleep(SETTLE_MS)
+}
+
+/** "Find my matches" on Interests, then waits until the reveal has finished. */
+fun MacrobenchmarkScope.findMatches() {
+    find(res("btn_interests_find")).click()
     find(res("explore"))
     SystemClock.sleep(REVEAL_SETTLE_MS)
 }
@@ -85,6 +109,54 @@ fun MacrobenchmarkScope.swipeFamilies(pages: Int = PAGER_SWIPES) {
     }
     repeat(pages) {
         pager.swipe(Direction.RIGHT, SWIPE_PERCENT)
+        SystemClock.sleep(SETTLE_MS)
+    }
+}
+
+/** A user with two runs, so Journey has lines to draw: a match, then one more skill and a second match. */
+fun MacrobenchmarkScope.seedTwoRuns() {
+    startAsNewUser()
+    openSkills()
+    pickSkills(SKILLS.take(3))
+    openInterests()
+    findMatches()
+    openJourney()
+    findBelow(By.text("Update my skills")).click()
+    find(res("chips"))
+    pickSkills(SKILLS.drop(3).take(1))
+    openInterests()
+    findMatches()
+}
+
+/** The app started again by a user who has matches, on Matches. Journey and Compose are not loaded in this process. */
+fun MacrobenchmarkScope.startOnMatches() {
+    killProcess()
+    startActivityAndWait()
+    find(res("btn_start")).click()
+    find(res("explore"))
+    SystemClock.sleep(REVEAL_SETTLE_MS)
+}
+
+/** The Journey tab, until its chart has drawn itself in. */
+fun MacrobenchmarkScope.openJourney() {
+    find(res("savedFragment")).click()
+    find(By.text("Your journey"))
+    SystemClock.sleep(REVEAL_SETTLE_MS)
+}
+
+/** Replays the chart, run by run, to its end. */
+fun MacrobenchmarkScope.replayJourney() {
+    find(By.desc("Replay my journey")).click()
+    SystemClock.sleep(REVEAL_SETTLE_MS)
+}
+
+/** Flings Journey down and back up. */
+fun MacrobenchmarkScope.scrollJourney() {
+    // Found again after each fling: Compose gives its list a new node when what it shows changes.
+    for (direction in listOf(Direction.DOWN, Direction.UP)) {
+        val list = find(By.scrollable(true))
+        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_PARTS)
+        list.fling(direction)
         SystemClock.sleep(SETTLE_MS)
     }
 }
