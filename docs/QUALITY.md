@@ -79,6 +79,25 @@ the page cache; a first load from storage was not measured.
 Sizes in the APK, stored compressed: `model.pfm` 999,672 to 290,232 bytes, `model_wants.pfm` 1,008,020 to 291,209. The
 pair is 581 KB, over the plan's 500 KB growth budget; either model alone is under it.
 
+## What Compose adds, 24 Dec 2026
+Journey is the one Compose screen. `bundlePlayRelease` before it (the build of 23 Dec) and with it, compressed sizes in KB:
+
+| Part of the bundle | Before | With Journey | Added |
+|---|---|---|---|
+| Code (dex) | 1,215 | 1,922 | 707 |
+| Resources and the rest | 913 | 933 | 19 |
+| Native code, one phone's share | 0 | 4 | 4 |
+| Models and catalog | 720 | 720 | 0 |
+| **What a phone gets, about** | **2,848** | **3,579** | **731** |
+| R8 mapping and metadata, which stay with Google | 2,032 | 3,536 | 1,504 |
+
+The bundle file itself goes from 5.07 to 7.33 MB, under the 10 MB limit in `tools/check_play_bundle.py`. No permission was
+added. The small native library is `libandroidx.graphics.path`, which Compose brings.
+
+Not measured yet, because it needs the phone: cold start, frames while the chart draws and replays, and how long Journey
+takes to open the first time. Compose starts with the first Compose screen, not with the app, so cold start should hold.
+The baseline profile was recorded before Journey, so none of the app's own Journey code is in it.
+
 ## Flow tests on a phone in use
 The flow tests keep their data in files of their own (`TestOverrides.filePrefix`), so they never open the app's database.
 A killed run leaves the data alone, and the next run puts back the font size and animation settings it had changed.
