@@ -8,8 +8,9 @@ plugins {
 //   ./gradlew :benchmark:connectedBenchmarkAndroidTest
 //   ./gradlew :benchmark:connectedNonMinifiedBenchmarkAndroidTest \
 //       -Pandroid.testInstrumentationRunnerArguments.class=ke.ac.strathmore.pathfinder.benchmark.BaselineProfileGenerator
-// then copy the generated *-baseline-prof.txt from build/outputs/connected_android_test_additional_output to
-// app/src/play/baselineProfiles/baseline-prof.txt. CI only compiles this module.
+// then run tools/trim_baseline_profile.py on the generated *-baseline-prof.txt from
+// build/outputs/connected_android_test_additional_output. It writes app/src/play/baselineProfiles/baseline-prof.txt
+// without the Compose rules its libraries already ship. CI only compiles this module.
 android {
     namespace = "ke.ac.strathmore.pathfinder.benchmark"
     compileSdk = 37
