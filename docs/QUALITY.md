@@ -94,9 +94,39 @@ Journey is the one Compose screen. `bundlePlayRelease` before it (the build of 2
 The bundle file itself goes from 5.07 to 7.33 MB, under the 10 MB limit in `tools/check_play_bundle.py`. No permission was
 added. The small native library is `libandroidx.graphics.path`, which Compose brings.
 
-Not measured yet, because it needs the phone: cold start, frames while the chart draws and replays, and how long Journey
-takes to open the first time. Compose starts with the first Compose screen, not with the app, so cold start should hold.
-The baseline profile was recorded before Journey, so none of the app's own Journey code is in it.
+Compose starts with the first Compose screen, not with the app, and cold start held (next section).
+
+## With Journey, 30 Dec 2026
+The same phone and build type as on 22 Dec, on USB power, 100% charged, 33.5 C before and 35.5 C after, thermal
+status 0 both times. 10 iterations each. The baseline profile was recorded again the same day and now covers Interests, the skill
+search and Journey.
+
+| Time to first frame, ms (median / slowest) | Not compiled | Compiled | Budget |
+|---|---|---|---|
+| Cold start | 494 / 593 | **406 / 486** | 1,000 |
+| Warm start | 108 / 119 | 106 / 172 | |
+| Hot start (8 and 2 usable iterations) | 53 / 61 | 62 / 67 | |
+
+| Compiled | Frame CPU time, ms (p50 / p95 / p99) | Slowest frame in each run | Late frames | p95 budget |
+|---|---|---|---|---|
+| Picking six skills | 5.5 / 9.7 / 14.5 | 15 to 21 | 42% | 16 |
+| Typing in the skill search | 4.1 / 11.2 / 16.1 | 14 to 31 | 18% | 16 |
+| Matches reveal (the first match) | 6.8 / 10.2 / 21.9 | 45 to 53 | 81% | 16 |
+| Scrolling Matches | 4.6 / 7.4 / 18.1 | 13 to 28 | 34% | 16 |
+| Career family pager swipe | 4.7 / 6.4 / 9.7 | 12 to 18 | 7% | 16 |
+| Journey's first opening | 5.0 / 7.9 / 16.5 | 19 to 23 | 47% | 16 |
+| Journey's replay | 5.0 / 8.7 / 15.8 | 11 to 19 | 26% | 16 |
+| Scrolling Journey | 4.9 / 9.7 / 13.6 | 12 to 27 | 57% | 16 |
+
+- **Everything is within its budget.** Cold start is level with 22 Dec (400), before Journey and Compose were added.
+- **Journey opens in 63 ms** (median; 52 to 70), from the tap to the end of the frame that builds the screen. That frame
+  takes 21 ms, the slowest of the opening. It is the first opening since the app started, with two runs to draw; a longer
+  history was not measured.
+- Late frames have `frameOverrunMs` above zero, as on 22 Dec. Most are late by a few ms: only 0 to 3% are more than
+  16.7 ms late.
+- The reveal still has one frame of about 50 ms in every run, as after the fix on 22 Dec.
+- The flows to Matches now pass through Interests, which the benchmarks did not do on 22 Dec, so compare the two days'
+  figures with care.
 
 ## Flow tests on a phone in use
 The flow tests keep their data in files of their own (`TestOverrides.filePrefix`), so they never open the app's database.
@@ -114,6 +144,8 @@ goes with it. Install both APKs with `adb install -r` and start the tests with `
    `am instrument -w -e class <StartupBenchmark,FlowBenchmark, full names>
    ke.ac.strathmore.pathfinder.benchmark/androidx.test.runner.AndroidJUnitRunner`. Without the filter it also runs the
    profile generator.
+   To time the flows compiled only, as on 30 Dec (35 minutes in all), add
+   `-e tests_regex '.*(StartupBenchmark#.*|FlowBenchmark#.*\[(?!None).*)'`.
 4. The engine: build `:microbenchmark:assembleReleaseAndroidTest`, install, run `cmd package compile -m speed -f` on it,
    then `am instrument` with `androidx.benchmark.junit4.AndroidBenchmarkRunner`.
-5. Regenerate the profile after a screen changes: `benchmark/build.gradle.kts` has the steps.
+5. Regenerate the profile after a screen changes (about 30 minutes): `benchmark/build.gradle.kts` has the steps.
