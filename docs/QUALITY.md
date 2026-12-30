@@ -4,7 +4,8 @@ Numbers from a real phone, never an emulator. CI only checks that the benchmarks
 
 ## Baseline, 22 Dec 2026
 Galaxy SM-A566B, Android 17, 8 cores, 120 Hz (8.3 ms a frame). Play flavour, `benchmark` build type: release settings
-with R8, debug signed, app id `ke.ac.strathmore.pathfinder.play.bench`. Dark mode, animations on.
+with R8, debug signed, app id
+`ke.ac.strathmore.pathfinder.play.bench` (`io.github.miah_j.pathfinder.bench` since 1.0.0). Dark mode, animations on.
 
 ### Start and frames (`:benchmark`)
 Medians of 10 iterations. "Before" has only the libraries' profiles; "after" adds the app's own
