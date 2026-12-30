@@ -20,16 +20,19 @@ The same code builds two versions, as Gradle product flavours.
 | | `study` | `play` |
 |---|---|---|
 | For | A student study, now over | Everyone, through Google Play later on |
-| Version | 0.5.0 | 0.6.0-dev |
+| Version | 0.5.0 | 1.0.0 |
 | Where matching happens | On a small API I host | On the phone |
 | Internet | Needed for new matches | Never needed; the app doesn't ask for the permission |
 | Screens | Welcome, About you, Skills, Matches, Career family, Saved, Profile | The same, plus Interests, the route planner, Compare, a family pager and Journey in place of Saved |
 | Look | The route map in blue | The route map with a colour, a stop shape and an icon for each family |
-| App id | `ke.ac.strathmore.pathfinder` | `ke.ac.strathmore.pathfinder.play` |
+| App id | `ke.ac.strathmore.pathfinder` | `io.github.miah_j.pathfinder` |
 
 The study version is frozen: it was kept unchanged so that every participant would judge the same app. New work goes
-into the play version. It has its own id, so both can be installed side by side; its launcher name is "PathFinder dev". It is not on Google Play
-yet.
+into the play version. It has its own id, so both can be installed side by side, and both are called "PathFinder" on the
+phone. It is not on Google Play yet.
+
+Development copies of the play version before 1.0.0 were called "PathFinder dev" and had another id
+(`ke.ac.strathmore.pathfinder.play`). Version 1.0.0 installs beside such a copy and does not carry over its data.
 
 ## Screens
 
