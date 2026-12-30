@@ -9,7 +9,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 
 /** The play flavour's benchmark build (R8 on, debug key, profileable). Both build types here install this id. */
-const val PACKAGE = "ke.ac.strathmore.pathfinder.play.bench"
+const val PACKAGE = "io.github.miah_j.pathfinder.bench"
 
 /** How long a screen may take to show what a step waits for before the run fails. */
 private const val WAIT_MS = 10_000L
