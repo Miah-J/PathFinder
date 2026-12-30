@@ -6,9 +6,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Writes the baseline profile: start, then a new user's way through About, Skills, a match, Matches and the Career
- * family pager. Run it against `nonMinifiedBenchmark` (source names) and copy the result into
- * app/src/play/baselineProfiles/baseline-prof.txt (see benchmark/build.gradle.kts).
+ * Writes the baseline profile: start, then a new user's way through About, Skills, Interests, a match, Matches and the
+ * Career family pager, and Journey as a user with two runs. Run it against `nonMinifiedBenchmark` (source names) and
+ * trim the result into app/src/play/baselineProfiles/baseline-prof.txt (see benchmark/build.gradle.kts).
  */
 @LargeTest
 class BaselineProfileGenerator {
@@ -19,10 +19,17 @@ class BaselineProfileGenerator {
     fun generate() = rule.collect(packageName = PACKAGE) {
         startAsNewUser()
         openSkills()
+        typeInSkillSearch()
         pickSkills()
+        openInterests()
         findMatches()
         scrollMatches()
         openFamily()
         swipeFamilies()
+        seedTwoRuns()
+        startOnMatches()
+        openJourney()
+        replayJourney()
+        scrollJourney()
     }
 }
