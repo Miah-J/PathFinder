@@ -61,7 +61,7 @@ cd PathFinder
 ./gradlew installPlayDebug     # on a connected phone or emulator
 ```
 
-It runs on Android 7.0 and later. The code has 523 JVM test functions (screenshot tests included), 24 that run on a
+It runs on Android 7.0 and later. The code has 599 JVM test functions (screenshot tests included), 26 that run on a
 device and 263 in Python, and GitHub Actions runs them on pull requests
 (the Python ones when `ml/` changes). Commands, the local API, the model training
 steps and troubleshooting are in [docs/BUILDING.md](docs/BUILDING.md).
