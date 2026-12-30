@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
     alias(libs.plugins.roborazzi)
@@ -70,7 +71,7 @@ android {
     }
 
     // Two audiences. `study` is the participant build: id, version and behaviour exactly as 0.5.0. `play` is the
-    // public app in progress; its id suffix lets it install beside a study install until it gets its own id.
+    // public app, with an id of its own that must never change once people have it. The two install side by side.
     flavorDimensions += "audience"
     productFlavors {
         create("study") {
@@ -83,8 +84,10 @@ android {
         }
         create("play") {
             dimension = "audience"
-            applicationIdSuffix = ".play"
-            versionName = "0.6.0-dev"
+            applicationId = "io.github.miah_j.pathfinder"
+            // Every public build needs a higher code than the last; the development builds before 1.0.0 all had 3.
+            versionCode = 4
+            versionName = "1.0.0"
             // The public app never carries the study key, whatever local.properties says (checked below).
             buildConfigField("String", "STUDY_API_KEY", "\"\"")
             // Matches are worked out on the phone from assets/model.pfm (LocalMatcher), so nothing needs a connection.
@@ -125,6 +128,7 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -211,6 +215,9 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Not there by itself until the variants are made: the previews' tooling goes into play's debug build only.
+val playDebugImplementation: Configuration by configurations.creating
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -244,6 +251,21 @@ dependencies {
     // Installs the baseline profile (src/play/baselineProfiles) on sideloaded installs too, so startup and the first
     // screens run compiled. Play only: the study build stays as 0.5.x shipped.
     "playImplementation"(libs.androidx.profileinstaller)
+
+    // Compose, for play's Journey screen only (src/play/java/.../ui/journey). The compiler plugin works on the whole
+    // module and looks for the runtime, so study compiles against it; nothing of Compose is packed into the study app.
+    "playImplementation"(platform(libs.androidx.compose.bom))
+    "playImplementation"(libs.androidx.compose.material3)
+    "playImplementation"(libs.androidx.compose.ui.tooling.preview)
+    playDebugImplementation(libs.androidx.compose.ui.tooling)
+    listOf("studyCompileOnly", "testStudyCompileOnly", "androidTestStudyCompileOnly").forEach { configuration ->
+        configuration(platform(libs.androidx.compose.bom))
+        configuration(libs.androidx.compose.runtime)
+    }
+    "testPlayImplementation"(platform(libs.androidx.compose.bom))
+    "testPlayImplementation"(libs.androidx.compose.ui.test.junit4)
+    "androidTestPlayImplementation"(platform(libs.androidx.compose.bom))
+    "androidTestPlayImplementation"(libs.androidx.compose.ui.test.junit4)
 
     // Retrofit (calls the FastAPI /recommend endpoint)
     implementation(libs.retrofit)

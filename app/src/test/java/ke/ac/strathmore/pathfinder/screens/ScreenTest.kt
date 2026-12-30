@@ -74,6 +74,7 @@ abstract class ScreenTest(private val look: Look) {
 
     protected val app: Application get() = ApplicationProvider.getApplicationContext()
     private var scenario: ActivityScenario<MainActivity>? = null
+    private var proxies: ProxySelector? = null
 
     @Before
     fun setUpLook() {
@@ -82,6 +83,7 @@ abstract class ScreenTest(private val look: Look) {
         RuntimeEnvironment.setFontScale(look.fontScale)
         // Removing animations is the app's own reduced-motion path: screens show their final state at once.
         setAnimatorScale(0f)
+        proxies = ProxySelector.getDefault()
         ProxySelector.setDefault(NoNetwork)
         setOnline(true)
         resetDatabase()
@@ -93,10 +95,12 @@ abstract class ScreenTest(private val look: Look) {
         scenario = null
         resetDatabase()
         setAnimatorScale(1f)
+        // It is the whole JVM's: left in place, the network tests that run after this one could not reach their server.
+        ProxySelector.setDefault(proxies)
     }
 
     /** What "Remove animations" sets: at 0 [ke.ac.strathmore.pathfinder.ui.motionEnabled] is false. */
-    private fun setAnimatorScale(scale: Float) {
+    protected fun setAnimatorScale(scale: Float) {
         ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType).invoke(null, scale)
     }
 

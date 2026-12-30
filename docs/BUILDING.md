@@ -5,7 +5,9 @@
 You need Android Studio (or just the command line), the Android SDK for API 37 and a JDK between 17 and 21. The project
 uses Kotlin 2.5.0, the Android Gradle Plugin 9.5.3 and Gradle 9.9.4 (the wrapper is included). It compiles for SDK 37,
 targets SDK 36, and runs on Android 7.0 (SDK 24) and later. It is written with XML views, ViewBinding, the Navigation component,
-Room, Retrofit, WorkManager and coroutines, which match the labs of my mobile development unit, so there is no Compose.
+Room, Retrofit, WorkManager and coroutines, which match the labs of my mobile development unit. One screen of the play
+version, Journey, is written in Jetpack Compose with Material 3, inside the same Navigation graph; the study version has
+no Compose in it.
 
 ```bash
 git clone https://github.com/Miah-J/PathFinder.git

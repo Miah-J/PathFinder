@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.test) apply false
     // Not applied anywhere: the Android plugin compiles Kotlin itself, with the version given here.
     alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.roborazzi) apply false

@@ -12,7 +12,8 @@ checked on 24 Dec 2026.
 
 ## 1. Your signing key (once)
 Android installs an update only if it has the **same app id and the same signing key** as the copy on the phone, and a
-higher `versionCode`. So choose the final app id before the first public release, and keep the key for good.
+higher `versionCode`. The app id is `io.github.miah_j.pathfinder`, and the first public version is 1.0.0 (code 4). Never
+change the id after that release, and keep the key for good.
 
 This key signs the APK people install from GitHub, so **nobody can replace it, not even Google**. If it is lost, those
 copies can never be updated. The build calls it the upload key; until there is a Play account, it is your only key.
@@ -68,7 +69,8 @@ repository. To keep the properties file elsewhere, set `PATHFINDER_UPLOAD_PROPER
 4. Attach the APK to the GitHub release, and put the checksum and the certificate digest in its notes. Keep the
    `mapping.txt` from `app/build/outputs/mapping/playRelease` for reading crash reports.
 5. Install it on a phone from the release page before telling anyone. The debug copy has a different key, so it cannot
-   be updated by this one. With the same app id it would have to be uninstalled first, and its data would go.
+   be updated by this one. With the same app id it would have to be uninstalled first, and its data would go. An older
+   "PathFinder dev" copy has another id, so the new app installs beside it and does not carry over its data.
 
 Android is adding developer verification for apps from outside Play, worldwide from 2027
 ([timeline](https://developer.android.com/developer-verification)). Google has a free

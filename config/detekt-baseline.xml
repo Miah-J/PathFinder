@@ -149,7 +149,7 @@
     <ID>MaxLineLength:SavedFragment.kt$SavedFragment$findNavController().navigateFrom(R.id.savedFragment, R.id.toFamilyFromSaved, bundleOf("family" to s.label))</ID>
     <ID>MaxLineLength:SavedFragment.kt$SavedFragment$row.card</ID>
     <ID>MaxLineLength:SavedFragment.kt$SavedFragment.DropFromTop$)</ID>
-    <ID>MaxLineLength:SavedFragment.kt$val now = latest?.firstOrNull { it.label == label }?.score ?: return SavedLine(savedScore, latest = false, change = null)</ID>
+    <ID>MaxLineLength:SavedLine.kt$val now = latest?.firstOrNull { it.label == label }?.score ?: return SavedLine(savedScore, latest = false, change = null)</ID>
     <ID>MaxLineLength:ScoreReadingTest.kt$ScoreReadingTest$private fun results(vararg scores: Pair&lt;String, Int&gt;)</ID>
     <ID>MaxLineLength:SkillCatalog.kt$SkillCatalog.Companion$Education("sec", "Secondary school", "Secondary school (e.g. American high school, German Realschule or Gymnasium, etc.)")</ID>
     <ID>MaxLineLength:SkillsFragment.kt$SkillsFragment$/** Fades the footer in or out. It goes only once the keyboard is fully open, and comes back as it starts to close. */</ID>
@@ -178,7 +178,7 @@
     <ID>ReturnCount:MatchEngine.kt$MatchEngine$fun plan(profile: Profile, family: String, steps: Int = 5): List&lt;PlanStep&gt;</ID>
     <ID>ReturnCount:Motion.kt$CubicBezier$override fun getInterpolation(input: Float): Float</ID>
     <ID>ReturnCount:Motion.kt$fun TextView.crossFadeText(next: CharSequence, animate: Boolean = true)</ID>
-    <ID>ReturnCount:SavedFragment.kt$internal fun topMovement(run: RunEntity, older: RunEntity?, results: (RunEntity) -&gt; List&lt;Recommendation&gt;?): Int?</ID>
+    <ID>ReturnCount:SavedLine.kt$internal fun topMovement(run: RunEntity, older: RunEntity?, results: (RunEntity) -&gt; List&lt;Recommendation&gt;?): Int?</ID>
     <ID>ReturnCount:SegmentedControl.kt$SegmentedControl$fun select(index: Int?)</ID>
     <ID>ReturnCount:SegmentedControl.kt$SegmentedControl$private fun reserveCountLine(): Boolean</ID>
     <ID>ReturnCount:SkillsFragment.kt$SkillsFragment$private fun setTrayPlaceholder(show: Boolean): Boolean</ID>
@@ -190,14 +190,14 @@
     <ID>SwallowedException:Calibration.kt$Calibration.Companion$e: java.io.IOException</ID>
     <ID>SwallowedException:RecommendClientTest.kt$RecommendClientTest$e: IOException</ID>
     <ID>SwallowedException:RunSheet.kt$e: RuntimeException</ID>
-    <ID>SwallowedException:SavedFragment.kt$e: RuntimeException</ID>
+    <ID>SwallowedException:SavedLine.kt$e: RuntimeException</ID>
     <ID>SwallowedException:StudySync.kt$StudySync$e: IOException</ID>
     <ID>TooGenericExceptionCaught:AppViewModel.kt$AppViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Calibration.kt$Calibration$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:MatchRunner.kt$MatchRunner$e: Exception</ID>
     <ID>TooGenericExceptionCaught:Matcher.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:RunSheet.kt$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:SavedFragment.kt$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:SavedLine.kt$e: RuntimeException</ID>
     <ID>TooManyFunctions:AboutFragment.kt$AboutFragment : Fragment</ID>
     <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:Database.kt$PathFinderDao</ID>

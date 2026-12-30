@@ -2,6 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <queries>
-        <package android:name="ke.ac.strathmore.pathfinder.play.bench" />
+        <package android:name="io.github.miah_j.pathfinder.bench" />
     </queries>
 </manifest>
