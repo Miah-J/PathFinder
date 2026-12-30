@@ -12,6 +12,8 @@ The model runs on the phone. The Play version has no internet permission, so it 
   <a href="docs/demo/pathfinder.mp4"><img src="docs/demo/preview.gif" width="260" alt="Picking skills until the closest family changes from Web to Data and AI, the matches drawing, a planner step marked done, and Journey replaying three runs"></a>
 </p>
 
+**[Download PathFinder 1.0.0](https://github.com/Miah-J/PathFinder/releases/latest)** for Android 7.0 or later.
+
 [Watch the full demo](docs/demo/pathfinder.mp4) (68 seconds, no sound). It was recorded on a real phone, with made-up
 answers.
 
@@ -75,7 +77,7 @@ steps and troubleshooting are in [docs/BUILDING.md](docs/BUILDING.md).
 - **Kenya.** Only 20 Kenyan respondents are in the 2025 test set, too few to say how well it works here.
 - **What a score means.** It is a resemblance to developers in that field, not a chance of success. It is meant to
   start a conversation with a careers adviser, not to replace one.
-- **Not on Google Play yet.** The Play version is still in progress ([docs/ROADMAP.md](docs/ROADMAP.md)).
+- **Not on Google Play yet.** For now you install it from [GitHub Releases](https://github.com/Miah-J/PathFinder/releases).
 
 ## More
 
